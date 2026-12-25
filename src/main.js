@@ -7,6 +7,7 @@ import { createEditorialScene } from './scenes-art.js'
 import { analyzeWavBuffer, drawWaveform } from './waveform.js'
 import { createApiClient, base64WavToBlob } from './api.js'
 import { renderFieldReport } from './field-report.js'
+import { initPocketView, registerPwaLifecycle } from './pocket.js'
 import guides from './guides.json'
 import checks from './examples.json'
 import diagnostics from './diagnostics.json'
@@ -19,7 +20,7 @@ const guided = import.meta.env.MODE === 'pages'
 const api = createApiClient()
 const url = new URL(location.href)
 const knownLang = key => (Object.hasOwn(languages, url.searchParams.get(key)) ? url.searchParams.get(key) : null)
-const knownView = v => (['chai', 'auto', 'pharmacy', 'scanner', 'agent', 'lab', 'report'].includes(v) ? v : null)
+const knownView = v => (['chai', 'auto', 'pharmacy', 'pocket', 'scanner', 'agent', 'lab', 'report'].includes(v) ? v : null)
 
 let activeView = knownView(url.searchParams.get('scene')) || 'chai'
 let sceneId = SCENE_IDS.includes(activeView) ? activeView : 'chai'
@@ -65,6 +66,7 @@ function enableLightDismiss(dialog) {
 }
 enableLightDismiss($('langDialog'))
 enableLightDismiss($('dialog'))
+enableLightDismiss($('counterCardDialog'))
 
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
@@ -741,6 +743,7 @@ function selectView(viewName, focusTab = false) {
   }
   const isPlay = SCENE_IDS.includes(viewName)
   $('playView').hidden = !isPlay
+  $('pocketView').hidden = viewName !== 'pocket'
   $('scannerView').hidden = viewName !== 'scanner'
   $('agentView').hidden = viewName !== 'agent'
   $('labView').hidden = viewName !== 'lab'
@@ -757,6 +760,8 @@ function selectView(viewName, focusTab = false) {
     step = 0
     mountStage()
     paint()
+  } else if (viewName === 'pocket') {
+    pocketCtrl.refresh()
   } else if (viewName === 'scanner') {
     renderScannerCards()
   } else if (viewName === 'agent') {
@@ -1310,6 +1315,19 @@ $('card').onclick = () => {
 }
 
 // Initial boot
+const pocketCtrl = initPocketView($('pocketView'), {
+  guided,
+  onPracticeScene: (targetScene, targetLang) => {
+    lang = targetLang
+    url.searchParams.set('speak', lang)
+    history.replaceState(null, '', url)
+    selectView(targetScene)
+  }
+})
+registerPwaLifecycle(available => {
+  if ($('installPwaBtn')) $('installPwaBtn').textContent = available ? 'Install GullyLingo App' : 'Install to Home Screen'
+})
+
 $('pin').append(icon('pin'))
 micLabel(false)
 sound()

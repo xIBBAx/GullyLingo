@@ -27,7 +27,8 @@ const types = {
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
   '.ico': 'image/x-icon',
-  '.wav': 'audio/wav'
+  '.wav': 'audio/wav',
+  '.webmanifest': 'application/manifest+json; charset=utf-8'
 }
 
 async function read(req, maxBytes) {
@@ -133,7 +134,7 @@ export function createServer() {
 
       if (!['GET', 'HEAD'].includes(req.method)) throw fault(405)
       const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1)
-      if (!/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|index\.html|share\.png|icon\.svg)$/.test(rel)) throw fault(404)
+      if (!/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|index\.html|share\.png|icon\.svg|icon-192\.png|icon-512\.png|manifest\.webmanifest|sw\.js)$/.test(rel)) throw fault(404)
       const file = path.resolve(root, rel)
       if (!file.startsWith(root) || !types[path.extname(file)] || !fs.existsSync(file)) throw fault(404)
       const buffer = rel === 'index.html' ? Buffer.from(pageWithOrigin(fs.readFileSync(file, 'utf8'), process.env.PUBLIC_ORIGIN)) : fs.readFileSync(file)

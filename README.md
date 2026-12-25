@@ -1,6 +1,6 @@
 # GullyLingo
 
-**[Play GullyLingo in your browser](https://xibbax.github.io/GullyLingo/)** · [Try Bengaluru Auto Fare](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en) · [Open the Live Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab) · [Read the 44-Clip Beta Field Report](https://xibbax.github.io/GullyLingo/?scene=report)
+**[Play GullyLingo in your browser](https://xibbax.github.io/GullyLingo/)** · [Offline Pocket Survival Kit](https://xibbax.github.io/GullyLingo/?scene=pocket) · [Try Bengaluru Auto Fare](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en) · [Open the Live Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab) · [Read the 44-Clip Beta Field Report](https://xibbax.github.io/GullyLingo/?scene=report)
 
 I’m [Ibrahim Sultan](https://ibrahimsultan.com/), an AI/ML systems engineer and WebGL developer in Mumbai. I built GullyLingo solo for the **Sarvam Year-End Hackathon 2026** (Beta Testers track) to solve a simple, everyday problem across India: surviving the 30 seconds *after* you say hello—asking for less sugar at a chai tapri, politely insisting on the meter at a Bengaluru auto stand, or double-checking whether a fever tablet goes after food at a local chemist.
 
@@ -23,6 +23,7 @@ Every Sarvam product listed below powers a real, tested route in both the local 
 - **Live Mic Mode across all 3 scenes (`/api/live-turn`):** Hold-to-speak runs **Saaras** + **Dictate** in parallel (highlighting live script diffs via **Text-LID**), scores intent & politeness via **Sarvam Prism** + **Sarvam 105B**, and speaks back live via **Voice Agents** + **Sarvam's latest TTS model** with measured per-stage latency telemetry.
 - **Live Street Menu / Auto Fare-Card / Medicine Strip Scanner (`/api/scan-menu`):** Upload or snap any real street photo -> **Document AI** extracts items & prices -> **Mayura Translate & Transliterate** builds the ordering line & spoken guide -> hear it live via Sarvam TTS.
 - **Live Custom Phrase A/B Bench (`/api/say-custom`):** Type any custom Hinglish/Tanglish/Kanglish/native line (up to 120 chars) in Voice Lab to synthesize Textbook vs. Street live and inspect decoded PCM waveforms and silence-padding ratios.
+- **“Just Moved Here” Offline Pocket Survival Kit & Installable PWA (`?scene=pocket`):** Pick Bengaluru, Mumbai, Chennai, Hyderabad, Kolkata, or Ahmedabad, save a compact ~1.1 MB offline audio pack (12 verified Sarvam street WAVs) to your phone via Service Worker + Cache Storage, and play phrases aloud or flash a high-contrast **"Show Big" counter card** with zero cellular signal.
 - **Interactive Beta Field Report (`?scene=report`):** Explores our reproducible 44-clip, 10-language study (`npm run field-study` -> `src/field-study.json`) with downloadable JSON/Markdown findings.
 
 ```mermaid

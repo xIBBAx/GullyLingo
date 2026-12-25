@@ -355,3 +355,30 @@ test('local server validates new v2.5 /api/say-custom and /api/live-turn routes 
   })
   assert.equal(ltBad.status, 400)
 })
+
+// === NEW DAY 2 TESTS: POCKET SURVIVAL PACKS & OFFLINE PWA MANIFEST ===
+test('Just Moved Here Pocket Survival Packs cover 6 Indian cities with 12 verified WAVs each', async () => {
+  const { POCKET_CITIES, getPocketPack } = await import('../src/pocket-packs.js')
+  assert.equal(POCKET_CITIES.length, 6)
+  const expectedCities = ['bengaluru', 'mumbai', 'chennai', 'hyderabad', 'kolkata', 'ahmedabad']
+  assert.deepEqual(POCKET_CITIES.map(c => c.id), expectedCities)
+  for (const id of expectedCities) {
+    const pack = getPocketPack(id)
+    assert.equal(pack.phrases.length, 6)
+    assert.equal(pack.clipUrls.length, 12)
+    for (const u of pack.clipUrls) {
+      assert.match(u, /^\.\/voices\/[\w-]+\.wav$/)
+    }
+  }
+})
+
+test('PWA manifest and smart Service Worker avoid pre-caching all 39 MB of WAV clips', () => {
+  const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))
+  assert.equal(manifest.display, 'standalone')
+  assert.ok(manifest.icons.length >= 2)
+  assert.ok(manifest.shortcuts.some(s => s.url.includes('scene=pocket')))
+  const sw = readFileSync('public/sw.js', 'utf8')
+  assert.match(sw, /gullylingo-shell-v1/)
+  assert.match(sw, /gullylingo-pocket-v1/)
+  assert.doesNotMatch(sw, /auto-kn-0-line-street\.wav/)
+})

@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fbf4e4">
+  <meta name="theme-color" content="#af3b18">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <title>GullyLingo by Ibrahim Sultan | Survive Indian street conversations in 10 languages</title>
   <meta name="description" content="Practice real Mumbai chai stalls, Bengaluru auto fare negotiations, and pharmacy quick-asks in 10 Indian languages. Built by Ibrahim Sultan with 10 Sarvam AI products.">
   <meta name="author" content="Ibrahim Sultan">
@@ -36,6 +38,7 @@
     <button type="button" role="tab" id="tab-chai" data-view="chai" aria-selected="true">Chai Stall <span class="tag-pill">Mumbai</span></button>
     <button type="button" role="tab" id="tab-auto" data-view="auto" aria-selected="false">Auto Fare <span class="tag-pill">Bengaluru</span></button>
     <button type="button" role="tab" id="tab-pharmacy" data-view="pharmacy" aria-selected="false">Medicals <span class="tag-pill">Pharmacy</span></button>
+    <button type="button" role="tab" id="tab-pocket" data-view="pocket" aria-selected="false">Pocket Kit <span class="tag-pill">Offline</span></button>
     <button type="button" role="tab" id="tab-scanner" data-view="scanner" aria-selected="false">Menu Scanner <span class="tag-pill">Doc AI</span></button>
     <button type="button" role="tab" id="tab-agent" data-view="agent" aria-selected="false">Vendor Agent <span class="tag-pill">Live</span></button>
     <button type="button" role="tab" id="tab-lab" data-view="lab" aria-selected="false">Voice Lab <span class="tag-pill">Beta</span></button>
@@ -174,6 +177,35 @@
       </footer>
     </section>
   </div>
+
+  <!-- "JUST MOVED HERE" OFFLINE POCKET SURVIVAL KIT (PWA) -->
+  <section id="pocketView" class="panel-view" role="tabpanel" aria-labelledby="tab-pocket" hidden>
+    <div class="panel-shell">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Just Moved Here · Installable Offline PWA</p>
+          <h2>Pocket Street Survival Kit</h2>
+          <p class="panel-lead">Pick the Indian city you just moved to or are visiting. Save a compact ~1.1 MB offline audio pack to your phone so you can play phrases aloud or flash a big counter card inside dead-zone autos and crowded bazaars—with zero signal.</p>
+        </div>
+        <div class="verdict-btns">
+          <button type="button" id="installPwaBtn" class="secondary-btn">Install to Home Screen</button>
+          <button type="button" id="saveCityOfflineBtn" class="primary compact-btn">Save City Pack Offline</button>
+        </div>
+      </div>
+
+      <p id="pocketNetBanner" class="offline-banner" role="status" hidden></p>
+      <p id="pocketStatus" role="status" class="status-line"></p>
+
+      <div id="pocketCityGrid" class="city-grid" role="group" aria-label="Choose destination Indian city"></div>
+      <div id="pocketPackHead" class="pack-head"></div>
+      <div id="pocketLocalTips" class="tips-box"></div>
+      <div id="pocketPhraseGrid" class="pocket-grid"></div>
+
+      <div class="pocket-footer-cta">
+        <button type="button" id="pocketPracticeBtn" class="secondary-btn">Practice full interactive scene →</button>
+      </div>
+    </div>
+  </section>
 
   <!-- DOCUMENT AI STREET MENU / RATE-CARD SCANNER -->
   <section id="scannerView" class="panel-view" role="tabpanel" aria-labelledby="tab-scanner" hidden>
@@ -410,6 +442,15 @@
     </div>
   </section>
 </main>
+
+<dialog id="counterCardDialog" closedby="any" aria-labelledby="counterCardEnglish">
+  <button type="button" id="counterCardClose" aria-label="Close counter flashcard">Close</button>
+  <p class="eyebrow">Show at the counter or auto window</p>
+  <p id="counterCardNative" class="counter-big-native"></p>
+  <p id="counterCardPhonetic" class="counter-big-phonetic"></p>
+  <p id="counterCardEnglish" class="counter-big-english"></p>
+  <button type="button" id="counterCardPlay" class="primary">Play voice aloud (works offline)</button>
+</dialog>
 
 <dialog id="langDialog" closedby="any" aria-labelledby="langTitle">
   <button type="button" id="langClose" aria-label="Close language settings">Close</button>
