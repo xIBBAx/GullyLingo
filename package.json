@@ -13,7 +13,11 @@
     "build": "vite build",
     "start": "node server/index.mjs",
     "benchmark": "node server/benchmark.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "guides": "node server/translate.mjs",
+    "voices": "node server/export-voices.mjs",
+    "site": "vite build --mode pages --base ./ --outDir dist-site && node server/package-site.mjs",
+    "check-examples": "node server/check-examples.mjs"
   },
   "dependencies": {
     "@fontsource/figtree": "5.3.1",

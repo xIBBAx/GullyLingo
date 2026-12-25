@@ -1,3 +1,4 @@
+import {scripts} from './languages.js'
 export const lesson = [
   {
     title: 'Order a cutting chai',
@@ -32,11 +33,25 @@ export const lesson = [
 ]
 export const settings = ['clear','street']
 export const speeds = [0.85,1,1.15]
-export function sampleAnswer(step, text) {
-  const row = lesson[step]
+export function sampleAnswer(step, text, code = 'hi') {
+  const row = getLesson(code)[step]
   const s = text.normalize('NFC').trim().toLowerCase().replace(/[.,!?।]/gu,'').replace(/\s+/g,' ')
-  const compare = a => a.toLowerCase().replace(/[.,!?।]/gu,'')
-  const match = [row.model,row.phonetic].some(v=>compare(v)===s)
+  const compare = a => a.normalize('NFC').trim().toLowerCase().replace(/[.,!?।]/gu,'')
+  const choices=[
+    ['a cutting chai','a small tea','one cutting chai','one small tea','one small tea please','ek cutting','ek cutting chai','ek chai','एक कटिंग चाय','एक कटिंग'],
+    ['less sugar','less sugar please','a little less sugar','cheeni kam','kam cheeni','cheeni thodi kam','chini kam','कम चीनी','चीनी कम'],
+    ['kitne hue','how much','how much is it','how much do i owe','kitne paise','कितने हुए','कितने पैसे']
+  ]
+  const match = [row.model,row.phonetic,...choices[step]].some(v=>compare(v)===s)
   if (!match && !row.helps.some(v=>compare(v)===s)) return null
   return {pass:match, feedback:match?row.tip:'That changes the order. Try “'+row.phonetic+'”', style:'example'}
+}
+export function getLesson(code='hi') {
+  if(code==='hi')return lesson
+  if(!Object.hasOwn(scripts,code))throw new RangeError('Unknown lesson language')
+  return scripts[code].map(([line,latin,model,phonetic,response,other],step)=>({
+    ...lesson[step],line,latin,model,phonetic,response,
+    helps:step===1?[other,phonetic]:[phonetic,other],
+    tip:['At this stall a cutting means one small serving of tea.','Ask for a little less, so the seller knows you still want some sugar.','An easy way to finish is to ask the total and say thank you.'][step]
+  }))
 }

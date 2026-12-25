@@ -1,9 +1,65 @@
 import './style.css'
 import {makeCard} from './card.js'
-import {lesson,sampleAnswer} from './lesson.js'
+import {getLesson,sampleAnswer} from './lesson.js'
+import {languages} from './languages.js'
+import guides from './guides.json'
+import checks from './examples.json'
 
 const $=id=>document.getElementById(id)
 const set=(id,value)=>{$(id).textContent=value}
+const tag=code=>code==='od'?'or':code
+const guided=import.meta.env.MODE==='pages'
+const url=new URL(location.href)
+const known=key=>Object.hasOwn(languages,url.searchParams.get(key))?url.searchParams.get(key):null
+let lang=known('speak')||'hi'
+let hints=known('hints')||'en'
+let lesson=getLesson(lang)
+function paintLanguages(){
+  set('languageName',languages[lang][0])
+  set('placeLanguage',languages[lang][0])
+  $('language').setAttribute('aria-label','Change language, practising '+languages[lang][0])
+  $('line').lang=tag(lang)
+  $('goal').lang=$('meaning').lang=tag(hints)
+  set('goal',guides[hints][step*2])
+  set('meaning',guides[hints][step*2+1])
+}
+for(const [key,[name,native]] of Object.entries(languages)){
+  for(const sel of ['practiceLang','hintLang'])$(sel).add(new Option(name+' · '+native,key))
+}
+$('hintLang').add(new Option('English','en'),0)
+$('language').onclick=()=>{
+  if(busy)return
+  stop()
+  $('practiceLang').value=lang
+  $('hintLang').value=hints
+  $('langDialog').showModal()
+}
+$('langClose').onclick=()=>$('langDialog').close()
+$('applyLang').onclick=()=>{
+  const reset=lang!==$('practiceLang').value
+  lang=$('practiceLang').value
+  hints=$('hintLang').value
+  url.searchParams.set('speak',lang)
+  url.searchParams.set('hints',hints)
+  history.replaceState(null,'',url)
+  $('langDialog').close()
+  if(reset){
+    votes.clear()
+    durations.clear()
+    comparison=0
+    $('comparePhrase').value='0'
+    lesson=getLesson(lang)
+    $('restart').click()
+  }
+  paintLanguages()
+}
+if(guided){
+  document.body.classList.add('guided')
+  $('action').prepend($('mirror'),$('options'))
+  set('howTo','Listen to Mohan. Pick or type a phrase to answer him. To compare voices first, tap Practise out loud and say the line.')
+  set('privacy','This free version uses recorded Sarvam voices. Record up to 10 seconds to hear yourself beside the example. Your recording stays on this device. Pick the phrase you meant to continue. Typed replies use a short list of examples.')
+}
+
 function icon(name) {
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   const paths={
@@ -41,12 +97,21 @@ function stop(){
 }
 function lock(value){
   busy=value
+  $('language').disabled=value
   for(const el of document.querySelectorAll('#action button,#action input')) el.disabled=value
 }
 async function post(path,data){
+  if(guided){
+    if(path==='grade')return sampleAnswer(data.step,data.text,lang)
+    if(path!=='say')throw new Error('Local replay only')
+    const file=[lang,data.step,data.part,data.mode].join('-')+'.wav'
+    const response=await fetch('./voices/'+file)
+    if(!response.ok)throw new Error('Clip missing')
+    return response.blob()
+  }
   const audio=data instanceof Blob
   const res=await fetch('/api/'+path,{method:'POST',headers:{'x-gullylingo':'1','Content-Type':audio?data.type:'application/json'},
-    body:audio?data:JSON.stringify(data),signal:AbortSignal.timeout(path==='say'?90000:25000)})
+    body:audio?data:JSON.stringify({...data,lang}),signal:AbortSignal.timeout(path==='say'?90000:25000)})
   if(!res.ok)throw new Error(String(res.status))
   return path==='say'?res.blob():res.json()
 }
@@ -57,7 +122,7 @@ function forgetRecording(){
 }
 async function play(part,index=step,style=mode,rate=speed,auto=false,after){
   if(recording||busy||(auto&&muted))return
-  const id=[index,part,style].join('/')
+  const id=[lang,index,part,style].join('/')
   if(active===id&&player.playbackRate===rate){stop();status('');return}
   stop()
   if(muted){muted=false;sound()}
@@ -108,7 +173,7 @@ function showInput(text){
 }
 function micLabel(live){
   $('mic').dataset.live=String(live)
-  $('mic').replaceChildren(icon(live?'stop':'mic'),live?'Stop recording':'Speak your reply')
+  $('mic').replaceChildren(icon(live?'stop':'mic'),live?'Stop recording':guided?'Practise out loud':'Speak your reply')
 }
 function stopMic(cancel=false){
   if(recording&&cancel)recording.cancelled=true
@@ -125,7 +190,7 @@ async function speak(){
   let stream,timeout
   try{
     lock(true)
-    status('Allow the microphone to speak. Sarvam transcribes up to 10 seconds.')
+    status(guided?'Allow your microphone for local replay.':'Allow the microphone to speak. Sarvam transcribes up to 10 seconds.')
     stream=await navigator.mediaDevices.getUserMedia({audio:true})
     const mimeType=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t))
     if(!mimeType)throw new Error()
@@ -146,6 +211,17 @@ async function speak(){
         forgetRecording()
         localReply=URL.createObjectURL(audio)
         $('replayMe').hidden=false
+        if(guided){
+          lock(false)
+          $('answer').hidden=true
+          $('mirror').hidden=false
+          $('options').hidden=false
+          set('mirrorLine',lesson[step].model+'  '+lesson[step].phonetic)
+          $('mirror').scrollIntoView({block:'nearest'})
+          status('')
+          play('mine',step,mode,speed,false,()=>play('model',step,'clear',1))
+          return
+        }
         status('Listening to your reply…')
         const {text}=await post('listen',audio)
         lock(false)
@@ -176,7 +252,11 @@ function paint(){
   for(const k of ['title','goal','line','latin','meaning'])set(k,row[k])
   $('round').hidden=false
   $('action').hidden=false
+  set('type','Type a reply')
   for(const k of ['options','answer','result','finish'])$(k).hidden=true
+  $('options').hidden=!guided
+  $('mirror').hidden=true
+  paintLanguages()
   set('count','Step '+(step+1)+' of 3')
   document.querySelectorAll('.track i').forEach((el,i)=>el.classList.toggle('lit',i<=step))
   $('input').placeholder=row.phonetic
@@ -199,16 +279,27 @@ async function submit(value){
   status('Checking your reply…')
   let verdict
   try{verdict=await post('grade',{step,text})}
-  catch{verdict=sampleAnswer(step,text)}
+  catch{verdict=sampleAnswer(step,text,lang)}
   finally{lock(false)}
-  if(!verdict){status('The coach is offline. Pick a phrase to finish this turn.');return}
+  if(!verdict){
+    $('options').hidden=false
+    $('answer').hidden=true
+    status(guided?'Try one of these phrases.':'The coach is offline. Pick a phrase to finish this turn.')
+    return
+  }
   status('')
   const row=lesson[step]
   const {pass,feedback}=verdict
   $('action').hidden=true
   $('result').hidden=false
   set('outcome',pass?row.english:'Try it another way')
-  set('feedback',(verdict.style==='example'?'Practice tip. ':'')+feedback)
+  const example=checks[lang][step]
+  set('feedback',verdict.style==='example'&&pass?example.cue:feedback)
+  $('check').open=false
+  $('exampleTranscript').lang=lang==='gu'&&step===0?'hi':tag(lang)
+  set('exampleTranscript',example.heard)
+  const explanation=lang==='gu'&&step===0?' The script changed and the last word ran into the word for tea. Use the Gujarati example above.':''
+  set('exampleNote','I ran the recorded example through Saaras. Sarvam 105B understood the request.'+explanation+' This check uses the example audio only.')
   set('coach',row.model+'  '+row.phonetic)
   $('shadow').hidden=!localReply
   $('next').hidden=!pass
@@ -233,7 +324,7 @@ function finish(){
     const detail=document.createElement('span')
     label.textContent=row.phonetic
     detail.textContent=row.model
-    detail.lang='hi'
+    detail.lang=tag(lang)
     label.append(detail)
     button.append(icon('play'),label)
     button.onclick=()=>play('model',i,'clear',1)
@@ -289,12 +380,12 @@ for(const button of document.querySelectorAll('[data-vote]')){
 $('notes').onclick=async()=>{
   const result=Array.from(votes,([i,choice])=>lesson[i].latin+' | Textbook '+durations.get(i+'/clear')+' ms | Street '+durations.get(i+'/street')+' ms | Easier to follow? '+({clear:'Textbook',street:'Street',same:'No difference'}[choice])).join('\n')
   try{
-    await navigator.clipboard.writeText('GullyLingo · Mumbai Hindi · 1× playback\n'+result)
+    await navigator.clipboard.writeText('GullyLingo · Mumbai '+languages[lang][0]+' · 1× playback\n'+result)
     status('Copied only the lesson prompts, timings and your choices.')
   }catch{status(result)}
 }
 $('copy').onclick=async()=>{
-  const result='I ordered a cutting chai in Hindi! 3/3 at the Mumbai stall in GullyLingo by Ibrahim Sultan.'
+  const result='I ordered a cutting chai in '+languages[lang][0]+'! 3/3 in GullyLingo by Ibrahim Sultan.'+(guided?' '+url.href:'')
   try{
     await navigator.clipboard.writeText(result)
     status('Copied your result.')
@@ -323,7 +414,19 @@ $('play').onclick=()=>play('line')
 $('sound').onclick=()=>{muted=!muted;sound();stop();if(!busy)status('')}
 $('mic').onclick=speak
 $('replayMe').onclick=()=>play('mine')
-$('type').onclick=()=>{$('answer').hidden?showInput():$('answer').hidden=true}
+$('type').onclick=()=>{
+  if($('answer').hidden){
+    showInput()
+    $('mirror').hidden=true
+    if(guided)set('type','Pick a phrase')
+  }else{
+    $('answer').hidden=true
+    $('options').hidden=!guided
+    set('type','Type a reply')
+  }
+}
+$('hearBack').onclick=()=>play('mine')
+$('hearModel').onclick=()=>play('model',step,'clear',1)
 $('suggest').onclick=()=>{
   $('answer').hidden=true
   $('options').hidden=!$('options').hidden
@@ -355,7 +458,8 @@ $('pin').append(icon('pin'))
 micLabel(false)
 sound()
 paint()
-fetch('/api/status').then(r=>r.json()).then(data=>{
+if(guided)ready=true
+else fetch('/api/status').then(r=>r.json()).then(data=>{
   ready=data.ready
   if(!ready&&!busy)status('Practice mode. Pick a phrase to play without audio.')
 }).catch(()=>{ready=false;if(!busy)status('Practice mode. Pick a phrase to play without audio.')})
@@ -367,15 +471,8 @@ Promise.all([import('./street.js'),document.fonts.ready]).then(([mod])=>{
 $('card').onclick=()=>{
   stop()
   const a=document.createElement('a')
-  a.download='GullyLingo-Mumbai-Hindi.png'
-  if(!scene){
-    a.href='/share.png'
-    document.body.append(a)
-    a.click()
-    a.remove()
-    return
-  }
-  const card=makeCard(scene)
+  a.download='GullyLingo-Mumbai-'+languages[lang][0]+'.png'
+  const card=makeCard(scene,lesson,languages[lang][0])
   card.toBlob(blob=>{
     if(!blob){status('Couldn’t create the card. Try again.');return}
     const url=URL.createObjectURL(blob)

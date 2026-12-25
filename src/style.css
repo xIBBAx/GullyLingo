@@ -73,3 +73,33 @@ h1{font-size:36px;margin-bottom:8px}.primary{min-height:52px}#goal{font-size:16p
 #reviewLab .alternatives{justify-content:flex-start;gap:12px}
 #reviewLab [aria-pressed=true]{color:var(--orange);background:var(--oat)}
 #notes{color:var(--orange)}
+#langDialog{width:min(410px,92vw)}
+#langDialog label{display:block;margin:20px 0 6px;font-weight:700}
+#langDialog select{background:var(--white);color:var(--ink);font:inherit;width:100%;border:0;padding:10px;min-height:48px}
+#langDialog select:focus-visible{outline:3px solid var(--orange)}
+#langClose{float:right}
+#mirror{margin-top:14px}
+#mirrorLine{font-size:20px}
+#language{color:var(--orange)}
+#latin,#line,#goal,#meaning,#book button,#coach{overflow-wrap:anywhere}
+#goal,#meaning,#line{line-height:1.42}
+#world.still{background-size:190.48% 100%}
+.guided #options button:first-child,.guided #options button:last-child{min-height:48px}
+.guided #options button:hover,.guided #options button:focus-visible{background:var(--ink);color:var(--white)}
+.guided #suggest{display:none}
+.guided #action .alternatives:not(#mirror .alternatives){margin:0;justify-content:center}
+.guided .listen{margin-block:clamp(14px,3vh,25px)}
+.guided .turn{margin-bottom:clamp(12px,3vh,22px)}
+.guided #options{margin:0 0 12px}
+.guided #answer{padding-bottom:8px}
+@media(max-width:820px){.turn::after{content:'Mumbai'}#language{gap:4px}.nav{gap:8px}.guided .listen{margin-block:16px}}
+@media(max-width:470px){.top{padding-inline:14px}.nav{gap:5px}.brand{gap:2px}.brand img{width:26px}.nav #sound{min-width:36px}.nav #help{min-width:38px}}
+@media(max-width:385px){.brand img{display:none}.nav #sound{min-width:29px}.top{padding-inline:9px}}
+@media(max-width:342px){.brand{font-size:16px}.nav{gap:3px}}
+@media(min-width:821px) and (max-height:825px){.practice{padding-top:23px}.guided footer{padding-top:12px}.guided #options button{min-height:44px}.guided .listen,.guided .speech{margin-bottom:12px}}
+
+#check{margin-top:8px;overflow-wrap:anywhere}
+#check summary{cursor:pointer;font-weight:700;padding:10px 0;color:var(--orange)}
+#check summary:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+#check p{margin-bottom:10px}
+#exampleTranscript{font-weight:700}

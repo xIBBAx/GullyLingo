@@ -4,31 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fbf4e4">
-  <title>GullyLingo by Ibrahim Sultan | Speak Hindi at a Mumbai chai stall</title>
-  <meta name="description" content="Order chai at a playable 3D Mumbai tea stall. Listen to a Hindi phrase, try your reply and compare two ways of saying it. A voice game by Ibrahim Sultan.">
+  <title>GullyLingo by Ibrahim Sultan | Order chai in 10 Indian languages</title>
+  <meta name="description" content="Order chai at a playable 3D Mumbai tea stall. Listen in ten Indian languages, try your reply and compare two ways of saying it. A voice game by Ibrahim Sultan.">
   <meta name="author" content="Ibrahim Sultan">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="GullyLingo · A Mumbai Hindi game by Ibrahim Sultan">
-  <meta property="og:description" content="Can you order a cutting chai? Learn three everyday Hindi phrases in a playable Mumbai street.">
+  <meta property="og:title" content="GullyLingo · A Mumbai language game by Ibrahim Sultan">
+  <meta property="og:description" content="Can you order a cutting chai? Learn three everyday phrases in a playable Mumbai street.">
   <meta property="og:image" content="/share.png">
-  <meta property="og:image:alt" content="GullyLingo, a Mumbai tea stall where you can practice spoken Hindi. Built by Ibrahim Sultan.">
+  <meta property="og:image:alt" content="GullyLingo, a Mumbai tea stall where you can practice ten Indian languages. Built by Ibrahim Sultan.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="author" href="https://ibrahimsultan.com/">
   <link rel="icon" href="/icon.svg">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"GullyLingo","description":"Practice everyday Hindi in a three-turn Mumbai tea stall conversation.","genre":"Language learning","gamePlatform":"Web browser","inLanguage":["en","hi"],"author":{"@type":"Person","@id":"https://ibrahimsultan.com/#person","name":"Ibrahim Sultan","url":"https://ibrahimsultan.com/"},"isAccessibleForFree":true,"numberOfPlayers":{"@type":"QuantitativeValue","value":1}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"GullyLingo","description":"Practise ten Indian languages at a 3D Mumbai chai stall.","genre":"Language learning","gamePlatform":"Web browser","inLanguage":["en","hi","mr","ta","kn","te","ml","bn","gu","pa","or"],"author":{"@type":"Person","@id":"https://ibrahimsultan.com/#person","name":"Ibrahim Sultan","url":"https://ibrahimsultan.com/"},"isAccessibleForFree":true,"numberOfPlayers":{"@type":"QuantitativeValue","value":1}}</script>
 </head>
 <body>
 <header class="top">
  <div class="brand"><img src="/icon.svg" width="37" height="37" alt="">GullyLingo</div>
- <div class="nav"><button id="sound" aria-pressed="true"></button><button id="help">How to play</button></div>
+ <div class="nav"><button id="language" aria-haspopup="dialog" aria-label="Choose practice and hint languages"><span id="languageName">Hindi</span> ▾</button><button id="sound" aria-pressed="true"></button><button id="help">Help</button></div>
 </header>
 <main class="layout">
  <section class="street" aria-label="Mumbai chai stall">
    <div id="world" role="img" aria-label="Mohan stands behind a tea counter under a striped canopy in a sunlit Mumbai lane."></div>
-   <div class="place"><span id="pin"></span><span>Mumbai</span><span class="sep">/</span><span>Hindi</span></div>
+   <div class="place"><span id="pin"></span><span>Mumbai</span><span class="sep">/</span><span id="placeLanguage">Hindi</span></div>
    <button id="replayMe" hidden>Hear my reply</button>
  </section>
- <section class="practice" aria-label="Practice ordering in Hindi">
+ <section class="practice" aria-label="Practice ordering at the stall">
    <div class="turn"><b id="count">Step 1 of 3</b><div class="track" aria-hidden="true"><i></i><i></i><i></i></div></div>
    <div id="round">
     <h1 id="title" tabindex="-1">Order a cutting chai</h1>
@@ -43,10 +43,16 @@
     <div id="action">
      <button id="mic" class="primary"></button>
      <div class="alternatives"><button id="type">Type a reply</button><button id="suggest">Pick a phrase</button></div>
+     <div id="mirror" hidden>
+      <b id="mirrorLine"></b>
+      <div class="alternatives"><button id="hearBack">My voice</button><button id="hearModel">Example</button></div>
+      <p>Which phrase did you mean?</p>
+     </div>
      <div id="options" hidden></div>
      <form id="answer" hidden><label for="input">Your reply</label><div class="entry"><input id="input" autocomplete="off" maxlength="200" placeholder="Ek cutting chai, please" required><button id="send" type="submit">Send</button></div></form>
     </div>
     <section id="result" hidden><h2 id="outcome" tabindex="-1"></h2><p id="feedback"></p><div id="coach"></div>
+      <details id="check"><summary>What did Saaras hear in this example?</summary><p id="exampleTranscript"></p><p id="exampleNote"></p></details>
       <div class="alternatives"><button id="example">Hear the phrase</button><button id="retry">Try again</button></div>
       <button id="shadow" hidden>Compare my voice with the example</button>
       <button class="primary" id="next">Next step</button></section>
@@ -69,11 +75,21 @@
    <footer><span>AI voices by Sarvam</span><a href="https://ibrahimsultan.com/" target="_blank" rel="noopener">Ibrahim Sultan</a></footer>
  </section>
 </main>
+<dialog id="langDialog" aria-labelledby="langTitle">
+  <button id="langClose" aria-label="Close language settings">Close</button>
+  <h2 id="langTitle">Languages</h2>
+  <label for="practiceLang">Practise speaking</label>
+  <select id="practiceLang"></select>
+  <label for="hintLang">See hints in</label>
+  <select id="hintLang"></select>
+  <p>Changing the spoken language restarts the order. You can change hints at any time.</p>
+  <button class="primary" id="applyLang">Apply</button>
+</dialog>
 <dialog id="dialog" aria-labelledby="dialogtitle"><button id="close" aria-label="Close">Close</button><h2 id="dialogtitle">How to play</h2>
- <p>Listen to Mohan. Answer by speaking, typing or picking a phrase. Finish three short turns to get your chai.</p>
- <p>Try Hindi, English, Hinglish, Marathi, Tamil or Kannada. Mohan speaks Hindi. You can edit a voice transcript before the coach reads it.</p>
+ <p id="howTo">Listen to Mohan. Answer by speaking, typing or picking a phrase. Finish three short turns to get your chai.</p>
+ <p>Tap the language at the top to change what Mohan speaks. You can read hints in a different language, too.</p>
  <p>Tap Textbook or Street to hear the same words with different timing and pitch. Tap the speed to slow down. After three steps you can compare clip lengths and choose which felt clearer. Your comparisons stay in this tab.</p>
- <p>Speaking sends up to 10 seconds of audio to Sarvam for transcription. Your reply goes to Sarvam for coaching. Avoid personal information. The app saves no microphone audio on disk.</p>
+ <p id="privacy">Speaking sends up to 10 seconds of audio to Sarvam for transcription. Your reply goes to Sarvam for coaching. Avoid personal information. The app saves no microphone audio on disk.</p>
  <button class="primary" id="gotit">Let’s play</button></dialog>
 <noscript>Enable JavaScript to play GullyLingo.</noscript>
 <script type="module" src="/src/main.js"></script>

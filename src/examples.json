@@ -1,0 +1,172 @@
+{
+  "hi": [
+    {
+      "heard": "एक कटिंग चाय प्लीज़।",
+      "cue": "At a Mumbai stall, “ek cutting” gets you a small glass. “Please” softens the request.",
+      "accepted": true
+    },
+    {
+      "heard": "चीनी थोड़ी कम रखिए।",
+      "cue": "“Thodi kam” means a little less. “Rakhiye” makes it polite.",
+      "accepted": true
+    },
+    {
+      "heard": "भैया, कितने हुए?",
+      "cue": "“Kitne hue?” works when you want the total for your order.",
+      "accepted": true
+    }
+  ],
+  "mr": [
+    {
+      "heard": "एक कटिंग चहा द्या.",
+      "cue": "“Dya” is a polite way to ask someone to give you something.",
+      "accepted": true
+    },
+    {
+      "heard": "साखर थोडी कमी घाला।",
+      "cue": "“Thodi kami” means a little less. Keep those words together.",
+      "accepted": true
+    },
+    {
+      "heard": "दादा, किती झाले?",
+      "cue": "“Dada” is a friendly way to address the man at this counter.",
+      "accepted": true
+    }
+  ],
+  "ta": [
+    {
+      "heard": "ஒரு சின்ன டீ கொடுங்க.",
+      "cue": "“Kodunga” makes the request polite. Listen for it at the end.",
+      "accepted": true
+    },
+    {
+      "heard": "சர்க்கரை கொஞ்சம் கம்மியாக போடுங்கள்.",
+      "cue": "“Konjam” means a little. The transcript uses a more formal ending than the example.",
+      "accepted": true
+    },
+    {
+      "heard": "அண்ணா, எவ்வளவு ஆச்சு?",
+      "cue": "“Anna” is a friendly way to address the seller. “Evvalavu” asks how much.",
+      "accepted": true
+    }
+  ],
+  "kn": [
+    {
+      "heard": "ಒಂದು ಸಣ್ಣ ಟೀ ಕೊಡಿ.",
+      "cue": "End with “kodi” to ask politely.",
+      "accepted": true
+    },
+    {
+      "heard": "ಸಕ್ಕರೆ ಸ್ವಲ್ಪ ಕಡಿಮೆ ಹಾಕಿ.",
+      "cue": "“Swalpa kadime” asks for a little less.",
+      "accepted": true
+    },
+    {
+      "heard": "ಅಣ್ಣಾ, ಎಷ್ಟಾಯಿತು?",
+      "cue": "“Eshtaayitu?” asks how much it came to.",
+      "accepted": true
+    }
+  ],
+  "te": [
+    {
+      "heard": "ఒక చిన్న టీ ఇవ్వండి.",
+      "cue": "“Ivvandi” makes this a polite request for one small tea.",
+      "accepted": true
+    },
+    {
+      "heard": "చక్కెర కొంచెం తక్కువ వేయండి.",
+      "cue": "“Konchem takkuva” asks for a little less.",
+      "accepted": true
+    },
+    {
+      "heard": "అన్నా, ఎంత అయ్యింది?",
+      "cue": "“Entha” asks how much. Here you’re asking about the whole order.",
+      "accepted": true
+    }
+  ],
+  "ml": [
+    {
+      "heard": "ഒരു ചെറിയ ചായ തരൂ.",
+      "cue": "“Tharoo” is a polite way to ask for the tea.",
+      "accepted": true
+    },
+    {
+      "heard": "പഞ്ചസാര കുറവായി ഇടണേ.",
+      "cue": "Listen to the ending of “idane”. It softens the request.",
+      "accepted": true
+    },
+    {
+      "heard": "ചേട്ടാ, എത്രയായി?",
+      "cue": "“Chetta” is a friendly way to address the seller here.",
+      "accepted": true
+    }
+  ],
+  "bn": [
+    {
+      "heard": "একটা ছোট চা দেন।",
+      "cue": "Use “din” to ask politely. The transcript picked up a different ending.",
+      "accepted": true
+    },
+    {
+      "heard": "চিনি একটু কম দিন।",
+      "cue": "“Ektu kom” asks for a little less sugar.",
+      "accepted": true
+    },
+    {
+      "heard": "দাদা, কত হলো?",
+      "cue": "“Dada” is a friendly way to address the seller. “Koto” asks how much.",
+      "accepted": true
+    }
+  ],
+  "gu": [
+    {
+      "heard": "एक कटिंग चापो।",
+      "cue": "Listen for “aapo”, a polite way to ask. The transcript below switched scripts and missed this ending.",
+      "accepted": true
+    },
+    {
+      "heard": "ખાંડ થોડી ઓછી નાખજો.",
+      "cue": "“Naakhjo” makes the request polite.",
+      "accepted": true
+    },
+    {
+      "heard": "ભાઈ, કેટલા થયા?",
+      "cue": "“Bhai” is a friendly way to get the seller’s attention.",
+      "accepted": true
+    }
+  ],
+  "pa": [
+    {
+      "heard": "ਇੱਕ ਛੋਟੀ ਚਾਹ ਦਿਓ ਜੀ।",
+      "cue": "“Deo ji” makes the request polite.",
+      "accepted": true
+    },
+    {
+      "heard": "ਖੰਡ ਥੋੜ੍ਹੀ ਘੱਟ ਪਾਇਓ ਜੀ।",
+      "cue": "“Thodi ghatt” means a little less. Add “ji” for politeness.",
+      "accepted": true
+    },
+    {
+      "heard": "ਵੀਰੇ, ਕਿੰਨੇ ਹੋਏ?",
+      "cue": "“Veere” is a friendly way to address the seller here.",
+      "accepted": true
+    }
+  ],
+  "od": [
+    {
+      "heard": "ଗୋଟେ ଛୋଟ ଚା' ଦିଅନ୍ତୁ।",
+      "cue": "“Diantu” is a polite way to ask for the tea.",
+      "accepted": true
+    },
+    {
+      "heard": "ଚିନି ଟିକେ କମ୍ ପକାନ୍ତୁ।",
+      "cue": "“Tike kam” asks for a little less.",
+      "accepted": true
+    },
+    {
+      "heard": "ଭାଇ, କେତେ ହେଲା?",
+      "cue": "“Bhai” is a friendly opener. “Kete” asks how much.",
+      "accepted": true
+    }
+  ]
+}

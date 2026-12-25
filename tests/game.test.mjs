@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {once} from 'node:events'
-import {lesson, sampleAnswer, settings, speeds} from '../src/lesson.js'
+import {languages} from '../src/languages.js'
+import {lesson, getLesson, sampleAnswer, settings, speeds} from '../src/lesson.js'
 
 // The entire test run is local. A developer's paid credentials are never loaded.
 process.env.SARVAM_ENV_FILE='tests/absent.test.env'
@@ -97,4 +98,50 @@ test('the local benchmark distinguishes file length from signal span',async()=>{
   assert.deepEqual(duration(wave),{rateHz:8000,clipMs:100,spanMs:70})
   assert.throws(()=>duration(wave.subarray(0,100)))
   assert.throws(()=>duration(Buffer.from('not a wave')))
+})
+const guides=JSON.parse(readFileSync('src/guides.json','utf8'))
+test('ten languages, each with three distinct turns and six independent hints',async t=>{
+  assert.equal(Object.keys(languages).length,10)
+  assert.equal(guides.en.length,6)
+  for(const [code,[name]] of Object.entries(languages)){
+    await t.test(name,async()=>{
+      const rows=getLesson(code)
+      assert.equal(rows.length,3)
+      assert.equal(new Set(guides[code]).size,6)
+      assert.ok(guides[code].every(v=>v.trim() && v.length<=175 && !/[<>]/.test(v)))
+      for(const [i,row] of rows.entries()){
+        const results=row.helps.map(s=>sampleAnswer(i,s,code)?.pass)
+        assert.deepEqual(results,i===1?[false,true]:[true,false])
+        assert.equal((await judge(i,row.model,code)).pass,true)
+        assert.equal(sampleAnswer(i,row.phonetic.toUpperCase(),code).pass,true)
+        assert.equal(sampleAnswer(i,'this is not a phrase',code),null)
+        for(const [part,mode] of [['line','clear'],['line','street'],['model','clear'],['response','street']]){
+          const body=phrase(i,part,mode,1,code)
+          assert.equal(body.language_code,code+'-IN')
+          assert.equal(body.text,row[part])
+          assert.ok(row[part].trim())
+          if(code!=='hi')assert.notEqual(row[part],lesson[i][part])
+        }
+      }
+    })
+  }
+})
+test('invalid lesson selectors never select a different language or reach the provider',async()=>{
+  for(const code of ['constructor','toString','en','/','hi-IN','',null,['mr']]){
+    assert.throws(()=>phrase(0,'line','clear',1,code),{status:400})
+    await assert.rejects(judge(0,'one tea',code),{status:400})
+  }
+})
+
+test('all precomputed transcriptions are tied to the scripted example and a short cue',()=>{
+  const data=JSON.parse(readFileSync('src/examples.json','utf8'))
+  assert.deepEqual(Object.keys(data),Object.keys(languages))
+  for(const rows of Object.values(data)){
+    assert.equal(rows.length,3)
+    for(const {heard,cue,accepted} of rows){
+      assert.equal(accepted,true)
+      assert.ok(heard.trim() && cue.trim())
+      assert.doesNotMatch(heard+cue,/[<>]|https?:/i)
+    }
+  }
 })

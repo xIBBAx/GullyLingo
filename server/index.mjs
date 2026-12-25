@@ -47,11 +47,11 @@ export function createServer(){
     try{body=JSON.parse(bytes)}catch{throw fault(400)}
     if(!body||typeof body!=='object')throw fault(400)
     if(url.pathname==='/api/say'){
-      const result=await talk(body.step,body.part,body.mode,body.speed)
+      const result=await talk(body.step,body.part,body.mode,body.speed,body.lang)
       res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':result.bytes.length,'Cache-Control':'private, no-store','X-Audio-Cache':result.hit?'hit':'miss'})
       return res.end(result.bytes)
     }
-    if(url.pathname==='/api/grade')return json(200,await judge(body.step,body.text))
+    if(url.pathname==='/api/grade')return json(200,await judge(body.step,body.text,body.lang))
     throw fault(404)
    }
    if(!['GET','HEAD'].includes(req.method))throw fault(405)
