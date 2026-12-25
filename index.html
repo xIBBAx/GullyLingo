@@ -13,18 +13,20 @@
   <meta property="og:image" content="https://xibbax.github.io/GullyLingo/share.png">
   <meta property="og:image:alt" content="GullyLingo by Ibrahim Sultan — playable Mumbai chai stall, Bengaluru auto stand, and pharmacy in 10 Indian languages.">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://xibbax.github.io/GullyLingo/share.png">
   <meta name="twitter:creator" content="@Ibrahimsultan__">
   <link rel="author" href="https://ibrahimsultan.com/">
   <link rel="icon" href="./icon.svg">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":["SoftwareApplication","VideoGame"],"name":"GullyLingo","applicationCategory":"EducationalApplication","operatingSystem":"Web browser","description":"Interactive street-conversation simulator and voice prosody lab across 10 Indian languages: Mumbai Chai Stall, Bengaluru Auto Stand, and Neighborhood Medicals.","genre":"Language learning","gamePlatform":"Web browser","url":"https://xibbax.github.io/GullyLingo/","codeRepository":"https://github.com/xIBBAx/GullyLingo","inLanguage":["en","hi","mr","ta","kn","te","ml","bn","gu","pa","or"],"author":{"@id":"https://ibrahimsultan.com/#person"},"isAccessibleForFree":true,"numberOfPlayers":{"@type":"QuantitativeValue","value":1}},{"@type":"Person","@id":"https://ibrahimsultan.com/#person","name":"Ibrahim Sultan","url":"https://ibrahimsultan.com/","jobTitle":"AI/ML Systems Engineer","sameAs":["https://github.com/xIBBAx","https://www.linkedin.com/in/-ibrahim-sultan/","https://x.com/Ibrahimsultan__"]}]}</script>
-  <script type="module" crossorigin src="./assets/index-C5_GuQZl.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-C2iqVz9f.css">
+  <script type="module" crossorigin src="./assets/index-BdZyhv-o.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CexFOAv_.css">
 <link rel="canonical" href="https://xibbax.github.io/GullyLingo/"><meta property="og:url" content="https://xibbax.github.io/GullyLingo/"></head>
 <body>
 <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
 <header class="top">
   <div class="brand"><img src="./icon.svg" width="36" height="36" alt=""><span>GullyLingo</span></div>
   <div class="nav">
+    <button type="button" id="livePill" class="live-pill offline" title="Connection status for live Sarvam API inference"><i class="live-dot" aria-hidden="true"></i><span id="livePillText">Checking API…</span></button>
     <button type="button" id="language" aria-haspopup="dialog" aria-label="Choose practice and hint languages"><span id="languageName">Hindi</span> ▾</button>
     <button type="button" id="sound" aria-pressed="true"></button>
     <button type="button" id="help">Help</button>
@@ -39,6 +41,7 @@
     <button type="button" role="tab" id="tab-scanner" data-view="scanner" aria-selected="false">Menu Scanner <span class="tag-pill">Doc AI</span></button>
     <button type="button" role="tab" id="tab-agent" data-view="agent" aria-selected="false">Vendor Agent <span class="tag-pill">Live</span></button>
     <button type="button" role="tab" id="tab-lab" data-view="lab" aria-selected="false">Voice Lab <span class="tag-pill">Beta</span></button>
+    <button type="button" role="tab" id="tab-report" data-view="report" aria-selected="false">Field Report <span class="tag-pill">44 Clips</span></button>
   </div>
 </nav>
 
@@ -104,6 +107,7 @@
         <section id="result" hidden>
           <h2 id="outcome" tabindex="-1"></h2>
           <p id="feedback"></p>
+          <div id="liveTelemetry" class="telemetry-box" hidden></div>
           <div id="coach"></div>
           <div id="prismBar" class="prism-bar" hidden></div>
           <div id="repairBox" class="repair-box" hidden></div>
@@ -180,11 +184,11 @@
         <div>
           <p class="eyebrow">Sarvam Document AI · /doc-ai/v1/job/parse</p>
           <h2>Street Menu &amp; Fare-Card Scanner</h2>
-          <p class="panel-lead">Pick any real pre-scanned Indian street board below—or upload your own menu or auto tariff photo on the local server—and turn any extracted item into an instant playable ordering round.</p>
+          <p class="panel-lead">Snap or upload any real street menu, auto tariff card, or medicine slip—or tap a pre-scanned Indian board below—to extract items with Document AI, add Mayura translations &amp; pronunciation, and practise ordering aloud.</p>
         </div>
         <label class="upload-btn" id="uploadCardWrap">
-          <input type="file" id="menuFile" accept="image/png,image/jpeg,image/webp,application/pdf" class="visually-hidden">
-          <span>Upload menu photo (live server)</span>
+          <input type="file" id="menuFile" name="menuFile" accept="image/png,image/jpeg,image/webp,application/pdf" class="visually-hidden">
+          <span id="uploadBtnText">Upload / snap street photo</span>
         </label>
       </div>
       <p id="scanStatus" role="status" class="status-line"></p>
@@ -228,10 +232,57 @@
       <div class="panel-head">
         <div>
           <p class="eyebrow">Beta Testers Experiment Bench · Sarvam's Latest TTS Model</p>
-          <h2>Voice Prosody &amp; Diagnostic Lab</h2>
-          <p class="panel-lead">Compare Textbook vs. Street synthesis side-by-side with decoded PCM waveforms, −40 dBFS active speech spans, trailing silence padding, and 10-language Saaras vs. Dictate diagnostics.</p>
+          <h2>Voice Prosody &amp; Live Custom Phrase Lab</h2>
+          <p class="panel-lead">Synthesize ANY custom Indian street line live in Textbook vs. Street delivery—or compare any of the 360 verified scene clips—with decoded PCM waveforms, −40 dBFS active spans, and silence-padding ratios.</p>
         </div>
       </div>
+
+      <!-- LIVE CUSTOM PHRASE A/B BENCH -->
+      <section class="custom-bench" aria-labelledby="customBenchHeading">
+        <div class="bench-head">
+          <div>
+            <h3 id="customBenchHeading">Live Custom Street Phrase A/B Bench</h3>
+            <p class="section-sub">Type any Hindi, Tamil, Kannada, Hinglish, or Tanglish street line (up to 120 chars) to synthesize both Textbook and Street takes live and inspect real speech-vs-silence waveforms.</p>
+          </div>
+          <span id="customBenchMode" class="tag-pill">Live API</span>
+        </div>
+        <form id="customVoiceForm" class="bench-form" aria-labelledby="customBenchHeading">
+          <div class="bench-field">
+            <label for="customPhraseInput">Custom street phrase <span id="customCharCount" class="char-count">0/120</span></label>
+            <input id="customPhraseInput" name="customPhrase" type="text" maxlength="120" autocomplete="off" enterkeyhint="go" aria-describedby="customBenchStatus" placeholder="e.g., Bhaiya, Indiranagar metro-ge meter haaki please." required>
+          </div>
+          <div class="bench-lang">
+            <label for="customPhraseLang">Target language</label>
+            <select id="customPhraseLang" name="customLang"></select>
+          </div>
+          <button type="submit" id="synthCustomBtn" class="primary compact-btn">Synthesize A/B Live</button>
+        </form>
+        <div class="chip-row" id="customPresets">
+          <button type="button" data-preset-lang="hi" data-preset-text="Bhaiya, ek cutting chai dena, thoda kam sugar please.">Hinglish chai</button>
+          <button type="button" data-preset-lang="kn" data-preset-text="Anna, Indiranagar metro-ge meter haaki please.">Kanglish auto</button>
+          <button type="button" data-preset-lang="ta" data-preset-text="Anna, oru paracetamol strip kudunga, after food thaane?">Tanglish pharmacy</button>
+          <button type="button" data-preset-lang="mr" data-preset-text="Dada, meterne chala please, station javal stop kara.">Marathi-Eng</button>
+        </div>
+        <p id="customBenchStatus" role="status" class="status-line"></p>
+        <div id="customWaveGrid" class="wave-grid" hidden>
+          <article class="wave-card">
+            <div class="wave-head">
+              <h3>Custom Textbook <span class="meta-pill">pace 0.88 · pitch 0</span></h3>
+              <button type="button" class="play-mini" id="customPlayClear">Play 1×</button>
+            </div>
+            <canvas id="customWaveClear" width="520" height="88" aria-label="Custom textbook delivery waveform"></canvas>
+            <p id="customStatsClear" class="wave-stats"></p>
+          </article>
+          <article class="wave-card">
+            <div class="wave-head">
+              <h3>Custom Street <span class="meta-pill">pace 1.04 · pitch +0.065</span></h3>
+              <button type="button" class="play-mini" id="customPlayStreet">Play 1×</button>
+            </div>
+            <canvas id="customWaveStreet" width="520" height="88" aria-label="Custom street delivery waveform"></canvas>
+            <p id="customStatsStreet" class="wave-stats"></p>
+          </article>
+        </div>
+      </section>
 
       <div class="lab-controls">
         <div>
@@ -301,6 +352,62 @@
         <h3>Content Studio Cross-Language Dubbing &amp; 10-Product Architecture</h3>
         <div id="contentStudioCard" class="dub-card"></div>
         <div id="productGrid" class="product-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EMPIRICAL BETA FIELD REPORT -->
+  <section id="reportView" class="panel-view" role="tabpanel" aria-labelledby="tab-report" hidden>
+    <div class="panel-shell">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Empirical Beta Testers Study · Reproducible Sarvam AI Benchmarks</p>
+          <h2>Indian Street Speech Field Report</h2>
+          <p class="panel-lead">44 live audio clips tested across all 10 Indian languages: pure native script vs. real Hinglish/Tanglish/Kanglish street code-switching, end-to-end TTS → Saaras vs. Dictate → Text-LID → Sarvam Prism → Mayura round-trips, and a 4-language 2×3 pace × pitch sweep.</p>
+        </div>
+        <div class="verdict-btns">
+          <button type="button" id="downloadFieldJson" class="secondary-btn">Download JSON</button>
+          <button type="button" id="copyFieldMd" class="accent-btn">Copy Markdown</button>
+        </div>
+      </div>
+      <p id="reportExportStatus" role="status" class="status-line"></p>
+
+      <div id="reportKpis" class="kpi-grid"></div>
+
+      <div class="lab-section">
+        <h3>Reproducible Engineering Findings for Sarvam</h3>
+        <div id="reportIssues" class="findings-grid"></div>
+      </div>
+
+      <div class="lab-section">
+        <div class="section-bar">
+          <div>
+            <h3>Round-Trip Intelligibility: Pure Native vs. Street Code-Switched</h3>
+            <p class="section-sub">Sarvam Prism <code>understood</code> (<code>noul</code>) probability after synthesizing each sentence with Sarvam's latest TTS model and transcribing back via Saaras.</p>
+          </div>
+          <div class="verdict-btns" role="group" aria-label="Filter by language family">
+            <button type="button" data-family-filter="all" aria-pressed="true">All 10</button>
+            <button type="button" data-family-filter="indo-aryan" aria-pressed="false">Indo-Aryan (6)</button>
+            <button type="button" data-family-filter="dravidian" aria-pressed="false">Dravidian (4)</button>
+          </div>
+        </div>
+        <div id="reportBars" class="bars-box"></div>
+      </div>
+
+      <div class="lab-section">
+        <h3>10-Language Native vs. Code-Mix Diagnostic Table</h3>
+        <p class="section-sub">Highlighted rows mark real script drift where Saaras misrouted Marathi-Eng (<code>hi-IN</code>) or Bengali-Eng (<code>en-IN</code> "Sugar Comb") while vocabulary-guided Dictate restored the native script.</p>
+        <div class="table-wrap responsive-wrap" tabindex="0" role="region" aria-labelledby="pairsCaption">
+          <table id="reportPairsTable" class="responsive-table pairs-table"></table>
+        </div>
+      </div>
+
+      <div class="lab-section">
+        <h3>4-Language 2×3 Prosody Factorial Sweep (Short 3-Word Prompts)</h3>
+        <p class="section-sub">Contrasts against the 4.0% padding seen on 2-clause street sentences: short Hindi &amp; Malayalam questions spike up to 58.3% trailing silence, proving stop-token padding is length- and script-dependent.</p>
+        <div class="table-wrap responsive-wrap" tabindex="0" role="region" aria-labelledby="sweepCaption">
+          <table id="reportSweepTable" class="responsive-table sweep-table"></table>
+        </div>
       </div>
     </div>
   </section>
