@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf4e4">
+  <title>GullyLingo by Ibrahim Sultan | Survive Indian street conversations in 10 languages</title>
+  <meta name="description" content="Practice real Mumbai chai stalls, Bengaluru auto fare negotiations, and pharmacy quick-asks in 10 Indian languages. Built by Ibrahim Sultan with 10 Sarvam AI products.">
+  <meta name="author" content="Ibrahim Sultan">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="GullyLingo · Indian Street Language Simulator by Ibrahim Sultan">
+  <meta property="og:description" content="Order a ₹10 cutting chai, negotiate a Bengaluru auto meter, or ask for fever medicine across 10 Indian languages. Powered by Sarvam AI.">
+  <meta property="og:image" content="https://xibbax.github.io/GullyLingo/share.png">
+  <meta property="og:image:alt" content="GullyLingo by Ibrahim Sultan — playable Mumbai chai stall, Bengaluru auto stand, and pharmacy in 10 Indian languages.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@Ibrahimsultan__">
+  <link rel="author" href="https://ibrahimsultan.com/">
+  <link rel="icon" href="./icon.svg">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":["SoftwareApplication","VideoGame"],"name":"GullyLingo","applicationCategory":"EducationalApplication","operatingSystem":"Web browser","description":"Interactive street-conversation simulator and voice prosody lab across 10 Indian languages: Mumbai Chai Stall, Bengaluru Auto Stand, and Neighborhood Medicals.","genre":"Language learning","gamePlatform":"Web browser","url":"https://xibbax.github.io/GullyLingo/","codeRepository":"https://github.com/xIBBAx/GullyLingo","inLanguage":["en","hi","mr","ta","kn","te","ml","bn","gu","pa","or"],"author":{"@id":"https://ibrahimsultan.com/#person"},"isAccessibleForFree":true,"numberOfPlayers":{"@type":"QuantitativeValue","value":1}},{"@type":"Person","@id":"https://ibrahimsultan.com/#person","name":"Ibrahim Sultan","url":"https://ibrahimsultan.com/","jobTitle":"AI/ML Systems Engineer","sameAs":["https://github.com/xIBBAx","https://www.linkedin.com/in/-ibrahim-sultan/","https://x.com/Ibrahimsultan__"]}]}</script>
+  <script type="module" crossorigin src="./assets/index-C5_GuQZl.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C2iqVz9f.css">
+<link rel="canonical" href="https://xibbax.github.io/GullyLingo/"><meta property="og:url" content="https://xibbax.github.io/GullyLingo/"></head>
+<body>
+<a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+<header class="top">
+  <div class="brand"><img src="./icon.svg" width="36" height="36" alt=""><span>GullyLingo</span></div>
+  <div class="nav">
+    <button type="button" id="language" aria-haspopup="dialog" aria-label="Choose practice and hint languages"><span id="languageName">Hindi</span> ▾</button>
+    <button type="button" id="sound" aria-pressed="true"></button>
+    <button type="button" id="help">Help</button>
+  </div>
+</header>
+
+<nav class="scene-bar" aria-label="Scenes and tools">
+  <div class="tablist" role="tablist" aria-label="Choose a street scene or Sarvam AI tool">
+    <button type="button" role="tab" id="tab-chai" data-view="chai" aria-selected="true">Chai Stall <span class="tag-pill">Mumbai</span></button>
+    <button type="button" role="tab" id="tab-auto" data-view="auto" aria-selected="false">Auto Fare <span class="tag-pill">Bengaluru</span></button>
+    <button type="button" role="tab" id="tab-pharmacy" data-view="pharmacy" aria-selected="false">Medicals <span class="tag-pill">Pharmacy</span></button>
+    <button type="button" role="tab" id="tab-scanner" data-view="scanner" aria-selected="false">Menu Scanner <span class="tag-pill">Doc AI</span></button>
+    <button type="button" role="tab" id="tab-agent" data-view="agent" aria-selected="false">Vendor Agent <span class="tag-pill">Live</span></button>
+    <button type="button" role="tab" id="tab-lab" data-view="lab" aria-selected="false">Voice Lab <span class="tag-pill">Beta</span></button>
+  </div>
+</nav>
+
+<main id="main-content" tabindex="-1">
+  <!-- PLAYABLE STREET VIEW (Scenes 1, 2, 3) -->
+  <div id="playView" class="layout" role="tabpanel" aria-labelledby="tab-chai">
+    <section class="street" aria-label="Interactive street scene">
+      <div id="world" role="img" aria-label="Mohan stands behind a tea counter under a striped canopy in a sunlit Mumbai lane."></div>
+      <div class="place"><span id="pin"></span><span id="placeCity">Mumbai</span><span class="sep">/</span><span id="placeLanguage">Hindi</span></div>
+      <div id="chaiToast" class="scene-reaction" hidden></div>
+      <button type="button" id="replayMe" hidden>Hear my reply</button>
+    </section>
+
+    <section class="practice" aria-label="Practice ordering">
+      <div class="turn"><b id="count">Step 1 of 3</b><div class="track" aria-hidden="true"><i></i><i></i><i></i></div></div>
+
+      <div id="round">
+        <h1 id="title" tabindex="-1">Order a cutting chai</h1>
+        <p id="goal">Ask for one small glass of tea.</p>
+
+        <div class="listen">
+          <div class="speech">
+            <button type="button" id="play" aria-label="Listen to vendor"></button>
+            <div class="speech-copy">
+              <p id="line" lang="hi"></p>
+              <b id="latin"></b>
+              <p id="meaning"></p>
+            </div>
+          </div>
+          <div class="lab" aria-label="Compare deliveries">
+            <div class="choices" role="group" aria-label="Compare voice delivery">
+              <button type="button" data-mode="clear" aria-pressed="false">Textbook</button>
+              <button type="button" data-mode="street" aria-pressed="true">Street</button>
+            </div>
+            <button type="button" id="speed" aria-label="Change voice speed">1×</button>
+          </div>
+        </div>
+
+        <p id="notice" role="status"></p>
+
+        <div id="action">
+          <button type="button" id="mic" class="primary"></button>
+          <div class="alternatives">
+            <button type="button" id="type">Type a reply</button>
+            <button type="button" id="suggest">Pick a phrase</button>
+            <button type="button" id="dictateToggle" aria-pressed="false" hidden>Clean dictation: Off</button>
+          </div>
+          <div id="mirror" hidden>
+            <b id="mirrorLine"></b>
+            <div class="alternatives"><button type="button" id="hearBack">My voice</button><button type="button" id="hearModel">Example</button></div>
+            <p>Which phrase did you mean?</p>
+          </div>
+          <div id="options" hidden></div>
+          <form id="answer" hidden>
+            <label for="input">Your reply</label>
+            <div class="entry">
+              <input id="input" autocomplete="off" maxlength="200" placeholder="Ek cutting chai, please" required>
+              <button id="send" type="submit">Send</button>
+            </div>
+          </form>
+        </div>
+
+        <section id="result" hidden>
+          <h2 id="outcome" tabindex="-1"></h2>
+          <p id="feedback"></p>
+          <div id="coach"></div>
+          <div id="prismBar" class="prism-bar" hidden></div>
+          <div id="repairBox" class="repair-box" hidden></div>
+          <div id="cultureNote" class="culture-note" hidden></div>
+          <details id="check">
+            <summary>Transcript vs. Intent Diagnostic (Saaras · Dictate · Text-LID · Prism)</summary>
+            <div class="diag-body">
+              <p><strong>Saaras raw ASR:</strong> <span id="exampleTranscript"></span> <span id="saarasScriptTag" class="script-badge"></span></p>
+              <p id="dictateLine" hidden><strong>Dictate (street vocab):</strong> <span id="dictateTranscript"></span> <span id="dictateScriptTag" class="script-badge ok"></span></p>
+              <p id="romanLine" hidden><strong>Mayura spoken Romanization:</strong> <span id="romanGuide"></span></p>
+              <p id="exampleNote"></p>
+            </div>
+          </details>
+          <div class="alternatives">
+            <button type="button" id="example">Hear the phrase</button>
+            <button type="button" id="retry">Try again</button>
+          </div>
+          <button type="button" id="shadow" hidden>Compare my voice with the example</button>
+          <button type="button" class="primary" id="next">Next step</button>
+        </section>
+      </div>
+
+      <section id="finish" hidden>
+        <h1 tabindex="-1" id="won">Chai is served!</h1>
+        <p id="finishSummary">You ordered a cutting chai with less sugar and asked for the price. That’s ₹10.</p>
+        <div id="book"></div>
+        <button type="button" class="primary" id="card">Save my phrase card</button>
+        <div class="finish-actions">
+          <button type="button" class="secondary-btn" id="nextScene">Try next scene →</button>
+          <button type="button" class="secondary-btn" id="restart">Play again</button>
+        </div>
+        <div class="alternatives">
+          <button type="button" id="copy">Copy my result</button>
+          <button type="button" id="review" aria-expanded="false" aria-controls="reviewLab">Quick A/B compare</button>
+          <button type="button" id="openFullLab">Open full Voice Lab</button>
+        </div>
+        <div id="reviewLab" hidden>
+          <label for="comparePhrase">Compare one line at 1×</label>
+          <select id="comparePhrase">
+            <option value="0">1. Step one</option>
+            <option value="1">2. Step two</option>
+            <option value="2">3. Step three</option>
+          </select>
+          <p id="compareLine"></p>
+          <div class="choices">
+            <button type="button" data-compare="clear">Play Textbook</button>
+            <button type="button" data-compare="street">Play Street</button>
+          </div>
+          <p id="lengths" role="status"></p>
+          <div id="voteRow" hidden>
+            <b>Which was easier to follow?</b>
+            <div class="alternatives">
+              <button type="button" data-vote="clear">Textbook</button>
+              <button type="button" data-vote="street">Street</button>
+              <button type="button" data-vote="same">No difference</button>
+            </div>
+          </div>
+          <button type="button" id="notes" hidden>Copy comparison notes</button>
+        </div>
+        <p id="copyStatus" role="status"></p>
+      </section>
+
+      <footer>
+        <span>10 Sarvam AI products · <button type="button" class="link-btn" id="footerLabBtn">Inspect Voice Lab</button></span>
+        <a href="https://ibrahimsultan.com/" target="_blank" rel="noopener">Ibrahim Sultan</a>
+      </footer>
+    </section>
+  </div>
+
+  <!-- DOCUMENT AI STREET MENU / RATE-CARD SCANNER -->
+  <section id="scannerView" class="panel-view" role="tabpanel" aria-labelledby="tab-scanner" hidden>
+    <div class="panel-shell">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Sarvam Document AI · /doc-ai/v1/job/parse</p>
+          <h2>Street Menu &amp; Fare-Card Scanner</h2>
+          <p class="panel-lead">Pick any real pre-scanned Indian street board below—or upload your own menu or auto tariff photo on the local server—and turn any extracted item into an instant playable ordering round.</p>
+        </div>
+        <label class="upload-btn" id="uploadCardWrap">
+          <input type="file" id="menuFile" accept="image/png,image/jpeg,image/webp,application/pdf" class="visually-hidden">
+          <span>Upload menu photo (live server)</span>
+        </label>
+      </div>
+      <p id="scanStatus" role="status" class="status-line"></p>
+      <div id="scannedCards" class="card-grid"></div>
+      <div id="customOrderStage" class="custom-stage" hidden></div>
+    </div>
+  </section>
+
+  <!-- VOICE AGENTS LIVE CONVERSATIONAL VENDOR -->
+  <section id="agentView" class="panel-view" role="tabpanel" aria-labelledby="tab-agent" hidden>
+    <div class="panel-shell">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Sarvam Voice Agents · sarvam-105b-conversations</p>
+          <h2>Live Street Vendor Voice Agent</h2>
+          <p class="panel-lead">Talk naturally with Mohan (Mumbai chai), Ravi (Bengaluru auto), or Meera (chemist) in colloquial Indian speech. Works with verified multi-turn transcripts on the free site, and full live conversation on the local server.</p>
+        </div>
+        <div class="inline-controls">
+          <label for="agentScene" class="visually-hidden">Choose vendor</label>
+          <select id="agentScene">
+            <option value="chai">Mohan · Mumbai Chai Stall</option>
+            <option value="auto">Ravi · Bengaluru Auto Stand</option>
+            <option value="pharmacy">Meera · Neighborhood Medicals</option>
+          </select>
+        </div>
+      </div>
+      <div id="agentFeed" class="agent-feed" aria-live="polite"></div>
+      <form id="agentForm" class="agent-form">
+        <label for="agentInput" class="visually-hidden">Say or type anything to the vendor</label>
+        <input id="agentInput" maxlength="200" autocomplete="off" placeholder="Try: Ek cutting chai, adrak zyada aur cheeni kam...">
+        <button type="submit" class="primary compact-btn">Send turn</button>
+      </form>
+      <div id="agentQuickPrompts" class="chip-row"></div>
+      <p id="agentStatus" role="status" class="status-line"></p>
+    </div>
+  </section>
+
+  <!-- BETA TESTERS VOICE EXPERIMENT LAB & 10-PRODUCT BENCH -->
+  <section id="labView" class="panel-view" role="tabpanel" aria-labelledby="tab-lab" hidden>
+    <div class="panel-shell">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Beta Testers Experiment Bench · Sarvam's Latest TTS Model</p>
+          <h2>Voice Prosody &amp; Diagnostic Lab</h2>
+          <p class="panel-lead">Compare Textbook vs. Street synthesis side-by-side with decoded PCM waveforms, −40 dBFS active speech spans, trailing silence padding, and 10-language Saaras vs. Dictate diagnostics.</p>
+        </div>
+      </div>
+
+      <div class="lab-controls">
+        <div>
+          <label for="labScene">Scene</label>
+          <select id="labScene">
+            <option value="chai">Mumbai Chai Stall</option>
+            <option value="auto">Bengaluru Auto Stand</option>
+            <option value="pharmacy">Neighborhood Medicals</option>
+          </select>
+        </div>
+        <div>
+          <label for="labLang">Language</label>
+          <select id="labLang"></select>
+        </div>
+        <div>
+          <label for="labStep">Prompt</label>
+          <select id="labStep">
+            <option value="0">Turn 1</option>
+            <option value="1">Turn 2</option>
+            <option value="2">Turn 3</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="wave-grid">
+        <article class="wave-card">
+          <div class="wave-head">
+            <h3>Textbook <span class="meta-pill">pace 0.88 · pitch 0</span></h3>
+            <button type="button" class="play-mini" id="labPlayClear">Play 1×</button>
+          </div>
+          <canvas id="waveClear" width="520" height="88" aria-label="Textbook delivery waveform"></canvas>
+          <p id="statsClear" class="wave-stats">Tap Play 1× to measure PCM duration and −40 dBFS active span.</p>
+        </article>
+        <article class="wave-card">
+          <div class="wave-head">
+            <h3>Street <span class="meta-pill">pace 1.04 · pitch +0.065</span></h3>
+            <button type="button" class="play-mini" id="labPlayStreet">Play 1×</button>
+          </div>
+          <canvas id="waveStreet" width="520" height="88" aria-label="Street delivery waveform"></canvas>
+          <p id="statsStreet" class="wave-stats">Tap Play 1× to measure PCM duration and −40 dBFS active span.</p>
+        </article>
+      </div>
+
+      <div class="verdict-bar">
+        <p id="labDelta" role="status">Play both takes to compute Street − Textbook duration delta and active-speech padding.</p>
+        <div class="verdict-btns" role="group" aria-label="Listener verdict">
+          <button type="button" data-lab-vote="clear">Textbook clearer</button>
+          <button type="button" data-lab-vote="street">Street clearer</button>
+          <button type="button" data-lab-vote="same">No difference</button>
+          <button type="button" id="labCopyNotes" class="accent-btn" hidden>Copy lab report</button>
+        </div>
+      </div>
+
+      <div class="lab-section">
+        <h3>Controlled Pitch-Fixed Experiment (pitch = 0 · “चीनी कितनी डालूँ?”)</h3>
+        <p class="section-sub">Holding pitch constant at 0 confirmed pace shortens speech monotonically, while endpoint silence padding stays 948–1,228 ms (up to 57% of total WAV duration).</p>
+        <div class="table-wrap"><table id="paceTable"></table></div>
+      </div>
+
+      <div class="lab-section">
+        <h3>10-Language Transcript vs. Intent Bench (Saaras · Dictate · Text-LID · Prism · EmbeddingGemma-2)</h3>
+        <p class="section-sub">Every row uses real Sarvam API outputs on verified learner clips. Notice Gujarati: Saaras switched script (Text-LID returned null), while Sarvam Dictate with street vocabulary restored exact Gujarati script (Gujr).</p>
+        <div class="table-wrap"><table id="diagTable"></table></div>
+      </div>
+
+      <div class="lab-section">
+        <h3>Content Studio Cross-Language Dubbing &amp; 10-Product Architecture</h3>
+        <div id="contentStudioCard" class="dub-card"></div>
+        <div id="productGrid" class="product-grid"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="langDialog" closedby="any" aria-labelledby="langTitle">
+  <button type="button" id="langClose" aria-label="Close language settings">Close</button>
+  <h2 id="langTitle">Languages</h2>
+  <label for="practiceLang">Practise speaking</label>
+  <select id="practiceLang"></select>
+  <label for="hintLang">See hints in</label>
+  <select id="hintLang"></select>
+  <p>Changing the spoken language restarts the active scene. You can switch hint languages anytime.</p>
+  <button type="button" class="primary" id="applyLang">Apply</button>
+</dialog>
+
+<dialog id="dialog" closedby="any" aria-labelledby="dialogtitle">
+  <button type="button" id="close" aria-label="Close">Close</button>
+  <h2 id="dialogtitle">How GullyLingo works</h2>
+  <p id="howTo">Pick any of three Indian street scenes—Mumbai Chai Stall, Bengaluru Auto Stand, or Neighborhood Medicals—and finish three quick turns in 10 Indian languages.</p>
+  <p>Tap <strong>Textbook</strong> or <strong>Street</strong> to hear the same line with two prosody settings, or open <strong>Voice Lab</strong> to inspect live PCM waveforms, −40 dBFS active spans, and Saaras vs. Dictate transcripts.</p>
+  <p id="privacy">Speaking sends up to 10 seconds of audio to Sarvam for transcription. Your reply goes to Sarvam for coaching and Prism intent calibration. Avoid personal information. No microphone audio is saved on disk.</p>
+  <button type="button" class="primary" id="gotit">Let’s play</button>
+</dialog>
+
+<noscript>Enable JavaScript to play GullyLingo.</noscript>
+</body>
+</html>
