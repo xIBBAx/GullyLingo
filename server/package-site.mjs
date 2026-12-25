@@ -34,7 +34,7 @@ for (const sceneId of SCENE_IDS) {
 
 const index = path.join(root, 'index.html')
 let html = fs.readFileSync(index, 'utf8')
-  .replace(/content="(?:\.|)\/share\.png"/, 'content="' + site.href + 'share.png"')
+  .replace(/content="(?:\.|)\/share\.png"/g, 'content="' + site.href + 'share.png"')
   .replace('</head>', '<link rel="canonical" href="' + site.href + '"><meta property="og:url" content="' + site.href + '"></head>')
   .replace('href="/icon.svg"', 'href="./icon.svg"')
 if (!html.includes(site.href + 'share.png')) throw Error('Missing preview')

@@ -11,6 +11,8 @@
   "scripts": {
     "dev": "node server/index.mjs --dev",
     "build": "vite build",
+    "build:worker": "node server/build-worker.mjs",
+    "field-study": "node server/run-field-study.mjs",
     "start": "node server/index.mjs",
     "benchmark": "node server/benchmark.mjs",
     "test": "node --test tests/*.test.mjs",

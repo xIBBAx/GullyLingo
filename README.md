@@ -1,6 +1,6 @@
 # GullyLingo
 
-**[Play GullyLingo in your browser](https://xibbax.github.io/GullyLingo/)** · [Try Bengaluru Auto Fare](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en) · [Try Tamil with Marathi hints](https://xibbax.github.io/GullyLingo/?scene=chai&speak=ta&hints=mr) · [Open the Beta Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab)
+**[Play GullyLingo in your browser](https://xibbax.github.io/GullyLingo/)** · [Try Bengaluru Auto Fare](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en) · [Open the Live Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab) · [Read the 44-Clip Beta Field Report](https://xibbax.github.io/GullyLingo/?scene=report)
 
 I’m [Ibrahim Sultan](https://ibrahimsultan.com/), an AI/ML systems engineer and WebGL developer in Mumbai. I built GullyLingo solo for the **Sarvam Year-End Hackathon 2026** (Beta Testers track) to solve a simple, everyday problem across India: surviving the 30 seconds *after* you say hello—asking for less sugar at a chai tapri, politely insisting on the meter at a Bengaluru auto stand, or double-checking whether a fever tablet goes after food at a local chemist.
 
@@ -16,9 +16,14 @@ Play directly on your phone or laptop—no account, no login, no microphone requ
 
 Every scene speaks all **10 Indian languages**: **Hindi, Marathi, Tamil, Kannada, Telugu, Malayalam, Bengali, Gujarati, Punjabi, and Odia**, backed by **360 verified Sarvam TTS WAV clips** (`3 scenes × 10 languages × 3 turns × 4 takes`), plus independent home-language hints.
 
-## Architecture & all 10 Sarvam AI integrations
+## Architecture, live Cloudflare Worker proxy & all 10 Sarvam AI integrations
 
-Every Sarvam product listed below powers a real, tested route in `server/sarvam.mjs` and `server/index.mjs`, with verified outputs surfaced on the public zero-key site and live execution available on the local server:
+Every Sarvam product listed below powers a real, tested route in both the local Node server (`server/sarvam.mjs`, `server/index.mjs`) and the **zero-dependency Cloudflare Workers live proxy** (`worker/index.mjs`, with encrypted Worker secrets, deterministic KV caching, per-IP rate limits, daily global credit-unit cap, and seamless automatic fallback to 360 verified offline WAVs so public demos never break):
+
+- **Live Mic Mode across all 3 scenes (`/api/live-turn`):** Hold-to-speak runs **Saaras** + **Dictate** in parallel (highlighting live script diffs via **Text-LID**), scores intent & politeness via **Sarvam Prism** + **Sarvam 105B**, and speaks back live via **Voice Agents** + **Sarvam's latest TTS model** with measured per-stage latency telemetry.
+- **Live Street Menu / Auto Fare-Card / Medicine Strip Scanner (`/api/scan-menu`):** Upload or snap any real street photo -> **Document AI** extracts items & prices -> **Mayura Translate & Transliterate** builds the ordering line & spoken guide -> hear it live via Sarvam TTS.
+- **Live Custom Phrase A/B Bench (`/api/say-custom`):** Type any custom Hinglish/Tanglish/Kanglish/native line (up to 120 chars) in Voice Lab to synthesize Textbook vs. Street live and inspect decoded PCM waveforms and silence-padding ratios.
+- **Interactive Beta Field Report (`?scene=report`):** Explores our reproducible 44-clip, 10-language study (`npm run field-study` -> `src/field-study.json`) with downloadable JSON/Markdown findings.
 
 ```mermaid
 flowchart LR
@@ -49,14 +54,15 @@ flowchart LR
 | 9 | **Voice Agents** | `POST /v2/chat/completions` (`sarvam-105b-conversations`) | Live colloquial multi-turn vendor conversation loop with Mohan, Ravi, and Meera | [server/sarvam.mjs](server/sarvam.mjs), [src/main.js](src/main.js) |
 | 10 | **Content Studio** | `POST /dubbing/jobs` | Creates and tracks voice-cloned cross-language dubbing jobs (`hi-IN → ta-IN`) for street dialogue clips | [server/sarvam.mjs](server/sarvam.mjs) |
 
-## Four real findings from our Beta Testers Voice Lab
+## Five real findings from our Beta Testers Voice Lab & Field Study
 
-Everything below is reproducible and inspectable live inside the **Voice Lab** tab and documented in full in [BENCHMARK.md](BENCHMARK.md):
+Everything below is reproducible, inspectable live inside the **Voice Lab** (`?scene=lab`) and **Field Report** (`?scene=report`) tabs, and documented in full in [BENCHMARK.md](BENCHMARK.md):
 
-1. **20 of 90 matched TTS pairs (22.2%) ran longer under the higher-pace Street setting** across all 3 scenes (9/30 Chai, 8/30 Auto, 3/30 Pharmacy — up to **+562 ms** in Punjabi Auto Turn 1).
-2. **Controlled pitch-fixed follow-up (`pitch = 0`) isolated the cause:** holding pitch constant on `"चीनी कितनी डालूँ?"` (`0.85× / 1.00× / 1.15×`) shortened duration monotonically (`2,231 → 2,160 → 1,860 ms`), revealing **948–1,228 ms of silence outside the −40 dBFS speech span** (up to **57%** of total file length). The Voice Lab renders decoded PCM waveforms so you can visually see the active span vs. trailing silence padding on every clip.
-3. **Sarvam Dictate + Text-LID + Prism rescued a real Gujarati ASR bug:** Saaras transcribed `"એક કટિંગ ચા આપો."` as merged Devanagari `"एक कटिंग चापो।"` (where `Text-LID` returned `null` and Sarvam Prism’s `understood` probability dropped from `94.7%` to `32.4%`, even though 105B passed intent). Running the exact same WAV through **Sarvam Dictate (`dictate-v1`)** with scene street vocabulary restored exact Gujarati script (`"એક કટિંગ ચા આપો."`, `Text-LID: Gujr`).
-4. **Cross-API Odia code mismatch (`od-IN` vs. `or-IN`):** Sarvam TTS, Translate, and Transliterate expect `od-IN` for Odia, whereas `/v2/dictate` expects standard ISO 639-1 `or-IN` (and `auto` instead of Saaras’s `unknown`). GullyLingo normalizes this cleanly on the server.
+1. **Length-dependent silence padding (`4.0%` vs. up to `58.3%`):** Across 20 two-clause street sentences (~3–4 s) in all 10 languages, silence padding averaged just **4.0%**. In our 4-language 2×3 factorial sweep on short 3-word prompts, however, Hindi spiked to **38.6–58.3%** (`1,386 ms` silence in `2,378 ms`) and Malayalam hit **28.0–45.3%**, while Gujarati (`8.6–11.0%`) and Tamil (`8.7–10.5%`) stayed compact—explaining why 20 of 90 fast Street clips ran longer than Textbook clips.
+2. **Sarvam's latest TTS model thrives on real Indian street code-switching:** All 10 Hinglish/Kanglish/Tanglish/Gujlish/Marathi-Eng/Manglish/Tenglish/Benglish/Punglish/Odia-Eng sentences passed 10/10 round-trip intent verification with **82.7%** average Prism `understood` probability (vs. **81.1%** pure native script; Malayalam Manglish jumped `+17.9` pts).
+3. **Dual-pass Saaras + Dictate rescues live script drift:** On Gujarati Turn 1, Saaras output merged Devanagari (`"एक कटिंग चापो।"` -> Prism `understood` fell from `94.7% → 32.4%`) while Dictate restored `"એક કટિંગ ચા આપો."` (`Gujr`). In our 10-language code-switch study, Saaras also drifted Marathi-Eng to `hi-IN` (`जवल`, `Text-LID: null`) and Bengali-Eng to `en-IN` `"Sugar Comb"` (`62.9%`)—both rescued to native scripts by Dictate with street vocabulary.
+4. **Mayura literal homonym & idiom flips:** Back-translating Marathi and Telugu auto-meter requests flipped `"meter"` into `"take/stop the metro"`, Tamil `"Anna"` became `"Beta"`, and Gujarati/Bengali/Punjabi `"cutting chai"` lost `"tea"`. Pairing Mayura with reviewed street glosses + Prism intent scoring prevents real-world confusion.
+5. **Cross-API Odia language-code split (`od-IN` vs. `or-IN`):** `/text-to-speech`, `/translate`, and `/transliterate` accept `od-IN`, whereas `/v2/dictate` returns `HTTP 400` on `od-IN` and requires `or-IN`. Both `server/sarvam.mjs` and `worker/index.mjs` normalize this cleanly.
 
 ### Measured API latencies (local Windows development machine, Dec 25, 2026)
 
@@ -100,9 +106,11 @@ Open **[http://127.0.0.1:4173/](http://127.0.0.1:4173/)**. Without credentials, 
 ## Verification & static build
 
 ~~~sh
-npm test            # Runs all local automated unit & API contract tests (0 paid calls)
+npm test            # Runs all local automated unit, server & Cloudflare Worker tests (0 paid calls)
 npm run benchmark   # Prints PCM clip duration & -40 dBFS active span for local Hindi clips
+npm run field-study # Re-runs the 44-clip 10-language empirical Beta Field Study
 npm run build       # Builds the Node server frontend bundle (dist/)
+npm run build:worker# Bundles the zero-dependency Cloudflare Worker proxy (dist-worker/worker.mjs)
 npm run site        # Builds the zero-key GitHub Pages release (dist-site/) with all 360 verified WAVs
 ~~~
 

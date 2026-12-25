@@ -77,9 +77,45 @@ On the Turn 1 learner example across all 10 languages, I ran every WAV through *
 - **Voice Agents (`sarvam-105b-conversations`):** Multi-turn colloquial vendor replies averaged `103–177 ms` across Mumbai Hindi, Bengaluru Kannada, and Pharmacy Hindi.
 - **Content Studio (`/dubbing/jobs`):** Verified end-to-end voice-cloned dubbing job creation, upload, start, and status check (`hi-IN → ta-IN`, `voice_cloning: true`).
 
+## 5. v2.5 Empirical Beta Field Study: 10-Language Code-Switching & 2×3 Prosody Sweep (44 live clips)
+
+Real Indian street conversations rarely stay in formal native script—people mix English nouns (*"cutting chai"*, *"meter"*, *"paracetamol"*, *"after food"*) directly into regional grammar. To test how Sarvam's speech & NLP stack handles this in the wild, I ran a reproducible 44-clip evaluation (`npm run field-study`, saved in [src/field-study.json](src/field-study.json) and rendered interactively inside GullyLingo's **Field Report** tab):
+
+1. **10-Language Native Script vs. Street Code-Switched Round-Trip (`20 clips`):** Every matched pair runs `Sarvam's latest TTS model -> Saaras raw ASR & Dictate (with street vocab) -> Text-LID -> Sarvam Prism (understood + intent) -> Mayura English back-translation`.
+2. **4-Language 2×3 Prosody Factorial Sweep (`24 clips`):** Tests `pace ∈ {0.85, 1.00, 1.15}` × `pitch ∈ {0, +0.065}` across two Indo-Aryan (`hi`, `gu`) and two Dravidian (`ta`, `ml`) languages on short 3-word sugar questions.
+
+### Five concrete engineering findings for Sarvam
+
+1. **Length-dependent silence padding explains the Day 1 anomaly:** Across all 20 two-clause street sentences (~3.0–4.0 s), silence padding averaged just **4.0%** (`74–174 ms`) in both native and code-mixed speech. On short 3-word prompts, however, **Hindi** spiked to **38.6% (`pitch=0`) / 41.8% (`pitch=+0.065`)** (peak **58.3%**, `1,386 ms` silence in a `2,378 ms` clip) and **Malayalam** hit **28.0% / 30.8%** (peak **45.3%**, `1,005 ms`), while **Gujarati (`8.6–11.0%`)** and **Tamil (`8.7–10.5%`)** stayed compact. Stop-token tail padding is strongly length- and script-dependent.
+2. **Sarvam's latest TTS model excels on real Indian code-switching:** All 10 Hinglish/Kanglish/Tanglish/Gujlish/Marathi-Eng/Manglish/Tenglish/Benglish/Punglish/Odia-Eng lines passed 10/10 round-trip intent verification, averaging **82.7%** Prism `understood` probability vs. **81.1%** on pure native script (Malayalam Manglish jumped `+17.9` pts from `60.2% → 78.1%`).
+3. **Code-mixed Marathi & Bengali drift in Saaras — rescued by Dictate:**
+   - **Marathi-Eng:** Saaras routed `"Dada, meterne chala please, metro station javal stop kara."` as `hi-IN` (`जवल`, `Text-LID: null`), whereas Dictate restored Marathi `जवळ` (`Deva ✓`).
+   - **Bengali-Eng:** Saaras fell back to `en-IN` Latin script and hallucinated `"Sugar Comb"` (`understood: 62.9%`), whereas Dictate restored Bengali script (`Beng ✓`, `understood: 68.2%`) while revealing mild comma over-insertion on Latin-script TTS input.
+4. **Mayura homonym & idiom flips on street fare / pharmacy lines:**
+   - Marathi `मीटरने चला` (*go by meter*) back-translated as `"take the metro and stop it near the metro station"`.
+   - Telugu `మీటర్ వేయండి` (*turn on the meter*) flipped to `"stop the metro and come to the metro station"`.
+   - Tamil `அண்ணா` (*elder brother*) became `"Beta"` (*child*), and the safety confirmation `"after food, right?"` flipped into a declarative statement.
+   - Gujarati, Bengali, and Punjabi `"cutting chai"` dropped `"tea"` into `"give me a cutting"`.
+5. **Reproducible Odia cross-API schema split (`HTTP 400`):** Passing `od-IN` (required by `/text-to-speech`, `/translate`, `/transliterate`) directly to `/v2/dictate` returns `HTTP 400: language_code 'od-IN' is not supported. Use ... or-IN`.
+
+### 10-Language Native vs. Code-Switched Round-Trip Summary
+
+| Language | Code-Mix | Pad % (Nat / Mix) | Native Understood (Saaras / Dictate) | Code-Mix Understood (Saaras / Dictate) | Script Drift / Notable Observation |
+|---|---|---:|---:|---:|---|
+| Hindi (`hi`) | Hinglish | 4.5% / 4.0% | 97% / 97% | 96% / 96% | Exact `Deva` on both |
+| Kannada (`kn`) | Kanglish | 2.1% / 4.3% | 68% / 62% | 69% / 69% | Exact `Knda` on both |
+| Tamil (`ta`) | Tanglish | 2.9% / 3.3% | 88% / 75% | 92% / 83% | Exact `Taml`; Mayura turned `அண்ணா` → `"Beta"` |
+| Gujarati (`gu`) | Gujlish | 4.6% / 4.0% | 92% / 93% | 94% / 95% | Exact `Gujr`; Mayura dropped `"tea"` |
+| **Marathi (`mr`)** | **Marathi-Eng** | **4.5% / 2.9%** | **79% / 79%** | **81% / 81%** | **Saaras drifted to `hi-IN` (`null`); Dictate restored `जवळ` (`Deva`)** |
+| Malayalam (`ml`) | Manglish | 3.9% / 4.2% | 60% / 60% | 78% / 78% | Manglish beat formal native by `+18` pts |
+| Telugu (`te`) | Tenglish | 5.0% / 5.0% | 89% / 89% | 92% / 92% | Exact `Telu`; Mayura flipped meter → `"stop the metro"` |
+| **Bengali (`bn`)** | **Benglish** | **5.1% / 3.7%** | **82% / 82%** | **63% / 68%** | **Saaras fell to `en-IN` `"Sugar Comb"`; Dictate restored `Beng`** |
+| Punjabi (`pa`) | Punglish | 5.4% / 5.4% | 76% / 85% | 83% / 79% | Exact `Guru`; Dictate boosted native `+9` pts |
+| Odia (`od` / `or`) | Odia-Eng | 2.2% / 3.4% | 80% / 90% | 80% / 83% | Exact `Orya` after `od-IN → or-IN` Dictate fix (`+10` pts native) |
+
 ## Reproduce
 
 1. Configure `.private/.env.local` (see [README.md](README.md#run-locally-byok--live-server-mode)).
 2. Run `npm test` (zero paid calls) and `npm run benchmark` (inspects local PCM spans offline).
-3. To re-collect diagnostics or regenerate scene voices on an empty cache: `npm run diagnostics`, `npm run scan-cards`, and `node server/export-voices.mjs --scene=chai hi --pace-only`.
-4. Open the **Voice Lab** tab in GullyLingo (`?scene=lab`) to play any of the 90 Textbook vs. Street pairs with live decoded PCM waveforms and export your own listener comparison report.
+3. To re-run the empirical field study or regenerate diagnostics/voices: `npm run field-study`, `npm run diagnostics`, `npm run scan-cards`, and `node server/export-voices.mjs --scene=chai hi --pace-only`.
+4. Open the **Voice Lab** (`?scene=lab`) or **Field Report** (`?scene=report`) tab in GullyLingo to test custom street phrases live, inspect decoded PCM waveforms, and download the NDA-safe JSON/Markdown study.

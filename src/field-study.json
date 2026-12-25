@@ -1,0 +1,1018 @@
+{
+  "generatedAtIST": "2026-12-25T18:36:39.506+05:30",
+  "ttsLabel": "Sarvam's latest TTS model",
+  "methodology": "Reproducible 10-language round-trip evaluation (TTS -> Saaras raw ASR & Dictate w/ street vocab -> Text-LID -> Sarvam Prism understood/intent -> Mayura English back-translation) + 4-language 2x3 pace x pitch prosody sweep.",
+  "apiCallCounts": {
+    "tts": 44,
+    "ttsCacheHits": 0,
+    "saaras": 20,
+    "dictate": 21,
+    "lid": 40,
+    "prism": 40,
+    "translate": 10
+  },
+  "summary": {
+    "languagesTested": 10,
+    "totalClipsEvaluated": 44,
+    "avgPaddingPctNative": 4,
+    "avgPaddingPctCodemix": 4,
+    "nativeSaarasUnderstood": 0.811,
+    "nativeDictateUnderstood": 0.812,
+    "codemixSaarasUnderstood": 0.827,
+    "codemixDictateUnderstood": 0.822,
+    "nativeSaarasScriptMatches": 10,
+    "nativeDictateScriptMatches": 10,
+    "nativeSaarasIntentMatches": 10,
+    "nativeDictateIntentMatches": 10,
+    "codemixSaarasIntentMatches": 10,
+    "codemixDictateIntentMatches": 10
+  },
+  "reproducibleIssues": [
+    {
+      "id": "odia-lang-code-split",
+      "severity": "high",
+      "title": "Odia language-code schema split across endpoints (od-IN vs or-IN)",
+      "evidence": {
+        "endpoint": "/v2/dictate",
+        "ttsAcceptedCode": "od-IN",
+        "dictateRejectedCode": "od-IN",
+        "dictateStatusOnOd": 400,
+        "dictateErrorOnOd": "language_code 'od-IN' is not supported. Use auto, hi-IN, bn-IN, kn-IN, ml-IN, mr-IN, or-IN, pa-IN, ta-IN, te-IN, en-IN, gu-IN, as-IN, ur-IN, ne-IN, kok-IN, ks-IN, sd-IN, sa-IN, sat",
+        "dictateRequiredCode": "or-IN"
+      },
+      "impact": "Apps calling /text-to-speech or /translate with od-IN crash with HTTP 400 when forwarding the same code to /v2/dictate.",
+      "workaround": "Normalize od-IN -> or-IN strictly for /v2/dictate while keeping od-IN on /text-to-speech, /translate, and /transliterate."
+    },
+    {
+      "id": "silence-padding-overhead",
+      "severity": "medium",
+      "title": "Length-dependent TTS silence padding: 4.0% on 2-clause street sentences vs. up to 58.3% on 3-word Hindi/Malayalam prompts",
+      "evidence": {
+        "avgPaddingPctTwoClauseNative": 4,
+        "avgPaddingPctTwoClauseCodemix": 4,
+        "peakShortPromptPaddingPct": 58.3,
+        "peakShortPromptLang": "Hindi (pace 1.0, pitch +0.065: 1386 ms silence / 2378 ms total)",
+        "sweep": [
+          {
+            "lang": "Hindi",
+            "padZero": 38.6,
+            "padPos": 41.8
+          },
+          {
+            "lang": "Gujarati",
+            "padZero": 8.6,
+            "padPos": 11
+          },
+          {
+            "lang": "Tamil",
+            "padZero": 10.5,
+            "padPos": 8.7
+          },
+          {
+            "lang": "Malayalam",
+            "padZero": 28,
+            "padPos": 30.8
+          }
+        ]
+      },
+      "impact": "Two-clause street utterances (~3-4 s) stay razor-tight (4.0% average padding across all 10 languages), whereas short 3-word Hindi/Malayalam questions spike to 38-58% trailing silence—causing faster Street clips to look longer in raw WAV duration than slower Textbook clips.",
+      "workaround": "Measure and render active speech via a −40 dBFS RMS envelope instead of raw WAV file duration."
+    },
+    {
+      "id": "script-drift-and-codemix",
+      "severity": "high",
+      "title": "Code-mixed Marathi & Bengali script drift in Saaras vs. Dictate rescue (and 'Sugar Comb' hallucination)",
+      "evidence": {
+        "nativeScriptExactSaaras": "10/10",
+        "nativeScriptExactDictate": "10/10",
+        "codemixScriptDriftCases": [
+          "Marathi-Eng: Saaras tagged hi-IN with Text-LID null ('जवल'); Dictate restored Marathi 'जवळ' (Deva).",
+          "Bengali-Eng: Saaras fell back to en-IN Latin ('Sugar Comb', understood 62.9%); Dictate restored Beng script (understood 68.2%) with extra comma insertion."
+        ],
+        "codemixUnderstoodAvg": 0.827,
+        "nativeUnderstoodAvg": 0.811
+      },
+      "impact": "Real Indian city speech mixes English nouns into regional syntax; Sarvam's latest TTS actually scored higher round-trip intelligibility on code-mixed street lines (82.7% vs 81.1% native), while Saaras occasionally drifts to Hindi/Latin script on Marathi-Eng and Bengali-Eng.",
+      "workaround": "Run Saaras and vocabulary-assisted Dictate in parallel, highlight script diffs via Text-LID, and score pragmatic intent with Sarvam Prism + 105B."
+    },
+    {
+      "id": "mayura-street-idiom-flips",
+      "severity": "medium",
+      "title": "Mayura literal homonym & idiom flips on street fare and pharmacy phrases",
+      "evidence": {
+        "cases": [
+          "Marathi 'मीटरने चला' (go by meter) -> 'take the metro and stop it near the metro station'",
+          "Telugu 'మీటర్ వేయండి' (turn on meter) -> 'stop the metro and come to the metro station'",
+          "Tamil 'அண்ணா' (elder brother) -> 'Beta' (child), and safety question turned into a statement",
+          "Gujarati/Bengali/Punjabi 'cutting chai' -> 'give me a cutting' (dropped 'tea')"
+        ]
+      },
+      "impact": "Raw machine translation can invert an auto fare negotiation or soften a pharmacy dosage confirmation.",
+      "workaround": "Pair Mayura hints with human-reviewed street glosses and Sarvam Prism intent verification."
+    }
+  ],
+  "pairs": [
+    {
+      "code": "hi",
+      "language": "Hindi",
+      "family": "Indo-Aryan",
+      "expectedScript": "Deva",
+      "scene": "Mumbai Chai Stall",
+      "codemixLabel": "Hinglish",
+      "native": {
+        "input": "भैया, एक कटिंग चाय दीजिए, चीनी थोड़ी कम रखिए।",
+        "ttsLatencyMs": 763,
+        "clipMs": 3056,
+        "spanMs": 2917,
+        "paddingMs": 139,
+        "paddingPct": 4.5,
+        "saaras": {
+          "transcript": "भैया, एक कटिंग चाय दीजिए, चीनी थोड़ी कम रखिए।",
+          "latencyMs": 188,
+          "langCode": "hi-IN",
+          "script": "Deva",
+          "scriptMatch": true,
+          "understood": 0.969,
+          "intentMatch": true,
+          "confidence": 0.962
+        },
+        "dictate": {
+          "transcript": "भैया, एक कटिंग चाय दीजिए, चीनी थोड़ी कम रखिए।",
+          "latencyMs": 346,
+          "script": "Deva",
+          "scriptMatch": true,
+          "understood": 0.969,
+          "intentMatch": true,
+          "confidence": 0.962
+        }
+      },
+      "codemix": {
+        "input": "Bhaiya, ek cutting chai dena, thoda kam sugar please.",
+        "ttsLatencyMs": 652,
+        "clipMs": 3541,
+        "spanMs": 3398,
+        "paddingMs": 143,
+        "paddingPct": 4,
+        "saaras": {
+          "transcript": "भैया, एक कटिंग चाय देना, थोड़ा कम शुगर प्लीज़।",
+          "latencyMs": 227,
+          "langCode": "hi-IN",
+          "script": "Deva",
+          "scriptMatch": true,
+          "understood": 0.957,
+          "intentMatch": true,
+          "confidence": 0.95
+        },
+        "dictate": {
+          "transcript": "भैया, एक कटिंग चाय देना, थोड़ा कम शुगर प्लीज़।",
+          "latencyMs": 358,
+          "script": "Deva",
+          "scriptMatch": true,
+          "understood": 0.957,
+          "intentMatch": true,
+          "confidence": 0.95
+        }
+      },
+      "mayuraBackTranslation": "Brother, give me a cutting tea, keep the sugar a little less.",
+      "mayuraLatencyMs": 633
+    },
+    {
+      "code": "kn",
+      "language": "Kannada",
+      "family": "Dravidian",
+      "expectedScript": "Knda",
+      "scene": "Bengaluru Auto Stand",
+      "codemixLabel": "Kanglish",
+      "native": {
+        "input": "ಅಣ್ಣಾ, ಮೀಟರ್ ಹಾಕಿ, ಇಂದಿರಾನಗರ ಮೆಟ್ರೋಗೆ ಹೋಗಬೇಕು.",
+        "ttsLatencyMs": 624,
+        "clipMs": 3963,
+        "spanMs": 3879,
+        "paddingMs": 84,
+        "paddingPct": 2.1,
+        "saaras": {
+          "transcript": "ಅಣ್ಣಾ, ಮೀಟರ್ ಹಾಕಿ ಇಂದಿರಾನಗರ ಮೆಟ್ರೋಗೆ ಹೋಗಬೇಕು.",
+          "latencyMs": 213,
+          "langCode": "kn-IN",
+          "script": "Knda",
+          "scriptMatch": true,
+          "understood": 0.675,
+          "intentMatch": true,
+          "confidence": 0.959
+        },
+        "dictate": {
+          "transcript": "ಅಣ್ಣಾ, ಮೀಟರ್ ಹಾಕಿ, ಇಂದಿರಾನಗರ ಮೆಟ್ರೋಗೆ ಹೋಗಬೇಕು.",
+          "latencyMs": 338,
+          "script": "Knda",
+          "scriptMatch": true,
+          "understood": 0.619,
+          "intentMatch": true,
+          "confidence": 0.96
+        }
+      },
+      "codemix": {
+        "input": "Anna, Indiranagar metro-ge meter haaki please.",
+        "ttsLatencyMs": 565,
+        "clipMs": 3309,
+        "spanMs": 3167,
+        "paddingMs": 142,
+        "paddingPct": 4.3,
+        "saaras": {
+          "transcript": "ಅಣ್ಣ, ಇಂದಿರಾ ನಗರ ಮೆಟ್ರೋಗೆ ಮೀಟರ್ ಹಾಕಿ ಪ್ಲೀಸ್.",
+          "latencyMs": 226,
+          "langCode": "kn-IN",
+          "script": "Knda",
+          "scriptMatch": true,
+          "understood": 0.686,
+          "intentMatch": true,
+          "confidence": 0.964
+        },
+        "dictate": {
+          "transcript": "ಅಣ್ಣ, ಇಂದಿರಾ ನಗರ ಮೆಟ್ರೋಗೆ ಮೀಟರ್ ಹಾಕಿ ಪ್ಲೀಸ್.",
+          "latencyMs": 359,
+          "script": "Knda",
+          "scriptMatch": true,
+          "understood": 0.686,
+          "intentMatch": true,
+          "confidence": 0.964
+        }
+      },
+      "mayuraBackTranslation": "Brother, put on the meter, I have to go to Indiranagar metro.",
+      "mayuraLatencyMs": 694
+    },
+    {
+      "code": "ta",
+      "language": "Tamil",
+      "family": "Dravidian",
+      "expectedScript": "Taml",
+      "scene": "Neighborhood Medicals",
+      "codemixLabel": "Tanglish",
+      "native": {
+        "input": "அண்ணா, ஒரு பராசிட்டமால் கொடுங்க, சாப்பிட்ட பிறகு தானே?",
+        "ttsLatencyMs": 539,
+        "clipMs": 3458,
+        "spanMs": 3358,
+        "paddingMs": 100,
+        "paddingPct": 2.9,
+        "saaras": {
+          "transcript": "அண்ணா, ஒரு பாராசிட்டமால் கொடுங்க. சாப்பிட்ட பிறகுதானே?",
+          "latencyMs": 248,
+          "langCode": "ta-IN",
+          "script": "Taml",
+          "scriptMatch": true,
+          "understood": 0.883,
+          "intentMatch": true,
+          "confidence": 0.969
+        },
+        "dictate": {
+          "transcript": "அண்ணா, ஒரு paracetamol கொடுங்க. சாப்பிட்ட பிறகுதானே?",
+          "latencyMs": 455,
+          "script": "Taml",
+          "scriptMatch": true,
+          "understood": 0.752,
+          "intentMatch": true,
+          "confidence": 0.965
+        }
+      },
+      "codemix": {
+        "input": "Anna, oru paracetamol strip kudunga, after food thaane?",
+        "ttsLatencyMs": 690,
+        "clipMs": 3442,
+        "spanMs": 3328,
+        "paddingMs": 114,
+        "paddingPct": 3.3,
+        "saaras": {
+          "transcript": "அண்ணா, ஒரு பாராசிட்டமால் ஸ்ட்ரிப் கொடுங்க. ஆஃப்டர் ஃபுட் தானே?",
+          "latencyMs": 164,
+          "langCode": "ta-IN",
+          "script": "Taml",
+          "scriptMatch": true,
+          "understood": 0.915,
+          "intentMatch": true,
+          "confidence": 0.969
+        },
+        "dictate": {
+          "transcript": "அண்ணா, ஒரு paracetamol ஸ்ட்ரிப் கொடுங்க. ஆஃப்டர் ஃபுட் தானே?",
+          "latencyMs": 407,
+          "script": "Taml",
+          "scriptMatch": true,
+          "understood": 0.829,
+          "intentMatch": true,
+          "confidence": 0.963
+        }
+      },
+      "mayuraBackTranslation": "Beta, please give me a paracetamol, I will take it after eating.",
+      "mayuraLatencyMs": 673
+    },
+    {
+      "code": "gu",
+      "language": "Gujarati",
+      "family": "Indo-Aryan",
+      "expectedScript": "Gujr",
+      "scene": "Mumbai Chai Stall",
+      "codemixLabel": "Gujlish",
+      "native": {
+        "input": "ભાઈ, એક કટિંગ ચા આપો, ખાંડ થોડી ઓછી રાખજો.",
+        "ttsLatencyMs": 697,
+        "clipMs": 3687,
+        "spanMs": 3518,
+        "paddingMs": 169,
+        "paddingPct": 4.6,
+        "saaras": {
+          "transcript": "ભાઈ, એક કટિંગ ચા આપો, ખાંડ થોડી ઓછી રાખજો.",
+          "latencyMs": 268,
+          "langCode": "gu-IN",
+          "script": "Gujr",
+          "scriptMatch": true,
+          "understood": 0.924,
+          "intentMatch": true,
+          "confidence": 0.972
+        },
+        "dictate": {
+          "transcript": "ભાઈ, એક કટિંગ ચા આપો, ખાંડ થોડી ઓછી રાખજો।",
+          "latencyMs": 872,
+          "script": "Gujr",
+          "scriptMatch": true,
+          "understood": 0.931,
+          "intentMatch": true,
+          "confidence": 0.973
+        }
+      },
+      "codemix": {
+        "input": "Bhai, ek cutting chai aapo, sugar thodi ochhi rakhjo.",
+        "ttsLatencyMs": 646,
+        "clipMs": 3538,
+        "spanMs": 3398,
+        "paddingMs": 140,
+        "paddingPct": 4,
+        "saaras": {
+          "transcript": "ભાઈ, એક કટિંગ ચાય આપો. શુગર થોડી ઓછી રાખજો.",
+          "latencyMs": 273,
+          "langCode": "gu-IN",
+          "script": "Gujr",
+          "scriptMatch": true,
+          "understood": 0.944,
+          "intentMatch": true,
+          "confidence": 0.969
+        },
+        "dictate": {
+          "transcript": "ભાઈ, એક cutting chai આપો. શુગર થોડી ઓછી રાખજો.",
+          "latencyMs": 525,
+          "script": "Gujr",
+          "scriptMatch": true,
+          "understood": 0.947,
+          "intentMatch": true,
+          "confidence": 0.971
+        }
+      },
+      "mayuraBackTranslation": "Brother, give me a cutting, keep the sugar a little less.",
+      "mayuraLatencyMs": 637
+    },
+    {
+      "code": "mr",
+      "language": "Marathi",
+      "family": "Indo-Aryan",
+      "expectedScript": "Deva",
+      "scene": "Bengaluru Auto Stand",
+      "codemixLabel": "Marathi-Eng",
+      "native": {
+        "input": "दादा, मीटरने चला, मेट्रो स्टेशनजवळ थांबवा.",
+        "ttsLatencyMs": 586,
+        "clipMs": 3368,
+        "spanMs": 3217,
+        "paddingMs": 151,
+        "paddingPct": 4.5,
+        "saaras": {
+          "transcript": "दादा, मीटरने चला, मेट्रो स्टेशनजवळ थांबवा.",
+          "latencyMs": 242,
+          "langCode": "mr-IN",
+          "script": "Deva",
+          "scriptMatch": true,
+          "understood": 0.792,
+          "intentMatch": true,
+          "confidence": 0.954
+        },
+        "dictate": {
+          "transcript": "दादा, मीटरने चला, मेट्रो स्टेशनजवळ थांबवा.",
+          "latencyMs": 289,
+          "script": "Deva",
+          "scriptMatch": true,
+          "understood": 0.792,
+          "intentMatch": true,
+          "confidence": 0.954
+        }
+      },
+      "codemix": {
+        "input": "Dada, meterne chala please, metro station javal stop kara.",
+        "ttsLatencyMs": 804,
+        "clipMs": 4056,
+        "spanMs": 3939,
+        "paddingMs": 117,
+        "paddingPct": 2.9,
+        "saaras": {
+          "transcript": "दादा, मीटर ने चला प्लीज, मेट्रो स्टेशन जवल स्टॉप करा।",
+          "latencyMs": 243,
+          "langCode": "hi-IN",
+          "script": null,
+          "scriptMatch": false,
+          "understood": 0.813,
+          "intentMatch": true,
+          "confidence": 0.962
+        },
+        "dictate": {
+          "transcript": "दादा, मीटरने चला प्लीज, मेट्रो स्टेशन जवळ स्टॉप करा.",
+          "latencyMs": 394,
+          "script": "Deva",
+          "scriptMatch": true,
+          "understood": 0.808,
+          "intentMatch": true,
+          "confidence": 0.957
+        }
+      },
+      "mayuraBackTranslation": "Dada, please take the metro and stop it near the metro station.",
+      "mayuraLatencyMs": 650
+    },
+    {
+      "code": "ml",
+      "language": "Malayalam",
+      "family": "Dravidian",
+      "expectedScript": "Mlym",
+      "scene": "Neighborhood Medicals",
+      "codemixLabel": "Manglish",
+      "native": {
+        "input": "ചേട്ടാ, ഒരു പാരസെറ്റമോൾ തരൂ, ഭക്ഷണത്തിന് ശേഷം അല്ലേ?",
+        "ttsLatencyMs": 582,
+        "clipMs": 3378,
+        "spanMs": 3247,
+        "paddingMs": 131,
+        "paddingPct": 3.9,
+        "saaras": {
+          "transcript": "ചേട്ടാ, ഒരു പാരസെറ്റമോൾ തരൂ. ഭക്ഷണത്തിന് ശേഷം, അല്ലേ?",
+          "latencyMs": 161,
+          "langCode": "ml-IN",
+          "script": "Mlym",
+          "scriptMatch": true,
+          "understood": 0.602,
+          "intentMatch": true,
+          "confidence": 0.961
+        },
+        "dictate": {
+          "transcript": "ചേട്ടാ, ഒരു പാരസെറ്റമോൾ തരൂ. ഭക്ഷണത്തിന് ശേഷം, അല്ലേ?",
+          "latencyMs": 423,
+          "script": "Mlym",
+          "scriptMatch": true,
+          "understood": 0.602,
+          "intentMatch": true,
+          "confidence": 0.961
+        }
+      },
+      "codemix": {
+        "input": "Chetta, oru paracetamol tablet tharoo, after food alle?",
+        "ttsLatencyMs": 716,
+        "clipMs": 3671,
+        "spanMs": 3518,
+        "paddingMs": 153,
+        "paddingPct": 4.2,
+        "saaras": {
+          "transcript": "ചേട്ടാ, ഒരു പാരസിറ്റമോൾ ടാബ്ലറ്റ് താരു ആഫ്റ്റർ ഫുഡ് അല്ലേ?",
+          "latencyMs": 274,
+          "langCode": "ml-IN",
+          "script": "Mlym",
+          "scriptMatch": true,
+          "understood": 0.781,
+          "intentMatch": true,
+          "confidence": 0.955
+        },
+        "dictate": {
+          "transcript": "ചേട്ടാ, ഒരു പാരസിറ്റമോൾ ടാബ്ലറ്റ് താരു, ആഫ്റ്റർ ഫുഡ് അല്ലേ?",
+          "latencyMs": 688,
+          "script": "Mlym",
+          "scriptMatch": true,
+          "understood": 0.775,
+          "intentMatch": true,
+          "confidence": 0.954
+        }
+      },
+      "mayuraBackTranslation": "Brother, give me a paracetamol, after the meal, right?",
+      "mayuraLatencyMs": 674
+    },
+    {
+      "code": "te",
+      "language": "Telugu",
+      "family": "Dravidian",
+      "expectedScript": "Telu",
+      "scene": "Bengaluru Auto Stand",
+      "codemixLabel": "Tenglish",
+      "native": {
+        "input": "అన్నా, మీటర్ వేయండి, మెట్రో స్టేషన్ దగ్గర ఆపండి.",
+        "ttsLatencyMs": 509,
+        "clipMs": 2837,
+        "spanMs": 2696,
+        "paddingMs": 141,
+        "paddingPct": 5,
+        "saaras": {
+          "transcript": "అన్నా, మీటర్ వేయండి, మెట్రో స్టేషన్ దగ్గర ఆపండి.",
+          "latencyMs": 232,
+          "langCode": "te-IN",
+          "script": "Telu",
+          "scriptMatch": true,
+          "understood": 0.893,
+          "intentMatch": true,
+          "confidence": 0.969
+        },
+        "dictate": {
+          "transcript": "అన్నా, మీటర్ వేయండి, మెట్రో స్టేషన్ దగ్గర ఆపండి.",
+          "latencyMs": 377,
+          "script": "Telu",
+          "scriptMatch": true,
+          "understood": 0.893,
+          "intentMatch": true,
+          "confidence": 0.969
+        }
+      },
+      "codemix": {
+        "input": "Anna, meter veyandi please, metro station daggara aapandi.",
+        "ttsLatencyMs": 2250,
+        "clipMs": 3303,
+        "spanMs": 3137,
+        "paddingMs": 166,
+        "paddingPct": 5,
+        "saaras": {
+          "transcript": "అన్నా, మీటర్ వేయండి ప్లీజ్. మెట్రో స్టేషన్ దగ్గర ఆపండి.",
+          "latencyMs": 290,
+          "langCode": "te-IN",
+          "script": "Telu",
+          "scriptMatch": true,
+          "understood": 0.918,
+          "intentMatch": true,
+          "confidence": 0.971
+        },
+        "dictate": {
+          "transcript": "అన్నా, మీటర్ వేయండి ప్లీజ్. మెట్రో స్టేషన్ దగ్గర ఆపండి.",
+          "latencyMs": 365,
+          "script": "Telu",
+          "scriptMatch": true,
+          "understood": 0.918,
+          "intentMatch": true,
+          "confidence": 0.971
+        }
+      },
+      "mayuraBackTranslation": "Brother, please stop the metro and come to the metro station.",
+      "mayuraLatencyMs": 663
+    },
+    {
+      "code": "bn",
+      "language": "Bengali",
+      "family": "Indo-Aryan",
+      "expectedScript": "Beng",
+      "scene": "Mumbai Chai Stall",
+      "codemixLabel": "Benglish",
+      "native": {
+        "input": "দাদা, একটা কাটিং চা দিন, চিনি একটু কম রাখবেন।",
+        "ttsLatencyMs": 635,
+        "clipMs": 3441,
+        "spanMs": 3267,
+        "paddingMs": 174,
+        "paddingPct": 5.1,
+        "saaras": {
+          "transcript": "দাদা, একটা কাটিং চা দিন, চিনি একটু কম রাখবেন।",
+          "latencyMs": 220,
+          "langCode": "bn-IN",
+          "script": "Beng",
+          "scriptMatch": true,
+          "understood": 0.818,
+          "intentMatch": true,
+          "confidence": 0.976
+        },
+        "dictate": {
+          "transcript": "দাদা, একটা কাটিং চা দিন, চিনি একটু কম রাখবেন।",
+          "latencyMs": 326,
+          "script": "Beng",
+          "scriptMatch": true,
+          "understood": 0.818,
+          "intentMatch": true,
+          "confidence": 0.976
+        }
+      },
+      "codemix": {
+        "input": "Dada, ekta cutting tea din, sugar kom rakhben please.",
+        "ttsLatencyMs": 703,
+        "clipMs": 3882,
+        "spanMs": 3738,
+        "paddingMs": 144,
+        "paddingPct": 3.7,
+        "saaras": {
+          "transcript": "Dada, Ekta Cutting Tea Din Sugar Comb Rakhiben Please.",
+          "latencyMs": 198,
+          "langCode": "en-IN",
+          "script": "Latn",
+          "scriptMatch": false,
+          "understood": 0.629,
+          "intentMatch": true,
+          "confidence": 0.658
+        },
+        "dictate": {
+          "transcript": "দাদা, একতা, কাটিং টি, দিন, সুগার, কম্ব, রাখবেন প্লিজ।",
+          "latencyMs": 375,
+          "script": "Beng",
+          "scriptMatch": true,
+          "understood": 0.682,
+          "intentMatch": true,
+          "confidence": 0.321
+        }
+      },
+      "mayuraBackTranslation": "Brother, give me a cutting, keep the sugar a little less.",
+      "mayuraLatencyMs": 714
+    },
+    {
+      "code": "pa",
+      "language": "Punjabi",
+      "family": "Indo-Aryan",
+      "expectedScript": "Guru",
+      "scene": "Mumbai Chai Stall",
+      "codemixLabel": "Punglish",
+      "native": {
+        "input": "ਵੀਰੇ, ਇੱਕ ਕਟਿੰਗ ਚਾਹ ਦਿਓ, ਖੰਡ ਥੋੜ੍ਹੀ ਘੱਟ ਰੱਖਣਾ।",
+        "ttsLatencyMs": 618,
+        "clipMs": 2902,
+        "spanMs": 2746,
+        "paddingMs": 156,
+        "paddingPct": 5.4,
+        "saaras": {
+          "transcript": "ਵੀਰੇ, ਇੱਕ ਕਟਿੰਗ ਚਾਹ ਦਿਓ, ਖੰਡ ਥੋੜ੍ਹੀ ਘੱਟ ਰੱਖਣਾ।",
+          "latencyMs": 188,
+          "langCode": "pa-IN",
+          "script": "Guru",
+          "scriptMatch": true,
+          "understood": 0.758,
+          "intentMatch": true,
+          "confidence": 0.972
+        },
+        "dictate": {
+          "transcript": "ਵੀਰੇ, ਇੱਕ cutting chai ਦਿਓ, ਖੰਡ ਥੋੜ੍ਹੀ ਘੱਟ ਰੱਖਣਾ।",
+          "latencyMs": 352,
+          "script": "Guru",
+          "scriptMatch": true,
+          "understood": 0.847,
+          "intentMatch": true,
+          "confidence": 0.967
+        }
+      },
+      "codemix": {
+        "input": "Veere, ikk cutting chai dena, thodi kam sugar please.",
+        "ttsLatencyMs": 648,
+        "clipMs": 3210,
+        "spanMs": 3037,
+        "paddingMs": 173,
+        "paddingPct": 5.4,
+        "saaras": {
+          "transcript": "ਵੀਰੇ, ਇੱਕ ਕਟਿੰਗ ਚਾਹ ਦੇਣਾ, ਥੋੜੀ ਕਮ ਸ਼ੂਗਰ ਪਲੀਜ਼।",
+          "latencyMs": 219,
+          "langCode": "pa-IN",
+          "script": "Guru",
+          "scriptMatch": true,
+          "understood": 0.829,
+          "intentMatch": true,
+          "confidence": 0.965
+        },
+        "dictate": {
+          "transcript": "ਵੀਰੇ, ਇੱਕ cutting chai ਦੇਣਾ, ਥੋੜੀ ਕਮ ਸ਼ੂਗਰ ਪਲੀਜ਼।",
+          "latencyMs": 418,
+          "script": "Guru",
+          "scriptMatch": true,
+          "understood": 0.788,
+          "intentMatch": true,
+          "confidence": 0.958
+        }
+      },
+      "mayuraBackTranslation": "Brother, give me a cutting, keep the sugar a little less.",
+      "mayuraLatencyMs": 763
+    },
+    {
+      "code": "od",
+      "language": "Odia",
+      "family": "Indo-Aryan",
+      "expectedScript": "Orya",
+      "scene": "Bengaluru Auto Stand",
+      "codemixLabel": "Odia-Eng",
+      "native": {
+        "input": "ଭାଇ, ମିଟର ଲଗାଇ ଚାଲନ୍ତୁ, ମେଟ୍ରୋ ଷ୍ଟେସନ୍ ପାଖରେ ରଖନ୍ତୁ।",
+        "ttsLatencyMs": 633,
+        "clipMs": 3422,
+        "spanMs": 3348,
+        "paddingMs": 74,
+        "paddingPct": 2.2,
+        "saaras": {
+          "transcript": "ଭାଇ, ମିଟର ଲଗାଇ ଚାଲନ୍ତୁ, ମେଟ୍ରୋ ଷ୍ଟେସନ୍ ପାଖରେ ରଖନ୍ତୁ।",
+          "latencyMs": 236,
+          "langCode": "od-IN",
+          "script": "Orya",
+          "scriptMatch": true,
+          "understood": 0.795,
+          "intentMatch": true,
+          "confidence": 0.973
+        },
+        "dictate": {
+          "transcript": "ଭାଇ, ମିଟର୍ ଲଗାଇ ଚାଲନ୍ତୁ, ମେଟ୍ରୋ ଷ୍ଟେସନ୍ ପାଖରେ ରଖନ୍ତୁ।",
+          "latencyMs": 435,
+          "script": "Orya",
+          "scriptMatch": true,
+          "understood": 0.897,
+          "intentMatch": true,
+          "confidence": 0.973
+        }
+      },
+      "codemix": {
+        "input": "Bhai, meter lagai chalantu please, metro station pakhare rakhantu.",
+        "ttsLatencyMs": 644,
+        "clipMs": 4056,
+        "spanMs": 3919,
+        "paddingMs": 137,
+        "paddingPct": 3.4,
+        "saaras": {
+          "transcript": "ଭାଇ, ମିଟର୍ ଲଗାଇ ଚାଲନ୍ତୁ, ପ୍ଲିଜ୍, ମେଟ୍ରୋ ଷ୍ଟେସନ୍ ପାଖରେ ରଖନ୍ତୁ।",
+          "latencyMs": 220,
+          "langCode": "od-IN",
+          "script": "Orya",
+          "scriptMatch": true,
+          "understood": 0.795,
+          "intentMatch": true,
+          "confidence": 0.972
+        },
+        "dictate": {
+          "transcript": "ଭାଇ, ମିଟର ଲଗାଇ ଚାଲନ୍ତୁ ପ୍ଲିଜ୍, ମେଟ୍ରୋ ଷ୍ଟେସନ ପାଖରେ ରଖନ୍ତୁ।",
+          "latencyMs": 476,
+          "script": "Orya",
+          "scriptMatch": true,
+          "understood": 0.825,
+          "intentMatch": true,
+          "confidence": 0.956
+        }
+      },
+      "mayuraBackTranslation": "Brother, please keep the meter running and keep it near the metro station.",
+      "mayuraLatencyMs": 637
+    }
+  ],
+  "prosodySweep": [
+    {
+      "code": "hi",
+      "language": "Hindi",
+      "family": "Indo-Aryan",
+      "prompt": "चीनी कितनी डालूँ?",
+      "monotonicSpanAtZeroPitch": false,
+      "avgPaddingPctPitchZero": 38.6,
+      "avgPaddingPctPitchPos": 41.8,
+      "runs": [
+        {
+          "pace": 0.85,
+          "pitch": 0,
+          "clipMs": 2609,
+          "spanMs": 1283,
+          "paddingMs": 1326,
+          "paddingPct": 50.8,
+          "ttsLatencyMs": 446
+        },
+        {
+          "pace": 1,
+          "pitch": 0,
+          "clipMs": 2080,
+          "spanMs": 952,
+          "paddingMs": 1128,
+          "paddingPct": 54.2,
+          "ttsLatencyMs": 415
+        },
+        {
+          "pace": 1.15,
+          "pitch": 0,
+          "clipMs": 1384,
+          "spanMs": 1233,
+          "paddingMs": 151,
+          "paddingPct": 10.9,
+          "ttsLatencyMs": 423
+        },
+        {
+          "pace": 0.85,
+          "pitch": 0.065,
+          "clipMs": 2419,
+          "spanMs": 2065,
+          "paddingMs": 354,
+          "paddingPct": 14.6,
+          "ttsLatencyMs": 411
+        },
+        {
+          "pace": 1,
+          "pitch": 0.065,
+          "clipMs": 2378,
+          "spanMs": 992,
+          "paddingMs": 1386,
+          "paddingPct": 58.3,
+          "ttsLatencyMs": 428
+        },
+        {
+          "pace": 1.15,
+          "pitch": 0.065,
+          "clipMs": 1860,
+          "spanMs": 882,
+          "paddingMs": 978,
+          "paddingPct": 52.6,
+          "ttsLatencyMs": 460
+        }
+      ]
+    },
+    {
+      "code": "gu",
+      "language": "Gujarati",
+      "family": "Indo-Aryan",
+      "prompt": "ખાંડ કેટલી નાખું?",
+      "monotonicSpanAtZeroPitch": false,
+      "avgPaddingPctPitchZero": 8.6,
+      "avgPaddingPctPitchPos": 11,
+      "runs": [
+        {
+          "pace": 0.85,
+          "pitch": 0,
+          "clipMs": 1761,
+          "spanMs": 1594,
+          "paddingMs": 167,
+          "paddingPct": 9.5,
+          "ttsLatencyMs": 406
+        },
+        {
+          "pace": 1,
+          "pitch": 0,
+          "clipMs": 2080,
+          "spanMs": 1924,
+          "paddingMs": 156,
+          "paddingPct": 7.5,
+          "ttsLatencyMs": 375
+        },
+        {
+          "pace": 1.15,
+          "pitch": 0,
+          "clipMs": 955,
+          "spanMs": 872,
+          "paddingMs": 83,
+          "paddingPct": 8.7,
+          "ttsLatencyMs": 378
+        },
+        {
+          "pace": 0.85,
+          "pitch": 0.065,
+          "clipMs": 1479,
+          "spanMs": 1283,
+          "paddingMs": 196,
+          "paddingPct": 13.3,
+          "ttsLatencyMs": 447
+        },
+        {
+          "pace": 1,
+          "pitch": 0.065,
+          "clipMs": 1258,
+          "spanMs": 1133,
+          "paddingMs": 125,
+          "paddingPct": 9.9,
+          "ttsLatencyMs": 441
+        },
+        {
+          "pace": 1.15,
+          "pitch": 0.065,
+          "clipMs": 1076,
+          "spanMs": 972,
+          "paddingMs": 104,
+          "paddingPct": 9.7,
+          "ttsLatencyMs": 376
+        }
+      ]
+    },
+    {
+      "code": "ta",
+      "language": "Tamil",
+      "family": "Dravidian",
+      "prompt": "சர்க்கரை எவ்வளவு போடட்டும்?",
+      "monotonicSpanAtZeroPitch": true,
+      "avgPaddingPctPitchZero": 10.5,
+      "avgPaddingPctPitchPos": 8.7,
+      "runs": [
+        {
+          "pace": 0.85,
+          "pitch": 0,
+          "clipMs": 1863,
+          "spanMs": 1714,
+          "paddingMs": 149,
+          "paddingPct": 8,
+          "ttsLatencyMs": 376
+        },
+        {
+          "pace": 1,
+          "pitch": 0,
+          "clipMs": 1520,
+          "spanMs": 1313,
+          "paddingMs": 207,
+          "paddingPct": 13.6,
+          "ttsLatencyMs": 402
+        },
+        {
+          "pace": 1.15,
+          "pitch": 0,
+          "clipMs": 1334,
+          "spanMs": 1203,
+          "paddingMs": 131,
+          "paddingPct": 9.8,
+          "ttsLatencyMs": 401
+        },
+        {
+          "pace": 0.85,
+          "pitch": 0.065,
+          "clipMs": 1760,
+          "spanMs": 1554,
+          "paddingMs": 206,
+          "paddingPct": 11.7,
+          "ttsLatencyMs": 382
+        },
+        {
+          "pace": 1,
+          "pitch": 0.065,
+          "clipMs": 2046,
+          "spanMs": 1944,
+          "paddingMs": 102,
+          "paddingPct": 5,
+          "ttsLatencyMs": 446
+        },
+        {
+          "pace": 1.15,
+          "pitch": 0.065,
+          "clipMs": 1371,
+          "spanMs": 1243,
+          "paddingMs": 128,
+          "paddingPct": 9.3,
+          "ttsLatencyMs": 410
+        }
+      ]
+    },
+    {
+      "code": "ml",
+      "language": "Malayalam",
+      "family": "Dravidian",
+      "prompt": "പഞ്ചസാര എത്ര ഇടണം?",
+      "monotonicSpanAtZeroPitch": false,
+      "avgPaddingPctPitchZero": 28,
+      "avgPaddingPctPitchPos": 30.8,
+      "runs": [
+        {
+          "pace": 0.85,
+          "pitch": 0,
+          "clipMs": 2239,
+          "spanMs": 1473,
+          "paddingMs": 766,
+          "paddingPct": 34.2,
+          "ttsLatencyMs": 418
+        },
+        {
+          "pace": 1,
+          "pitch": 0,
+          "clipMs": 1760,
+          "spanMs": 1092,
+          "paddingMs": 668,
+          "paddingPct": 38,
+          "ttsLatencyMs": 387
+        },
+        {
+          "pace": 1.15,
+          "pitch": 0,
+          "clipMs": 1442,
+          "spanMs": 1273,
+          "paddingMs": 169,
+          "paddingPct": 11.7,
+          "ttsLatencyMs": 433
+        },
+        {
+          "pace": 0.85,
+          "pitch": 0.065,
+          "clipMs": 1864,
+          "spanMs": 1654,
+          "paddingMs": 210,
+          "paddingPct": 11.3,
+          "ttsLatencyMs": 388
+        },
+        {
+          "pace": 1,
+          "pitch": 0.065,
+          "clipMs": 2218,
+          "spanMs": 1213,
+          "paddingMs": 1005,
+          "paddingPct": 45.3,
+          "ttsLatencyMs": 427
+        },
+        {
+          "pace": 1.15,
+          "pitch": 0.065,
+          "clipMs": 1860,
+          "spanMs": 1193,
+          "paddingMs": 667,
+          "paddingPct": 35.9,
+          "ttsLatencyMs": 457
+        }
+      ]
+    }
+  ]
+}

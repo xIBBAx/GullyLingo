@@ -129,6 +129,38 @@ export async function talk(step, part, mode, speed, lang = 'hi', sceneId = 'chai
   try { return { bytes: await job, hit: false } } finally { jobs.delete(id) }
 }
 
+export async function talkCustom({ text, lang = 'hi', mode = 'street', pace, pitch }) {
+  if (!ready) throw fault(503)
+  validateLang(lang)
+  if (!settings.includes(mode)) throw fault(400)
+  const clean = typeof text === 'string' ? text.trim() : ''
+  if (!clean || clean.length > 120 || /https?:|\bsk_[A-Za-z0-9_-]{12,}|[<>{}]/i.test(clean)) throw fault(400)
+  const finalPace = pace !== undefined && Number.isFinite(Number(pace)) ? Math.min(1.3, Math.max(0.7, Number(pace))) : (mode === 'clear' ? 0.88 : 1.04)
+  const finalPitch = pitch !== undefined && Number.isFinite(Number(pitch)) ? Math.min(0.2, Math.max(-0.2, Number(pitch))) : (mode === 'clear' ? 0 : 0.065)
+  const body = {
+    text: clean,
+    language_code: lang + '-IN',
+    model: voice,
+    speaker,
+    output_audio_codec: 'wav',
+    pace: Number(finalPace.toFixed(3)),
+    pitch: Number(finalPitch.toFixed(3))
+  }
+  const id = digest(['custom', body])
+  const file = path.join(cache, id + '.wav')
+  if (fs.existsSync(file)) return { bytes: fs.readFileSync(file), hit: true, latencyMs: 1 }
+  const t0 = Date.now()
+  const data = await call('/text-to-speech', body, 'speech')
+  const latencyMs = Date.now() - t0
+  const bytes = Buffer.from(data.audios?.[0] || '', 'base64')
+  if (bytes.length < 48 || bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WAVE') throw fault()
+  fs.mkdirSync(cache, { recursive: true })
+  const tmp = file + '.' + process.pid + '.tmp'
+  fs.writeFileSync(tmp, bytes, { mode: 0o600 })
+  fs.renameSync(tmp, file)
+  return { bytes, hit: false, latencyMs }
+}
+
 // 2. Saaras STT (/speech-to-text)
 export async function listen(bytes, type) {
   const ext = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/mp4': 'm4a' }[type]
@@ -394,9 +426,11 @@ export function extractMenuItems(blocks = []) {
   return { title, items }
 }
 
-export async function scanStreetCard(bytes, filename = 'card.png', mimeType = 'image/png', language = 'en-IN') {
+export async function scanStreetCard(bytes, filename = 'card.png', mimeType = 'image/png', language = 'en-IN', targetLang = 'hi') {
   const allowed = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'application/pdf': 'pdf' }
   if (!allowed[mimeType] || !bytes.length || bytes.length > 4_000_000) throw fault(400)
+  if (targetLang !== 'en') validateLang(targetLang)
+  const t0 = Date.now()
   const form = new FormData()
   form.append('file', new Blob([bytes], { type: mimeType }), filename.replace(/[^\w.-]/g, '_').slice(0, 60) || 'card.' + allowed[mimeType])
   form.append('language', language)
@@ -414,7 +448,86 @@ export async function scanStreetCard(bytes, filename = 'card.png', mimeType = 'i
   const res = await call('/doc-ai/v1/job/' + encodeURIComponent(jobId) + '/results', undefined, 'docAi', 'GET')
   const blocks = res.documents?.[0]?.pages?.[0]?.blocks || []
   const parsed = extractMenuItems(blocks)
-  return { jobId, status, ...parsed, blockCount: blocks.length }
+  const enriched = []
+  for (const item of parsed.items.slice(0, 6)) {
+    let orderLine = '', romanGuide = ''
+    if (enriched.length < 4 && targetLang !== 'en') {
+      try {
+        const tr = await translateHint(`One ${item.name} please, is it ${item.price} rupees?`, targetLang, 'en')
+        orderLine = tr.translated
+        const tl = await transliterateLine(orderLine, targetLang, 'en', true)
+        romanGuide = tl.romanized
+      } catch {}
+    }
+    enriched.push({ ...item, orderLine, romanGuide })
+  }
+  return { jobId, status, title: parsed.title, items: enriched, blockCount: blocks.length, latencyMs: Date.now() - t0 }
+}
+
+// Unified Live Voice Turn (parallel Saaras + Dictate -> Text-LID -> parallel 105B + Prism -> Voice Agents + live TTS)
+export async function liveTurn(bytes, type, lang = 'hi', sceneId = 'chai', step = 0, wantAudio = true) {
+  validateLang(lang)
+  validateScene(sceneId)
+  if (!Number.isInteger(step) || step < 0 || step >= 3) throw fault(400)
+  if (!ready) throw fault(503)
+  const tStart = Date.now()
+  const timed = async fn => {
+    const t0 = Date.now()
+    const value = await fn()
+    return { value, ms: Date.now() - t0 }
+  }
+  const [sRes, dRes] = await Promise.allSettled([
+    timed(() => listen(bytes, type)),
+    timed(() => dictate(bytes, type, lang, sceneId, 'transcribe'))
+  ])
+  const saaras = sRes.status === 'fulfilled' ? sRes.value : null
+  const dict = dRes.status === 'fulfilled' ? dRes.value : null
+  if (!saaras && !dict) throw fault(422)
+
+  const [sLid, dLid] = await Promise.all([
+    saaras ? detectLanguageScript(saaras.value.text).catch(() => ({ scriptCode: null })) : null,
+    dict ? detectLanguageScript(dict.value.text).catch(() => ({ scriptCode: null })) : null
+  ])
+
+  const chosenText = dict?.value?.text || saaras?.value?.text
+  const [coachRes, prismRes] = await Promise.all([
+    timed(() => judge(step, chosenText, lang, sceneId)),
+    timed(() => decideIntent(step, chosenText, lang, sceneId)).catch(() => null)
+  ])
+
+  let vendorReply = null, replyAudioBase64 = null, agentMs = 0, ttsMs = 0
+  if (coachRes.value.pass) {
+    try {
+      const a = await timed(() => agentTurn(sceneId, lang, [], chosenText))
+      vendorReply = a.value
+      agentMs = a.ms
+      if (wantAudio && vendorReply?.reply) {
+        const tts = await talkCustom({ text: vendorReply.reply, lang, mode: 'street' })
+        replyAudioBase64 = tts.bytes.toString('base64')
+        ttsMs = tts.latencyMs || 1
+      }
+    } catch {}
+  }
+
+  return {
+    transcript: chosenText,
+    saaras: saaras ? { text: saaras.value.text, languageCode: saaras.value.languageCode, scriptCode: sLid?.scriptCode || null, latencyMs: saaras.ms } : null,
+    dictate: dict ? { text: dict.value.text, languageCode: dict.value.languageCode, scriptCode: dLid?.scriptCode || null, corrections: dict.value.corrections, latencyMs: dict.ms } : null,
+    transcriptsDiffer: Boolean(saaras && dict && saaras.value.text.trim() !== dict.value.text.trim()),
+    verdict: coachRes.value,
+    prism: prismRes?.value || null,
+    vendorReply: vendorReply ? { vendor: vendorReply.vendor, reply: vendorReply.reply, gloss: vendorReply.gloss, latencyMs: agentMs } : null,
+    replyAudioBase64,
+    timingsMs: {
+      saaras: saaras?.ms || 0,
+      dictate: dict?.ms || 0,
+      coach: coachRes.ms,
+      prism: prismRes?.ms || 0,
+      agent: agentMs,
+      tts: ttsMs,
+      total: Date.now() - tStart
+    }
+  }
 }
 
 // 9. Voice Agents (sarvam-105b-conversations) — Live Colloquial Street Vendor Agent

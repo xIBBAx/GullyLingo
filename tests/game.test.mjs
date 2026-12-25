@@ -315,3 +315,43 @@ test('verified static diagnostics and scanned cards contain all 10 languages and
   assert.equal(cards.length, 3)
   for (const c of cards) assert.ok(c.items.length >= 5)
 })
+
+// === NEW V2.5 TESTS: FIELD STUDY, LIVE API RESOLVER & CUSTOM VOICE VALIDATION ===
+test('empirical 44-clip Beta Field Study covers all 10 languages, 2x3 prosody sweep, and zero NDA leaks', () => {
+  const raw = readFileSync('src/field-study.json', 'utf8')
+  assert.doesNotMatch(raw, /\bsk_[A-Za-z0-9_-]{16,}|https?:\/\//i)
+  const study = JSON.parse(raw)
+  assert.equal(study.pairs.length, 10)
+  assert.equal(study.prosodySweep.length, 4)
+  assert.equal(study.summary.totalClipsEvaluated, 44)
+  assert.ok(study.reproducibleIssues.length >= 4)
+  for (const sw of study.prosodySweep) assert.equal(sw.runs.length, 6)
+})
+
+test('API base resolver restricts ?api overrides strictly to workers.dev or loopback', async () => {
+  const { resolveApiBase } = await import('../src/api.js')
+  assert.equal(resolveApiBase('development', '?api=https://evil.example'), '')
+  assert.equal(resolveApiBase('pages', '?api=https://evil.example'), 'https://gullylingo-api.ibrahim-sultan.workers.dev')
+  assert.equal(resolveApiBase('pages', '?api=https://gullylingo-api.ibrahim-sultan.workers.dev'), 'https://gullylingo-api.ibrahim-sultan.workers.dev')
+  assert.equal(resolveApiBase('pages', '?api=http://127.0.0.1:4173'), 'http://127.0.0.1:4173')
+})
+
+test('local server validates new v2.5 /api/say-custom and /api/live-turn routes safely', async t => {
+  const server = createServer().listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => server.close())
+  const base = 'http://127.0.0.1:' + server.address().port
+  const post = (route, body) => fetch(base + '/api/' + route, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: { 'content-type': 'application/json', 'x-gullylingo': '1' }
+  })
+  // ready is false in test env -> returns 503 on valid payload, 400 on bad scene/lang/step on live-turn
+  assert.equal((await post('say-custom', { text: 'Bhaiya ek cutting chai', lang: 'hi', mode: 'street' })).status, 503)
+  const ltBad = await fetch(base + '/api/live-turn?scene=bad&lang=hi&step=0', {
+    method: 'POST',
+    headers: { 'content-type': 'audio/wav', 'x-gullylingo': '1' },
+    body: Buffer.alloc(64)
+  })
+  assert.equal(ltBad.status, 400)
+})

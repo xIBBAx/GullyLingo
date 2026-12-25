@@ -3,17 +3,17 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  ready, PRODUCT_CATALOG, talk, listen, judge, fault,
+  ready, PRODUCT_CATALOG, talk, talkCustom, listen, judge, fault,
   translateHint, transliterateLine, detectLanguageScript,
   decideIntent, dictate, culturalNote, semanticSimilarity,
-  scanStreetCard, agentTurn, createDubJob, getDubStatus
+  scanStreetCard, agentTurn, createDubJob, getDubStatus, liveTurn
 } from './sarvam.mjs'
 
 export function pageWithOrigin(html, base) {
   if (!base) return html
   const site = new URL(base)
   if (site.protocol !== 'https:' || site.username || site.password || site.host !== site.hostname || site.pathname !== '/' || site.search || site.hash) throw new Error('Use an HTTPS site origin')
-  return html.replace('content="/share.png"', 'content="' + site.origin + '/share.png"')
+  return html.replaceAll('content="/share.png"', 'content="' + site.origin + '/share.png"')
     .replace('</head>', '<link rel="canonical" href="' + site.origin + '/"><meta property="og:url" content="' + site.origin + '/"></head>')
 }
 
@@ -73,6 +73,13 @@ export function createServer() {
         recent.set(from, [...seen, now])
 
         const type = (req.headers['content-type'] || '').split(';')[0].trim()
+        if (url.pathname === '/api/live-turn') {
+          const lang = url.searchParams.get('lang') || 'hi'
+          const scene = url.searchParams.get('scene') || 'chai'
+          const step = Number(url.searchParams.get('step') || 0)
+          const wantAudio = url.searchParams.get('replyAudio') !== '0'
+          return json(200, await liveTurn(await read(req, 1_000_000), type, lang, scene, step, wantAudio))
+        }
         if (url.pathname === '/api/listen') return json(200, await listen(await read(req, 1_000_000), type))
         if (url.pathname === '/api/dictate') {
           const lang = url.searchParams.get('lang') || 'hi'
@@ -83,7 +90,8 @@ export function createServer() {
         if (url.pathname === '/api/scan-menu') {
           const filename = url.searchParams.get('name') || 'menu.png'
           const lang = url.searchParams.get('lang') || 'en-IN'
-          return json(200, await scanStreetCard(await read(req, 4_000_000), filename, type, lang))
+          const targetLang = url.searchParams.get('targetLang') || 'hi'
+          return json(200, await scanStreetCard(await read(req, 4_000_000), filename, type, lang, targetLang))
         }
 
         if (type !== 'application/json') throw fault(415)
@@ -97,6 +105,11 @@ export function createServer() {
           res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': result.bytes.length, 'Cache-Control': 'private, no-store', 'X-Audio-Cache': result.hit ? 'hit' : 'miss' })
           return res.end(result.bytes)
         }
+        if (url.pathname === '/api/say-custom') {
+          const result = await talkCustom({ text: body.text, lang: body.lang || 'hi', mode: body.mode || 'street', pace: body.pace, pitch: body.pitch })
+          res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': result.bytes.length, 'Cache-Control': 'private, no-store', 'X-GullyLingo-Cache': result.hit ? 'hit' : 'miss', 'X-Sarvam-Latency-Ms': String(result.latencyMs || 1) })
+          return res.end(result.bytes)
+        }
         if (url.pathname === '/api/grade') return json(200, await judge(body.step, body.text, body.lang, body.scene || 'chai'))
         if (url.pathname === '/api/decide') return json(200, await decideIntent(body.step, body.text, body.lang, body.scene || 'chai'))
         if (url.pathname === '/api/translate') return json(200, await translateHint(body.text, body.target, body.source || 'en'))
@@ -104,7 +117,16 @@ export function createServer() {
         if (url.pathname === '/api/detect-language') return json(200, await detectLanguageScript(body.text))
         if (url.pathname === '/api/culture') return json(200, await culturalNote(body.step, body.lang, body.scene || 'chai'))
         if (url.pathname === '/api/similarity') return json(200, await semanticSimilarity(body.utterance, body.expected))
-        if (url.pathname === '/api/agent-turn') return json(200, await agentTurn(body.scene || 'chai', body.lang || 'hi', body.history || [], body.utterance || ''))
+        if (url.pathname === '/api/agent-turn') {
+          const r = await agentTurn(body.scene || 'chai', body.lang || 'hi', body.history || [], body.utterance || '')
+          if (body.speak && r.reply) {
+            try {
+              const tts = await talkCustom({ text: r.reply, lang: body.lang || 'hi', mode: 'street' })
+              return json(200, { ...r, audioBase64: tts.bytes.toString('base64'), ttsLatencyMs: tts.latencyMs || 1 })
+            } catch {}
+          }
+          return json(200, r)
+        }
         if (url.pathname === '/api/dub') return json(200, await createDubJob(body.source || 'hi', body.targets || ['ta']))
         throw fault(404)
       }

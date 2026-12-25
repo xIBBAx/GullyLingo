@@ -1,0 +1,44 @@
+{
+  "$schema": "https://unpkg.com/wrangler@latest/config-schema.json",
+  "name": "gullylingo-api",
+  "main": "index.mjs",
+  "compatibility_date": "2026-12-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "vars": {
+    "ALLOWED_ORIGINS": "https://xibbax.github.io,http://localhost:4173,http://127.0.0.1:4173,http://localhost:5173,http://127.0.0.1:5173",
+    "DAILY_UNIT_CAP": "600",
+    "IP_WINDOW_LIMIT": "35",
+    "IP_SCAN_HOURLY_LIMIT": "6",
+    "IP_CUSTOM_TTS_HOURLY_LIMIT": "25",
+    "DAILY_DUB_CAP": "2",
+    "SARVAM_STT_MODEL": "saaras:v4",
+    "SARVAM_LLM_MODEL": "sarvam-105b",
+    "SARVAM_PRISM_MODEL": "sarvam-prism",
+    "SARVAM_DICTATE_MODEL": "dictate-v1",
+    "SARVAM_TRANSLATE_MODEL": "mayura:v1",
+    "SARVAM_OPEN_MODEL": "gemma4",
+    "SARVAM_EMBED_MODEL": "embeddinggemma-2",
+    "SARVAM_AGENT_MODEL": "sarvam-105b-conversations"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "BUDGET_KV",
+      "id": "aa98fe46e21c4e948211d76427821826"
+    }
+  ]
+  // Secrets MUST be set via encrypted Worker secrets (NEVER in this file):
+  //   SARVAM_API_KEY
+  //   SARVAM_TTS_MODEL
+  //   SARVAM_TTS_SPEAKER
+}

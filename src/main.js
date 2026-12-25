@@ -5,6 +5,8 @@ import { languages } from './languages.js'
 import { SCENES, SCENE_IDS, getScene } from './scenes.js'
 import { createEditorialScene } from './scenes-art.js'
 import { analyzeWavBuffer, drawWaveform } from './waveform.js'
+import { createApiClient, base64WavToBlob } from './api.js'
+import { renderFieldReport } from './field-report.js'
 import guides from './guides.json'
 import checks from './examples.json'
 import diagnostics from './diagnostics.json'
@@ -14,9 +16,10 @@ const $ = id => document.getElementById(id)
 const set = (id, value) => { $(id).textContent = value }
 const tag = code => (code === 'od' ? 'or' : code)
 const guided = import.meta.env.MODE === 'pages'
+const api = createApiClient()
 const url = new URL(location.href)
 const knownLang = key => (Object.hasOwn(languages, url.searchParams.get(key)) ? url.searchParams.get(key) : null)
-const knownView = v => (['chai', 'auto', 'pharmacy', 'scanner', 'agent', 'lab'].includes(v) ? v : null)
+const knownView = v => (['chai', 'auto', 'pharmacy', 'scanner', 'agent', 'lab', 'report'].includes(v) ? v : null)
 
 let activeView = knownView(url.searchParams.get('scene')) || 'chai'
 let sceneId = SCENE_IDS.includes(activeView) ? activeView : 'chai'
@@ -24,7 +27,7 @@ let lang = knownLang('speak') || SCENES[sceneId].defaultLang
 let hints = knownLang('hints') || 'en'
 let lesson = getLesson(lang, sceneId)
 let step = 0, mode = 'street', speed = 1, muted = false, busy = false, useDictate = false
-let recording, localReply, sceneCtrl, street3dMod, ready
+let recording, localReply, sceneCtrl, street3dMod, ready = guided
 
 const clips = new Map()
 const rawBuffers = new Map()
@@ -32,8 +35,10 @@ const durations = new Map()
 const votes = new Map()
 const labAnalyses = new Map()
 const labVotes = new Map()
+const customClips = { clear: null, street: null }
 const player = new Audio()
 let sequence = 0, active = null, comparison = 0, chaiToastTimer = null
+let reportRendered = false
 
 const PRODUCTS = [
   { name: 'Bulbul (Sarvam TTS)', ep: '/text-to-speech', desc: 'Textbook vs. Street prosody synthesis across 10 languages & 3 scenes.' },
@@ -41,7 +46,7 @@ const PRODUCTS = [
   { name: 'Sarvam 105B', ep: '/v2/chat/completions', desc: 'Pragmatic street coach that scores meaning without accent penalties.' },
   { name: 'Mayura / Sarvam Translate', ep: '/translate · /transliterate · /text-lid', desc: 'Cross-language hints, spoken Romanization, and script-mismatch LID.' },
   { name: 'Sarvam Prism', ep: '/v2/systemone', desc: 'Calibrated intent probabilities, 5-level politeness score & repair trigger.' },
-  { name: 'Dictate', ep: '/v2/dictate', desc: 'Vocabulary-assisted street dictation rescuing Gujarati script errors.' },
+  { name: 'Dictate', ep: '/v2/dictate', desc: 'Vocabulary-assisted street dictation rescuing script & code-mix drift.' },
   { name: 'Token Factory', ep: 'gemma4 · embeddinggemma-2', desc: 'Regional street etiquette tips & 768-dim semantic phrase similarity.' },
   { name: 'Document AI', ep: '/doc-ai/v1/job/parse', desc: 'Street menu & auto fare-card scanner turning boards into playable orders.' },
   { name: 'Voice Agents', ep: 'sarvam-105b-conversations', desc: 'Multi-turn colloquial street vendor dialogue loop.' },
@@ -88,6 +93,21 @@ function icon(name) {
 
 const status = message => set($('finish').hidden ? 'notice' : 'copyStatus', message)
 
+function updateLiveBadge() {
+  const live = api.isLive()
+  const pill = $('livePill')
+  pill.classList.toggle('online', live)
+  pill.classList.toggle('offline', !live)
+  set('livePillText', live ? 'Live Sarvam API' : 'Offline Pack · 360 clips')
+  pill.title = live
+    ? `Connected to real-time Sarvam AI inference (${api.mode()}).`
+    : 'Running on 360 verified offline Sarvam clips & pre-scanned boards.'
+  $('dictateToggle').hidden = !live
+  set('uploadBtnText', live ? 'Upload / snap street photo (Live)' : 'Upload / snap street photo')
+  set('customBenchMode', live ? 'Live Sarvam TTS' : 'Offline fallback')
+  micLabel(Boolean(recording))
+}
+
 function voiceFilename(sId, lCode, idx, part, style) {
   return sId === 'chai'
     ? [lCode, idx, part, style].join('-') + '.wav'
@@ -113,7 +133,9 @@ function paintLanguages() {
 }
 
 for (const [key, [name, native]] of Object.entries(languages)) {
-  for (const sel of ['practiceLang', 'hintLang', 'labLang']) $(sel).add(new Option(name + ' · ' + native, key))
+  for (const sel of ['practiceLang', 'hintLang', 'labLang', 'customPhraseLang']) {
+    $(sel).add(new Option(name + ' · ' + native, key))
+  }
 }
 $('hintLang').add(new Option('English', 'en'), 0)
 
@@ -144,14 +166,15 @@ $('applyLang').onclick = () => {
   }
   paintLanguages()
   $('labLang').value = lang
+  $('customPhraseLang').value = lang
   if (activeView === 'lab') updateLabHeader()
 }
 
 if (guided) {
   document.body.classList.add('guided')
   $('action').prepend($('mirror'), $('options'))
-  set('howTo', 'Pick any of three Indian street scenes—Mumbai Chai Stall, Bengaluru Auto Stand, or Neighborhood Medicals—and reply by tapping, typing, or practising out loud.')
-  set('privacy', 'This free site uses verified recorded Sarvam voices across 10 Indian languages and 3 scenes. Microphone practice stays in your browser tab. Run the local server for live Saaras, Dictate, Prism, Document AI, and Voice Agents APIs.')
+  set('howTo', 'Pick any of three Indian street scenes—Mumbai Chai Stall, Bengaluru Auto Stand, or Neighborhood Medicals—and reply live by voice, tapping, or typing across 10 Indian languages.')
+  set('privacy', 'When the Live Sarvam API indicator is green, speaking sends up to 10 seconds of audio through our rate-limited proxy for live Saaras + Dictate + Prism + Voice Agent replies. If offline or capped, GullyLingo falls back seamlessly to 360 verified recorded Sarvam voices.')
 }
 
 function sound() {
@@ -177,36 +200,30 @@ function lock(value) {
 }
 
 async function fetchAudioBlob(sId, lCode, idx, part, style) {
+  // On GitHub Pages, serve the 360 verified static clips locally (0 credits, instant load!)
   if (guided) {
     const file = voiceFilename(sId, lCode, idx, part, style)
     const response = await fetch('./voices/' + file)
     if (!response.ok) throw new Error('Clip missing')
     return response.blob()
   }
-  const res = await fetch('/api/say', {
-    method: 'POST',
-    headers: { 'x-gullylingo': '1', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ step: idx, part, mode: style, speed: 1, lang: lCode, scene: sId }),
-    signal: AbortSignal.timeout(90000)
-  })
-  if (!res.ok) throw new Error(String(res.status))
-  return res.blob()
+  const { blob } = await api.fetchWav('say', { step: idx, part, mode: style, speed: 1, lang: lCode, scene: sId }, 90000)
+  return blob
 }
 
-async function post(route, data, qs = '') {
-  if (guided) {
-    if (route === 'grade') return sampleAnswer(data.step, data.text, lang, sceneId)
-    throw new Error('Local server required')
-  }
-  const isBlob = data instanceof Blob
-  const res = await fetch('/api/' + route + qs, {
-    method: 'POST',
-    headers: { 'x-gullylingo': '1', 'Content-Type': isBlob ? data.type : 'application/json' },
-    body: isBlob ? data : JSON.stringify({ ...data, lang, scene: data.scene || sceneId }),
-    signal: AbortSignal.timeout(route === 'scan-menu' ? 90000 : 25000)
-  })
-  if (!res.ok) throw new Error(String(res.status))
-  return res.json()
+async function playRawBlobUrl(blobUrl) {
+  stop()
+  if (muted) { muted = false; sound() }
+  const ticket = sequence
+  active = blobUrl
+  player.src = blobUrl
+  player.playbackRate = 1
+  player.onended = () => { if (ticket === sequence) stop() }
+  player.onerror = () => { if (ticket === sequence) stop() }
+  try {
+    await player.play()
+    if (ticket === sequence) sceneCtrl?.speak?.(true)
+  } catch {}
 }
 
 function forgetRecording() {
@@ -309,9 +326,14 @@ function showInput(text) {
   $('input').focus()
 }
 
-function micLabel(live) {
-  $('mic').dataset.live = String(live)
-  $('mic').replaceChildren(icon(live ? 'stop' : 'mic'), live ? 'Stop recording' : guided ? 'Practise out loud' : useDictate ? 'Dictate reply (clean vocab)' : 'Speak your reply')
+function micLabel(liveRec) {
+  $('mic').dataset.live = String(liveRec)
+  const label = liveRec
+    ? 'Stop recording'
+    : api.isLive()
+      ? (useDictate ? 'Speak live (Dictate + Prism)' : 'Speak live (Saaras + Dictate)')
+      : 'Practise out loud'
+  $('mic').replaceChildren(icon(liveRec ? 'stop' : 'mic'), label)
 }
 
 function stopMic(cancel = false) {
@@ -319,18 +341,76 @@ function stopMic(cancel = false) {
   if (recording?.state === 'recording') recording.stop()
 }
 
+function renderLiveTelemetry(liveData, simpleLatencyMs = null) {
+  const box = $('liveTelemetry')
+  box.replaceChildren()
+  if (liveData) {
+    const top = document.createElement('div')
+    const badge = document.createElement('strong')
+    badge.textContent = liveData.vendorReply
+      ? `Live ${liveData.vendorReply.vendor} replied: “${liveData.vendorReply.reply}”`
+      : 'Live Sarvam multi-product voice pipeline'
+    top.append(badge)
+    if (liveData.vendorReply?.gloss) {
+      const gloss = document.createElement('span')
+      gloss.textContent = ` — ${liveData.vendorReply.gloss}`
+      top.append(gloss)
+    }
+    box.append(top)
+
+    if (liveData.saaras || liveData.dictate) {
+      const diff = document.createElement('div')
+      diff.className = 'diff-pair'
+      if (liveData.saaras) {
+        const p1 = document.createElement('div')
+        const b1 = document.createElement('strong'); b1.textContent = 'Saaras raw: '
+        const tag1 = document.createElement('span'); tag1.className = 'script-badge ' + (liveData.transcriptsDiffer ? 'warn' : 'ok')
+        tag1.textContent = `${liveData.saaras.scriptCode || liveData.saaras.languageCode || 'auto'} · ${liveData.saaras.latencyMs} ms`
+        p1.append(b1, liveData.saaras.text + ' ', tag1)
+        diff.append(p1)
+      }
+      if (liveData.dictate) {
+        const p2 = document.createElement('div')
+        const b2 = document.createElement('strong'); b2.textContent = 'Dictate (street vocab): '
+        const tag2 = document.createElement('span'); tag2.className = 'script-badge ok'
+        tag2.textContent = `${liveData.dictate.scriptCode || liveData.dictate.languageCode || 'ok'} · ${liveData.dictate.latencyMs} ms`
+        p2.append(b2, liveData.dictate.text + ' ', tag2)
+        diff.append(p2)
+      }
+      box.append(diff)
+    }
+
+    const t = liveData.timingsMs || {}
+    const lat = document.createElement('div')
+    lat.className = 'telemetry-latencies'
+    lat.textContent = `Measured latency · Saaras ${t.saaras || 0} ms · Dictate ${t.dictate || 0} ms · 105B ${t.coach || 0} ms · Prism ${t.prism || 0} ms${t.tts ? ` · Live TTS ${t.tts} ms` : ''} · Total ${t.total || 0} ms`
+    box.append(lat)
+    box.hidden = false
+  } else if (simpleLatencyMs) {
+    const lat = document.createElement('div')
+    lat.className = 'telemetry-latencies'
+    lat.textContent = `Live Sarvam API · 105B + Prism graded in ${simpleLatencyMs} ms`
+    box.append(lat)
+    box.hidden = false
+  } else {
+    box.hidden = true
+  }
+}
+
 async function speak() {
   if (recording) { stopMic(); return }
   if (busy) return
   stop()
-  if (ready === false || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+  if ((ready === false && !api.isLive()) || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
     status('Microphone unavailable. Try a phrase or type instead.')
     return
   }
   let stream, timeout
   try {
     lock(true)
-    status(guided ? 'Allow your microphone for local replay.' : useDictate ? 'Listening via Sarvam Dictate with street vocabulary…' : 'Allow the microphone. Sarvam Saaras transcribes up to 10 seconds.')
+    status(api.isLive()
+      ? 'Listening… Sarvam Saaras + Dictate + Prism + Voice Agent will process your turn live.'
+      : 'Allow your microphone for local replay.')
     stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     const mimeType = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t))
     if (!mimeType) throw new Error()
@@ -351,24 +431,41 @@ async function speak() {
         forgetRecording()
         localReply = URL.createObjectURL(audio)
         $('replayMe').hidden = false
-        if (guided) {
-          lock(false)
-          $('answer').hidden = true
-          $('mirror').hidden = false
-          $('options').hidden = false
-          set('mirrorLine', lesson[step].model + '  ' + lesson[step].phonetic)
-          $('mirror').scrollIntoView({ block: 'nearest' })
-          status('')
-          play('mine', step, mode, speed, false, () => play('model', step, 'clear', 1))
-          return
+
+        if (api.isLive()) {
+          status('Running live Saaras + Dictate + Prism + Sarvam 105B…')
+          try {
+            const { data } = await api.postBlob(
+              'live-turn',
+              audio,
+              `?scene=${encodeURIComponent(sceneId)}&lang=${encodeURIComponent(lang)}&step=${step}&replyAudio=1`,
+              45000
+            )
+            lock(false)
+            presentOutcome(data.verdict, data.transcript, data.prism, data)
+            if (data.replyAudioBase64) {
+              const wavBlob = base64WavToBlob(data.replyAudioBase64)
+              const liveUrl = URL.createObjectURL(wavBlob)
+              playRawBlobUrl(liveUrl)
+              setTimeout(() => URL.revokeObjectURL(liveUrl), 30000)
+            }
+            return
+          } catch (err) {
+            // Automatic, seamless fallback if rate-limited or unreachable
+            status(err.status === 429
+              ? 'Live demo quota reached—continuing seamlessly in local voice practice!'
+              : 'Live ASR unreachable—continuing with local voice replay & verified phrases.')
+          }
         }
-        status(useDictate ? 'Cleaning speech with Sarvam Dictate…' : 'Listening via Sarvam Saaras…')
-        const resp = useDictate
-          ? await post('dictate', audio, `?lang=${encodeURIComponent(lang)}&scene=${encodeURIComponent(sceneId)}&mode=transcribe`)
-          : await post('listen', audio)
+
+        // Offline / fallback mirror mode
         lock(false)
-        showInput(resp.text)
-        status('Check the words, then tap Send.')
+        $('answer').hidden = true
+        $('mirror').hidden = false
+        $('options').hidden = false
+        set('mirrorLine', lesson[step].model + '  ' + lesson[step].phonetic)
+        $('mirror').scrollIntoView({ block: 'nearest' })
+        play('mine', step, mode, speed, false, () => play('model', step, 'clear', 1))
       } catch {
         status('Couldn’t hear that clearly. Try again or type your reply.')
       } finally { lock(false) }
@@ -398,6 +495,7 @@ function paint() {
   set('latin', row.latin)
   $('round').hidden = false
   $('action').hidden = false
+  $('liveTelemetry').hidden = true
   set('type', 'Type a reply')
   for (const k of ['options', 'answer', 'result', 'finish']) $(k).hidden = true
   $('options').hidden = !guided
@@ -418,11 +516,11 @@ function paint() {
   for (let i = 0; i < 3; i++) cp.options[i].textContent = `${i + 1}. ${lesson[i].title}`
   set('won', meta.finishTitle)
   set('finishSummary', meta.finishSummary)
-  status(ready === false ? 'Practice mode. Pick a phrase to play without audio.' : '')
+  status(ready === false && !api.isLive() ? 'Practice mode. Pick a phrase to play without audio.' : '')
   sceneCtrl?.setStep?.(step)
 }
 
-function renderPrismAndDiagnostics(pass, text, livePrism) {
+function renderPrismAndDiagnostics(pass, text, livePrism, liveData = null) {
   const diagRow = diagnostics.languages?.[lang]
   const prismData = livePrism || (
     pass
@@ -436,7 +534,7 @@ function renderPrismAndDiagnostics(pass, text, livePrism) {
     const intentCode = String(prismData.topIntent || prismData.intent || '')
     const bar = $('prismBar')
     bar.replaceChildren()
-    const strong1 = document.createElement('strong'); strong1.textContent = 'Sarvam Prism calibrated check: '
+    const strong1 = document.createElement('strong'); strong1.textContent = livePrism ? 'Live Sarvam Prism check: ' : 'Sarvam Prism calibrated check: '
     const codeEl = document.createElement('code'); codeEl.textContent = intentCode
     const strong2 = document.createElement('strong'); strong2.textContent = polite
     const meter = document.createElement('div'); meter.className = 'prism-meter'
@@ -457,7 +555,6 @@ function renderPrismAndDiagnostics(pass, text, livePrism) {
     $('repairBox').hidden = true
   }
 
-  // Token Factory cultural tip
   const tipText = sceneId === 'chai' ? diagRow?.culturalNote : diagnostics.sceneNotes?.[sceneId]?.[step]
   if (tipText) {
     $('cultureNote').textContent = 'Street etiquette (Token Factory · gemma4): ' + tipText
@@ -466,7 +563,28 @@ function renderPrismAndDiagnostics(pass, text, livePrism) {
     $('cultureNote').hidden = true
   }
 
-  // Expandable Transcript vs Intent diagnostic
+  // If this came from a live mic turn, show the live transcripts directly in the diagnostic drawer too
+  if (liveData && (liveData.saaras || liveData.dictate)) {
+    $('check').hidden = false
+    $('check').open = Boolean(liveData.transcriptsDiffer)
+    set('exampleTranscript', liveData.saaras?.text || liveData.transcript)
+    set('saarasScriptTag', `Text-LID: ${liveData.saaras?.scriptCode || 'auto'}`)
+    $('saarasScriptTag').className = 'script-badge ' + (liveData.transcriptsDiffer ? 'warn' : 'ok')
+    if (liveData.dictate) {
+      set('dictateTranscript', liveData.dictate.text)
+      set('dictateScriptTag', `Text-LID: ${liveData.dictate.scriptCode || 'ok'} ✓`)
+      $('dictateLine').hidden = false
+    } else {
+      $('dictateLine').hidden = true
+    }
+    set('romanGuide', lesson[step].phonetic)
+    $('romanLine').hidden = false
+    set('exampleNote', liveData.transcriptsDiffer
+      ? 'Live comparison: Saaras raw ASR and vocabulary-assisted Sarvam Dictate produced different transcripts on your voice turn!'
+      : 'Live voice turn verified across Saaras, Dictate, Text-LID, Sarvam Prism, and Sarvam 105B.')
+    return
+  }
+
   if (sceneId === 'chai') {
     const example = checks[lang][step]
     $('check').hidden = false
@@ -501,7 +619,34 @@ function renderPrismAndDiagnostics(pass, text, livePrism) {
     $('dictateLine').hidden = true
     set('romanGuide', lesson[step].phonetic)
     $('romanLine').hidden = false
-    set('exampleNote', `Scene vocabulary (${getScene(sceneId).vocabulary.map(v => v.word).join(', ')}) is pre-configured for live Sarvam Dictate and Prism calibration.`)
+    set('exampleNote', `Scene vocabulary (${getScene(sceneId).vocabulary.map(v => v.word).join(', ')}) is active for live Sarvam Dictate and Prism calibration.`)
+  }
+}
+
+function presentOutcome(verdict, text, livePrism = null, liveData = null, simpleLatencyMs = null) {
+  status('')
+  const row = lesson[step]
+  const meta = getScene(sceneId)
+  const { pass, feedback } = verdict
+  $('action').hidden = true
+  $('result').hidden = false
+  set('outcome', pass ? row.english : 'Try it another way')
+  const cue = sceneId === 'chai' && verdict.style === 'example' && pass ? checks[lang][step].cue : feedback
+  set('feedback', cue)
+  renderLiveTelemetry(liveData, simpleLatencyMs)
+  set('coach', row.model + '  ·  ' + row.phonetic)
+  renderPrismAndDiagnostics(pass, text, livePrism, liveData)
+  $('shadow').hidden = !localReply
+  $('next').hidden = !pass
+  set('next', step === 2 ? meta.finishAction : 'Next step')
+  $('outcome').focus({ preventScroll: true })
+  $('result').scrollIntoView({ block: 'nearest' })
+
+  if (pass) {
+    sceneCtrl?.setStep?.(step + 1)
+    if (!liveData?.replyAudioBase64 && (ready !== false || api.isLive())) play('response', step, 'street', 1, true)
+  } else {
+    showStageWrong(sceneId === 'chai' ? 'Not quite—Mohan paused the kettle! Try the local chai phrase.' : sceneId === 'auto' ? 'Hold on—Ravi raised the quote! Stay firm on the meter.' : 'Wait—double-check the medicine and dosage first!')
   }
 }
 
@@ -511,18 +656,20 @@ async function submit(value) {
   if (!text) { status('Add a reply first.'); return }
   stop()
   lock(true)
-  status('Checking your reply…')
-  let verdict, livePrism = null
+  status(api.isLive() ? 'Checking live via Sarvam 105B + Prism…' : 'Checking your reply…')
+  let verdict = null, livePrism = null, liveMs = null
   try {
-    if (!guided && ready) {
-      const [g, p] = await Promise.all([
-        post('grade', { step, text }),
-        post('decide', { step, text }).catch(() => null)
+    if (api.isLive()) {
+      const t0 = performance.now()
+      const [gRes, pRes] = await Promise.all([
+        api.postJson('grade', { step, text, lang, scene: sceneId }),
+        api.postJson('decide', { step, text, lang, scene: sceneId }).catch(() => null)
       ])
-      verdict = g
-      livePrism = p
+      verdict = gRes.data
+      livePrism = pRes?.data || null
+      liveMs = Math.round(performance.now() - t0)
     } else {
-      verdict = await post('grade', { step, text })
+      verdict = sampleAnswer(step, text, lang, sceneId)
     }
   } catch {
     verdict = sampleAnswer(step, text, lang, sceneId)
@@ -533,33 +680,11 @@ async function submit(value) {
   if (!verdict) {
     $('options').hidden = false
     $('answer').hidden = true
-    status(guided ? 'Try one of these phrases.' : 'The coach is offline. Pick a phrase to finish this turn.')
+    status('Live coach is paused or unreachable—pick one of the verified phrases to continue.')
     return
   }
 
-  status('')
-  const row = lesson[step]
-  const meta = getScene(sceneId)
-  const { pass, feedback } = verdict
-  $('action').hidden = true
-  $('result').hidden = false
-  set('outcome', pass ? row.english : 'Try it another way')
-  const cue = sceneId === 'chai' && verdict.style === 'example' && pass ? checks[lang][step].cue : feedback
-  set('feedback', cue)
-  set('coach', row.model + '  ·  ' + row.phonetic)
-  renderPrismAndDiagnostics(pass, text, livePrism)
-  $('shadow').hidden = !localReply
-  $('next').hidden = !pass
-  set('next', step === 2 ? meta.finishAction : 'Next step')
-  $('outcome').focus({ preventScroll: true })
-  $('result').scrollIntoView({ block: 'nearest' })
-
-  if (pass) {
-    sceneCtrl?.setStep?.(step + 1)
-    if (ready !== false) play('response', step, 'street', 1, true)
-  } else {
-    showStageWrong(sceneId === 'chai' ? 'Not quite—Mohan paused the kettle! Try the local chai phrase.' : sceneId === 'auto' ? 'Hold on—Ravi raised the quote! Stay firm on the meter.' : 'Wait—double-check the medicine and dosage first!')
-  }
+  presentOutcome(verdict, text, livePrism, null, liveMs)
 }
 
 function finish() {
@@ -619,6 +744,7 @@ function selectView(viewName, focusTab = false) {
   $('scannerView').hidden = viewName !== 'scanner'
   $('agentView').hidden = viewName !== 'agent'
   $('labView').hidden = viewName !== 'lab'
+  $('reportView').hidden = viewName !== 'report'
   url.searchParams.set('scene', viewName)
   history.replaceState(null, '', url)
 
@@ -638,8 +764,14 @@ function selectView(viewName, focusTab = false) {
   } else if (viewName === 'lab') {
     $('labScene').value = sceneId
     $('labLang').value = lang
+    $('customPhraseLang').value = lang
     renderLabStaticTables()
     updateLabHeader()
+  } else if (viewName === 'report') {
+    if (!reportRendered) {
+      reportRendered = true
+      renderFieldReport($('reportView'))
+    }
   }
 }
 
@@ -661,7 +793,7 @@ function renderScannerCards() {
     el.className = 'scan-card'
     const head = document.createElement('div'); head.className = 'scan-card-head'
     const h3 = document.createElement('h3'); h3.textContent = card.label || card.title
-    const pill = document.createElement('span'); pill.className = 'tag-pill'; pill.textContent = card.city || 'Uploaded'
+    const pill = document.createElement('span'); pill.className = 'tag-pill'; pill.textContent = card.city || 'Your Scan'
     head.append(h3, pill)
     const meta = document.createElement('p'); meta.className = 'scan-meta'
     meta.textContent = `${card.pipeline || 'Sarvam Document AI'} · ${card.blockCount || card.items.length} layout blocks${card.latencyMs ? ` · ${card.latencyMs} ms` : ''}`
@@ -672,7 +804,7 @@ function renderScannerCards() {
       btn.type = 'button'
       btn.className = 'item-btn'
       const nameSpan = document.createElement('span'); nameSpan.textContent = item.name
-      const priceStrong = document.createElement('strong'); priceStrong.textContent = `₹${item.price} · Practice →`
+      const priceStrong = document.createElement('strong'); priceStrong.textContent = `₹${item.price} · Order →`
       btn.append(nameSpan, priceStrong)
       btn.onclick = () => launchScannedItemRound(card, item)
       list.append(btn)
@@ -687,13 +819,6 @@ async function launchScannedItemRound(card, item) {
   stage.hidden = false
   const langName = languages[lang][0]
   const basePrompt = `One ${item.name} please—is it ₹${item.price}?`
-  let translatedLine = ''
-  if (!guided && ready) {
-    try {
-      const tr = await post('translate', { text: basePrompt, target: lang, source: 'en' })
-      translatedLine = tr.translated
-    } catch {}
-  }
   const templates = {
     hi: `भैया, एक ${item.name} दीजिए—₹${item.price} है ना?`,
     kn: `ಅಣ್ಣಾ, ಒಂದು ${item.name} ಕೊಡಿ—₹${item.price} ತಾನೇ?`,
@@ -706,53 +831,112 @@ async function launchScannedItemRound(card, item) {
     pa: `ਵੀਰੇ, ਇੱਕ ${item.name} ਦਿਓ—₹${item.price} ਹੈ ਨਾ?`,
     od: `ଭାଇ, ଗୋଟେ ${item.name} ଦିଅନ୍ତୁ—₹${item.price} ତ?`
   }
-  const targetLine = translatedLine || templates[lang] || templates.hi
+
+  let currentLine = item.orderLine || templates[lang] || templates.hi
   stage.replaceChildren()
-  const eye = document.createElement('p'); eye.className = 'eyebrow'; eye.textContent = 'Playable Round Generated from Document AI Extraction'
+  const eye = document.createElement('p'); eye.className = 'eyebrow'; eye.textContent = 'Playable Ordering Round Generated from Document AI + Mayura'
   const h3 = document.createElement('h3'); h3.textContent = `Order “${item.name}” (₹${item.price}) in ${langName}`
   const pSrc = document.createElement('p')
   const bSrc = document.createElement('strong'); bSrc.textContent = 'Scanned source: '
   pSrc.append(bSrc, card.title)
   const pSay = document.createElement('p')
   const bSay = document.createElement('strong'); bSay.textContent = `Say at the counter (${langName}): `
-  const lineSpan = document.createElement('span'); lineSpan.style.fontSize = '1.2rem'; lineSpan.style.fontWeight = '700'; lineSpan.textContent = targetLine
+  const lineSpan = document.createElement('span'); lineSpan.lang = tag(lang); lineSpan.style.fontSize = '1.2rem'; lineSpan.style.fontWeight = '700'; lineSpan.textContent = currentLine
   pSay.append(bSay, lineSpan)
+
+  const pRom = document.createElement('p')
+  const bRom = document.createElement('strong'); bRom.textContent = 'Spoken pronunciation (Mayura Transliterate): '
+  const romSpan = document.createElement('span'); romSpan.textContent = item.romanGuide || ''
+  pRom.append(bRom, romSpan)
+  pRom.hidden = !item.romanGuide
+
   const pEng = document.createElement('p')
   const bEng = document.createElement('strong'); bEng.textContent = 'English meaning: '
   pEng.append(bEng, basePrompt)
+
   const alts = document.createElement('div'); alts.className = 'alternatives'
+  const hearStatus = document.createElement('p'); hearStatus.className = 'status-line'; hearStatus.setAttribute('role', 'status')
+
+  if (api.isLive()) {
+    const hearBtn = document.createElement('button')
+    hearBtn.type = 'button'
+    hearBtn.className = 'primary compact-btn'
+    hearBtn.textContent = 'Hear live via Sarvam TTS'
+    hearBtn.onclick = async () => {
+      hearBtn.disabled = true
+      hearStatus.textContent = 'Synthesizing live street voice…'
+      try {
+        const { blob, latencyMs, cache } = await api.fetchWav('say-custom', { text: currentLine.slice(0, 120), lang, mode: 'street' })
+        const u = URL.createObjectURL(blob)
+        playRawBlobUrl(u)
+        setTimeout(() => URL.revokeObjectURL(u), 30000)
+        hearStatus.textContent = `Played live via Sarvam's latest TTS model (${latencyMs} ms${cache === 'hit' ? ' · edge cache hit' : ''}).`
+      } catch (err) {
+        hearStatus.textContent = err.status === 429 ? 'Hourly custom voice limit reached—read the Romanized guide above!' : 'Live voice temporarily unavailable.'
+      } finally {
+        hearBtn.disabled = false
+      }
+    }
+    alts.append(hearBtn)
+  }
+
   const jump = document.createElement('button'); jump.type = 'button'; jump.id = 'jumpFromScan'; jump.className = 'secondary-btn'
   jump.textContent = `Practise full ${SCENES[card.sceneId || 'chai'].name} scene →`
   jump.onclick = () => selectView(card.sceneId || 'chai')
   alts.append(jump)
-  stage.append(eye, h3, pSrc, pSay, pEng, alts)
+  stage.append(eye, h3, pSrc, pSay, pRom, pEng, alts, hearStatus)
   stage.scrollIntoView({ block: 'nearest' })
+
+  if (!item.orderLine && api.isLive()) {
+    try {
+      const tr = await api.postJson('translate', { text: basePrompt, target: lang, source: 'en' })
+      if (tr.data?.translated) {
+        currentLine = tr.data.translated
+        lineSpan.textContent = currentLine
+        const tl = await api.postJson('transliterate', { text: currentLine, source: lang, target: 'en', spoken: true }).catch(() => null)
+        if (tl?.data?.romanized) {
+          romSpan.textContent = tl.data.romanized
+          pRom.hidden = false
+        }
+      }
+    } catch {}
+  }
 }
 
 $('menuFile').onchange = async e => {
   const file = e.target.files?.[0]
   if (!file) return
-  if (guided || !ready) {
-    set('scanStatus', 'Live photo upload runs on the local configured server (npm start). Tap any pre-scanned Document AI board below right now!')
+  if (!api.isLive()) {
+    set('scanStatus', 'Live Document AI photo upload requires the live API proxy. Tap any pre-scanned Document AI board below right now!')
     return
   }
-  set('scanStatus', 'Uploading to Sarvam Document AI (/doc-ai/v1/job/parse)…')
+  set('scanStatus', 'Uploading to live Sarvam Document AI (/doc-ai/v1/job/parse) + Mayura…')
   try {
-    const res = await post('scan-menu', file, `?name=${encodeURIComponent(file.name)}&lang=en-IN`)
-    extraScannedCards.unshift({
+    const { data: res, latencyMs } = await api.postBlob(
+      'scan-menu',
+      file,
+      `?name=${encodeURIComponent(file.name)}&lang=en-IN&targetLang=${encodeURIComponent(lang)}`,
+      90000
+    )
+    const newCard = {
       id: res.jobId,
       sceneId: 'chai',
-      city: 'Your Scan',
+      city: 'Your Photo',
       label: res.title || file.name,
       title: res.title || file.name,
-      items: res.items?.length ? res.items : [{ name: 'Extracted item', price: 20 }],
+      items: res.items?.length ? res.items : [{ name: 'Extracted street item', price: 20 }],
       blockCount: res.blockCount,
-      pipeline: 'Live Sarvam Document AI'
-    })
-    set('scanStatus', `Document AI parsed ${res.items?.length || 0} priced items cleanly!`)
+      latencyMs: res.latencyMs || latencyMs,
+      pipeline: 'Live Sarvam Document AI + Mayura'
+    }
+    extraScannedCards.unshift(newCard)
+    set('scanStatus', `Document AI extracted ${newCard.items.length} priced item(s) in ${newCard.latencyMs} ms! Launching your custom ordering round…`)
     renderScannerCards()
-  } catch {
-    set('scanStatus', 'Could not parse that file right now. Check image format (PNG/JPG/PDF) and server credentials.')
+    launchScannedItemRound(newCard, newCard.items[0])
+  } catch (err) {
+    set('scanStatus', err.status === 429
+      ? 'Hourly photo scan limit reached—try any pre-scanned Document AI board below!'
+      : 'Could not parse that photo right now. Upload a clear PNG, JPG, WebP, or PDF up to 4 MB.')
   }
 }
 
@@ -783,7 +967,9 @@ function renderAgentPanel() {
     b.onclick = () => { $('agentInput').value = q; $('agentForm').requestSubmit() }
     return b
   }))
-  set('agentStatus', guided ? 'Showing verified sarvam-105b-conversations turns. Run local server (npm start) for live open-ended dialogue.' : 'Live Sarvam Voice Agent ready.')
+  set('agentStatus', api.isLive()
+    ? 'Live Sarvam Voice Agent ready — replies play out loud via Sarvam’s latest TTS model.'
+    : 'Showing verified sarvam-105b-conversations turns. Connect to Live API for open-ended spoken dialogue.')
 }
 
 function appendBubble(role, text, gloss, kind) {
@@ -807,24 +993,89 @@ $('agentForm').onsubmit = async e => {
   const sId = $('agentScene').value
   $('agentInput').value = ''
   appendBubble('You', text, '', 'user')
-  if (guided || !ready) {
+  if (!api.isLive()) {
     const meta = SCENES[sId]
     const row = getLesson(lang, sId)[0]
-    appendBubble(`${meta.vendor} (offline preview)`, row.response, `${row.english} — Run local server for live sarvam-105b-conversations replies.`, 'vendor')
+    appendBubble(`${meta.vendor} (verified preview)`, row.response, `${row.english} — Live API temporarily paused.`, 'vendor')
     return
   }
-  set('agentStatus', 'Vendor replying via sarvam-105b-conversations…')
+  set('agentStatus', 'Vendor replying live via sarvam-105b-conversations + Sarvam TTS…')
   try {
-    const res = await post('agent-turn', { scene: sId, lang, history: agentHistory, utterance: text })
-    appendBubble(`${res.vendor} (${res.model})`, res.reply, res.gloss, 'vendor')
+    const { data: res } = await api.postJson('agent-turn', { scene: sId, lang, history: agentHistory, utterance: text, speak: true }, 45000)
+    const latNote = `${res.latencyMs || 0} ms${res.ttsLatencyMs ? ` + ${res.ttsLatencyMs} ms TTS` : ''}`
+    appendBubble(`${res.vendor} (${res.model} · ${latNote})`, res.reply, res.gloss, 'vendor')
     agentHistory.push({ role: 'user', content: text }, { role: 'assistant', content: res.reply })
+    if (res.audioBase64) {
+      const u = URL.createObjectURL(base64WavToBlob(res.audioBase64))
+      playRawBlobUrl(u)
+      setTimeout(() => URL.revokeObjectURL(u), 30000)
+    }
     set('agentStatus', '')
-  } catch {
-    set('agentStatus', 'Agent reply unavailable right now. Check server configuration.')
+  } catch (err) {
+    set('agentStatus', err.status === 429 ? 'Rate limit reached—wait a minute or practise the 3 scenes!' : 'Agent reply unavailable right now.')
   }
 }
 
-// === BETA TESTERS VOICE EXPERIMENT LAB ===
+// === BETA TESTERS VOICE EXPERIMENT LAB & LIVE CUSTOM PHRASE BENCH ===
+$('customPhraseInput').addEventListener('input', () => {
+  set('customCharCount', `${$('customPhraseInput').value.length}/120`)
+})
+for (const btn of document.querySelectorAll('#customPresets button')) {
+  btn.onclick = () => {
+    $('customPhraseInput').value = btn.dataset.presetText
+    $('customPhraseLang').value = btn.dataset.presetLang
+    set('customCharCount', `${$('customPhraseInput').value.length}/120`)
+  }
+}
+
+$('customVoiceForm').onsubmit = async e => {
+  e.preventDefault()
+  const text = $('customPhraseInput').value.trim()
+  const cLang = $('customPhraseLang').value
+  if (!text) return
+  if (!api.isLive()) {
+    set('customBenchStatus', 'Live custom TTS is currently offline—compare any of the 360 verified scene clips directly below!')
+    return
+  }
+  const btn = $('synthCustomBtn')
+  btn.disabled = true
+  set('customBenchStatus', `Synthesizing Textbook & Street takes live for ${languages[cLang][0]} via Sarvam’s latest TTS model…`)
+  try {
+    const [cRes, sRes] = await Promise.all([
+      api.fetchWav('say-custom', { text, lang: cLang, mode: 'clear' }),
+      api.fetchWav('say-custom', { text, lang: cLang, mode: 'street' })
+    ])
+    const [cBuf, sBuf] = await Promise.all([cRes.blob.arrayBuffer(), sRes.blob.arrayBuffer()])
+    if (customClips.clear) URL.revokeObjectURL(customClips.clear)
+    if (customClips.street) URL.revokeObjectURL(customClips.street)
+    customClips.clear = URL.createObjectURL(cRes.blob)
+    customClips.street = URL.createObjectURL(sRes.blob)
+
+    const cA = analyzeWavBuffer(cBuf)
+    const sA = analyzeWavBuffer(sBuf)
+    $('customWaveGrid').hidden = false
+    drawWaveform($('customWaveClear'), cA, '#123D36')
+    drawWaveform($('customWaveStreet'), sA, '#AF3B18')
+
+    const cPadPct = Math.round((cA.paddingMs / Math.max(1, cA.clipMs)) * 100)
+    const sPadPct = Math.round((sA.paddingMs / Math.max(1, sA.clipMs)) * 100)
+    set('customStatsClear', `${cA.clipMs} ms total · ${cA.spanMs} ms active speech · ${cA.paddingMs} ms silence (${cPadPct}%) · API ${cRes.latencyMs} ms${cRes.cache === 'hit' ? ' (cache)' : ''}`)
+    set('customStatsStreet', `${sA.clipMs} ms total · ${sA.spanMs} ms active speech · ${sA.paddingMs} ms silence (${sPadPct}%) · API ${sRes.latencyMs} ms${sRes.cache === 'hit' ? ' (cache)' : ''}`)
+
+    const delta = sA.clipMs - cA.clipMs
+    set('customBenchStatus', `Ready! Street − Textbook Δ = ${delta >= 0 ? '+' : ''}${delta} ms total (${sA.spanMs - cA.spanMs >= 0 ? '+' : ''}${sA.spanMs - cA.spanMs} ms active speech). Tap Play 1× to compare!`)
+  } catch (err) {
+    set('customBenchStatus', err.status === 429
+      ? 'Hourly custom voice quota reached—compare any of the 360 verified offline clips below!'
+      : 'Could not synthesize that phrase right now. Keep text plain (up to 120 chars).')
+  } finally {
+    btn.disabled = false
+  }
+}
+
+$('customPlayClear').onclick = () => { if (customClips.clear) playRawBlobUrl(customClips.clear) }
+$('customPlayStreet').onclick = () => { if (customClips.street) playRawBlobUrl(customClips.street) }
+
 function updateLabHeader() {
   const sId = $('labScene').value
   const lCode = $('labLang').value
@@ -890,13 +1141,11 @@ function renderLabStaticTables() {
   if (labTablesRendered) return
   labTablesRendered = true
 
-  // 1. Controlled Pitch-Fixed Table
   const runs = diagnostics.paceExperiment?.runs || []
   $('paceTable').innerHTML = `<caption>Pitch held fixed at 0 on Hindi prompt “${diagnostics.paceExperiment?.prompt || ''}”</caption>
     <thead><tr><th scope="col">Pace</th><th scope="col">Pitch</th><th scope="col">Total WAV (ms)</th><th scope="col">Active Speech (−40 dBFS)</th><th scope="col">Silence Padding</th><th scope="col">Padding Share</th></tr></thead>
     <tbody>${runs.map(r => `<tr><td><strong>${r.pace}×</strong></td><td>${r.pitch}</td><td>${r.clipMs} ms</td><td>${r.spanMs} ms</td><td>${r.paddingMs} ms</td><td>${Math.round((r.paddingMs / r.clipMs) * 100)}%</td></tr>`).join('')}</tbody>`
 
-  // 2. 10-Language Diagnostic Matrix
   const rowsHtml = Object.entries(diagnostics.languages || {}).map(([code, d]) => {
     const cls = d.saarasScriptMismatch ? ' class="highlight-row"' : ''
     const saarasBadge = d.saarasScriptMismatch ? `<span class="script-badge warn">${d.saarasScript || 'null'} mismatch</span>` : `<span class="script-badge ok">${d.saarasScript}</span>`
@@ -913,16 +1162,15 @@ function renderLabStaticTables() {
     <thead><tr><th scope="col">Language</th><th scope="col">Original + Mayura Spoken</th><th scope="col">Saaras Raw + Text-LID</th><th scope="col">Dictate Vocab + Text-LID</th><th scope="col">Sarvam Prism</th><th scope="col">Embed Sim</th></tr></thead>
     <tbody>${rowsHtml}</tbody>`
 
-  // 3. Content Studio Card + 10-Product Grid
   const dub = diagnostics.contentStudioDub
   $('contentStudioCard').innerHTML = `<div><strong>Content Studio Dubbing Pipeline (/dubbing/jobs)</strong><p class="section-sub">Verified voice-cloned job: <code>${dub?.sourceLang || 'hi-IN'}</code> → <code>${(dub?.targetLangs || ['ta-IN']).join(', ')}</code> on “${dub?.samplePrompt || 'बताइए, क्या लेंगे?'}” · Status: <strong>${dub?.status || 'started'}</strong> (voice cloning preserved).</p></div>
-    <button type="button" id="triggerDubBtn" class="secondary-btn">Test live dub job (server)</button>`
+    <button type="button" id="triggerDubBtn" class="secondary-btn">Test live dub job</button>`
   $('triggerDubBtn').onclick = async () => {
-    if (guided || !ready) { set('labDelta', 'Live Content Studio dubbing job creation runs on the local configured server (npm start).'); return }
+    if (!api.isLive()) { set('labDelta', 'Live Content Studio dubbing requires the Live Sarvam API.'); return }
     try {
-      const r = await post('dub', { source: 'hi', targets: ['ta'] })
+      const { data: r } = await api.postJson('dub', { source: 'hi', targets: ['ta'] })
       set('labDelta', `Content Studio job created: ${r.jobId} (${r.status})`)
-    } catch { set('labDelta', 'Could not create dub job right now.') }
+    } catch (err) { set('labDelta', err.status === 429 ? 'Daily Content Studio dub demo quota reached.' : 'Could not create dub job right now.') }
   }
 
   $('productGrid').replaceChildren(...PRODUCTS.map((p, i) => {
@@ -934,6 +1182,16 @@ function renderLabStaticTables() {
 }
 
 // === STANDARD CONTROLS ===
+$('livePill').onclick = async () => {
+  if (api.isLive()) {
+    selectView('lab')
+    return
+  }
+  set('livePillText', 'Reconnecting…')
+  await api.probe()
+  updateLiveBadge()
+}
+
 function markMode() {
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)))
 }
@@ -985,7 +1243,7 @@ $('next').onclick = () => {
   step++
   paint()
   $('title').focus()
-  if (ready !== false) play('line', step, mode, speed, true)
+  if (ready !== false || api.isLive()) play('line', step, mode, speed, true)
 }
 $('nextScene').onclick = () => {
   const nextIdx = (SCENE_IDS.indexOf(sceneId) + 1) % SCENE_IDS.length
@@ -1055,13 +1313,10 @@ $('card').onclick = () => {
 $('pin').append(icon('pin'))
 micLabel(false)
 sound()
-if (guided) {
-  ready = true
-} else {
-  fetch('/api/status').then(r => r.json()).then(data => {
-    ready = data.ready
-    if (ready) $('dictateToggle').hidden = false
-    else if (!busy) status('Practice mode. Pick a phrase to play without audio.')
-  }).catch(() => { ready = false; if (!busy) status('Practice mode. Pick a phrase to play without audio.') })
-}
 selectView(activeView)
+api.probe().then(res => {
+  if (!guided) ready = res.ready
+  updateLiveBadge()
+  if ((ready || api.isLive()) && !busy) status('')
+  if (activeView === 'agent') renderAgentPanel()
+})
