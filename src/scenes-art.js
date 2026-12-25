@@ -101,14 +101,14 @@ export function createEditorialScene(host, sceneId) {
 
     const meter = svgEl('g', { transform: 'translate(500, 74)' })
     meter.append(
-      svgEl('rect', { x: 0, y: 0, width: 214, height: 118, rx: 10, fill: '#1A2422', stroke: '#F0AE2C', 'stroke-width': 3 }),
+      svgEl('rect', { x: 0, y: 0, width: 214, height: 118, rx: 10, fill: '#1A2422', stroke: currentStep >= 2 ? '#8CE99A' : '#F0AE2C', 'stroke-width': 3 }),
       svgEl('rect', { x: 14, y: 14, width: 186, height: 54, rx: 5, fill: '#0D1714' }),
-      svgEl('text', { x: 107, y: 49, 'text-anchor': 'middle', fill: currentStep < 2 ? '#F4A259' : '#8CE99A', 'font-size': 23, 'font-weight': 700, 'font-family': 'monospace' }, meterText),
+      svgEl('text', { class: 'meter-digits' + (currentStep >= 2 ? ' meter-on' : ''), x: 107, y: 49, 'text-anchor': 'middle', fill: currentStep < 2 ? '#F4A259' : '#8CE99A', 'font-size': 23, 'font-weight': 700, 'font-family': 'monospace' }, meterText),
       svgEl('rect', { x: 14, y: 78, width: 186, height: 26, rx: 4, fill: meterColor }),
       svgEl('text', { x: 107, y: 95, 'text-anchor': 'middle', fill: '#FBF4E4', 'font-size': 11, 'font-weight': 700, 'font-family': 'sans-serif' }, meterSub)
     )
-    // Add red FOR HIRE flag cleanly to the right with safe margin
-    const flag = svgEl('g', { transform: `translate(728, 128) rotate(${flagRot})` })
+    // Add red FOR HIRE flag cleanly to the right with smooth flag drop
+    const flag = svgEl('g', { class: 'auto-flag', transform: `translate(728, 128) rotate(${flagRot})` })
     flag.append(
       svgEl('rect', { x: -3, y: -42, width: 6, height: 44, fill: '#C9C4B5' }),
       svgEl('rect', { x: -28, y: -62, width: 56, height: 22, rx: 3, fill: currentStep < 2 ? '#AF3B18' : '#2D6A4F' }),
@@ -168,42 +168,50 @@ export function createEditorialScene(host, sceneId) {
     // Step 1+: Paracetamol blister strip slides onto counter
     if (currentStep >= 1) {
       const strip = svgEl('g', { transform: 'translate(132, 336)' })
-      strip.append(
+      const stripInner = svgEl('g', { class: 'pharmacy-strip' })
+      stripInner.append(
         svgEl('rect', { x: 0, y: 0, width: 146, height: 58, rx: 7, fill: '#DCE2DF', stroke: '#123D36', 'stroke-width': 2.5 }),
         svgEl('text', { x: 73, y: 18, 'text-anchor': 'middle', fill: '#123D36', 'font-size': 10, 'font-weight': 700, 'font-family': 'sans-serif' }, 'PARACETAMOL 500mg')
       )
       for (let i = 0; i < 5; i++) {
-        strip.append(svgEl('circle', { cx: 22 + i * 25, cy: 38, r: 8, fill: '#FFFDF7', stroke: '#899A94', 'stroke-width': 1.5 }))
+        stripInner.append(svgEl('circle', { cx: 22 + i * 25, cy: 38, r: 8, fill: '#FFFDF7', stroke: '#899A94', 'stroke-width': 1.5 }))
       }
+      strip.append(stripInner)
       svg.append(strip)
     }
 
-    // Step 2+: Dosage safety badge ("2x AFTER FOOD")
+    // Step 2+: Dosage safety stamp badge ("2x AFTER FOOD")
     if (currentStep >= 2) {
       const dose = svgEl('g', { transform: 'translate(316, 426)' })
-      dose.append(
-        svgEl('rect', { x: 0, y: 0, width: 190, height: 84, rx: 8, fill: '#FBF4E4', stroke: '#2D6A4F', 'stroke-width': 3 }),
-        svgEl('text', { x: 95, y: 31, 'text-anchor': 'middle', fill: '#2D6A4F', 'font-size': 16, 'font-weight': 700, 'font-family': 'sans-serif' }, '✓ 2× AFTER FOOD'),
-        svgEl('text', { x: 95, y: 54, 'text-anchor': 'middle', fill: '#123D36', 'font-size': 12, 'font-weight': 600, 'font-family': 'sans-serif' }, 'NEVER EMPTY STOMACH'),
-        svgEl('text', { x: 95, y: 72, 'text-anchor': 'middle', fill: '#AF3B18', 'font-size': 11, 'font-weight': 700, 'font-family': 'sans-serif' }, 'DOSAGE CONFIRMED')
+      const doseInner = svgEl('g', { class: 'pharmacy-dose' })
+      doseInner.append(
+        svgEl('rect', { x: 0, y: 0, width: 190, height: 84, rx: 6, fill: '#FAF5EA', stroke: '#245C44', 'stroke-width': 3 }),
+        svgEl('rect', { x: 6, y: 6, width: 178, height: 72, rx: 3, fill: 'none', stroke: '#245C44', 'stroke-width': 1, 'stroke-dasharray': '4 3' }),
+        svgEl('text', { x: 95, y: 31, 'text-anchor': 'middle', fill: '#245C44', 'font-size': 16, 'font-weight': 700, 'font-family': 'sans-serif' }, '✓ 2× AFTER FOOD'),
+        svgEl('text', { x: 95, y: 54, 'text-anchor': 'middle', fill: '#143A33', 'font-size': 12, 'font-weight': 600, 'font-family': 'sans-serif' }, 'NEVER EMPTY STOMACH'),
+        svgEl('text', { x: 95, y: 72, 'text-anchor': 'middle', fill: '#AF3B18', 'font-size': 11, 'font-weight': 700, 'font-family': 'sans-serif' }, 'DOSAGE CHECKED')
       )
+      dose.append(doseInner)
       svg.append(dose)
     }
 
-    // Step 3+: Printed Receipt Bill (₹32)
+    // Step 3+: Printed Receipt Bill (₹32) sliding cleanly out of counter printer slot
     if (currentStep >= 3) {
+      const slot = svgEl('rect', { x: 540, y: 322, width: 174, height: 8, rx: 3, fill: '#0A201C' })
       const bill = svgEl('g', { transform: 'translate(548, 326)' })
-      bill.append(
-        svgEl('rect', { x: 0, y: 0, width: 158, height: 184, rx: 5, fill: '#FFFDF7', stroke: '#123D36', 'stroke-width': 2 }),
-        svgEl('text', { x: 79, y: 26, 'text-anchor': 'middle', fill: '#123D36', 'font-size': 13, 'font-weight': 700, 'font-family': 'monospace' }, 'MEERA MEDICALS'),
-        svgEl('line', { x1: 14, y1: 38, x2: 144, y2: 38, stroke: '#123D36', 'stroke-dasharray': '4 3' }),
-        svgEl('text', { x: 16, y: 64, fill: '#123D36', 'font-size': 12, 'font-family': 'monospace' }, 'PCM 500mg   ₹32'),
-        svgEl('text', { x: 16, y: 88, fill: '#2D6A4F', 'font-size': 11, 'font-weight': 700, 'font-family': 'monospace' }, 'DOSE: AFTER MEAL'),
-        svgEl('line', { x1: 14, y1: 108, x2: 144, y2: 108, stroke: '#123D36', 'stroke-dasharray': '4 3' }),
+      const billInner = svgEl('g', { class: 'pharmacy-receipt' })
+      billInner.append(
+        svgEl('path', { d: 'M0 0 H158 V178 L150 186 L142 178 L134 186 L126 178 L118 186 L110 178 L102 186 L94 178 L86 186 L78 178 L70 186 L62 178 L54 186 L46 178 L38 186 L30 178 L22 186 L14 178 L6 186 L0 178 Z', fill: '#FDF9F0', stroke: '#143A33', 'stroke-width': 2 }),
+        svgEl('text', { x: 79, y: 26, 'text-anchor': 'middle', fill: '#143A33', 'font-size': 13, 'font-weight': 700, 'font-family': 'monospace' }, 'MEERA MEDICALS'),
+        svgEl('line', { x1: 14, y1: 38, x2: 144, y2: 38, stroke: '#143A33', 'stroke-dasharray': '4 3' }),
+        svgEl('text', { x: 16, y: 64, fill: '#143A33', 'font-size': 12, 'font-family': 'monospace' }, 'PCM 500mg   ₹32'),
+        svgEl('text', { x: 16, y: 88, fill: '#245C44', 'font-size': 11, 'font-weight': 700, 'font-family': 'monospace' }, 'DOSE: AFTER MEAL'),
+        svgEl('line', { x1: 14, y1: 108, x2: 144, y2: 108, stroke: '#143A33', 'stroke-dasharray': '4 3' }),
         svgEl('text', { x: 79, y: 138, 'text-anchor': 'middle', fill: '#AF3B18', 'font-size': 20, 'font-weight': 700, 'font-family': 'monospace' }, 'TOTAL ₹32'),
-        svgEl('text', { x: 79, y: 164, 'text-anchor': 'middle', fill: '#2D6A4F', 'font-size': 12, 'font-weight': 700, 'font-family': 'sans-serif' }, 'GST BILL PAID ✓')
+        svgEl('text', { x: 79, y: 164, 'text-anchor': 'middle', fill: '#245C44', 'font-size': 12, 'font-weight': 700, 'font-family': 'sans-serif' }, 'GST BILL PAID ✓')
       )
-      svg.append(bill)
+      bill.append(billInner)
+      svg.append(slot, bill)
     }
   }
 

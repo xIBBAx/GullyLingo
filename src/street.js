@@ -187,11 +187,17 @@ export function street(host, onFrame){
   ball(head,skin,s*.316,-.017,0,.068,.089,.056)
   ball(head,0x9a472c,s*.338,-.019,.042,.035,.047,.02)
   ball(head,ink,s*.295,.09,-.014,.044,.128,.149)
-  ball(head,ink,s*.123,.085,.29,.083,.024,.026).rotation.z=-.08*s
   ball(head,ink,s*.067,-.112,.328,.102,.037,.046).rotation.z=-s*.225
  }
  ball(head,0xcb7247,0,-.044,.343,.061,.055,.071)
  bake(head)
+ const brows=[]
+ for(const s of [-1,1]){
+  const brow=group(head,s*.123,.085,.29)
+  ball(brow,ink,0,0,0,.083,.024,.026)
+  brow.rotation.z=-.08*s
+  brows.push({g:brow,s})
+ }
  const eyes=[]
  for(const s of [-1,1]){
   let eye=group(head,s*.119,.012,.300)
@@ -238,13 +244,17 @@ export function street(host, onFrame){
  tube(pot,clay,0,.103,0,.14,.201,.104)
  tube(pot,walnut,0,.209,0,.124,.022)
  for(let i=0;i<12;i++)blob(pot, i%2?leaf:teal,Math.sin(i*3)*.11,.233+random()*.16,Math.cos(i*3)*.08,.079,.112,.056)
- // Strings of marigolds and pendant lamps frame the counter.
+ // Strings of marigolds (pivoted at awning for gentle breeze sway) and pendant lamps.
+ const garlands=[]
  for(let x of [-1.046,2.12]){
+   const g=group(scene,x,2.48,.948)
    for(let j=0;j<9;j++){
-     const y=2.44-j*.063
-     blob(set,j%3?sun:clay,x,y,.948,.047,.056,.043)
+     const y=-.04-j*.063
+     blob(g,j%3?sun:clay,0,y,0,.047,.056,.043)
    }
-   blob(set,leaf,x,1.86,.946,.053,.105,.04)
+   blob(g,leaf,0,-.62,-.002,.053,.105,.04)
+   bake(g)
+   garlands.push(g)
  }
  for(let x of [-.609,1.079]){
    tube(set,ink,x,2.493,.39,.009,.384)
@@ -252,34 +262,93 @@ export function street(host, onFrame){
    ball(set,milk,x,2.249,.39,.056,.072,.056)
  }
  bake(shop);bake(set);bake(cup)
- // Glass becomes visible only after the sugar choice.
- let servings=0, talking=false, nod=0
+
+ // Lightweight rising steam puffs from the kettle spout and served cutting chai glass
+ const steamGeo=new T.SphereGeometry(.052,8,6)
+ const steamPuffs=[]
+ for(let i=0;i<10;i++){
+   const isCup=i>=6
+   const mat=new T.MeshBasicMaterial({color:0xfff9ec,transparent:true,opacity:0,depthWrite:false})
+   const mesh=new T.Mesh(steamGeo,mat)
+   scene.add(mesh)
+   steamPuffs.push({mesh,mat,isCup,offset:(i%6)/(isCup?4:6),drift:((i%3)-1)*.032})
+ }
+
+ // Glass becomes visible after the sugar choice and slides forward across the counter.
+ let servings=0, talking=false, listening=false, nod=0, confused=0, camFocus=0, cupSlide=0
  cup.visible=false
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  let on=true, dirty=true
+ const baseCam=new T.Vector3(-1.44,2.28,6.5), baseLook=new T.Vector3(.32,1.71,0)
+ const curLook=new T.Vector3()
  const resize=()=>{
    let w=host.clientWidth,h=host.clientHeight
    if(!w||!h)return
    camera.aspect=w/h
    const dist=Math.max(6.50,5.55/camera.aspect)
-   camera.position.set(-1.44,2.28,dist)
-   camera.lookAt(camera.aspect<1.25?.32:-.07,1.71,0);camera.updateProjectionMatrix()
+   baseCam.set(-1.44,2.28,dist)
+   baseLook.set(camera.aspect<1.25?.32:-.07,1.71,0)
+   camera.position.copy(baseCam)
+   camera.lookAt(baseLook);camera.updateProjectionMatrix()
    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.55,Math.sqrt(1750000/(w*h))))
    renderer.setSize(w,h,false);dirty=true;render(performance.now())
  }
- new ResizeObserver(resize).observe(host);resize()
- new IntersectionObserver(([e])=>{on=e.isIntersecting;dirty=true}).observe(host)
+ const ro=new ResizeObserver(resize);ro.observe(host);resize()
+ const io=new IntersectionObserver(([e])=>{on=e.isIntersecting;dirty=true});io.observe(host)
  function render(ms){
    if(!on||document.hidden)return
    const t=ms/1000,animate=!reduce.matches
-   const blink=animate&&t%4.8<.126
-   const turn=animate&&nod>ms?Math.sin((nod-ms)*.008)*.119:0
-   const jaw=animate&&talking?1.4+Math.abs(Math.sin(t*14))*1.8:1
-   if(!dirty&&!talking&&!blink&&turn===0&&eyes[0].scale.y===1&&mouth.scale.y===1&&head.rotation.x===0)return
+   if(!animate&&!dirty)return
+
+   // Subtle Mohan idle breathing + periodic natural eye blink
+   const breathe=animate?Math.sin(t*1.65):0
+   body.position.y=breathe*.007
+   head.position.y=1.953+breathe*.01
+   const blink=animate&&t%4.6<.12
    for(let eye of eyes)eye.scale.y=blink?.09:1
-   head.rotation.x=turn
-   head.rotation.y=-.10
-   mouth.scale.y=jaw
+
+   // Approving nod on pass, confused tilt & eyebrow raise on wrong order
+   const nodAmt=animate&&nod>ms?Math.sin((nod-ms)*.008)*.13:0
+   const confFrac=animate&&confused>ms?Math.sin(((confused-ms)/1250)*Math.PI):0
+   head.rotation.x=nodAmt
+   head.rotation.y=-.10+confFrac*.09
+   head.rotation.z=confFrac*.11
+   for(const {g,s} of brows){
+     g.position.y=.085+(s<0?confFrac*.022:-confFrac*.008)
+     g.rotation.z=-.08*s+(s<0?confFrac*.22:-confFrac*.18)
+   }
+   mouth.scale.y=animate&&talking?1.4+Math.abs(Math.sin(t*14))*1.8:1
+
+   // Gentle marigold garland breeze sway
+   for(let i=0;i<garlands.length;i++){
+     garlands[i].rotation.z=animate?Math.sin(t*1.12+i*1.9)*.032:0
+   }
+
+   // Cutting chai glass slides smoothly forward when served
+   const targetSlide=servings>=2?1:0
+   cupSlide=animate?cupSlide+(targetSlide-cupSlide)*.11:targetSlide
+   saucer.position.z=.64+cupSlide*.20
+
+   // Rising steam particles (kettle spout + served cutting chai glass)
+   for(const p of steamPuffs){
+     if(!animate||(p.isCup&&!cup.visible)){p.mesh.visible=false;continue}
+     p.mesh.visible=true
+     const phase=(t*(p.isCup?.42:.52)+p.offset)%1
+     const bx=p.isCup?.4:-.977
+     const by=p.isCup?1.30:1.63
+     const bz=p.isCup?saucer.position.z:.584
+     p.mesh.position.set(bx+Math.sin(phase*5.2+p.offset*8)*.045+p.drift*phase,by+phase*(p.isCup?.42:.62),bz)
+     p.mesh.scale.setScalar(.48+phase*.92)
+     p.mat.opacity=Math.sin(phase*Math.PI)*(p.isCup?.22:.28)
+   }
+
+   // Subtle camera focus shift while speaking or listening
+   const targetFocus=animate&&(talking||listening)?1:0
+   camFocus+=(targetFocus-camFocus)*.06
+   camera.position.set(baseCam.x+camFocus*.12,baseCam.y-camFocus*.03,baseCam.z-camFocus*.26)
+   curLook.set(baseLook.x,baseLook.y+camFocus*.06,baseLook.z)
+   camera.lookAt(curLook)
+
    renderer.render(scene,camera);onFrame?.(renderer.domElement);dirty=false
  }
  renderer.setAnimationLoop(render);render(0)
@@ -293,14 +362,21 @@ export function street(host, onFrame){
      renderer.setPixelRatio(1)
      renderer.setSize(960,960,false)
      eyes.forEach(eye=>eye.scale.y=1)
-     head.rotation.x=0
+     head.rotation.set(0,-.10,0)
+     head.position.y=1.953
+     body.position.y=0
      mouth.scale.y=1
+     saucer.position.z=.831
+     steamPuffs.forEach(p=>{p.mesh.visible=false})
      renderer.render(scene,postcard)
      ctx.drawImage(renderer.domElement,0,0,630,630)
      resize()
      renderer.render(scene,camera)
    },
    speak(active){talking=active;dirty=true},
-   setStep(n){if(n>servings)nod=performance.now()+785;servings=n;cup.visible=n>=2;dirty=true}
+   setListening(active){listening=active;dirty=true},
+   reactWrong(){confused=performance.now()+1250;dirty=true},
+   setStep(n){if(n>servings)nod=performance.now()+820;servings=n;cup.visible=n>=2;if(n<2)cupSlide=0;dirty=true},
+   destroy(){on=false;renderer.setAnimationLoop(null);ro.disconnect();io.disconnect();renderer.dispose()}
  }
 }

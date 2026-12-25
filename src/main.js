@@ -283,6 +283,8 @@ async function play(part, index = step, style = mode, rate = speed, auto = false
 }
 
 function mountStage() {
+  sceneCtrl?.destroy?.()
+  sceneCtrl = null
   const world = $('world')
   const meta = getScene(sceneId)
   world.setAttribute('aria-label', `${meta.vendor} at ${meta.venue} in ${meta.city}.`)
@@ -310,7 +312,22 @@ function mountStage() {
   }
 }
 
+function turnStampLabel(sId, idx, pass) {
+  const passMap = {
+    chai: ['CUTTING ORDERED', 'LESS SUGAR · ✓', 'SERVED · ₹10'],
+    auto: ['METER ASKED', 'METER ON · ₹30', 'METRO DROP · ✓'],
+    pharmacy: ['PARACETAMOL · ✓', 'DOSAGE CHECKED', 'GST BILL · ₹32']
+  }
+  const wrongMap = {
+    chai: ['2 COFFEES? TRY AGAIN', 'TOO SWEET? TRY AGAIN', 'ASK THE PRICE'],
+    auto: ['₹150 FLAT? HOLD FIRM', 'METER ONLY · NO EXTRA', 'CHECK LANDMARK'],
+    pharmacy: ['CHECK MEDICINE', 'AFTER FOOD ONLY!', 'ASK FOR BILL']
+  }
+  return (pass ? passMap : wrongMap)[sId]?.[idx] || (pass ? 'VERIFIED · ✓' : 'TRY AGAIN')
+}
+
 function showStageWrong(msg) {
+  sceneCtrl?.reactWrong?.()
   if (sceneCtrl?.flashWrong) {
     sceneCtrl.flashWrong(msg)
   } else {
@@ -425,6 +442,7 @@ async function speak() {
       stream.getTracks().forEach(t => t.stop())
       recording = null
       micLabel(false)
+      sceneCtrl?.setListening?.(false)
       if (rec.cancelled) { lock(false); status('Recording cancelled.'); return }
       lock(true)
       try {
@@ -475,6 +493,7 @@ async function speak() {
     if (document.hidden || $('dialog').open) throw new Error()
     rec.start()
     micLabel(true)
+    sceneCtrl?.setListening?.(true)
     status('Listening for up to 10 seconds. Tap stop when you’re done.')
     $('mic').disabled = false
     timeout = setTimeout(stopMic, 10000)
@@ -498,6 +517,7 @@ function paint() {
   $('round').hidden = false
   $('action').hidden = false
   $('liveTelemetry').hidden = true
+  $('turnStamp').hidden = true
   set('type', 'Type a reply')
   for (const k of ['options', 'answer', 'result', 'finish']) $(k).hidden = true
   $('options').hidden = !guided
@@ -632,6 +652,12 @@ function presentOutcome(verdict, text, livePrism = null, liveData = null, simple
   const { pass, feedback } = verdict
   $('action').hidden = true
   $('result').hidden = false
+  const stamp = $('turnStamp')
+  stamp.textContent = turnStampLabel(sceneId, step, pass)
+  stamp.className = 'ink-stamp ' + (pass ? 'pass' : 'wrong')
+  stamp.hidden = false
+  void stamp.offsetWidth
+  stamp.classList.add('stamp-in')
   set('outcome', pass ? row.english : 'Try it another way')
   const cue = sceneId === 'chai' && verdict.style === 'example' && pass ? checks[lang][step].cue : feedback
   set('feedback', cue)
