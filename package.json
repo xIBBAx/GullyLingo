@@ -1,0 +1,25 @@
+{
+  "name": "gullylingo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Practice real street conversations in a playable Mumbai chai stall. Built by Ibrahim Sultan.",
+  "author": "Ibrahim Sultan <https://ibrahimsultan.com/>",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node server/index.mjs --dev",
+    "build": "vite build",
+    "start": "node server/index.mjs",
+    "benchmark": "node server/benchmark.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/figtree": "5.3.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.6"
+  }
+}
