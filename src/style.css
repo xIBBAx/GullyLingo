@@ -903,7 +903,9 @@ tr.highlight-row td { background: #fff4e0; }
   border-color: var(--ink);
 }
 .city-pill[aria-pressed="true"] span { color: var(--oat); }
-#saveCityOfflineBtn.saved { background: var(--sage); }
+.verdict-btns .primary { background: var(--ink); color: var(--white); border-color: var(--ink); }
+.verdict-btns .primary:hover { background: var(--terracotta); border-color: var(--terracotta); color: var(--white); }
+.verdict-btns #saveCityOfflineBtn.saved { background: var(--sage); border-color: var(--sage); color: var(--white); }
 
 .pack-head { display: grid; gap: 4px; }
 .tips-box {
