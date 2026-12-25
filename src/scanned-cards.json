@@ -1,0 +1,177 @@
+[
+  {
+    "id": "mumbai-tapri",
+    "sceneId": "chai",
+    "lang": "hi",
+    "city": "Mumbai",
+    "label": "Mumbai Tapri Menu Board",
+    "title": "MOHAN CHAI TAPRI - DADAR MUMBAI",
+    "items": [
+      {
+        "name": "Cutting Chai",
+        "price": 10,
+        "raw": "Cutting Chai Rs 10",
+        "bbox": [
+          0.075,
+          0.25,
+          0.2323529411764706,
+          0.2772727272727273
+        ]
+      },
+      {
+        "name": "Adrak Masala Chai",
+        "price": 15,
+        "raw": "Adrak Masala Chai Rs 15",
+        "bbox": [
+          0.07647058823529412,
+          0.36363636363636365,
+          0.25441176470588234,
+          0.3886363636363636
+        ]
+      },
+      {
+        "name": "Bun Maska",
+        "price": 25,
+        "raw": "Bun Maska Rs 25",
+        "bbox": [
+          0.07647058823529412,
+          0.4772727272727273,
+          0.22941176470588234,
+          0.5022727272727273
+        ]
+      },
+      {
+        "name": "Kanda Poha",
+        "price": 30,
+        "raw": "Kanda Poha Rs 30",
+        "bbox": [
+          0.07647058823529412,
+          0.5909090909090909,
+          0.22941176470588234,
+          0.615909090909091
+        ]
+      },
+      {
+        "name": "Filter Coffee",
+        "price": 20,
+        "raw": "Filter Coffee Rs 20",
+        "bbox": [
+          0.07647058823529412,
+          0.7045454545454546,
+          0.225,
+          0.7295454545454545
+        ]
+      }
+    ],
+    "blockCount": 6,
+    "latencyMs": 2568,
+    "pipeline": "Sarvam Document AI (/doc-ai/v1/job/parse)"
+  },
+  {
+    "id": "bengaluru-auto",
+    "sceneId": "auto",
+    "lang": "kn",
+    "city": "Bengaluru",
+    "label": "Bengaluru Auto Fare Tariff Card",
+    "title": "BENGALURU AUTO RICKSHAW TARIFF",
+    "items": [
+      {
+        "name": "Minimum Fare 2 km",
+        "price": 30,
+        "raw": "Minimum Fare 2 km Rs 30",
+        "bbox": [
+          0.07647058823529412,
+          0.25,
+          0.27058823529411763,
+          0.275
+        ]
+      },
+      {
+        "name": "Every Extra km",
+        "price": 15,
+        "raw": "Every Extra km Rs 15",
+        "bbox": [
+          0.07647058823529412,
+          0.36363636363636365,
+          0.23970588235294119,
+          0.39090909090909093
+        ]
+      },
+      {
+        "name": "Waiting 15 mins",
+        "price": 10,
+        "raw": "Waiting 15 mins Rs 10",
+        "bbox": [
+          0.07647058823529412,
+          0.4772727272727273,
+          0.2485294117647059,
+          0.5045454545454545
+        ]
+      },
+      {
+        "name": "Luggage Per Bag",
+        "price": 5,
+        "raw": "Luggage Per Bag Rs 5",
+        "bbox": [
+          0.07647058823529412,
+          0.5909090909090909,
+          0.24411764705882352,
+          0.6181818181818182
+        ]
+      },
+      {
+        "name": "Night Meter Base",
+        "price": 45,
+        "raw": "Night Meter Base Rs 45",
+        "bbox": [
+          0.07647058823529412,
+          0.7045454545454546,
+          0.2514705882352941,
+          0.7318181818181818
+        ]
+      }
+    ],
+    "blockCount": 6,
+    "latencyMs": 2517,
+    "pipeline": "Sarvam Document AI (/doc-ai/v1/job/parse)"
+  },
+  {
+    "id": "local-pharmacy",
+    "sceneId": "pharmacy",
+    "lang": "hi",
+    "city": "Local Chemist",
+    "label": "Meera Medicals Quick Rate Slip",
+    "title": "MEERA MEDICALS - RECEIPT",
+    "items": [
+      {
+        "name": "Paracetamol 500mg",
+        "price": 32,
+        "raw": "Paracetamol 500mg Rs 32"
+      },
+      {
+        "name": "ORS Rehydration Pack",
+        "price": 22,
+        "raw": "ORS Rehydration Pack Rs 22"
+      },
+      {
+        "name": "Thermometer Digital",
+        "price": 140,
+        "raw": "Thermometer Digital Rs 140"
+      },
+      {
+        "name": "Cough Lozenges Strip",
+        "price": 35,
+        "raw": "Cough Lozenges Strip Rs 35"
+      },
+      {
+        "name": "Antiseptic Bandage",
+        "price": 20,
+        "raw": "Antiseptic Bandage Rs 20"
+      }
+    ],
+    "blockCount": 1,
+    "detectedTable": true,
+    "latencyMs": 2593,
+    "pipeline": "Sarvam Document AI (/doc-ai/v1/job/parse)"
+  }
+]

@@ -1,4 +1,6 @@
 import {scripts} from './languages.js'
+import {getSceneRows, matchSceneSample} from './scenes.js'
+
 export const lesson = [
   {
     title: 'Order a cutting chai',
@@ -33,7 +35,9 @@ export const lesson = [
 ]
 export const settings = ['clear','street']
 export const speeds = [0.85,1,1.15]
-export function sampleAnswer(step, text, code = 'hi') {
+
+export function sampleAnswer(step, text, code = 'hi', sceneId = 'chai') {
+  if (sceneId !== 'chai') return matchSceneSample(sceneId, step, text, code)
   const row = getLesson(code)[step]
   const s = text.normalize('NFC').trim().toLowerCase().replace(/[.,!?।]/gu,'').replace(/\s+/g,' ')
   const compare = a => a.normalize('NFC').trim().toLowerCase().replace(/[.,!?।]/gu,'')
@@ -46,7 +50,9 @@ export function sampleAnswer(step, text, code = 'hi') {
   if (!match && !row.helps.some(v=>compare(v)===s)) return null
   return {pass:match, feedback:match?row.tip:'That changes the order. Try “'+row.phonetic+'”', style:'example'}
 }
-export function getLesson(code='hi') {
+
+export function getLesson(code='hi', sceneId='chai') {
+  if(sceneId !== 'chai') return getSceneRows(sceneId, code)
   if(code==='hi')return lesson
   if(!Object.hasOwn(scripts,code))throw new RangeError('Unknown lesson language')
   return scripts[code].map(([line,latin,model,phonetic,response,other],step)=>({

@@ -1,26 +1,41 @@
-# What changes when Mohan speaks faster?
+# What changes when a street vendor speaks faster?
 
 **Ibrahim Sultan · GullyLingo · 25 December 2026 · Mumbai**
 
-On the sugar question, the higher pace setting gave a **121 ms longer audio file**. That matters when a learner taps a button to slow a phrase down. GullyLingo now changes playback speed on the device, so the learner hears the same clip at 0.85×, 1× or 1.15× without paying for a new synthesis. The two voice presets still use separate generations from Sarvam's latest TTS model.
+On Mohan’s Hindi sugar prompt (`"चीनी कितनी डालूँ?"`), the higher-pace Street preset produced a **121 ms longer WAV file** than Textbook. Across all **90 matched pairs** (`3 street scenes × 10 Indian languages × 3 prompts`), **20 of 90 pairs (22.2%)** ran longer under the faster Street setting. To find out why, I ran a controlled pitch-fixed experiment (`pitch = 0`), audited all 10 languages across **Saaras**, **Dictate**, **Text-LID**, **Mayura Transliterate**, **Sarvam Prism**, and **Token Factory**, and built a live PCM waveform visualizer directly into GullyLingo’s **Voice Lab**.
 
-## Six clips, three matched pairs
+## 1. Controlled pitch-fixed experiment (`pitch = 0`, Hindi)
 
-Each pair has identical Hindi text, speaker and file format. Textbook requests pace 0.88 and pitch 0. Street requests pace 1.04 and pitch 0.065. All clips were mono, 16-bit PCM, 22,050 Hz. One generation per condition. Durations below are milliseconds rounded to the nearest integer, at normal playback.
+In the initial 30-pair release, pace (`0.88 → 1.04`) and pitch (`0 → 0.065`) changed together. Holding `pitch = 0` constant on `"चीनी कितनी डालूँ?"` (`hi-IN`, mono 16-bit PCM 22,050 Hz) isolated the mechanism:
 
-| Spoken prompt | Textbook | Street | Street minus Textbook | Textbook signal span | Street signal span |
+| Pace | Pitch | Total WAV (ms) | Active Speech Span (−40 dBFS) | Silence Outside Span | Padding Share | API Latency |
+|---:|---:|---:|---:|---:|---:|---:|
+| **0.85×** | 0 | 2,231 | 1,092 | 1,139 | 51% | 1,314 ms |
+| **1.00×** | 0 | 2,160 | 932 | 1,228 | 57% | 942 ms |
+| **1.15×** | 0 | 1,860 | 912 | 948 | 51% | 952 ms |
+
+**Key takeaway for the TTS team:** With pitch fixed, pace shortens both total duration (`2,231 → 2,160 → 1,860 ms`) and active spoken span (`1,092 → 932 → 912 ms`) monotonically. However, **948–1,228 ms (51–57% of the WAV file)** sits below −40 dBFS outside the active speech window. Returning speech start/end sample boundaries—or offering an endpoint-padding trim flag—would eliminate dead-air lag in turn-based voice apps and games.
+
+## 2. 90-pair multi-scene summary (3 scenes × 10 languages)
+
+Every pair holds text, speaker, language, and 22,050 Hz 16-bit PCM format fixed (`Textbook: pace 0.88, pitch 0` vs. `Street: pace 1.04, pitch 0.065`):
+
+| Street Scene | Matched Pairs | Street > Textbook Count | Largest Positive Delta (Street − Textbook) |
+|---|---:|---:|---|
+| **Mumbai Chai Stall (`chai`)** | 30 | **9 / 30** (30.0%) | **+390 ms** (Malayalam Turn 1: 1,974 vs. 2,364 ms) |
+| **Bengaluru Auto Stand (`auto`)** | 30 | **8 / 30** (26.7%) | **+562 ms** (Punjabi Turn 1: 2,340 vs. 2,902 ms) |
+| **Neighborhood Medicals (`pharmacy`)** | 30 | **3 / 30** (10.0%) | **+449 ms** (Gujarati Turn 1: 1,530 vs. 1,979 ms) |
+| **Total across all scenes** | **90** | **20 / 90 (22.2%)** | **+562 ms** |
+
+### Original Mumbai Chai Stall six-clip detail (Hindi)
+
+| Spoken prompt | Textbook | Street | Street − Textbook | Textbook span | Street span |
 |---|---:|---:|---:|---:|---:|
 | बताइए, क्या लेंगे? | 1,701 | 1,691 | −10 | 1,483 | 1,543 |
 | चीनी कितनी डालूँ? | 1,704 | 1,825 | +121 | 1,493 | 852 |
 | ये लीजिए, आपकी चाय। | 2,067 | 1,920 | −147 | 1,884 | 1,794 |
 
-**What the second pair tells us.** The Street file has 973 ms outside the signal span under the threshold below, compared with 211 ms for Textbook. Shorter audible activity and a longer file can coexist. Wait for playback to end before scoring a response, or let the learner interrupt. No timed penalty is applied here.
-
-**What this cannot establish.** A quiet syllable might fall below the threshold. A pause inside the span still counts. Two parameters change together. These six clips cannot establish a general model defect, intelligibility rank, preferred accent or a causal effect of pace alone. No human preference data is reported.
-
-## Does that pattern hold across the stall?
-
-In **9 of 30 pairs** the Street file ran longer. The clearest example was Malayalam’s first prompt, which took an extra 390 ms. In Odia the last prompt was 546 ms shorter. Each cell below gives **Textbook / Street** in milliseconds, rounded from the two WAV files served by the [playable site](https://xibbax.github.io/GullyLingo/). The Hindi row reuses the six recordings above. Each prompt pair holds text and speaker fixed within a language. The wording differs across languages. Comparing raw durations across languages would conflate the writing with the delivery.
+### All 10 languages — Mumbai Chai Stall (Textbook / Street ms)
 
 | Language | Order | Sugar | Price |
 |---|---:|---:|---:|
@@ -35,24 +50,36 @@ In **9 of 30 pairs** the Street file ran longer. The clearest example was Malaya
 | Punjabi | 1974 / 1924 | 2701 / 2748 | 1701 / 1979 |
 | Odia | 1701 / 1671 | 2420 / 2056 | 2525 / 1979 |
 
-## Can a coach understand a line that was transcribed differently?
+## 3. Rescuing the Gujarati script mismatch: Saaras vs. Dictate + Text-LID + Sarvam Prism
 
-I sent the 30 spoken **learner examples** to Saaras with language detection on, then sent each transcript to Sarvam 105B with that turn’s goal. All 30 passed the intent check. One Gujarati example, **એક કટિંગ ચા આપો.**, came back as **एक कटिंग चापो।**. It changed script and merged words, yet the coach accepted it. [Try it](https://xibbax.github.io/GullyLingo/?speak=gu&hints=en) by choosing the first phrase and opening **What did Saaras hear in this example?**
+On the Turn 1 learner example across all 10 languages, I ran every WAV through **Saaras (`saaras:v4`, `language_code: unknown`)**, **Sarvam Dictate (`dictate-v1` with scene vocabulary)**, **Text-LID (`/text-lid`)**, **Mayura Transliterate (`/transliterate`, `spoken_form: true`)**, **Sarvam Prism (`/v2/systemone`)**, and **Token Factory `embeddinggemma-2` (`/v2/embeddings`)**:
 
-That’s why you get to check what the microphone heard in the server version and why the original phrase stays visible in both versions. These were clean synthetic examples with expected answers in the coaching prompt. This test measured agreement on positive examples. It cannot tell us how often the app will accept a wrong answer or understand a real person in street noise.
+| Language | Saaras Raw + Text-LID | Dictate Vocab + Text-LID | Prism Intent & Politeness | Embedding Sim |
+|---|---|---|---|---:|
+| Hindi (`hi`) | एक कटिंग चाय प्लीज़। (`Deva`) | एक कटिंग चाय प्लीज़। (`Deva` ✓) | 96% · polite (4.0/5) | 0.9172 |
+| Marathi (`mr`) | एक कटिंग चहा द्या. (`Deva`) | एक कटिंग चाय द्या. (`Deva` ✓) | 96% · neutral (3.5/5) | 0.8146 |
+| Tamil (`ta`) | ஒரு சின்ன டீ கொடுங்க. (`Taml`) | ஒரு சின்ன டீ கொடுங்க. (`Taml` ✓) | 97% · polite (3.6/5) | 0.7072 |
+| Kannada (`kn`) | ಒಂದು ಸಣ್ಣ ಟೀ ಕೊಡಿ. (`Knda`) | ಒಂದು ಸಣ್ಣ ಟೀ ಕೊಡಿ. (`Knda` ✓) | 97% · neutral (3.2/5) | 0.7259 |
+| Telugu (`te`) | ఒక చిన్న టీ ఇవ్వండి. (`Telu`) | ఒక చిన్న టీ ఇవ్వండి. (`Telu` ✓) | 97% · neutral (3.5/5) | 0.7335 |
+| Malayalam (`ml`) | ഒരു ചെറിയ ചായ തരൂ. (`Mlym`) | ഒരു ചെറിയ ചായ തരൂ. (`Mlym` ✓) | 97% · neutral (3.4/5) | 0.6845 |
+| Bengali (`bn`) | একটা ছোট চা দেন। (`Beng`) | একটা ছোট চা দেন। (`Beng` ✓) | 96% · neutral (3.4/5) | 0.6675 |
+| **Gujarati (`gu`)** | **एक कटिंग चापो। (`null` mismatch!)** | **એક કટિંગ ચા આપો. (`Gujr` ✓ rescued!)** | **96% · polite (3.6/5)** | **0.7929** |
+| Punjabi (`pa`) | ਇੱਕ ਛੋਟੀ ਚਾਹ ਦਿਓ ਜੀ। (`Guru`) | ਇੱਕ ਛੋਟੀ ਚਾਹ ਦਿਓ ਜੀ। (`Guru` ✓) | 97% · polite (4.1/5) | 0.7100 |
+| Odia (`od` / `or`) | ଗୋଟେ ଛୋଟ ଚା' ଦିଅନ୍ତୁ। (`Orya`) | ଗୋଟେ ଛୋଟ ଚା' ଦିଅନ୍ତୁ। (`Orya` ✓) | 97% · polite (3.5/5) | 0.6331 |
 
-For this run, the median time from request start to the transcribed text was 126.5 ms. From there to the coach’s verdict the median was 250 ms. These sequential calls reused a Node process on the development machine. No microphone capture time or browser rendering was included.
+**Two concrete engineering discoveries:**
+1. **Calibrated uncertainty catches silent ASR corruption:** On the garbled Gujarati Saaras transcript `"एक कटिंग चापो।"`, Sarvam 105B accepted the intent, and Prism still predicted `cutting_chai` (`97.0%`), **but Prism’s `understood` (`noul`) probability dropped from `94.7%` (clean Gujarati) to `32.4%`**, while `Text-LID` returned `script_code: null`. Passing the exact same WAV to **Dictate (`dictate-v1`)** with `vocabulary: [{"word": "cutting chai", "sounds_like": ["કટિંગ ચા", "कटिंग चापो"]}]` restored `"એક કટિંગ ચા આપો."` (`Gujr`) cleanly in 596 ms.
+2. **Cross-API Odia language-code inconsistency:** `/text-to-speech`, `/translate`, and `/transliterate` accept `od-IN` for Odia, whereas `/v2/dictate` rejects `od-IN` (`HTTP 400`) and requires ISO 639-1 `or-IN` (and `auto` instead of Saaras’s `unknown`). Standardizing language-code aliases across v1 and v2 APIs would prevent silent regional breakages.
 
-## Reproduce with your own authorized access
+## 4. Document AI, Voice Agents, and Content Studio measurements
 
-1. [Configure the server](README.md#server-setup) and play both deliveries at each prompt, or use Voice comparison after finishing the lesson. Uncached requests may incur charges. The main source branch excludes all cached audio. The static site has only the scripted clips.
-2. Run `npm run benchmark`. The [measurement code](server/benchmark.mjs) reads only the six expected local files. A missing clip is reported without a network request. The exact outputs can vary between generations.
-3. File duration is PCM sample count divided by sample rate. Signal span runs from the beginning of the first to the end of the last qualifying window. Windows are approximately 10 ms, with a root-mean-square threshold of −40 dBFS. The method does not transcribe speech.
-4. The app shows file durations once both playbacks finish. Compare your own listening experience with the measurements. Optional copied notes contain only the scripted prompt, durations and choice.
-5. For all ten languages, run `npm run voices` and then [`npm run check-examples`](server/check-examples.mjs). On an empty cache this can make up to 120 synthesis, 30 transcription and 30 coaching calls. The second command checks the example WAVs only. Review the private report before changing the [curated cues](src/examples.json). A fresh generation may differ.
+- **Document AI (`/doc-ai/v1/job/parse`):** Parsed three street cards (`mumbai-tapri`, `bengaluru-auto`, `local-pharmacy`) in `2,517–2,593 ms` end-to-end (submit + poll + results), extracting 5 priced items per card—and automatically structuring the pharmacy receipt into an HTML `<table>` block.
+- **Voice Agents (`sarvam-105b-conversations`):** Multi-turn colloquial vendor replies averaged `103–177 ms` across Mumbai Hindi, Bengaluru Kannada, and Pharmacy Hindi.
+- **Content Studio (`/dubbing/jobs`):** Verified end-to-end voice-cloned dubbing job creation, upload, start, and status check (`hi-IN → ta-IN`, `voice_cloning: true`).
 
-## Next test and product request
+## Reproduce
 
-For each prompt, hold pitch constant, change only pace and repeat each setting five times. Compare endpoint padding, spoken span, total duration and words recognized. Counterbalance listening order for volunteers and count first-attempt understanding separately from preference. Keep recorder access optional.
-
-A first and last speech sample marker, or a documented way to control leading and trailing silence, would make it easier to synchronize a character’s turn with the audio. A model could then finish a phrase naturally while the learner starts answering.
+1. Configure `.private/.env.local` (see [README.md](README.md#run-locally-byok--live-server-mode)).
+2. Run `npm test` (zero paid calls) and `npm run benchmark` (inspects local PCM spans offline).
+3. To re-collect diagnostics or regenerate scene voices on an empty cache: `npm run diagnostics`, `npm run scan-cards`, and `node server/export-voices.mjs --scene=chai hi --pace-only`.
+4. Open the **Voice Lab** tab in GullyLingo (`?scene=lab`) to play any of the 90 Textbook vs. Street pairs with live decoded PCM waveforms and export your own listener comparison report.

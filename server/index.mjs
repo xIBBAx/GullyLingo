@@ -1,77 +1,135 @@
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
-import {fileURLToPath} from 'node:url'
-import {ready,talk,listen,judge,fault} from './sarvam.mjs'
+import { fileURLToPath } from 'node:url'
+import {
+  ready, PRODUCT_CATALOG, talk, listen, judge, fault,
+  translateHint, transliterateLine, detectLanguageScript,
+  decideIntent, dictate, culturalNote, semanticSimilarity,
+  scanStreetCard, agentTurn, createDubJob, getDubStatus
+} from './sarvam.mjs'
 
-export function pageWithOrigin(html,base){
-  if(!base)return html
-  const site=new URL(base)
-  if(site.protocol!=='https:'||site.username||site.password||site.host!==site.hostname||site.pathname!=='/'||site.search||site.hash)throw new Error('Use an HTTPS site origin')
-  return html.replace('content="/share.png"', 'content="'+site.origin+'/share.png"')
-    .replace('</head>','<link rel="canonical" href="'+site.origin+'/"><meta property="og:url" content="'+site.origin+'/"></head>')
+export function pageWithOrigin(html, base) {
+  if (!base) return html
+  const site = new URL(base)
+  if (site.protocol !== 'https:' || site.username || site.password || site.host !== site.hostname || site.pathname !== '/' || site.search || site.hash) throw new Error('Use an HTTPS site origin')
+  return html.replace('content="/share.png"', 'content="' + site.origin + '/share.png"')
+    .replace('</head>', '<link rel="canonical" href="' + site.origin + '/"><meta property="og:url" content="' + site.origin + '/"></head>')
 }
-const root=fileURLToPath(new URL('../dist/',import.meta.url))
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.woff':'font/woff','.ico':'image/x-icon'}
-async function read(req,max){
-  let n=0;const parts=[]
-  for await(const part of req){n+=part.length;if(n>max)throw fault(413);parts.push(part)}
+
+const root = fileURLToPath(new URL('../dist/', import.meta.url))
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ico': 'image/x-icon',
+  '.wav': 'audio/wav'
+}
+
+async function read(req, maxBytes) {
+  let n = 0
+  const parts = []
+  for await (const part of req) {
+    n += part.length
+    if (n > maxBytes) throw fault(413)
+    parts.push(part)
+  }
   return Buffer.concat(parts)
 }
-const recent=new Map()
-export function createServer(){
- return http.createServer(async(req,res)=>{
-  res.setHeader('X-Content-Type-Options','nosniff')
-  res.setHeader('Referrer-Policy','no-referrer')
-  res.setHeader('Permissions-Policy','microphone=(self),camera=(),geolocation=()')
-  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; media-src 'self' blob:; img-src 'self' data: blob:; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
-  const json=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(value))}
-  try{
-   const url=new URL(req.url,'http://localhost')
-   if(url.pathname.startsWith('/api/')){
-    if(req.headers.origin && new URL(req.headers.origin).host!==req.headers.host)throw fault(403)
-    if(req.headers['sec-fetch-site']==='cross-site')throw fault(403)
-    if(url.pathname==='/api/status'&&req.method==='GET')return json(200,{ready})
-    if(req.method!=='POST')throw fault(405)
-    if(req.headers['x-gullylingo']!=='1')throw fault(403)
-    const from=req.socket.remoteAddress,now=Date.now()
-    const seen=(recent.get(from)||[]).filter(t=>now-t<60000)
-    if(seen.length>=50)throw fault(429)
-    if(recent.size>=500)recent.clear()
-    recent.set(from,[...seen,now])
-    const type=(req.headers['content-type']||'').split(';')[0].trim()
-    if(url.pathname==='/api/listen')return json(200,await listen(await read(req,1_000_000),type))
-    if(type!=='application/json')throw fault(415)
-    let body
-    const bytes=await read(req,3000)
-    try{body=JSON.parse(bytes)}catch{throw fault(400)}
-    if(!body||typeof body!=='object')throw fault(400)
-    if(url.pathname==='/api/say'){
-      const result=await talk(body.step,body.part,body.mode,body.speed,body.lang)
-      res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':result.bytes.length,'Cache-Control':'private, no-store','X-Audio-Cache':result.hit?'hit':'miss'})
-      return res.end(result.bytes)
+
+const recent = new Map()
+
+export function createServer() {
+  return http.createServer(async (req, res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Referrer-Policy', 'no-referrer')
+    res.setHeader('Permissions-Policy', 'microphone=(self),camera=(),geolocation=()')
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; media-src 'self' blob:; img-src 'self' data: blob:; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+    const json = (status, value) => {
+      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+      res.end(JSON.stringify(value))
     }
-    if(url.pathname==='/api/grade')return json(200,await judge(body.step,body.text,body.lang))
-    throw fault(404)
-   }
-   if(!['GET','HEAD'].includes(req.method))throw fault(405)
-   const rel=url.pathname==='/'?'index.html':url.pathname.slice(1)
-   if(!/^(?:assets\/[\w.-]+|index\.html|share\.png|icon\.svg)$/.test(rel))throw fault(404)
-   const file=path.resolve(root,rel)
-   if(!file.startsWith(root)||!types[path.extname(file)]||!fs.existsSync(file))throw fault(404)
-   const buffer=rel==='index.html'?Buffer.from(pageWithOrigin(fs.readFileSync(file,'utf8'),process.env.PUBLIC_ORIGIN)):fs.readFileSync(file)
-   res.writeHead(200,{'Content-Type':types[path.extname(file)],'Content-Length':buffer.length})
-   res.end(req.method==='HEAD'?undefined:buffer)
-  }catch(e){json([400,403,404,405,413,415,422,429,503].includes(e.status)?e.status:502,{error:'Unable to complete this turn.'})}
- })
+    try {
+      const url = new URL(req.url, 'http://localhost')
+      if (url.pathname.startsWith('/api/')) {
+        if (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host) throw fault(403)
+        if (req.headers['sec-fetch-site'] === 'cross-site') throw fault(403)
+        if (url.pathname === '/api/status' && req.method === 'GET') return json(200, { ready })
+        if (url.pathname === '/api/capabilities' && req.method === 'GET') return json(200, { ready, productCount: PRODUCT_CATALOG.length, products: PRODUCT_CATALOG })
+        if (url.pathname.startsWith('/api/dub/') && req.method === 'GET') {
+          if (req.headers['x-gullylingo'] !== '1') throw fault(403)
+          return json(200, await getDubStatus(url.pathname.slice('/api/dub/'.length)))
+        }
+        if (req.method !== 'POST') throw fault(405)
+        if (req.headers['x-gullylingo'] !== '1') throw fault(403)
+        const from = req.socket.remoteAddress, now = Date.now()
+        const seen = (recent.get(from) || []).filter(t => now - t < 60000)
+        if (seen.length >= 80) throw fault(429)
+        if (recent.size >= 500) recent.clear()
+        recent.set(from, [...seen, now])
+
+        const type = (req.headers['content-type'] || '').split(';')[0].trim()
+        if (url.pathname === '/api/listen') return json(200, await listen(await read(req, 1_000_000), type))
+        if (url.pathname === '/api/dictate') {
+          const lang = url.searchParams.get('lang') || 'hi'
+          const scene = url.searchParams.get('scene') || 'chai'
+          const mode = url.searchParams.get('mode') || 'transcribe'
+          return json(200, await dictate(await read(req, 1_000_000), type, lang, scene, mode))
+        }
+        if (url.pathname === '/api/scan-menu') {
+          const filename = url.searchParams.get('name') || 'menu.png'
+          const lang = url.searchParams.get('lang') || 'en-IN'
+          return json(200, await scanStreetCard(await read(req, 4_000_000), filename, type, lang))
+        }
+
+        if (type !== 'application/json') throw fault(415)
+        let body
+        const bytes = await read(req, 3000)
+        try { body = JSON.parse(bytes) } catch { throw fault(400) }
+        if (!body || typeof body !== 'object') throw fault(400)
+
+        if (url.pathname === '/api/say') {
+          const result = await talk(body.step, body.part, body.mode, body.speed, body.lang, body.scene || 'chai')
+          res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': result.bytes.length, 'Cache-Control': 'private, no-store', 'X-Audio-Cache': result.hit ? 'hit' : 'miss' })
+          return res.end(result.bytes)
+        }
+        if (url.pathname === '/api/grade') return json(200, await judge(body.step, body.text, body.lang, body.scene || 'chai'))
+        if (url.pathname === '/api/decide') return json(200, await decideIntent(body.step, body.text, body.lang, body.scene || 'chai'))
+        if (url.pathname === '/api/translate') return json(200, await translateHint(body.text, body.target, body.source || 'en'))
+        if (url.pathname === '/api/transliterate') return json(200, await transliterateLine(body.text, body.source || 'hi', body.target || 'en', body.spoken !== false))
+        if (url.pathname === '/api/detect-language') return json(200, await detectLanguageScript(body.text))
+        if (url.pathname === '/api/culture') return json(200, await culturalNote(body.step, body.lang, body.scene || 'chai'))
+        if (url.pathname === '/api/similarity') return json(200, await semanticSimilarity(body.utterance, body.expected))
+        if (url.pathname === '/api/agent-turn') return json(200, await agentTurn(body.scene || 'chai', body.lang || 'hi', body.history || [], body.utterance || ''))
+        if (url.pathname === '/api/dub') return json(200, await createDubJob(body.source || 'hi', body.targets || ['ta']))
+        throw fault(404)
+      }
+
+      if (!['GET', 'HEAD'].includes(req.method)) throw fault(405)
+      const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1)
+      if (!/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|index\.html|share\.png|icon\.svg)$/.test(rel)) throw fault(404)
+      const file = path.resolve(root, rel)
+      if (!file.startsWith(root) || !types[path.extname(file)] || !fs.existsSync(file)) throw fault(404)
+      const buffer = rel === 'index.html' ? Buffer.from(pageWithOrigin(fs.readFileSync(file, 'utf8'), process.env.PUBLIC_ORIGIN)) : fs.readFileSync(file)
+      res.writeHead(200, { 'Content-Type': types[path.extname(file)], 'Content-Length': buffer.length })
+      res.end(req.method === 'HEAD' ? undefined : buffer)
+    } catch (e) {
+      json([400, 403, 404, 405, 413, 415, 422, 429, 503].includes(e.status) ? e.status : 502, { error: 'Unable to complete this turn.' })
+    }
+  })
 }
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- if(process.argv.includes('--dev')){
-  const {build}=await import('vite')
-  const watcher=await build({build:{watch:{}}})
-  await new Promise(resolve=>watcher.on('event',e=>{if(e.code==='END')resolve()}))
- }
- const port=Number(process.env.PORT||4173)
- const host=process.env.HOST_BIND||'127.0.0.1'
- createServer().listen(port,host,()=>console.log('GullyLingo listening on http://'+host+':'+port))
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--dev')) {
+    const { build } = await import('vite')
+    const watcher = await build({ build: { watch: {} } })
+    await new Promise(resolve => watcher.on('event', e => { if (e.code === 'END') resolve() }))
+  }
+  const port = Number(process.env.PORT || 4173)
+  const host = process.env.HOST_BIND || '127.0.0.1'
+  createServer().listen(port, host, () => console.log('GullyLingo listening on http://' + host + ':' + port))
 }

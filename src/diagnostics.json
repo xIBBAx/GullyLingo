@@ -1,0 +1,530 @@
+{
+  "generatedAt": "2026-12-25",
+  "languages": {
+    "hi": {
+      "language": "Hindi",
+      "original": "एक कटिंग चाय, प्लीज़।",
+      "phonetic": "Ek cutting chai, please.",
+      "mayuraSpokenRoman": "Ek cutting tea, please.",
+      "origScript": "Deva",
+      "saarasHeard": "एक कटिंग चाय प्लीज़।",
+      "saarasScript": "Deva",
+      "saarasScriptMismatch": false,
+      "dictateHeard": "एक कटिंग चाय प्लीज़।",
+      "dictateScript": "Deva",
+      "dictateFixed": true,
+      "prism": {
+        "intent": "cutting_chai",
+        "confidence": 0.962,
+        "probabilities": {
+          "cutting_chai": 0.9712433218955994,
+          "coffee_mistake": 0.009832384996116161,
+          "extra_items": 0.009706571698188782,
+          "unrelated": 0.009217803366482258
+        },
+        "politenessScore": 4,
+        "politenessLabel": "polite",
+        "understoodProb": 0.933,
+        "needsRepair": false
+      },
+      "embeddingSimilarity": 0.9172,
+      "culturalNote": "Ask for a cutting to get a half-glass of strong tea, which is cheaper and faster for a quick break."
+    },
+    "mr": {
+      "language": "Marathi",
+      "original": "एक कटिंग चहा द्या.",
+      "phonetic": "Ek cutting chaha dya.",
+      "mayuraSpokenRoman": "Ek cutting chaha dya.",
+      "origScript": "Deva",
+      "saarasHeard": "एक कटिंग चहा द्या.",
+      "saarasScript": "Deva",
+      "saarasScriptMismatch": false,
+      "dictateHeard": "एक कटिंग चाय द्या.",
+      "dictateScript": "Deva",
+      "dictateFixed": true,
+      "prism": {
+        "intent": "cutting_chai",
+        "confidence": 0.96,
+        "probabilities": {
+          "cutting_chai": 0.9703338742256165,
+          "coffee_mistake": 0.01034278143197298,
+          "extra_items": 0.010005313903093338,
+          "unrelated": 0.009318011812865734
+        },
+        "politenessScore": 3.5,
+        "politenessLabel": "neutral",
+        "understoodProb": 0.918,
+        "needsRepair": false
+      },
+      "embeddingSimilarity": 0.8146,
+      "culturalNote": "Keep your change ready and avoid blocking the counter to maintain the fast pace of the crowd."
+    },
+    "ta": {
+      "language": "Tamil",
+      "original": "ஒரு சின்ன டீ கொடுங்க.",
+      "phonetic": "Oru chinna tea kodunga.",
+      "mayuraSpokenRoman": "Oru chinna tea kudunga.",
+      "origScript": "Taml",
+      "saarasHeard": "ஒரு சின்ன டீ கொடுங்க.",
+      "saarasScript": "Taml",
+      "saarasScriptMismatch": false,
+      "dictateHeard": "ஒரு சின்ன டீ கொடுங்க.",
+      "dictateScript": "Taml",
+      "dictateFixed": true,
+      "prism": {
+        "intent": "cutting_chai",
+        "confidence": 0.965,
+        "probabilities": {
+          "cutting_chai": 0.973609209060669,
+          "coffee_mistake": 0.0087008411064744,
+          "extra_items": 0.008895493112504482,
+          "unrelated": 0.008794542402029037
+        },
+        "politenessScore": 3.6,
+        "politenessLabel": "polite",
+        "understoodProb": 0.881,
+        "needsRepair": false
+      },
+      "embeddingSimilarity": 0.7072,
+      "culturalNote": "Keep your order brief and pay immediately to avoid blocking the crowd in the fast-paced Mumbai street rush."
+    },
+    "kn": {
+      "language": "Kannada",
+      "original": "ಒಂದು ಸಣ್ಣ ಟೀ ಕೊಡಿ.",
+      "phonetic": "Ondu sanna tea kodi.",
+      "mayuraSpokenRoman": "Okku chinna tea kodi.",
+      "origScript": "Knda",
+      "saarasHeard": "ಒಂದು ಸಣ್ಣ ಟೀ ಕೊಡಿ.",
+      "saarasScript": "Knda",
+      "saarasScriptMismatch": false,
+      "dictateHeard": "ಒಂದು ಸಣ್ಣ ಟೀ ಕೊಡಿ.",
+      "dictateScript": "Knda",
+      "dictateFixed": true,
+      "prism": {
+        "intent": "cutting_chai",
+        "confidence": 0.967,
+        "probabilities": {
+          "cutting_chai": 0.9756054878234863,
+          "coffee_mistake": 0.008154029957950115,
+          "extra_items": 0.008280163630843163,
+          "unrelated": 0.007960283197462559
+        },
+        "politenessScore": 3.2,
+        "politenessLabel": "neutral",
+        "understoodProb": 0.903,
+        "needsRepair": false
+      },
+      "embeddingSimilarity": 0.7259,
+      "culturalNote": "In Mumbai, use Hindi or English as Kannada is rarely spoken; ask for a cutting chai for a small glass."
+    },
+    "te": {
+      "language": "Telugu",
+      "original": "ఒక చిన్న టీ ఇవ్వండి.",
+      "phonetic": "Oka chinna tea ivvandi.",
+      "mayuraSpokenRoman": "Okha chhota tea ivdi.",
+      "origScript": "Telu",
+      "saarasHeard": "ఒక చిన్న టీ ఇవ్వండి.",
+      "saarasScript": "Telu",
+      "saarasScriptMismatch": false,
+      "dictateHeard": "ఒక చిన్న టీ ఇవ్వండి.",
+      "dictateScript": "Telu",
+      "dictateFixed": true,
+      "prism": {
+        "intent": "cutting_chai",
+        "confidence": 0.967,
+        "probabilities": {
+          "cutting_chai": 0.9755821228027344,
+          "coffee_mistake": 0.008525350131094456,
+          "extra_items": 0.007921561598777771,
+          "unrelated": 0.007971031591296196
+        },
+        "politenessScore": 3.5,
+        "politenessLabel": "neutral",
+        "understoodProb": 0.879,
+        "needsRepair": false
+      },
+      "embeddingSimilarity": 0.7335,
+      "culturalNote": "Keep your order brief and avoid formalities, as speed is prioritized during the morning and evening rush."
+    },
+    "ml": {
+      "language": "Malayalam",
+      "original": "ഒരു ചെറിയ ചായ തരൂ.",
+      "phonetic": "Oru cheriya chaaya tharoo.",
+      "mayuraSpokenRoman": "Oru chhota chaaya thaaru.",
+      "origScript": "Mlym",
+      "saarasHeard": "ഒരു ചെറിയ ചായ തരൂ.",
+      "saarasScript": "Mlym",
+      "saarasScriptMismatch": false,
+      "dictateHeard": "ഒരു ചെറിയ ചായ തരൂ.",
+      "dictateScript": "Mlym",
+      "dictateFixed": true,
+      "prism": {
+        "intent": "cutting_chai",
+        "confidence": 0.965,
+        "probabilities": {
+          "cutting_chai": 0.9739401936531067,
+          "coffee_mistake": 0.008879529312252998,
+          "extra_items": 0.00876537337899208,
+          "unrelated": 0.008414926007390022
+        },
+        "politenessScore": 3.4,
+        "politenessLabel": "neutral",
+        "understoodProb": 0.866,
+        "needsRepair": false
+      },
+      "embeddingSimilarity": 0.6845,
+      "culturalNote": "In Mumbai, most vendors prefer Hindi, so saying \"Ek choti chai dena\" will get you served much faster."
+    },
+    "bn": {
+      "language": "Bengali",
+      "original": "একটা ছোট চা দিন।",
+      "phonetic": "Ekta chhoto cha din.",
+      "mayuraSpokenRoman": "Ekta chhota cha din.",
+      "origScript": "Beng",
+      "saarasHeard": "একটা ছোট চা দেন।",
+      "saarasScript": "Beng",
+      "saarasScriptMismatch": false,
+      "dictateHeard": "একটা ছোট চা দেন।",
+      "dictateScript": "Beng",
+      "dictateFixed": true,
+      "prism": {
+        "intent": "cutting_chai",
+        "confidence": 0.961,
+        "probabilities": {
+          "cutting_chai": 0.9705436825752258,
+          "coffee_mistake": 0.01024104654788971,
+          "extra_items": 0.009888471104204655,
+          "unrelated": 0.009326855652034283
+        },
+        "politenessScore": 3.4,
+        "politenessLabel": "neutral",
+        "understoodProb": 0.852,
+        "needsRepair": false
+      },
+      "embeddingSimilarity": 0.6675,
+      "culturalNote": "Keep your change ready and avoid long queues; just a nod or a quick word usually secures your spot."
+    },
+    "gu": {
+      "language": "Gujarati",
+      "original": "એક કટિંગ ચા આપો.",
+      "phonetic": "Ek cutting cha aapo.",
+      "mayuraSpokenRoman": "Ek cutting cha aapo.",
+      "origScript": "Gujr",
+      "saarasHeard": "एक कटिंग चापो।",
+      "saarasScript": null,
+      "saarasScriptMismatch": true,
+      "dictateHeard": "એક કટિંગ ચા આપો.",
+      "dictateScript": "Gujr",
+      "dictateFixed": true,
+      "prism": {
+        "intent": "cutting_chai",
+        "confidence": 0.963,
+        "probabilities": {
+          "cutting_chai": 0.9720226526260376,
+          "coffee_mistake": 0.009563460946083069,
+          "extra_items": 0.00926243793219328,
+          "unrelated": 0.009151454083621502
+        },
+        "politenessScore": 3.6,
+        "politenessLabel": "polite",
+        "understoodProb": 0.947,
+        "needsRepair": false
+      },
+      "embeddingSimilarity": 0.7929,
+      "culturalNote": "Pay the vendor immediately after receiving your tea to avoid confusion in the crowded rush."
+    },
+    "pa": {
+      "language": "Punjabi",
+      "original": "ਇੱਕ ਛੋਟੀ ਚਾਹ ਦਿਓ ਜੀ।",
+      "phonetic": "Ikk chhoti chaah deo ji.",
+      "mayuraSpokenRoman": "Ek chhoti cha doo ji.",
+      "origScript": "Guru",
+      "saarasHeard": "ਇੱਕ ਛੋਟੀ ਚਾਹ ਦਿਓ ਜੀ।",
+      "saarasScript": "Guru",
+      "saarasScriptMismatch": false,
+      "dictateHeard": "ਇੱਕ ਛੋਟੀ ਚਾਹ ਦਿਓ ਜੀ।",
+      "dictateScript": "Guru",
+      "dictateFixed": true,
+      "prism": {
+        "intent": "cutting_chai",
+        "confidence": 0.969,
+        "probabilities": {
+          "cutting_chai": 0.9770318865776062,
+          "coffee_mistake": 0.007947630248963833,
+          "extra_items": 0.007533395662903786,
+          "unrelated": 0.007487098686397076
+        },
+        "politenessScore": 4.1,
+        "politenessLabel": "polite",
+        "understoodProb": 0.879,
+        "needsRepair": false
+      },
+      "embeddingSimilarity": 0.71,
+      "culturalNote": "Keep your order brief and pay immediately in cash to avoid blocking the queue during the morning rush."
+    },
+    "od": {
+      "language": "Odia",
+      "original": "ଗୋଟେ ଛୋଟ ଚା ଦିଅନ୍ତୁ।",
+      "phonetic": "Gote chhota cha diantu.",
+      "mayuraSpokenRoman": "Gote chhota cha dioun.",
+      "origScript": "Orya",
+      "saarasHeard": "ଗୋଟେ ଛୋଟ ଚା' ଦିଅନ୍ତୁ।",
+      "saarasScript": "Orya",
+      "saarasScriptMismatch": false,
+      "dictateHeard": "ଗୋଟେ ଛୋଟ ଚା' ଦିଅନ୍ତୁ।",
+      "dictateScript": "Orya",
+      "dictateFixed": true,
+      "prism": {
+        "intent": "cutting_chai",
+        "confidence": 0.965,
+        "probabilities": {
+          "cutting_chai": 0.9739745259284973,
+          "coffee_mistake": 0.008865492418408394,
+          "extra_items": 0.008486403152346611,
+          "unrelated": 0.008673612028360367
+        },
+        "politenessScore": 3.5,
+        "politenessLabel": "polite",
+        "understoodProb": 0.886,
+        "needsRepair": false
+      },
+      "embeddingSimilarity": 0.6331,
+      "culturalNote": "Keep your order brief and pay quickly to avoid blocking the crowd at the busy stall."
+    }
+  },
+  "edgeCases": {
+    "coffeeMistake": {
+      "topIntent": "coffee_mistake",
+      "targetIntent": "cutting_chai",
+      "matched": false,
+      "confidence": 0.913,
+      "probabilities": {
+        "cutting_chai": 0.031576160341501236,
+        "coffee_mistake": 0.9348728060722351,
+        "extra_items": 0.021599378436803818,
+        "unrelated": 0.011951630003750324
+      },
+      "politenessScore": 2.7,
+      "politenessLabel": "neutral",
+      "understoodProb": 0.738,
+      "needsRepair": true,
+      "cached": false,
+      "latencyMs": 77
+    },
+    "gujaratiDevaTranscript": {
+      "topIntent": "cutting_chai",
+      "targetIntent": "cutting_chai",
+      "matched": true,
+      "confidence": 0.97,
+      "probabilities": {
+        "cutting_chai": 0.9777591228485107,
+        "coffee_mistake": 0.007339457981288433,
+        "extra_items": 0.007169002201408148,
+        "unrelated": 0.007732402067631483
+      },
+      "politenessScore": 3.2,
+      "politenessLabel": "neutral",
+      "understoodProb": 0.324,
+      "needsRepair": false,
+      "cached": false,
+      "latencyMs": 57
+    },
+    "abruptSugar": {
+      "topIntent": "less_sugar",
+      "targetIntent": "less_sugar",
+      "matched": true,
+      "confidence": 0.907,
+      "probabilities": {
+        "less_sugar": 0.9304913282394409,
+        "extra_sugar": 0.04822850227355957,
+        "no_sugar": 0.01342469360679388,
+        "unrelated": 0.007855447009205818
+      },
+      "politenessScore": 2.7,
+      "politenessLabel": "neutral",
+      "understoodProb": 0.766,
+      "needsRepair": false,
+      "cached": false,
+      "latencyMs": 53
+    },
+    "autoMeterKn": {
+      "topIntent": "use_meter",
+      "targetIntent": "use_meter",
+      "matched": true,
+      "confidence": 0.954,
+      "probabilities": {
+        "use_meter": 0.9653339385986328,
+        "overpay_flat": 0.013236986473202705,
+        "cancel_ride": 0.010982892476022243,
+        "unrelated": 0.010446103289723396
+      },
+      "politenessScore": 4.4,
+      "politenessLabel": "polite",
+      "understoodProb": 0.922,
+      "needsRepair": false,
+      "cached": false,
+      "latencyMs": 73
+    },
+    "autoOverpayTrap": {
+      "topIntent": "overpay_flat",
+      "targetIntent": "use_meter",
+      "matched": false,
+      "confidence": 0.974,
+      "probabilities": {
+        "use_meter": 0.006881132256239653,
+        "overpay_flat": 0.9806894659996033,
+        "cancel_ride": 0.006422930862754583,
+        "unrelated": 0.00600641081109643
+      },
+      "politenessScore": 3.4,
+      "politenessLabel": "neutral",
+      "understoodProb": 0.563,
+      "needsRepair": true,
+      "cached": false,
+      "latencyMs": 559
+    },
+    "pharmacyFeverHi": {
+      "topIntent": "ask_paracetamol",
+      "targetIntent": "ask_paracetamol",
+      "matched": true,
+      "confidence": 0.956,
+      "probabilities": {
+        "ask_paracetamol": 0.9672342538833618,
+        "water_only": 0.012699015438556671,
+        "wrong_medicine": 0.010629545897245407,
+        "unrelated": 0.009437106549739838
+      },
+      "politenessScore": 3.4,
+      "politenessLabel": "neutral",
+      "understoodProb": 0.911,
+      "needsRepair": false,
+      "cached": false,
+      "latencyMs": 692
+    }
+  },
+  "sceneNotes": {
+    "auto": {
+      "0": "Firmly insist on the meter while starting to walk away, as this often prompts the driver to agree.",
+      "1": "Be firm but polite, as drivers often negotiate; if they refuse the meter, simply walk away to the next.",
+      "2": "Confirm the destination clearly and use anna to show respect, as it helps build a friendly rapport with drivers."
+    },
+    "pharmacy": {
+      "0": "Keep your prescription ready as pharmacists often ask for it before dispensing medicine to ensure safety and legality.",
+      "1": "Always double-check dosage instructions with the chemist, as they often act as informal consultants in local Indian neighborhoods.",
+      "2": "Wait for the chemist to finish packing before asking for the total to avoid interrupting their counting process."
+    }
+  },
+  "agentDemos": {
+    "chai": {
+      "lang": "hi",
+      "vendor": "Mohan",
+      "model": "sarvam-105b-conversations",
+      "exchanges": [
+        {
+          "user": "Bhaisaab, ek cutting chai milegi, adrak zyada aur cheeni kam?",
+          "reply": "आ जाइए भाया, कड़क अदरक वाली चाय तैयार है।",
+          "gloss": "Come brother, strong ginger tea is ready.",
+          "vendor": "Mohan",
+          "latencyMs": 136
+        },
+        {
+          "user": "Aur ek bun maska bhi saath mein, kitna hua total?",
+          "reply": "दस रुपये हुए, लीजिए अपना बन मस्का।",
+          "gloss": "",
+          "vendor": "Mohan",
+          "latencyMs": 117
+        }
+      ]
+    },
+    "auto": {
+      "lang": "kn",
+      "vendor": "Ravi",
+      "model": "sarvam-105b-conversations",
+      "exchanges": [
+        {
+          "user": "Anna, Indiranagar Metro station hogbeku, meter haaktira?",
+          "reply": "ಮೀಟರ್ ಬಿಟ್ಟು ಐವತ್ತು ರೂಪಾಯಿ ಕೊಡಿ ಅಣ್ಣಾ",
+          "gloss": "Meter off, pay fifty rupees sir.",
+          "vendor": "Ravi",
+          "latencyMs": 143
+        },
+        {
+          "user": "Traffic irli anna, meter ashte kodtini, hogona?",
+          "reply": "ಟ್ರಾಫಿಕ್ ಇದ್ರೂ ಮೀಟರ್ ಗೆ ಹೋಗೋಕೆ ಆಗಲ್ಲ ಅಣ್ಣಾ ಬೇಗ ಹತ್ತುರಿ",
+          "gloss": "No meter, just get in quickly.",
+          "vendor": "Ravi",
+          "latencyMs": 177
+        }
+      ]
+    },
+    "pharmacy": {
+      "lang": "hi",
+      "vendor": "Meera",
+      "model": "sarvam-105b-conversations",
+      "exchanges": [
+        {
+          "user": "Didi, halka bukhaar hai, paracetamol 500mg milegi?",
+          "reply": "हां दीदी, 500mg की दो पत्तियां ले लो।",
+          "gloss": "Yes didi, take two 500mg strips.",
+          "vendor": "Meera",
+          "latencyMs": 136
+        },
+        {
+          "user": "Khaane ke baad leni hai na? Ek bill bhi de dijiyega.",
+          "reply": "बिल 20 रुपये का है, खाने के बाद ही लें।",
+          "gloss": "",
+          "vendor": "Meera",
+          "latencyMs": 103
+        }
+      ]
+    }
+  },
+  "contentStudioDub": {
+    "sourceLang": "hi-IN",
+    "targetLangs": [
+      "ta-IN"
+    ],
+    "samplePrompt": "बताइए, क्या लेंगे?",
+    "status": "started",
+    "voiceCloning": true,
+    "pipelineStage": "success"
+  },
+  "paceExperiment": {
+    "prompt": "चीनी कितनी डालूँ?",
+    "runs": [
+      {
+        "text": "चीनी कितनी डालूँ?",
+        "language": "hi-IN",
+        "pitch": 0,
+        "pace": 0.85,
+        "clipMs": 2231,
+        "spanMs": 1092,
+        "paddingMs": 1139,
+        "rateHz": 22050,
+        "latencyMs": 1314
+      },
+      {
+        "text": "चीनी कितनी डालूँ?",
+        "language": "hi-IN",
+        "pitch": 0,
+        "pace": 1,
+        "clipMs": 2160,
+        "spanMs": 932,
+        "paddingMs": 1228,
+        "rateHz": 22050,
+        "latencyMs": 942
+      },
+      {
+        "text": "चीनी कितनी डालूँ?",
+        "language": "hi-IN",
+        "pitch": 0,
+        "pace": 1.15,
+        "clipMs": 1860,
+        "spanMs": 912,
+        "paddingMs": 948,
+        "rateHz": 22050,
+        "latencyMs": 952
+      }
+    ]
+  }
+}

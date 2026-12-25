@@ -1,9 +1,9 @@
 {
   "name": "gullylingo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Practice real street conversations in a playable Mumbai chai stall. Built by Ibrahim Sultan.",
+  "description": "Practice real Indian street conversations across 3 scenes and 10 languages with 10 Sarvam AI products. Built by Ibrahim Sultan.",
   "author": "Ibrahim Sultan <https://ibrahimsultan.com/>",
   "engines": {
     "node": ">=22.12"
@@ -16,11 +16,15 @@
     "test": "node --test tests/*.test.mjs",
     "guides": "node server/translate.mjs",
     "voices": "node server/export-voices.mjs",
+    "diagnostics": "node server/collect-diagnostics.mjs",
+    "scan-cards": "python server/scan-sample-cards.py",
     "site": "vite build --mode pages --base ./ --outDir dist-site && node server/package-site.mjs",
     "check-examples": "node server/check-examples.mjs"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible-next": "^5.2.9",
     "@fontsource/figtree": "5.3.1",
+    "@fontsource/newsreader": "^5.2.9",
     "three": "0.188.0"
   },
   "devDependencies": {
