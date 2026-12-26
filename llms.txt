@@ -16,6 +16,7 @@
 - One-minute walkthrough with English, Hindi and Kannada captions, transcript and links to each exercise: https://xibbax.github.io/GullyLingo/watch/
 - Practise from memory in Mumbai with an adjustable pause and no microphone: https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall
 - Offline practice timing, including reproducible audio checks: https://github.com/xIBBAx/GullyLingo/blob/main/docs/PRACTICE_TIMING.md
+- [Ask for the meter in Tamil](https://xibbax.github.io/GullyLingo/?scene=pocket&city=chennai&practice=reply&hints=kn) plays the request in Kannada first. Practise with two recordings and a pause. All 90 directions between ten Indian languages work offline once saved.
 - [Listen first](https://xibbax.github.io/GullyLingo/?scene=pocket&city=chennai&practice=listen&hints=kn) lets you hear the Chennai driver in Tamil and choose the meaning in Kannada. The round separates matches from self-reported recall.
 - [Correct an order](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) uses a saved Hindi Voice Agents simulation. Check the quantity, sugar and ₹10 bill. Play the four excerpts or replace one with your voice on this device. The other three replies stay fixed.
 - [Ask Meera for a bill](https://github.com/xIBBAx/GullyLingo/blob/main/docs/STREET_PRACTICE.md#ask-meera-for-a-bill) works offline in all ten languages. The fictional counter recognises receipt requests and directs other questions to a pharmacist.

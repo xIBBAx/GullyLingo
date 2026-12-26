@@ -1,7 +1,7 @@
 // Each release installs as a unit. An interrupted update leaves the previous
 // HTML and its matching bundles intact. City recordings survive all upgrades.
 const SHELL_PREFIX = 'gullylingo-shell-'
-const SHELL_CACHE = SHELL_PREFIX + 'fc26758f70c804d1'
+const SHELL_CACHE = SHELL_PREFIX + '031dafb2d4ebf284'
 const POCKET_CACHE = 'gullylingo-pocket-v1'
 const SHELL_FILES = [
   './index.html',
@@ -9,13 +9,13 @@ const SHELL_FILES = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  "./assets/index-MQF7S-Lf.js",
-  "./assets/index-JWzacZSQ.css",
+  "./assets/index-DU1MI4Os.js",
+  "./assets/index-CIcdbA8O.css",
   "./assets/modulepreload-polyfill-BnyTyFZV.js",
-  "./assets/PocketPanel-BUZPjDj5.js",
-  "./assets/PocketPanel-CMwN8Fhu.css",
+  "./assets/PocketPanel-ETr3pIfe.js",
+  "./assets/PocketPanel-CoK0wIPj.css",
   "./assets/study-audio-7YiLD-Wn.js",
-  "./assets/VoiceLabPanel-CPNrOJjJ.js",
+  "./assets/VoiceLabPanel-BYjl5ScA.js",
   "./assets/VoiceLabPanel-CQKeS7_y.css",
   "./assets/atkinson-hyperlegible-next-latin-400-normal-FfmJh7DR.woff2",
   "./assets/atkinson-hyperlegible-next-latin-700-normal-Dpiyiu63.woff2",
@@ -36,17 +36,41 @@ const root = new URL('./', self.location.href)
 const appShell = new Set(SHELL_FILES.map(file => new URL(file, root).href))
 
 // The recorded order and the dub are only wanted in Street practice and Dubbing.
-// Keep them out of the initial download and replace them with the matching release.
+// Stable URLs can outlive the recording. Migrate only exact matches and never
+// let an unavailable dub prevent the Hindi conversation from working offline.
+const practiceHashes = { "chai-ask.wav":"260494bf82ff781ad413174d97971ece1ac315bd247fd2f6b2e036f119786fe4","chai-change.wav":"a2623b076676dfb6b87e071ba63b0d81dbe302577b02c9b86b134a58bf2bd22e","chai-confirm.wav":"d7bfead03c1258a17ab068efe75306773e8ffc95be767e78baf2cf5f975306a4","chai-dub-ta.wav":"d803faf6c2dbf5dce10447d7e38eeecc9fe97dbb47eff0356b8522a692bd936d","chai-source-hi.wav":"42946d40513462f0acdf1264058033ee970ebfc871608463f3de66755e9020f4","chai-total.wav":"b0c228f090aad2252cb67ca760b0fadf3faec6f0649d022222f20a9608228b76" }
 const practiceFiles = new Set(['ask', 'change', 'confirm', 'total', 'source-hi', 'dub-ta']
   .map(key => new URL('./practice/chai-' + key + '.wav', root).href))
+
+async function matchesRecording(url, response) {
+  const expected = practiceHashes[url.split('/').pop()]
+  if (!expected || !response || response.status !== 200) return false
+  const bytes = await response.clone().arrayBuffer()
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+  return Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('') === expected
+}
+
+async function copyRecordings(previous, current) {
+  const old = await caches.open(previous)
+  for (const url of practiceFiles) {
+    if (await current.match(url, { ignoreVary: true })) continue
+    const saved = await old.match(url, { ignoreVary: true })
+    if (await matchesRecording(url, saved)) await current.put(url, saved)
+  }
+}
+
+let activating
 let savingPractice
 async function savePractice() {
+  // An open tab can receive controllerchange before activation has finished
+  // copying its recordings. Wait for that copy before asking for missing files.
+  await activating
   const cache = await caches.open(SHELL_CACHE)
-  const missing = []
-  for (const url of practiceFiles) {
-    if (!(await cache.match(url, { ignoreVary: true }))) missing.push(new Request(url, { cache: 'reload' }))
-  }
-  if (missing.length) await cache.addAll(missing)
+  await Promise.allSettled([...practiceFiles].map(async url => {
+    if (await cache.match(url, { ignoreVary: true })) return
+    const response = await fetch(new Request(url, { cache: 'reload' }))
+    if (await matchesRecording(url, response)) await cache.put(url, response)
+  }))
 }
 
 self.addEventListener('message', event => {
@@ -68,12 +92,18 @@ self.addEventListener('install', event => {
 })
 
 self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
+  activating = (async () => {
     const keys = await caches.keys()
-    await Promise.all(keys.filter(key => key.startsWith(SHELL_PREFIX) && key !== SHELL_CACHE)
-      .map(key => caches.delete(key)))
+    const previous = keys.filter(key => key.startsWith(SHELL_PREFIX) && key !== SHELL_CACHE)
+    const current = await caches.open(SHELL_CACHE)
+    for (const key of previous) {
+      // Optional recordings must never block a working app update.
+      try { await copyRecordings(key, current) } catch { /* Retry when the exercise opens. */ }
+      await caches.delete(key)
+    }
     await self.clients.claim()
-  })())
+  })()
+  event.waitUntil(activating)
 })
 
 async function serveShell(req, url) {
@@ -89,7 +119,11 @@ async function serveShell(req, url) {
   if (cached) return cached
   const res = await fetch(req)
   if (res.ok && res.type === 'basic') {
-    try { await cache.put(url.href, res.clone()) } catch { /* A full cache must not block playback. */ }
+    try {
+      if (!practiceFiles.has(url.href) || await matchesRecording(url.href, res)) {
+        await cache.put(url.href, res.clone())
+      }
+    } catch { /* A full cache must not block playback. */ }
   }
   return res
 }
