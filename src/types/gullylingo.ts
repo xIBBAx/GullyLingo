@@ -6,6 +6,11 @@ export type LabSubTabId = 'prosody' | 'report' | 'agent'
 export type LangCode = 'hi' | 'mr' | 'ta' | 'kn' | 'te' | 'ml' | 'bn' | 'gu' | 'pa' | 'od'
 export type HintLangCode = 'en' | LangCode
 export type DeliveryMode = 'clear' | 'street'
+export interface LessonPlayback {
+  part: 'line' | 'model' | 'response' | 'mine'
+  index: number
+  mode: DeliveryMode
+}
 export type SceneAnimState = 'idle' | 'listening' | 'speaking' | 'success' | 'wrong'
 export type SceneRendererKind = 'video' | 'pixi' | 'canvas2d' | 'poster'
 
@@ -23,6 +28,7 @@ export interface LessonRow {
   model: string
   phonetic: string
   response: string
+  questionOnly?: boolean
   helps: [string, string]
 }
 
@@ -141,6 +147,7 @@ export interface VerdictResult {
   pass: boolean
   feedback: string
   style?: 'live' | 'example' | 'meaning'
+  matchedHint?: LangCode
 }
 
 export interface LiveTurnResponse {

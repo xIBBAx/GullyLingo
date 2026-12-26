@@ -566,6 +566,7 @@ button:disabled {
 }
 
 .col-num {
+  white-space: nowrap;
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: var(--type-small);

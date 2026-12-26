@@ -2,6 +2,18 @@
 
 On 26 and 27 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## Bilingual practice in 4.3
+
+- I paired each [Pocket request](PRACTICE_TIMING.md#start-in-a-language-you-know) with the same scene and turn in the other nine languages. All 540 pairs passed the three audio timing checks. The 360 original files kept their hashes. These are mechanical checks. Native speakers may prefer other words.
+- I interrupted one Kannada reply on a saved Chennai pack. Twelve Tamil clips and five Kannada replies still worked. Reconnecting requested the one missing recording. I reopened the exercise offline and compared the mixed waveform with the two original files and their two-second pause.
+- In a local upgrade test with Street practice open, the new service worker sometimes requested all six saved practice recordings during activation. Waiting for the cache copy cut the extra requests from six to zero in WebKit WPE and Firefox. I verified the hashes and played the conversation with the server disconnected.
+- In Chromium I repeated a tap on **Stop audio** as a long reply appeared at 320 and 390 pixels wide. The tap stopped playback and left the answer ungraded. Scrolling away during playback also held the new reading position. I checked the multilingual layout at ten viewport sizes and used the keyboard to reach long answers with enlarged text spacing.
+- At 320 and 390 pixels I checked focus on 72 combinations of scene, language and viewport. With ordinary and increased text spacing the 1,440 keyboard actions kept the selected option visible. A separate 60 native and Roman submissions used simulated online status. All matched the selected hint locally, with no grading request.
+- I replayed earlier turns after finishing a scene. The speaker and caption now follow the sound, including the two delivery styles. At the pharmacy I tested a simulated older response that still contained vendor audio. The app ignored it and played the recorded question instead.
+- The [phrase tests](../tests/phrase-boundaries.test.mjs) cover unspaced commas in native and Roman text. They also reject number changes such as typing 1.00 for 100. Exact matches for a selected hint count as meaning only. At the pharmacy, the second listening check now replays the learner’s question. The [mocked Worker](../tests/worker.test.mjs) checks that a passing response to that turn cannot trigger a spoken instruction.
+
+These tests used browser engines in a controlled environment. They do not cover physical handset audio, every OS or a live screen reader.
+
 ## Local browser checks for 4.2
 
 - The [order exercise](STREET_PRACTICE.md#take-the-customers-part) plays four separately voiced excerpts. I tested recording with a synthetic microphone in Chromium. I decoded a tone sequence in the new line and checked that only the second passage used it. The other three passages used Mohan’s saved files.

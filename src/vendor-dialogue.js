@@ -7,6 +7,9 @@ export const HISTORY_LIMIT = 10
 // A guided answer leads to a known next question. The vendor must not invent
 // preferences, fares or treatment before the learner gets to that question.
 export function guidedAcknowledgement(scene, row) {
+  // A question about a line in a fictional scene never merits directions for
+  // the person holding the phone. Let the client replay the learner's question.
+  if (row.questionOnly) return null
   return { vendor: scene.vendor, reply: row.response, gloss: row.english, source: 'guided', latencyMs: 0 }
 }
 

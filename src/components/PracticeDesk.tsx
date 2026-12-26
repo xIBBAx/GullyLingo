@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
-import { MohanReplay, type RehearsalAudio } from './MohanReplay'
+import { MohanReplay, recordingSupport, type RehearsalAudio } from './MohanReplay'
 import '../styles/order.css'
 import diagnostics from '../diagnostics.json'
 import { INITIAL_ORDER, checkOrderReply } from '../order-repair.js'
@@ -141,7 +141,9 @@ export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio 
           <h1 id="repairTitle" tabIndex={-1}>{phase === 0 ? 'You ordered two. Now you need one.'
             : phase === 1 ? 'How much do you owe?' : 'One tea, less sugar, ₹' + exercise.totalRupees + '.'}</h1>
           {phase === 0 ? <>
-            <p>Ask Mohan for one tea with less sugar.</p>
+            <p>Ask for one tea with less sugar. {recordingSupport()
+              ? 'Check the bill, then hear your voice in the exchange.'
+              : 'Check the bill, then listen to the full exchange.'}</p>
             <div className="order-readback" aria-label="Current order" role="group">
               <strong>{order.cups} {order.cups === 1 ? 'cup' : 'cups'}</strong>
               <span>{order.lessSugar ? 'Less sugar' : 'Sugar not set'}</span>

@@ -8,6 +8,7 @@ import type {
   DialogueOption,
   HintLangCode,
   LangCode,
+  LessonPlayback,
   LessonRow,
   LiveTurnResponse,
   PrismSummary,
@@ -34,6 +35,7 @@ interface SceneDockProps {
   isRecording: boolean
   micPending: boolean
   isComparing: boolean
+  playing: LessonPlayback | null
   isLiveApi: boolean
   onOpenSaved: () => void
   notice: string
@@ -83,6 +85,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   isRecording,
   micPending,
   isComparing,
+  playing,
   isLiveApi,
   onOpenSaved,
   notice,
@@ -173,8 +176,35 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   useLayoutEffect(() => {
     if (!focusChoice.current) return
     focusChoice.current = false
-    optionRefs.current[selectedOptIdx]?.focus({ preventScroll: true })
+    const option = optionRefs.current[selectedOptIdx]
+    option?.focus({ preventScroll: true })
+    // A translated option can be several lines tall on a phone. Keep both
+    // its label and its focus outline clear of the sticky navigation.
+    option?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [selectedOptIdx, showChoices, typingOpen])
+
+  // A longer caption changes the height of the stage. Hold the playback
+  // button under the finger while it turns into Stop. Let manual scroll win.
+  const voiceAnchor = useRef<{ button: HTMLButtonElement; top: number; scroll: number } | null>(null)
+  function playFrom(button: HTMLButtonElement, start: () => void) {
+    const box = button.getBoundingClientRect()
+    voiceAnchor.current = box.top >= 0 && box.bottom <= innerHeight + 1
+      ? { button, top: box.top, scroll: scrollY } : null
+    start()
+  }
+  useLayoutEffect(() => {
+    const anchor = voiceAnchor.current
+    if (!anchor) return
+    if (!anchor.button.isConnected || Math.abs(anchor.scroll - scrollY) > 1) {
+      voiceAnchor.current = null
+      return
+    }
+    const box = anchor.button.getBoundingClientRect()
+    const delta = box.top - Math.min(anchor.top, innerHeight - box.height)
+    if (Math.abs(delta) > .5) window.scrollBy({ top: delta, behavior: 'instant' })
+    anchor.scroll = scrollY
+    if (!playing) voiceAnchor.current = null
+  }, [playing])
 
   const pick = (idx: number) => {
     if (idx === selectedOptIdx) return
@@ -268,16 +298,20 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   const recognise = outcome?.liveData
   const canEdit = Boolean(recognise && outcome?.text)
   const meaningOnly = outcome?.verdict.style === 'meaning'
+  const matchedHint = outcome?.verdict.matchedHint
   const editTranscript = (text: string) => {
     onRetryTurn()
     setTypedReply(text)
     setTypingOpen(true)
   }
 
+  const modelPlaying = playing?.part === 'model' ? playing.index : -1
+  const comparePlaying = playing?.part === 'line' && playing.index === abStep ? playing.mode : null
+  const hasHint = hints !== 'en' && hints !== lang
   const replayActions = (
     <>
-      <button type="button" id="example" className="btn-ghost-link" disabled={replyLocked} onClick={() => onPlayExample(step)}>
-        Hear phrase
+      <button type="button" id="example" className="btn-ghost-link" disabled={replyLocked} onClick={e => playFrom(e.currentTarget, () => onPlayExample(step))}>
+        {modelPlaying === step ? 'Stop phrase' : 'Hear phrase'}
       </button>
       {hasLocalRecording && (
         <button type="button" id="shadow" className="btn-ghost-link" disabled={replyLocked} onClick={onShadowCompare}>
@@ -287,9 +321,15 @@ export const SceneDock: React.FC<SceneDockProps> = ({
     </>
   )
 
-  const cultureTip = sceneId === 'chai'
-    ? (diagLang?.culturalNote as string | undefined)
-    : (diagnostics.sceneNotes as unknown as Record<string, Record<string, string>>)?.[sceneId]?.[String(step)]
+  const cultureTip = sceneId === 'pharmacy'
+    ? [
+        'Listen for the shopkeeper’s question, then name what you need.',
+        '',
+        'Try asking the price and requesting a receipt in the same breath.'
+      ][step]
+    : sceneId === 'chai'
+      ? (diagLang?.culturalNote as string | undefined)
+      : (diagnostics.sceneNotes as unknown as Record<string, Record<string, string>>)?.[sceneId]?.[String(step)]
 
   const nextSceneIdx = (SCENE_IDS.indexOf(sceneId) + 1) % SCENE_IDS.length
   const nextSceneMeta = SCENES[SCENE_IDS[nextSceneIdx] as SceneId]
@@ -303,7 +343,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
         <h1 ref={titleRef} id="title" className="lesson-title" tabIndex={-1}>
           {finished ? meta.finishTitle : questionTitle}
         </h1>
-        {hints !== 'en' && !finished && <p className="hint-goal" lang={tag(hints)}>{hintGoal}</p>}
+        {hints !== 'en' && !finished && !outcome?.verdict.pass && !(typingOpen && hasHint) && <p className="hint-goal" lang={tag(hints)}>{hintGoal}</p>}
         <p className="lesson-place">
           <span>{meta.city}</span>
           <span className="lesson-progress">{finished ? '3 of 3 complete' : `Turn ${step + 1} of 3`}</span>
@@ -344,18 +384,18 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                       >
                         <span className="col-phrase" lang={practiceTag}>{opt.phrase}</span>
                         <span className="col-native" lang={tag(lang)}>{opt.nativeText}</span>
-                        <span className="col-meaning">{opt.meaning}</span>
+                        <span className="col-meaning" lang={hints === lang ? 'en' : tag(hints)}>{opt.meaning}</span>
                       </button>
                     )
                   })}
                 </div>
                 <div className="response-tools">
                   <button type="button" className="text-tool" id="hearChoice"
-                    onClick={() => onPlayExample(selected.index)} disabled={replyLocked}>
+                    onClick={e => playFrom(e.currentTarget, () => onPlayExample(selected.index))} disabled={replyLocked}>
                     <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="currentColor">
                       <path d="M5 3.4 16.5 10 5 16.6Z" />
                     </svg>
-                    Hear reply
+                    {modelPlaying === selected.index ? 'Stop reply' : 'Hear reply'}
                   </button>
                   <button type="button" className="text-tool choice-toggle" id="chooseReply"
                     aria-expanded={showChoices} disabled={replyLocked}
@@ -374,7 +414,12 @@ export const SceneDock: React.FC<SceneDockProps> = ({
             )}
             {typingOpen && (
               <form id="answer" className="inline-type-form" onSubmit={handleFormSubmit}>
-                <label htmlFor="input">Type in {languages[lang][0]} or Roman script</label>
+                <label htmlFor="input">
+                  {hasHint ? <>
+                    Type in {languages[lang][0]} or use this {languages[hints][0]} reply. Roman script works too.
+                    <strong className="typed-cue" lang={tag(hints)}>{options.find(option => option.index === step)?.meaning}</strong>
+                  </> : 'Type in ' + languages[lang][0] + ' or Roman script'}
+                </label>
                 <input
                   id="input"
                   type="text"
@@ -411,7 +456,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                 {outcome.verdict.pass ? row.english : 'Try it another way'}
               </h2>
               <span className="outcome-model" lang={tag(lang)}>
-                {row.model} · <em lang={practiceTag}>{row.phonetic}</em>
+                {row.questionOnly && <strong lang="en">Your question · </strong>}{row.model} · <em lang={practiceTag}>{row.phonetic}</em>
               </span>
             </div>
 
@@ -419,7 +464,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
 
             <p className="reply-source">
               <strong>{recognise ? 'Heard' : 'Your reply'}</strong>{' '}
-              <bdi lang={replyLanguage(outcome.text, lang, meaningOnly)}>{outcome.text}</bdi>
+              <bdi lang={replyLanguage(outcome.text, matchedHint || lang, meaningOnly && !matchedHint)}>{outcome.text}</bdi>
               {meaningOnly ? ' · Meaning matched' : outcome.verdict.style === 'example' && ' · Checked against saved phrases'}
             </p>
             {recognise?.transcriptsDiffer && (
@@ -507,14 +552,14 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   key={i}
                   type="button"
                   className="finish-phrase-row"
-                  onClick={() => onPlayExample(i)}
+                  onClick={e => playFrom(e.currentTarget, () => onPlayExample(i))}
                 >
                   <span className="col-num">{i + 1}</span>
                   <span>
                     <strong lang={practiceTag}>{r.phonetic}</strong>
                     <span className="finish-native" lang={tag(lang)}>{r.model}</span>
                   </span>
-                  <span className="finish-play-cue">Listen</span>
+                  <span className="finish-play-cue">{modelPlaying === i ? 'Stop' : 'Listen'}</span>
                 </button>
               ))}
             </div>
@@ -555,8 +600,8 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   {lesson.map((r, i) => <option key={i} value={i}>{i + 1}. {r.title}</option>)}
                 </select>
                 <div className="outcome-actions">
-                  <button type="button" className="btn-secondary-arch btn-compact" onClick={() => onPlayCompare(abStep, 'clear')}>Play Textbook</button>
-                  <button type="button" className="btn-secondary-arch btn-compact" onClick={() => onPlayCompare(abStep, 'street')}>Play Street</button>
+                  <button type="button" className="btn-secondary-arch btn-compact" onClick={e => playFrom(e.currentTarget, () => onPlayCompare(abStep, 'clear'))}>{comparePlaying === 'clear' ? 'Stop' : 'Play'} Textbook</button>
+                  <button type="button" className="btn-secondary-arch btn-compact" onClick={e => playFrom(e.currentTarget, () => onPlayCompare(abStep, 'street'))}>{comparePlaying === 'street' ? 'Stop' : 'Play'} Street</button>
                   {clearMs && streetMs && (
                     <span className="ab-delta">
                       Textbook {clearMs} ms · Street {streetMs} ms (Δ {streetMs - clearMs >= 0 ? '+' : ''}{streetMs - clearMs} ms)
@@ -596,7 +641,9 @@ export const SceneDock: React.FC<SceneDockProps> = ({
               </svg>
             </button>
           )}
-          {isLiveApi && <p id="reply-disclosure">Voice and text go to Sarvam.</p>}
+          {isLiveApi && <p id="reply-disclosure">{typingOpen && hasHint
+            ? 'An exact hint stays here. Other replies go to Sarvam.'
+            : 'Voice and text go to Sarvam.'}</p>}
           <div className="record-or-type">
             <button
                 type="button"

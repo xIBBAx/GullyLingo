@@ -150,6 +150,38 @@ test('Cloudflare Worker caches /api/say-custom in KV and enforces daily budget &
   assert.equal(r4.status, 429)
 })
 
+test('a successful pharmacy listening check does not speak an instruction', async t => {
+  const env = makeEnv(makeMockKv())
+  const original = globalThis.fetch
+  t.after(() => { globalThis.fetch = original })
+  const routes = []
+  const sample = (await import('../src/scenes.js')).getSceneRows('pharmacy', 'hi')[1].model
+  globalThis.fetch = async url => {
+    const route = new URL(String(url)).pathname
+    routes.push(route)
+    if (route === '/speech-to-text') return Response.json({ transcript: sample, language_code: 'hi-IN' })
+    if (route === '/v2/dictate') return Response.json({ text: sample, language_code: 'hi-IN' })
+    if (route === '/text-lid') return Response.json({ language_code: 'hi-IN', script_code: 'Deva' })
+    if (route === '/v2/chat/completions') return Response.json({
+      choices: [{ message: { content: JSON.stringify({ pass: true, feedback: 'You checked the words in the scene.' }) } }]
+    })
+    return Response.json({}, { status: 503 })
+  }
+  const ctx = makeCtx()
+  const response = await worker.fetch(new Request('https://api.example.workers.dev/api/live-turn?scene=pharmacy&lang=hi&step=1&replyAudio=1', {
+    method: 'POST',
+    headers: { Origin: 'https://xibbax.github.io', 'X-GullyLingo': '1', 'Content-Type': 'audio/wav', 'CF-Connecting-IP': '192.0.2.1' },
+    body: makeFakeWav()
+  }), env, ctx)
+  await ctx.flush()
+  assert.equal(response.status, 200)
+  const body = await response.json()
+  assert.equal(body.verdict.pass, true)
+  assert.equal(body.vendorReply, null)
+  assert.equal(body.replyAudioBase64, null)
+  assert.equal(routes.includes('/text-to-speech'), false)
+})
+
 test('Cloudflare Worker /api/live-turn runs Saaras + Dictate + Text-LID + 105B + Prism + guided TTS in one pipeline', async t => {
   const kv = makeMockKv()
   const env = makeEnv(kv)

@@ -10,6 +10,7 @@ interface Props {
   lang: string
   hints: HintLangCode
   primary: boolean
+  saving: boolean
   playing: boolean
   started: boolean
   error: string
@@ -18,7 +19,7 @@ interface Props {
   onAnswer: (result: Meaning) => void
 }
 
-export function ListeningQuestion({ item, lang, hints, primary, playing, started, error, play, onHints, onAnswer }: Props) {
+export function ListeningQuestion({ item, lang, hints, primary, saving, playing, started, error, play, onHints, onAnswer }: Props) {
   const [turns] = useState(() => contrastTurns(item))
   const [reading, setReading] = useState(false)
   const [ready, setReady] = useState(false)
@@ -34,7 +35,7 @@ export function ListeningQuestion({ item, lang, hints, primary, playing, started
       const box = group.current?.getBoundingClientRect()
       const bar = actions.current?.getBoundingClientRect()
       if (!box || !bar || bar.bottom < 0 || bar.top > innerHeight) return
-      const sticky = document.querySelector('.mobile-header-shell')?.getBoundingClientRect().bottom ?? 0
+      const sticky = Math.max(0, document.querySelector('.mobile-header-shell')?.getBoundingClientRect().bottom ?? 0)
       const space = Math.max(0, bar.top - sticky - 8)
       const below = box.bottom + (innerHeight <= 660 ? 6 : 12) - innerHeight
       if (below > 0 && space) window.scrollBy(0, Math.min(space, below))
@@ -51,7 +52,7 @@ export function ListeningQuestion({ item, lang, hints, primary, playing, started
       <div className="recall-settings">
         <Heading id="listenQuestion" className="recall-goal">What did {vendor} say?</Heading>
         <label>Meaning in
-          <select className="pocket-select" value={hints} onChange={e => onHints(e.target.value as HintLangCode)}>
+          <select className="pocket-select" disabled={saving} value={hints} onChange={e => onHints(e.target.value as HintLangCode)}>
             <option value="en">English</option>
             {Object.entries(languages).map(([code, [name, native]]) =>
               <option key={code} value={code}>{name} · {native}</option>)}

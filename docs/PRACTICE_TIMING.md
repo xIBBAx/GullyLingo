@@ -14,6 +14,16 @@ One person needs to hear the exchange in quick succession. Another needs time to
 
 Missed or skipped meanings return for review along with any replies you flagged. An exchange that meets both conditions appears once. [The review code](../src/listen-first.js) keeps those counts separate. You can complete this exercise by reading and use the same controls with a saved pack offline.
 
+## Start in a language you know
+
+You’re in Chennai. You want to ask the driver to use the meter. [Hear the request in Kannada](https://xibbax.github.io/GullyLingo/?scene=pocket&city=chennai&practice=reply&hints=kn), then try it in Tamil.
+
+1. Press **Play both**. The first recording says what you want to say. The second gives you an example in Tamil. Both use the learner’s part of the same scene and turn.
+2. Choose a longer pause or **Until I’m ready**. You can also read the Kannada line, take your time and choose **Show Tamil**. Both scripts have a Roman reading.
+3. Mark the requests you’d like to repeat. Return to **Phrases** to choose another city and set **Hints in**. Try [Hindi to Marathi in Pune](https://xibbax.github.io/GullyLingo/?scene=pocket&city=pune&practice=reply&hints=hi). English offers text guidance. Choosing the city’s own language keeps the regular question and reply.
+
+Each of ten spoken languages pairs with nine others. The six requests in each direction give 540 paired exercises. They reuse the recorded examples. The app does no live translation or pronunciation scoring in this round.
+
 ## Try the exercise
 
 [Open the Mumbai memory round](https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall) to go straight to your reply without the meaning question.
@@ -37,7 +47,7 @@ Each pack has six prompts and six replies in one language. Fares and stops are p
 | [Hyderabad](https://xibbax.github.io/GullyLingo/?scene=pocket&city=hyderabad) | Telugu | [Amritsar](https://xibbax.github.io/GullyLingo/?scene=pocket&city=amritsar) | Punjabi |
 | [Kolkata](https://xibbax.github.io/GullyLingo/?scene=pocket&city=kolkata) | Bengali | [Bhubaneswar](https://xibbax.github.io/GullyLingo/?scene=pocket&city=bhubaneswar) | Odia |
 
-Open a city while connected. Choose **Save city pack offline** and wait for **Saved offline (12/12 clips)**. Turn off the network, reload the page, enable **Hear both sides** and play each exchange. You should hear the question followed by the reply. The same recordings serve **Listen first** and **Practise from memory**.
+Open a city while connected. Choose **Save city pack offline**. Wait for **Saved offline (12/12 clips)** for the basic pack, or **18/18 clips** when you choose a different Indian language for hints. If the city is already saved, the app can add just the six replies in the second language. Turn off the network, reload the page, enable **Hear both sides** and play an exchange. You should hear the question followed by the reply. Choose **Kannada to Tamil** in the Chennai example to practise from the other language instead.
 
 ### If a download stops
 
@@ -81,10 +91,10 @@ From a clean checkout with Node.js 22.12 or newer, this check reads about 41 MB 
 
 ~~~sh
 npm run check:pocket -- --public
-node --test tests/offline.test.mjs tests/pocket-recall.test.mjs tests/listen-first.test.mjs
+node --test tests/offline.test.mjs tests/pocket-recall.test.mjs tests/listen-first.test.mjs tests/pocket-hints.test.mjs tests/familiar-reply.test.mjs
 ~~~
 
-For an [existing local build](../README.md#run-the-complete-public-demo), use `npm run check:pocket` to read `dist-site/voices/` offline. [The check](../scripts/check-pocket.mjs) compares the 360 recordings with the [committed report](lesson-timing.json) using a SHA-256 digest of their sorted file names and individual hashes. It reconstructs each of the 60 pairs with 350, 2,000 and 5,000 ms pauses. All 180 checks verify the gap to the nearest sample, every retained audio byte and the silence inserted between speakers.
+For an [existing local build](../README.md#run-the-complete-public-demo), use `npm run check:pocket` to read `dist-site/voices/` offline. [The check](../scripts/check-pocket.mjs) compares the 360 recordings with the [committed report](lesson-timing.json) using a SHA-256 digest of their sorted file names and individual hashes. It reconstructs each of the 60 pairs with 350, 2,000 and 5,000 ms pauses. All 180 checks verify the gap to the nearest sample, every retained audio byte and the silence inserted between speakers. The same check runs the three timings on all 540 paired exercises, another 1,620 comparisons. These counts measure how the audio fits together. They say nothing about a learner’s fluency.
 
 [The listening tests](../tests/listen-first.test.mjs) check that the correct meaning appears exactly once and that a missed meaning and a flagged reply share one review slot. The [offline tests](../tests/offline.test.mjs) cover pack selection and explicit links.
 

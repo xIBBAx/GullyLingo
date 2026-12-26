@@ -165,8 +165,13 @@ test('a guided reply cannot add an unrequested preference or skip to a later tur
   assert.equal(guidedAcknowledgement(getScene('chai'), chai[1]).reply, 'ठीक है, कम चीनी।')
   for (const scene of SCENE_IDS) {
     for (const lang of Object.keys(languages)) {
-      for (const row of getSceneRows(scene, lang)) {
+      for (const [step, row] of getSceneRows(scene, lang).entries()) {
         const v = guidedAcknowledgement(getScene(scene), row)
+        if (scene === 'pharmacy' && step === 1) {
+          assert.equal(row.questionOnly, true)
+          assert.equal(v, null, 'do not issue directions after a listening question')
+          continue
+        }
         assert.ok(v.reply && v.gloss)
         assert.equal(v.reply, row.response)
         assert.equal(v.source, 'guided')

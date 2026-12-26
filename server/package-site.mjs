@@ -68,10 +68,16 @@ const fingerprint = createHash('sha256').update(worker).update(html).update([...
 const practiceDir = path.join(root, 'practice')
 const exercises = fs.readdirSync(practiceDir).filter(name => /^chai-[a-z-]+\.wav$/.test(name)).sort()
 if (exercises.length !== 6) throw Error('Expected four conversation clips and two dubbing clips')
-for (const name of exercises) fingerprint.update(name).update(fs.readFileSync(path.join(practiceDir, name)))
+const practiceHashes = {}
+for (const name of exercises) {
+  const bytes = fs.readFileSync(path.join(practiceDir, name))
+  fingerprint.update(name).update(bytes)
+  practiceHashes[name] = createHash('sha256').update(bytes).digest('hex')
+}
 const revision = fingerprint.digest('hex').slice(0, 16)
 const swSrc = worker
   .replace('__SHELL_VERSION__', revision)
+  .replace('/*__PRACTICE_HASHES__*/', JSON.stringify(practiceHashes).slice(1, -1))
   .replace('/*__PRECACHE_ASSETS__*/', [...files].map(f => JSON.stringify('./' + f)).join(',\n  '))
 fs.writeFileSync(swPath, swSrc)
 fs.unlinkSync(manifestPath)

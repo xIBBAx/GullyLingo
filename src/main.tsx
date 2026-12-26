@@ -9,6 +9,7 @@ import './styles/indic-fonts.css'
 import './styles/cinema-editorial.css'
 import './styles/conversation.css'
 import { App } from './App'
+import { SceneMotion } from './stage/CinematicStage'
 import { restoreOfflinePack } from './components/pocketOffline'
 
 async function start() {
@@ -20,7 +21,7 @@ async function start() {
   if (!rootEl) return
   createRoot(rootEl).render(
     <React.StrictMode>
-      <App />
+      <SceneMotion><App /></SceneMotion>
     </React.StrictMode>
   )
 }

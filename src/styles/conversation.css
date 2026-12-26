@@ -54,7 +54,7 @@ button, a, select, input { touch-action: manipulation; }
   justify-content: space-between;
   column-gap: 2rem;
   color: var(--paper);
-  background: linear-gradient(to top, color-mix(in srgb, var(--ink) 96%, transparent), color-mix(in srgb, var(--ink) 78%,transparent) calc(100% - 4rem), transparent 100%);
+  background: linear-gradient(to top, color-mix(in srgb, var(--ink) 96%, transparent), color-mix(in srgb, var(--ink) 78%,transparent) calc(100% - 3rem), transparent 100%);
 }
 .cinema-subtitle {
   display: flex;
@@ -133,7 +133,7 @@ button, a, select, input { touch-action: manipulation; }
 .hint-goal { font-size: var(--type-body); }
 .lesson-response.is-finished { grid-column: 2 / -1; }
 .dialogue-columns { display: grid; gap: .65rem; grid-template-columns: minmax(0, 1fr); }
-.dialogue-col { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start;
+.dialogue-col { width: 100%; scroll-margin-block: .5rem; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start;
   padding: 0; gap: .2rem; text-align: start; overflow-wrap: anywhere; }
 .dialogue-columns:not(.with-choices) .dialogue-col:not(.is-selected) { display: none; }
 .dialogue-col .col-phrase { font: 400 var(--type-title)/1.2 var(--font-serif); }
@@ -180,7 +180,8 @@ button, a, select, input { touch-action: manipulation; }
 .author-line { margin-inline-start: auto; color: var(--ink-muted); }
 .author-line a { color: var(--forest); }
 .lesson-response .inline-type-form { margin-top: 0; }
-.lesson-response .inline-type-form label { flex: 1 0 100%; }
+.lesson-response .inline-type-form label { flex: 1 0 100%; min-width: 0; }
+.typed-cue { display: block; margin-block-start: .4rem; font-size: var(--type-body); overflow-wrap: anywhere; }
 .lesson-response .inline-type-form input { min-height: 48px; }
 #reply-disclosure { color: var(--ink-muted); text-align: center; text-wrap: balance; }
 .lesson-console .inline-type-form .btn-ghost-link { text-align: start; }

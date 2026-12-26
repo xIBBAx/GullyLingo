@@ -1,4 +1,4 @@
-import {scripts} from './languages.js'
+import {languages, scripts} from './languages.js'
 import {getSceneRows, matchSceneSample} from './scenes.js'
 
 export const lesson = [
@@ -36,8 +36,20 @@ export const lesson = [
 export const settings = ['clear','street']
 export const speeds = [0.85,1,1.15]
 
-export function sampleAnswer(step, text, code = 'hi', sceneId = 'chai') {
-  return matchSceneSample(sceneId, step, text, code)
+export function sampleAnswer(step, text, code = 'hi', sceneId = 'chai', hints = 'en') {
+  const target = matchSceneSample(sceneId, step, text, code)
+  if (target || hints === code || typeof hints !== 'string' || !Object.hasOwn(languages, hints)) return target
+
+  // Only the complete native or Roman example for this turn can bridge
+  // languages. Aliases and distractors from another lesson do not qualify.
+  const familiar = matchSceneSample(sceneId, step, text, hints)
+  if (!familiar?.pass || familiar.style !== 'example') return null
+  return {
+    pass: true,
+    style: 'meaning',
+    matchedHint: hints,
+    feedback: 'That matches the ' + languages[hints][0] + ' reply. Listen to the ' + languages[code][0] + ' example and try it yourself.'
+  }
 }
 
 // Use the written script of the reply, even if the practice language differs.

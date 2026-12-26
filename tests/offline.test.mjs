@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { createHash, webcrypto } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
@@ -87,10 +88,17 @@ test('a cold offline start chooses the preferred complete city, then a working f
   assert.equal(await firstCompletePack('chennai', count), null)
 })
 
-function setupWorker({ broken = false } = {}) {
+const clips = ['ask', 'change', 'confirm', 'total', 'source-hi', 'dub-ta'].map(name => 'practice/chai-' + name + '.wav')
+const recordings = new Map(clips.map(path => [path, readFileSync('public/' + path)]))
+const expectedHashes = Object.fromEntries([...recordings].map(([path, bytes]) => [
+  path.split('/').pop(), createHash('sha256').update(bytes).digest('hex')
+]))
+
+function setupWorker({ broken = false, prior = new Map(), faults = new Map() } = {}) {
   const events = {}
-  const log = { skipped: false, claimed: false, removed: [], precached: [] }
+  const log = { skipped: false, claimed: false, removed: [], precached: [], fetched: [] }
   const root = 'https://example.org/GullyLingo/'
+  const saved = new Map()
   const present = new Set()
   const cache = {
     async addAll(requests) {
@@ -98,14 +106,23 @@ function setupWorker({ broken = false } = {}) {
       if (broken) throw new Error('interrupted')
       for (const request of requests) present.add(request.url)
     },
+    async put(key, response) {
+      saved.set(key.slice(root.length), Buffer.from(await response.arrayBuffer()))
+    },
     async match(key) {
+      if (typeof key === 'string' && saved.has(key.slice(root.length))) return new Response(saved.get(key.slice(root.length)))
       if (present.has(key)) return new Response('cached ' + key)
       if (key === './index.html') return new Response('working release')
       if (key?.url?.endsWith('saved.wav')) return new Response('saved clip')
     }
   }
   const caches = {
-    open: async () => cache,
+    open: async name => name === 'gullylingo-shell-v1' ? {
+      async match(key) {
+        const bytes = prior.get(key.slice(root.length))
+        if (bytes) return new Response(bytes)
+      }
+    } : cache,
     keys: async () => ['gullylingo-shell-v1', 'gullylingo-shell-current', 'gullylingo-pocket-v1', 'unrelated'],
     delete: async key => { log.removed.push(key) }
   }
@@ -117,15 +134,23 @@ function setupWorker({ broken = false } = {}) {
   }
   const code = readFileSync('public/sw.js', 'utf8')
     .replace('__SHELL_VERSION__', 'current')
+    .replace('/*__PRACTICE_HASHES__*/', JSON.stringify(expectedHashes).slice(1, -1))
     .replace('/*__PRECACHE_ASSETS__*/', "'./assets/index-current.js', './assets/PocketPanel-current.js'")
-  runInNewContext(code, { self, caches, URL, Request, Response, fetch: async () => { throw new Error('offline') } })
+  const fetch = async request => {
+    const path = request.url.slice(root.length)
+    if (!recordings.has(path) || request.cache !== 'reload') throw new Error('offline')
+    log.fetched.push(path)
+    if (faults.has(path)) return faults.get(path)()
+    return new Response(recordings.get(path))
+  }
+  runInNewContext(code, { self, caches, URL, Request, Response, fetch, crypto: webcrypto })
   const dispatch = (name, request) => {
     let result
     events[name]({ request, data: request, waitUntil: task => { result = task }, respondWith: task => { result = task } })
     return result
   }
   const get = (path, mode = 'cors') => dispatch('fetch', { method: 'GET', mode, url: new URL(path, root).href })
-  return { dispatch, log, get }
+  return { dispatch, log, get, saved }
 }
 
 test('an incomplete replacement shell never activates or removes the installed release', async () => {
@@ -164,18 +189,80 @@ test('opening an exercise saves only its six recordings and preserves the matche
   assert.equal(dispatch('message', 'irrelevant'), undefined)
   assert.equal(log.precached.some(path => path.includes('/practice/')), false)
   await Promise.all([dispatch('message', 'save-practice'), dispatch('message', 'save-practice')])
-  const clips = ['ask', 'change', 'confirm', 'total', 'source-hi', 'dub-ta'].map(name => 'practice/chai-' + name + '.wav')
-  assert.equal(log.precached.length, clips.length)
+  assert.deepEqual(log.fetched, clips)
   for (const path of clips) {
-    assert.ok(log.precached.some(url => url.endsWith('/' + path)))
-    assert.ok((await (await get(path)).text()).endsWith(path))
-    assert.equal(readFileSync('public/' + path).toString('ascii', 0, 4), 'RIFF')
+    assert.deepEqual(Buffer.from(await (await get(path)).arrayBuffer()), recordings.get(path))
+    assert.equal(recordings.get(path).toString('ascii', 0, 4), 'RIFF')
   }
   assert.equal(get('practice/chai-unknown.wav'), undefined)
   assert.equal(get('practice/study/hi.wav'), undefined)
-  const saved = log.precached
   await dispatch('message', 'save-practice')
-  assert.equal(log.precached, saved)
+  assert.deepEqual(log.fetched, clips)
+})
+
+test('a shell upgrade keeps matching practice clips without downloading anything', async () => {
+  const { dispatch, saved, log } = setupWorker({ prior: recordings })
+  await dispatch('install')
+  await dispatch('activate')
+  assert.deepEqual(saved, recordings)
+  assert.ok(log.claimed)
+  assert.deepEqual(log.removed, ['gullylingo-shell-v1'])
+  await dispatch('message', 'save-practice')
+  assert.deepEqual(log.fetched, [])
+})
+
+test('an open practice page can request audio before the new worker finishes activating', async () => {
+  const { dispatch, saved, log } = setupWorker({ prior: recordings })
+  await dispatch('install')
+  await Promise.all([dispatch('activate'), dispatch('message', 'save-practice')])
+  assert.deepEqual(log.fetched, [])
+  assert.deepEqual(saved, recordings)
+})
+
+test('a release replaces only changed or missing recordings on the next practice visit', async () => {
+  const prior = new Map(recordings)
+  prior.set(clips[0], Buffer.from('a different take'))
+  prior.delete(clips[3])
+  prior.set('practice/chai-extra.wav', recordings.get(clips[0]))
+  const { dispatch, saved, log } = setupWorker({ prior })
+  await dispatch('activate')
+  assert.equal(saved.size, 4)
+  assert.equal(saved.has(clips[0]), false)
+  assert.equal(saved.has(clips[3]), false)
+  assert.deepEqual(log.fetched, [])
+  await dispatch('message', 'save-practice')
+  assert.deepEqual(log.fetched, [clips[0], clips[3]])
+  assert.deepEqual(saved, recordings)
+})
+
+test('a missing dub leaves the entire spoken order playable and retries just the dub', async () => {
+  const failed = clips.at(-1)
+  const faults = new Map([[failed, () => new Response('unavailable', { status: 503 })]])
+  const { dispatch, log, get, saved } = setupWorker({ faults })
+  await dispatch('message', 'save-practice')
+  assert.equal(saved.size, 5)
+  for (const path of clips.slice(0, 4)) {
+    assert.deepEqual(Buffer.from(await (await get(path)).arrayBuffer()), recordings.get(path))
+  }
+  faults.clear()
+  await dispatch('message', 'save-practice')
+  assert.deepEqual(log.fetched, [...clips, failed])
+  assert.deepEqual(saved, recordings)
+})
+
+test('a captive portal, truncated audio and a network failure cannot poison offline playback', async () => {
+  const faults = new Map([
+    [clips[0], () => new Response('<h1>Sign in</h1>')],
+    [clips[1], () => new Response(recordings.get(clips[1]).subarray(0, 2048), { status: 206 })],
+    [clips[2], () => { throw new Error('connection lost') }]
+  ])
+  const { dispatch, saved, log } = setupWorker({ faults })
+  await dispatch('message', 'save-practice')
+  assert.deepEqual([...saved.keys()].sort(), clips.slice(3).sort())
+  faults.clear()
+  await dispatch('message', 'save-practice')
+  assert.deepEqual(log.fetched, [...clips, ...clips.slice(0, 3)])
+  assert.deepEqual(saved, recordings)
 })
 
 test('unreachable coaching, quota limits and bad input have distinct recovery paths', async () => {

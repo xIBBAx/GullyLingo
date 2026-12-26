@@ -8,6 +8,7 @@
   overflow-wrap: anywhere;
 }
 
+.recall { overflow-anchor: none; }
 .recall-head,
 .recall-settings,
 .recall-settings label,
@@ -47,7 +48,8 @@
 }
 .recall-line strong,
 .recall-status { color: var(--forest); }
-.recall-line p[lang]:first-of-type { font-size: var(--type-title); }
+.recall-line p[lang]:first-of-type { font-size: var(--type-title); line-height: 1.48; }
+.recall-goal[lang]:not([lang="en"]) { font-family: var(--font-sans); line-height: 1.48; }
 .recall-line p:last-child { color: var(--ink-muted); }
 .recall-line:last-child {
   background: var(--sage-wash);
@@ -92,6 +94,29 @@
   .pocket-dock.is-recalling .pocket-footer-bar { margin-bottom: .5rem; }
 }
 
+.recall[data-paired="true"] .recall-goal { font-size: var(--type-body); }
+.recall[data-paired="true"] .recall-line:last-child { min-block-size: 0; }
+.pocket-footer-links button.colophon-link,
+.pocket-footer-links a,
+.pocket-footer-bar .dock-colophon a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+.pocket-options {
+  display: grid;
+  gap: .65rem .9rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+}
+.pocket-options > .pocket-city-field { min-width: 0; }
+.pocket-options .pocket-select {
+  min-width: 0;
+  font-size: var(--type-small);
+  padding-inline: .6rem;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.pocket-dock .pocket-list-header { gap: .45rem 1rem; }
 .pocket-drills {
   display: flex;
   flex-wrap: wrap;
@@ -126,9 +151,25 @@
 .listen-result span { line-height: 1.55; }
 .listen-result:focus-visible { outline-offset: 4px; }
 @media (max-width: 740px) {
+  .recall[data-paired="true"] .recall-goal { font-size: var(--type-small); }
+  .recall[data-paired="true"] .recall-head .pocket-list-title { font-size: var(--type-body); }
+  .recall[data-paired="true"] .recall-status { font-size: var(--type-small); }
+  .pocket-dock .pocket-cta-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .pocket-dock .pocket-cta-stack button { padding-inline: .75rem; }
   .listen-choices { grid-template-columns: minmax(0, 1fr); }
   .listen-choices .btn-secondary-arch { padding: .75rem; min-block-size: 3.25rem; }
   .listen-question, .listen-choices { gap: .625rem; }
   .pocket-drills { justify-content: space-between; flex-basis: 100%; gap: 0 .5rem; }
   .pocket-list-header { gap: .25rem .75rem; }
+}
+
+@media (max-width: 360px) {
+  .recall[data-paired="true"] .recall-head,
+  .recall[data-paired="true"] .recall-settings label { font-size: var(--type-small); }
+  .recall[data-paired="true"] .recall-choices { gap: .45rem; }
+  .pocket-dock .pocket-cta-stack { grid-template-columns: minmax(0, 1fr); }
 }

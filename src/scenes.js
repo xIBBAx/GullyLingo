@@ -172,10 +172,12 @@ export const SCENES = {
         targetIntent: 'ask_paracetamol'
       },
       {
-        title: 'Confirm after food',
+        title: 'Check the words you heard',
+        // This is a listening quotation, never a personal instruction.
+        questionOnly: true,
         goal: 'Repeat the timing you heard and ask for confirmation.',
         meaning: 'Meera asks if “after food” is clear.',
-        english: 'Meera confirms you heard “after a meal”.',
+        english: 'You checked what Meera said.',
         tip: 'Repeat the timing you heard in this conversation and ask for confirmation.',
         criterion: 'Confirms taking the tablet after food and not on an empty stomach. Reject taking four tablets on an empty stomach.',
         intents: {
@@ -353,7 +355,9 @@ export function matchSceneSample(sceneId = 'chai', step = 0, text = '', code = '
   const rows = getSceneRows(sceneId, code)
   const row = rows[step]
   if (!row) return null
-  const clean = a => a.normalize('NFC').trim().toLowerCase().replace(/[.,!?।?]/gu, '').replace(/\s+/g, ' ')
+  // Treat pauses as boundaries. Deleting them would turn "1.00" into "100"
+  // and run unspaced words like "Anna,meter" together.
+  const clean = a => a.normalize('NFC').toLowerCase().replace(/[\s.,!?।॥…]+/gu, ' ').trim()
   const s = clean(text)
   const extras = {
     chai: [
@@ -372,7 +376,12 @@ export function matchSceneSample(sceneId = 'chai', step = 0, text = '', code = '
       ['how much', 'bill please', 'give me a bill', 'kitne paise hue', 'total and bill', 'receipt please']
     ]
   }
-  const match = [row.model, row.phonetic].some(v => clean(v) === s)
+  const examples = [row.model, row.phonetic]
+  // This loanword takes a short suffix. Keep other hyphens and apostrophes literal.
+  if (code === 'ml' && sceneId === 'auto' && step === 2) {
+    examples.push(row.phonetic.replace('station-u', 'stationu'), row.phonetic.replace('station-u', 'station u'))
+  }
+  const match = examples.some(v => clean(v) === s)
   // The lesson accepts a useful meaning in another language. That alone
   // cannot establish that the learner used the target phrase or pronunciation.
   if (!match && extras[sceneId]?.[step]?.some(v => clean(v) === s)) {

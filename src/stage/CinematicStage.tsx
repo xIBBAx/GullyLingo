@@ -1,7 +1,30 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { SceneAnimState, SceneRendererKind, StageControllerHandle, StageWorldId } from '../types/gullylingo'
 import { getSceneMedia, resolveVideoPlate } from '../media/sceneMediaManifest'
 import type { LivingSceneEngine } from './pixiSceneEngine'
+
+// The motion preference follows the visitor between scenes in this tab.
+// A frozen video frame belongs only to the stage that produced it.
+const PauseContext = React.createContext<[boolean, (paused: boolean) => void]>([false, () => {}])
+
+export function SceneMotion({ children }: { children: React.ReactNode }) {
+  const preference = useState(false)
+  return <PauseContext.Provider value={preference}>{children}</PauseContext.Provider>
+}
+
+type HeldFrame = {
+  plate: string
+  engine: boolean
+  baseOpacity: number
+  reactionOpacity: number
+  state: SceneAnimState
+}
+
+function pauseLayer(video: HTMLVideoElement | null) {
+  if (!video) return 0
+  video.pause()
+  return video.readyState >= 2 ? Number(getComputedStyle(video).opacity) : 0
+}
 
 interface CinematicStageProps {
   sceneId: StageWorldId
@@ -77,7 +100,8 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     typeof window !== 'undefined' ? window.innerWidth <= 820 : false
   )
   const [systemReduced, setSystemReduced] = useState<boolean>(prefersReducedMotionNow)
-  const [userPaused, setUserPaused] = useState<boolean>(false)
+  const [userPaused, setUserPaused] = useContext(PauseContext)
+  const [held, setHeld] = useState<HeldFrame | null>(null)
   const [baseVideoReady, setBaseVideoReady] = useState<boolean>(false)
   const [reactionVideoReady, setReactionVideoReady] = useState<boolean>(false)
   const [online, setOnline] = useState(() => navigator.onLine)
@@ -92,12 +116,36 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   const stillOnly = systemReduced || saveData || !online
   const plateKey = sceneId + (isMobile ? '-mobile' : '-desktop')
   const videoFailed = failedPlate === plateKey
+  const frame = userPaused && !stillOnly && held?.plate === plateKey ? held : null
   const videoEligible = !stillOnly && !videoFailed && !forceCanvas2D
+    && (!userPaused || Boolean(frame?.baseOpacity || frame?.reactionOpacity))
+  // Keep the decoded frame, including its crossfade. In-flight reactions and
+  // new scenes use the poster until the listener explicitly resumes motion.
+  const motionState = frame ? frame.state : animState
   const basePlate = videoEligible ? resolveVideoPlate(entry, 'idle', isMobile) : null
-  const targetPlate = videoEligible ? resolveVideoPlate(entry, animState, isMobile) : null
+  const targetPlate = videoEligible ? resolveVideoPlate(entry, motionState, isMobile) : null
   const baseSrcKey = basePlate ? (basePlate.webm || basePlate.mp4 || '') : ''
   const targetSrcKey = targetPlate ? (targetPlate.webm || targetPlate.mp4 || '') : ''
   const reactionPlate = targetPlate && targetSrcKey && targetSrcKey !== baseSrcKey ? targetPlate : null
+
+  function toggleMotion() {
+    if (!userPaused) {
+      const baseOpacity = pauseLayer(baseVideoRef.current)
+      const reactionOpacity = pauseLayer(reactionVideoRef.current)
+      engineRef.current?.setPaused(true)
+      setHeld({
+        plate: plateKey, engine: Boolean(engineRef.current), baseOpacity, reactionOpacity,
+        state: reactionOpacity ? animState : 'idle'
+      })
+    } else {
+      setHeld(null)
+    }
+    setUserPaused(!userPaused)
+  }
+
+  useLayoutEffect(() => {
+    if (held && !frame) setHeld(null)
+  }, [held, frame])
 
   const usingVideo = Boolean(basePlate && baseVideoReady && !videoFailed && !systemReduced)
   const usingVideoRef = useRef(usingVideo)
@@ -139,7 +187,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   }, [sceneId])
 
   // Mount GPU-accelerated PixiJS v8 engine (or Canvas 2D fallback) ONLY when Mode A video is ineligible or failed
-  const needModeB = !stillOnly && !basePlate
+  const needModeB = !stillOnly && !basePlate && (!userPaused || Boolean(frame?.engine))
   const currentState = useRef({ animState, step, effectiveReduced })
   currentState.current = { animState, step, effectiveReduced }
   useEffect(() => {
@@ -208,14 +256,10 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     }
   }, [sceneId, needModeB])
 
-  // Sync animState & step into running engine
+  // A paused canvas must not redraw when a spoken turn changes the scene.
   useEffect(() => {
-    engineRef.current?.setAnimState(animState, step)
-  }, [animState, step])
-
-  useEffect(() => {
-    engineRef.current?.setReducedMotion(effectiveReduced)
-  }, [effectiveReduced])
+    if (!userPaused) engineRef.current?.setAnimState(animState, step)
+  }, [animState, step, userPaused])
 
   // Pause both video & GPU loop when page hidden or video takes over
   useEffect(() => {
@@ -386,6 +430,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
           preload="auto"
           width={basePlate.width}
           height={basePlate.height}
+          style={frame ? { opacity: frame.baseOpacity, transition: 'none' } : undefined}
           src={baseSrcKey}
           aria-hidden="true"
           onLoadedData={() => {
@@ -413,6 +458,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
           muted
           playsInline
           autoPlay={!effectiveReduced}
+          style={frame ? { opacity: frame.reactionOpacity, transition: 'none' } : undefined}
           src={targetSrcKey}
           loop={reactionPlate.loop}
           preload="auto"
@@ -486,7 +532,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
         type="button"
         className="stage-motion-toggle"
         hidden={stillOnly}
-        onClick={() => setUserPaused(p => !p)}
+        onClick={toggleMotion}
         aria-label={effectiveReduced ? 'Resume scene animation' : 'Pause scene animation'}
         title={effectiveReduced ? 'Resume scene animation' : 'Pause scene animation'}
       >

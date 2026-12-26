@@ -4,7 +4,7 @@ import { RepairRound, DubComparison } from './PracticeDesk'
 import { VendorExample } from './VendorExample'
 import { counterQuestion, counterTurn, counterTextLang } from '../counter-dialogue.js'
 import { CityPractice } from './CityPractice'
-import { saveOfflinePosters } from './pocketOffline'
+import { requestPracticeAudio } from './pocketOffline'
 import { recentDialogue } from '../vendor-dialogue.js'
 import { CinematicStage } from '../stage/CinematicStage'
 import { BetaFieldReport } from './BetaFieldReport'
@@ -171,7 +171,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   const initialSection = useRef(activeSubTab)
   const [drawerOpen, setDrawerOpen] = useState(activeSubTab !== 'prosody')
 
-  const labRows = useMemo(() => getLesson(labLang, labScene) as Array<{ title: string; line: string; latin: string; phonetic: string }>, [labLang, labScene])
+  const labRows = useMemo(() => getLesson(labLang, labScene) as Array<{ title: string; line: string; latin: string; phonetic: string; questionOnly?: boolean }>, [labLang, labScene])
   // These waveforms and line-* recordings belong to the vendor's prompt.
   const [customPhrase, setCustomPhrase] = useState(() => labRows[0].line)
   const [playback, setPlayback] = useState<{ delivery: DeliveryMode; pair: boolean } | null>(null)
@@ -254,22 +254,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   }, [activeSubTab])
 
   useEffect(() => {
-    if (!drawerOpen || !['prosody', 'agent'].includes(activeSubTab) || !('serviceWorker' in navigator)) return
-    const saveAudio = () => {
-      const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
-      if (navigator.onLine && !connection?.saveData && navigator.serviceWorker.controller) {
-        void saveOfflinePosters(['chai', 'lab']).catch(() => {})
-        navigator.serviceWorker.controller.postMessage('save-practice')
-      }
-    }
-    // A deep link can render before the worker has claimed its first page.
-    navigator.serviceWorker.addEventListener('controllerchange', saveAudio)
-    window.addEventListener('online', saveAudio)
-    saveAudio()
-    return () => {
-      navigator.serviceWorker.removeEventListener('controllerchange', saveAudio)
-      window.removeEventListener('online', saveAudio)
-    }
+    if (drawerOpen && ['prosody', 'agent'].includes(activeSubTab)) requestPracticeAudio()
   }, [activeSubTab, drawerOpen])
 
   const resetVendor = () => {
@@ -553,7 +538,11 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
             <label htmlFor="customPhraseInput" className="lab-field-label">
               Custom phrase <span>{languages[labLang][0]} · Up to 120 characters</span>
             </label>
+            {sceneInput && displayedPrompt.questionOnly && (
+              <p id="labQuote">Sample dialogue only. Ask a pharmacist about your own medicine.</p>
+            )}
             <textarea
+              aria-describedby={sceneInput && displayedPrompt.questionOnly ? 'labQuote' : undefined}
               id="customPhraseInput"
               className="lab-textarea"
               rows={2}

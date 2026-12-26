@@ -4,7 +4,7 @@ import { localTake, TAKE_LIMIT_SECONDS } from '../local-take.js'
 
 const agent = diagnostics.samvaadVoiceAgent
 const lines = agent.transcriptExcerpts
-const recordingSupport = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
+export const recordingSupport = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
 export interface RehearsalAudio {
   play: (url: string, preserve?: boolean, onError?: (message: string) => void, after?: () => void) => void

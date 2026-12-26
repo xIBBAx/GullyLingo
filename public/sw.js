@@ -15,17 +15,41 @@ const root = new URL('./', self.location.href)
 const appShell = new Set(SHELL_FILES.map(file => new URL(file, root).href))
 
 // The recorded order and the dub are only wanted in Street practice and Dubbing.
-// Keep them out of the initial download and replace them with the matching release.
+// Stable URLs can outlive the recording. Migrate only exact matches and never
+// let an unavailable dub prevent the Hindi conversation from working offline.
+const practiceHashes = { /*__PRACTICE_HASHES__*/ }
 const practiceFiles = new Set(['ask', 'change', 'confirm', 'total', 'source-hi', 'dub-ta']
   .map(key => new URL('./practice/chai-' + key + '.wav', root).href))
+
+async function matchesRecording(url, response) {
+  const expected = practiceHashes[url.split('/').pop()]
+  if (!expected || !response || response.status !== 200) return false
+  const bytes = await response.clone().arrayBuffer()
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+  return Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('') === expected
+}
+
+async function copyRecordings(previous, current) {
+  const old = await caches.open(previous)
+  for (const url of practiceFiles) {
+    if (await current.match(url, { ignoreVary: true })) continue
+    const saved = await old.match(url, { ignoreVary: true })
+    if (await matchesRecording(url, saved)) await current.put(url, saved)
+  }
+}
+
+let activating
 let savingPractice
 async function savePractice() {
+  // An open tab can receive controllerchange before activation has finished
+  // copying its recordings. Wait for that copy before asking for missing files.
+  await activating
   const cache = await caches.open(SHELL_CACHE)
-  const missing = []
-  for (const url of practiceFiles) {
-    if (!(await cache.match(url, { ignoreVary: true }))) missing.push(new Request(url, { cache: 'reload' }))
-  }
-  if (missing.length) await cache.addAll(missing)
+  await Promise.allSettled([...practiceFiles].map(async url => {
+    if (await cache.match(url, { ignoreVary: true })) return
+    const response = await fetch(new Request(url, { cache: 'reload' }))
+    if (await matchesRecording(url, response)) await cache.put(url, response)
+  }))
 }
 
 self.addEventListener('message', event => {
@@ -47,12 +71,18 @@ self.addEventListener('install', event => {
 })
 
 self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
+  activating = (async () => {
     const keys = await caches.keys()
-    await Promise.all(keys.filter(key => key.startsWith(SHELL_PREFIX) && key !== SHELL_CACHE)
-      .map(key => caches.delete(key)))
+    const previous = keys.filter(key => key.startsWith(SHELL_PREFIX) && key !== SHELL_CACHE)
+    const current = await caches.open(SHELL_CACHE)
+    for (const key of previous) {
+      // Optional recordings must never block a working app update.
+      try { await copyRecordings(key, current) } catch { /* Retry when the exercise opens. */ }
+      await caches.delete(key)
+    }
     await self.clients.claim()
-  })())
+  })()
+  event.waitUntil(activating)
 })
 
 async function serveShell(req, url) {
@@ -68,7 +98,11 @@ async function serveShell(req, url) {
   if (cached) return cached
   const res = await fetch(req)
   if (res.ok && res.type === 'basic') {
-    try { await cache.put(url.href, res.clone()) } catch { /* A full cache must not block playback. */ }
+    try {
+      if (!practiceFiles.has(url.href) || await matchesRecording(url.href, res)) {
+        await cache.put(url.href, res.clone())
+      }
+    } catch { /* A full cache must not block playback. */ }
   }
   return res
 }

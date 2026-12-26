@@ -88,6 +88,27 @@ export async function saveOfflinePosters(scenes: string[]) {
   }))
 }
 
+// A visitor can leave the exercise before the first service worker takes
+// control. Remember the visit in this page so the app can finish the download.
+let practiceRequested = false
+
+export function requestPracticeAudio() {
+  if (!('serviceWorker' in navigator)) return
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
+  if (connection?.saveData) return
+  practiceRequested = true
+  refreshPracticeAudio()
+}
+
+export function refreshPracticeAudio() {
+  if (!practiceRequested || !navigator.onLine) return
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
+  const controller = navigator.serviceWorker?.controller
+  if (connection?.saveData || !controller) return
+  void saveOfflinePosters(['chai', 'lab']).catch(() => {})
+  try { controller.postMessage('save-practice') } catch { /* Retry after the controller changes. */ }
+}
+
 // Checking keys first avoids opening a missing clip for every unsaved city.
 // Verify clip contents before offering a pack to an offline learner.
 export async function storedPacks(verify = true) {
@@ -142,38 +163,68 @@ export async function countCachedUrls(urls: string[]): Promise<number> {
   }
 }
 
+// A familiar reply in one city can be a model answer in another. Share the
+// cache check and write too, so simultaneous saves cannot both miss the clip.
+const pendingClips = new Map<string, Promise<void>>()
+
+async function storeClip(cache: Cache, url: string) {
+  const existing = await cache.match(url, { ignoreSearch: true })
+  if (await validClip(existing).catch(() => false)) return
+  // Remove a damaged response before fetching. The worker reads this cache.
+  if (existing) await cache.delete(url, { ignoreSearch: true })
+  if (!navigator.onLine) throw new Error('Reconnect and save again.')
+  const res = await fetch(url, { signal: AbortSignal.timeout(15000) }).catch(() => {
+    throw new Error('Check your connection and save again.')
+  })
+  if (!res.ok) throw new Error('One clip is unavailable. Try saving again shortly.')
+  if (!await validClip(res.clone()).catch(() => false)) {
+    throw new Error('A voice clip was incomplete. Reconnect and save again.')
+  }
+  try { await cache.put(url, res) } catch {
+    throw new Error('Check available storage and save again.')
+  }
+}
+
+function saveClip(cache: Cache, url: string) {
+  const pending = pendingClips.get(url)
+  if (pending) return pending
+  const task = storeClip(cache, url).finally(() => pendingClips.delete(url))
+  pendingClips.set(url, task)
+  return task
+}
+
 export async function saveCityPackOffline(
   cityId: string,
-  onProgress?: (done: number, total: number) => void
+  onProgress?: (done: number, total: number) => void,
+  hints?: string
 ): Promise<number> {
   if (!('caches' in window)) throw new Error('Offline storage unavailable in this browser.')
-  const pack = getPocketPack(cityId)
+  const pack = getPocketPack(cityId, hints)
+  const urls = [...pack.clipUrls, ...pack.hintClips]
   // Selection belongs to the initiating tap. A late download may finish after
   // a different city has been chosen in another part of the app.
   rememberCity(pack.id)
-  const hints = new URLSearchParams(location.search).get('hints')
-  if (hints && /^[a-z]{2}$/.test(hints)) rememberHints(hints)
+  const selected = hints ?? new URLSearchParams(location.search).get('hints')
+  if (selected && /^[a-z]{2}$/.test(selected)) rememberHints(selected)
   await ensureOfflineShell()
   const cache = await caches.open(POCKET_CACHE)
   const scenes = new Set(['pocket', ...pack.phrases.map(item => item.scene)])
   const posters = saveOfflinePosters([...scenes]).catch(() => {})
   let saved = 0
   try {
-    for (const url of pack.clipUrls) {
-      const existing = await cache.match(url, { ignoreSearch: true })
-      if (!await validClip(existing)) {
-        if (existing) await cache.delete(url, { ignoreSearch: true })
-        if (!navigator.onLine) throw new Error('Reconnect to finish saving this city.')
-        const res = await fetch(url, { signal: AbortSignal.timeout(15000) }).catch(() => {
-          throw new Error('Check your connection and save again. Finished clips stay on this device.')
-        })
-        if (!await validClip(res.clone())) throw new Error('A voice clip was incomplete. Reconnect and try saving again.')
-        try { await cache.put(url, res) } catch {
-          throw new Error('The browser could not store this clip. Check available space and try again.')
-        }
+    for (const url of urls) {
+      try {
+        await saveClip(cache, url)
+      } catch (error) {
+        const next = error instanceof Error && error.name === 'Error'
+          ? error.message : 'Check available storage and save again.'
+        const status = saved >= pack.clipUrls.length
+          ? `${pack.city} is ready offline. Some ${pack.hintName} replies still need to download.`
+          : `The ${pack.city} pack is incomplete. Saved clips stay on this device.`
+        throw new Error(`${status} ${next}`)
       }
       saved++
-      onProgress?.(saved, pack.clipUrls.length)
+      onProgress?.(saved, urls.length)
     }
     await posters
     return saved

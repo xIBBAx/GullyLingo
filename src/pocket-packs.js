@@ -157,15 +157,25 @@ export function clipFileFor(sceneId, lang, step, kind) {
     : `./voices/${sceneId}-${lang}-${step}-${kind}.wav`
 }
 
-export function getPocketPack(cityId = 'bengaluru') {
+export function getPocketPack(cityId = 'bengaluru', hints = 'en') {
   const city = POCKET_CITIES.find(c => c.id === cityId) || POCKET_CITIES[0]
   const langName = languages[city.lang][0]
   const langNative = languages[city.lang][1]
+  // Match the intent by scene and step. City lists have different selections
+  // and orders, so a position in a second city's list cannot identify a reply.
+  const hintCode = typeof hints === 'string' && hints !== city.lang && Object.hasOwn(languages, hints) ? hints : null
+  const hintName = hintCode ? languages[hintCode][0] : null
   const phrases = city.picks.map(pick => {
     const row = getSceneRows(pick.scene, city.lang)[pick.step]
+    const familiar = hintCode ? getSceneRows(pick.scene, hintCode)[pick.step] : null
     return {
       ...pick,
       title: row.title,
+      hint: familiar ? {
+        text: familiar.model,
+        phonetic: familiar.phonetic,
+        clip: clipFileFor(pick.scene, hintCode, pick.step, 'model-clear')
+      } : null,
       english: getScene(pick.scene).englishMeaning[pick.step],
       sayNative: row.model,
       sayPhonetic: row.phonetic,
@@ -177,7 +187,8 @@ export function getPocketPack(cityId = 'bengaluru') {
     }
   })
   const clipUrls = [...new Set(phrases.flatMap(p => [p.modelClip, p.vendorClip]))]
-  return { ...city, langName, langNative, phrases, clipUrls }
+  const hintClips = phrases.flatMap(p => p.hint ? [p.hint.clip] : [])
+  return { ...city, langName, langNative, phrases, clipUrls, hintCode, hintName, hintClips }
 }
 
 // The installed Pocket shortcut does not name a city. Honour any more

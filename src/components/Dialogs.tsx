@@ -158,7 +158,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ open, isLive, onClose })
           In <strong>Street practice</strong>, change Mohan’s tea order and check the bill. Choose <strong>Record my line</strong> to hear your voice in the exchange. This recording stays on your device and clears when you leave or switch tabs.
         </p>
         <p>
-          While online, save a city in <strong>Pocket</strong>. Each saved pack has six exchanges and twelve clips. Choose <strong>Hear both sides</strong> to play the question first or <strong>Practise from memory</strong> to hide the answer until you’re ready.
+          In <strong>Pocket</strong>, choose a city. Pick another Indian language under <strong>Hints in</strong> to hear a familiar reply first. Save while connected for six questions and six replies, plus six more replies if you chose a second language.
         </p>
         <p className="project-credit">
           GullyLingo was built by <a href="https://ibrahimsultan.com/about" target="_blank" rel="noopener noreferrer">Ibrahim Sultan</a> for the Sarvam Year-End Hackathon.
@@ -179,7 +179,8 @@ interface CounterCardDialogProps {
   headerLabel?: string
   nativeText: string
   phoneticText: string
-  englishText: string
+  meaning: string
+  meaningLang: string
   langTag: string
   playing: boolean
   message?: string
@@ -192,7 +193,8 @@ export const CounterCardDialog: React.FC<CounterCardDialogProps> = ({
   headerLabel = 'Show at counter',
   nativeText,
   phoneticText,
-  englishText,
+  meaning,
+  meaningLang,
   langTag,
   playing,
   message,
@@ -222,7 +224,7 @@ export const CounterCardDialog: React.FC<CounterCardDialogProps> = ({
         <div className="show-big-body">
           <p id="counterCardNative" className="show-big-native" lang={langTag}>{nativeText}</p>
           <p id="counterCardPhonetic" lang={langTag + '-Latn'} className="show-big-phonetic">{phoneticText}</p>
-          <p id="counterCardEnglish" className="show-big-english">{englishText}</p>
+          <p id="counterCardEnglish" className="show-big-english" lang={meaningLang}>{meaning}</p>
           {message && <p role="status" className="show-big-english">{message}</p>}
           <button type="button" id="counterCardPlay" className="btn-primary-arch show-big-play" onClick={onPlay}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

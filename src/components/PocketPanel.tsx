@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CinematicStage } from '../stage/CinematicStage'
 import { POCKET_CITIES, getPocketPack } from '../pocket-packs.js'
+import { languages } from '../languages.js'
+import { guidesFor } from '../scene-hints'
 import { PocketRecall, type RecallScene } from './PocketRecall'
 import { CounterCardDialog } from './Dialogs'
 import { PACK_UPDATED, POCKET_CACHE, countCachedUrls, storedPacks, rememberCity, saveCityPackOffline, type BeforeInstallPromptEvent } from './pocketOffline'
@@ -8,7 +10,7 @@ import type { HintLangCode, LangCode, SceneId } from '../types/gullylingo'
 
 const tag = (code: string) => (code === 'od' ? 'or' : code)
 
-type Practice = 'recall' | 'listen' | null
+type Practice = 'recall' | 'listen' | 'reply' | null
 
 interface PocketPanelProps {
   hints: HintLangCode
@@ -35,7 +37,9 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
   onPracticeScene,
   onPackSavedChange
 }) => {
+  const pack = useMemo(() => getPocketPack(cityId, hints), [cityId, hints])
   const [cachedCount, setCachedCount] = useState(0)
+  const [cachedHints, setCachedHints] = useState(0)
   const [available, setAvailable] = useState<string[]>([])
   const [playError, setPlayError] = useState<{ clip: string; message: string } | null>(null)
   const [saving, setSaving] = useState(false)
@@ -45,10 +49,18 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
   const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 820px)').matches)
   const [practice, setPractice] = useState<Practice>(() => {
     const mode = new URL(location.href).searchParams.get('practice')
-    return mode === 'listen' || mode === 'recall' ? mode : null
+    return mode === 'listen' || mode === 'recall' || (mode === 'reply' && pack.hintCode) ? mode : null
   })
-  const [scene, setScene] = useState<RecallScene | null>(null)
+  // A direct exercise link should only load its own film, including on first paint.
+  function openingScene(mode: Practice): RecallScene | null {
+    if (mode !== 'listen' && mode !== 'reply') return null
+    const { scene, step } = pack.phrases[0]
+    return { id: scene as SceneId, step, speaking: false }
+  }
+  const [scene, setScene] = useState<RecallScene | null>(() => openingScene(practice))
   const listening = practice === 'listen'
+  const fromHint = practice === 'reply' && Boolean(pack.hintCode)
+  const replyButton = useRef<HTMLButtonElement>(null)
   const recalling = practice !== null
   const listenButton = useRef<HTMLButtonElement>(null)
   const recallButton = useRef<HTMLButtonElement>(null)
@@ -61,7 +73,8 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
     headerLabel: string
     nativeText: string
     phoneticText: string
-    englishText: string
+    meaning: string
+    meaningLang: string
     langTag: string
     clipUrl: string
   } | null>(null)
@@ -70,9 +83,11 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
   const audioTicket = useRef(0)
   const cacheTicket = useRef(0)
   const objectUrl = useRef<string | null>(null)
-  const pack = getPocketPack(cityId)
-  const fullySaved = cachedCount === pack.clipUrls.length
-  const alternative = isOffline && !fullySaved && POCKET_CITIES.find(city =>
+  const citySaved = cachedCount === pack.clipUrls.length
+  const fullySaved = citySaved && cachedHints === pack.hintClips.length
+  const totalClips = pack.clipUrls.length + pack.hintClips.length
+  const savedClips = cachedCount + cachedHints
+  const alternative = isOffline && !citySaved && POCKET_CITIES.find(city =>
     city.id !== cityId && available.includes(city.id))
   const selectCity = (id: string) => {
     rememberCity(id)
@@ -81,9 +96,15 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
 
   const refreshCached = useCallback(async () => {
     const ticket = ++cacheTicket.current
-    const count = await countCachedUrls(getPocketPack(cityId).clipUrls)
-    if (ticket === cacheTicket.current) setCachedCount(count)
-  }, [cityId])
+    const current = getPocketPack(cityId, hints)
+    const [city, extra] = await Promise.all([
+      countCachedUrls(current.clipUrls),
+      current.hintClips.length ? countCachedUrls(current.hintClips) : 0
+    ])
+    if (ticket !== cacheTicket.current) return
+    setCachedCount(city)
+    setCachedHints(extra)
+  }, [cityId, hints])
 
   const releaseAudio = useCallback(() => {
     ++audioTicket.current
@@ -107,6 +128,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
 
   useEffect(() => {
     setCachedCount(0)
+    setCachedHints(0)
     setStatus('')
     setPlayError(null)
     stopAudio()
@@ -209,29 +231,38 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
     setTipsOpen(false)
     setPlayError(null)
     setPractice(next)
-    setScene(null)
+    setScene(openingScene(next))
     const url = new URL(location.href)
     url.searchParams.set('city', cityId)
     if (next) url.searchParams.set('practice', next)
     else url.searchParams.delete('practice')
     history.replaceState(history.state, '', url)
-    if (!next) requestAnimationFrame(() => (listening ? listenButton : recallButton).current?.focus())
+    const opener = listening ? listenButton : fromHint ? replyButton : recallButton
+    if (!next) requestAnimationFrame(() => opener.current?.focus())
   }
+
+  // A change of city can put the two voices in the same language.
+  useEffect(() => {
+    if (practice === 'reply' && !pack.hintCode) changePractice(null)
+  }, [practice, pack.hintCode])
 
   const handleSavePack = async () => {
     if (!guided) {
       setStatus('Open the published app to save this pack offline.')
       return
     }
+    if (fullySaved || saving) return
     setSaving(true)
-    setStatus(`Saving ${pack.city} street voice clips for offline use…`)
+    setStatus('')
     try {
-      const n = await saveCityPackOffline(cityId, (done, total) => {
+      await saveCityPackOffline(cityId, (done, total) => {
         setSaveProgress(`Saving ${done}/${total} clips…`)
-      })
-      setStatus(`${pack.city} is ready. You can play all ${n} clips in airplane mode.`)
+      }, hints)
+      setCachedCount(pack.clipUrls.length)
+      setCachedHints(pack.hintClips.length)
       onPackSavedChange?.()
     } catch (err) {
+      await refreshCached()
       setStatus(err instanceof Error && err.name === 'Error' && err.message
         ? err.message : 'Check your connection and available storage, then save again.')
     } finally {
@@ -258,22 +289,36 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
       <CityHeading className="dock-heading pocket-heading">
         Take {pack.langName} offline.
       </CityHeading>
-      <p className="pocket-sub">Save six exchanges before you lose signal.</p>
+      <p className="pocket-sub">{pack.hintCode && !listening
+        ? `Listen in ${pack.hintName}, then say it in ${pack.langName}.`
+        : 'Save six exchanges before you lose signal.'}</p>
 
-      <div className="pocket-city-field">
-        <label htmlFor="pocketCitySelect" className="lab-field-label">Choose a city</label>
-        <select
-          id="pocketCitySelect"
-          className="pocket-select"
-          value={cityId}
-          disabled={saving}
-          onChange={e => selectCity(e.target.value)}
-        >
-          {POCKET_CITIES.map(c => (
-            <option key={c.id} value={c.id}>{c.city}{available.includes(c.id) ? ' · saved' : ''}</option>
-          ))}
-        </select>
-        <span className="pocket-meta-count">{pack.phrases.length} exchanges · {pack.clipUrls.length} audio clips</span>
+      <div className="pocket-options">
+        <div className="pocket-city-field">
+          <label htmlFor="pocketCitySelect" className="lab-field-label">Choose a city</label>
+          <select
+            id="pocketCitySelect"
+            className="pocket-select"
+            value={cityId}
+            disabled={saving}
+            onChange={e => selectCity(e.target.value)}
+          >
+            {POCKET_CITIES.map(c => (
+              <option key={c.id} value={c.id}>{c.city}{c.id !== cityId && available.includes(c.id) ? ' · saved' : ''}</option>
+            ))}
+          </select>
+        </div>
+        {!listening && (
+          <div className="pocket-city-field">
+            <label htmlFor="pocketHintSelect" className="lab-field-label">Hints in</label>
+            <select id="pocketHintSelect" className="pocket-select" value={hints} disabled={saving}
+              onChange={e => onHints(e.target.value as HintLangCode)}>
+              <option value="en">English</option>
+              {Object.entries(languages).map(([code, [name, native]]) =>
+                <option key={code} value={code}>{name}{code !== hints && ` · ${native}`}</option>)}
+            </select>
+          </div>
+        )}
       </div>
 
       <p className={`pocket-save-state ${fullySaved ? 'is-saved' : ''}`} role="status">
@@ -290,10 +335,13 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
         </svg>
         <span>
           {fullySaved
-            ? `Saved offline (${cachedCount}/${pack.clipUrls.length} clips)`
-            : isOffline
-              ? 'You can read these phrases. Reconnect to save the audio.'
-              : cachedCount ? `${cachedCount} of ${pack.clipUrls.length} clips saved. Resume to finish.` : 'Not saved offline'}
+            ? `Saved offline (${savedClips}/${totalClips} clips)`
+            : citySaved && pack.hintName
+              ? `${pack.langName} saved. ${cachedHints} of 6 ${pack.hintName} replies saved.`
+              : isOffline
+                ? 'You can read these phrases. Reconnect to save the audio.'
+                : savedClips ? `${savedClips} of ${totalClips} clips saved. Resume to finish.`
+                  : pack.hintName ? `12 ${pack.langName} clips and 6 ${pack.hintName} replies` : '6 exchanges · 12 audio clips'}
         </span>
       </p>
 
@@ -302,7 +350,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
           type="button"
           id="saveCityOfflineBtn"
           className={`btn-primary-arch ${fullySaved ? 'is-saved' : ''}`}
-          disabled={saving || (isOffline && !alternative)}
+          disabled={saving || fullySaved || (isOffline && !alternative)}
           onClick={alternative ? () => selectCity(alternative.id) : handleSavePack}
         >
           {!alternative && <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -314,7 +362,9 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
             {saving
               ? (saveProgress || 'Saving…')
               : fullySaved ? 'Saved offline ✓'
-                : alternative ? `Open saved ${alternative.city}` : 'Save city pack offline'}
+                : alternative ? `Open saved ${alternative.city}`
+                  : citySaved ? `Save ${pack.hintName} replies`
+                    : savedClips ? 'Resume download' : 'Save city pack offline'}
           </span>
         </button>
 
@@ -355,15 +405,19 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
         {!exerciseFirst && cityControls}
         <div key="phrases" className="dock-right pocket-dock-right">
           {recalling ? (
-            <PocketRecall pack={pack} primary={exerciseFirst} key={cityId}
-              listenFirst={listening} hints={hints} onHints={onHints} onStage={setScene}
+            <PocketRecall pack={pack} primary={exerciseFirst} fromHint={fromHint}
+              key={fromHint ? cityId + hints : cityId}
+              listenFirst={listening} hints={hints} saving={saving} onHints={onHints} onStage={setScene}
               onExit={() => changePractice(null)} />
           ) : (
             <>
               <div className="pocket-list-header">
                 <h2 className="pocket-list-title">{pack.city} phrases</h2>
-                <span className="pocket-list-lang">{pack.langName}</span>
                 <div className="pocket-drills">
+                  {pack.hintName && (
+                    <button type="button" className="btn-ghost-link recall-open" ref={replyButton}
+                      onClick={() => changePractice('reply')}>{pack.hintName} to {pack.langName}</button>
+                  )}
                   <button type="button" className="btn-ghost-link recall-open" ref={listenButton}
                     onClick={() => changePractice('listen')}>Listen first</button>
                   <button type="button" className="btn-ghost-link recall-open" ref={recallButton}
@@ -383,19 +437,22 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
               )}
               <div id="pocketPhraseGrid" className={bothSides ? 'pocket-phrases-grid is-dialogue' : 'pocket-phrases-grid'}>
                 {pack.phrases.map((item, idx) => {
+                  const meaning = item.hint?.text || item.english
+                  const meaningLang = pack.hintCode ? tag(pack.hintCode) : 'en'
                   const isThisPlaying = isPlayingClip && playingClipUrl === item.modelClip
                   return (
                     <article key={`${cityId}-${idx}`} className="pocket-phrase-cell">
-                      <span className="col-num">0{idx + 1}</span>
+                      <span className="col-num" aria-hidden="true">0{idx + 1}</span>
                       <div className="pocket-cell-copy">
                         {bothSides && (
                           <div className={isThisPlaying && speaker === 'prompt' ? 'pocket-speaking' : ''}>
                             <p className="pocket-cell-phrase" lang={tag(pack.lang) + '-Latn'}>{item.vendorLatin}</p>
-                            <p className="pocket-cell-meaning">{item.vendorMeaning}</p>
+                            <p lang={tag(hints)} className="pocket-cell-meaning">{hints === 'en'
+                              ? item.vendorMeaning : guidesFor(item.scene as SceneId, hints, item.step).meaning}</p>
                           </div>
                         )}
                         <p lang={tag(pack.lang) + '-Latn'} className={`pocket-cell-phrase ${bothSides && isThisPlaying && speaker === 'reply' ? 'pocket-speaking' : ''}`}>{item.sayPhonetic}</p>
-                        <p className="pocket-cell-meaning">{item.english}</p>
+                        <p lang={meaningLang} className="pocket-cell-meaning">{meaning}</p>
                         {!bigCard && playError?.clip === item.modelClip &&
                           <p role="status" className="pocket-cell-meaning">{playError.message}</p>}
                         {item.scene === 'pharmacy' && item.step === 1 && (
@@ -423,7 +480,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
                             headerLabel: `${pack.langName} · ${pack.city}${item.scene === 'pharmacy' ? ' · Practice dialogue' : ''}`,
                             nativeText: item.sayNative,
                             phoneticText: item.sayPhonetic,
-                            englishText: item.english,
+                            meaning, meaningLang,
                             langTag: tag(pack.lang),
                             clipUrl: item.modelClip
                           }) }}
@@ -480,7 +537,8 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
         headerLabel={bigCard?.headerLabel || `${pack.langName} · ${pack.city}`}
         nativeText={bigCard?.nativeText || ''}
         phoneticText={bigCard?.phoneticText || ''}
-        englishText={bigCard?.englishText || ''}
+        meaning={bigCard?.meaning || ''}
+        meaningLang={bigCard?.meaningLang || 'en'}
         langTag={bigCard?.langTag || 'hi'}
         playing={isPlayingClip && playingClipUrl === bigCard?.clipUrl}
         message={playError?.clip === bigCard?.clipUrl ? playError?.message : undefined}
