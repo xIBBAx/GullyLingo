@@ -36,22 +36,28 @@
   ],
   "shortcuts": [
     {
-      "name": "Pocket Survival Kit (Offline)",
-      "short_name": "Pocket Kit",
+      "name": "Open saved city practice",
+      "short_name": "Pocket",
       "url": "./?scene=pocket",
-      "description": "1-tap offline street survival phrases and audio for your city"
+      "description": "Rehearse a question and reply from a city you saved."
+    },
+    {
+      "name": "Change Mohan’s chai order",
+      "short_name": "Mohan",
+      "url": "./?scene=agent&speak=hi",
+      "description": "Practise a Hindi correction and replay your part."
     },
     {
       "name": "Bengaluru Auto Fare",
       "short_name": "Auto Fare",
       "url": "./?scene=auto&speak=kn",
-      "description": "Practice polite Kannada meter negotiation"
+      "description": "Ask Ravi to turn on the meter in Kannada."
     },
     {
-      "name": "Beta Voice Lab",
+      "name": "Voice Lab",
       "short_name": "Voice Lab",
       "url": "./?scene=lab",
-      "description": "Compare Textbook vs Street Sarvam voices and PCM waveforms"
+      "description": "Hear Textbook and Street deliveries of the same phrase."
     }
   ]
 }
