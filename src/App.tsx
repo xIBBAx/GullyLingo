@@ -215,6 +215,7 @@ export const App: React.FC = () => {
     } else if (city) {
       u.searchParams.set('city', city)
     }
+    if (nextView !== 'agent') u.searchParams.delete('tea')
     if (nextView !== 'report') {
       u.searchParams.delete('listen')
       u.searchParams.delete('study')
@@ -338,6 +339,7 @@ export const App: React.FC = () => {
     const p = playerRef.current
     if (p) {
       p.onended = null
+      p.onpause = null
       p.onerror = null
       p.pause()
       // Release the decoder's reference to a local recording on stop, too.
@@ -397,7 +399,15 @@ export const App: React.FC = () => {
 
   const ensurePlayer = () => {
     if (!playerRef.current) playerRef.current = new Audio()
-    return playerRef.current
+    const player = playerRef.current
+    const ticket = audioSeqRef.current
+    // An audio interruption can pause a clip while the tab remains visible.
+    // Discard its pending sequence just like Stop. A natural end also fires a
+    // pause event, but only the ended handler may advance to the next line.
+    player.onpause = () => {
+      if (ticket === audioSeqRef.current && player.paused && !player.ended && !player.error) stopAudio()
+    }
+    return player
   }
 
   const startProgressTicker = useCallback(() => {
@@ -929,9 +939,10 @@ export const App: React.FC = () => {
     </div>
   )
 
-  const connectionText = isLiveApi ? 'Live' : apiModeLabel === 'checking' ? 'Checking'
+  const streetPractice = topTab === 'lab' && labSubTab === 'agent'
+  const connectionText = isLiveApi ? (streetPractice ? 'Online' : 'Live') : apiModeLabel === 'checking' ? 'Checking'
     : apiModeLabel === 'paused' ? 'Paused' : 'Offline'
-  const connectionHint = isLiveApi ? 'Live Sarvam connection. Open Voice Lab.'
+  const connectionHint = isLiveApi ? (streetPractice ? 'Online. Open Voice Lab.' : 'Live Sarvam connection. Open Voice Lab.')
     : apiModeLabel === 'checking' ? 'Checking the Sarvam connection.'
       : apiModeLabel === 'paused' ? 'Paused. Reconnect to Sarvam for live coaching.'
         : 'Offline. Check the connection again. Saved packs are available in Pocket.'
@@ -1286,6 +1297,7 @@ export const App: React.FC = () => {
 
       <LanguageDialog
         open={langDialogOpen}
+        streetPractice={streetPractice}
         practiceLang={lang}
         hintLang={hints}
         onClose={() => setLangDialogOpen(false)}

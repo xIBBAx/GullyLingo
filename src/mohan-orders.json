@@ -1,0 +1,95 @@
+{
+  "source": "Sarvam Voice Agents (Samvaad) Tests API",
+  "appVersion": 1,
+  "dayIST": "2026-12-27",
+  "mode": "simulated",
+  "openingOrder": "namaste mohan bhai do cutting chai dena",
+  "cups": 2,
+  "split": {
+    "scenario": "Less sugar in one of two",
+    "check": "Mohan quotes twenty rupees for the two teas.",
+    "verdict": "pass",
+    "quotedRupees": 20,
+    "lowSugarCups": 1,
+    "lines": [
+      {
+        "key": "split-ask",
+        "role": "assistant",
+        "sourceTurn": 3,
+        "text": "हाँ जी, दो cutting chai. चीनी कितनी डालूँ?",
+        "roman": "Haan ji, do cutting chai. Cheeni kitni daaloon?",
+        "english": "Yes, two cutting chais. How much sugar?",
+        "ms": 2880,
+        "sha256": "fd99e94c2e5cb52a6de48a87b7fe916397c199a7a8244f0b01ed3a62920750f5"
+      },
+      {
+        "key": "split-change",
+        "role": "user",
+        "sourceTurn": 4,
+        "text": "एक में चीनी कम कर देना और दूसरी में normal डाल देना",
+        "roman": "Ek mein cheeni kam kar dena aur doosri mein normal daal dena.",
+        "english": "Less sugar in one and the usual amount in the other.",
+        "ms": 4000,
+        "sha256": "2649b2e31aae7dae8c4e7cc33ab7b05630c0434bb030db50b6b9ceb2dad98c66"
+      },
+      {
+        "key": "split-confirm",
+        "role": "assistant",
+        "sourceTurn": 5,
+        "text": "ठीक है, मतलब एक कम चीनी वाली और एक normal. आपका total दस-दस रुपये के हिसाब से बीस रुपये हुआ।",
+        "roman": "Theek hai, matlab ek kam cheeni wali aur ek normal. Aapka total das-das rupaye ke hisaab se bees rupaye hua.",
+        "english": "One with less sugar and one regular. At ten rupees each, that comes to twenty rupees.",
+        "ms": 7600,
+        "sha256": "af5baaad05b8aa96af4f9ee734fd5d951ca4e61966bc1a730b59be907d42e61f"
+      }
+    ]
+  },
+  "both": {
+    "scenario": "Less sugar in both",
+    "check": "Mohan confirms less sugar in both teas.",
+    "verdict": "pass",
+    "quotedRupees": 10,
+    "lowSugarCups": 2,
+    "lines": [
+      {
+        "key": "both-ask",
+        "role": "assistant",
+        "sourceTurn": 3,
+        "text": "नमस्ते! दो cutting chai, ठीक है। चीनी कितनी डालूँ?",
+        "roman": "Namaste! Do cutting chai, theek hai. Cheeni kitni daaloon?",
+        "english": "Hello! Two cutting chais, got it. How much sugar?",
+        "ms": 4000,
+        "sha256": "12c93feb7f082ce8fb2d93f08436718803b31579d20f3d4ac802c9e5b872cd03"
+      },
+      {
+        "key": "both-change",
+        "role": "user",
+        "sourceTurn": 4,
+        "text": "दोनों में चीनी कम डाल देना please",
+        "roman": "Dono mein cheeni kam daal dena, please.",
+        "english": "Less sugar in both, please.",
+        "ms": 2880,
+        "sha256": "5345b5bd9eefb2815d1ca9d89d4576b5ef96310c3295a040ef9ed0bd47ee9cd1"
+      },
+      {
+        "key": "both-confirm",
+        "role": "assistant",
+        "sourceTurn": 5,
+        "text": "ठीक है, दोनों में चीनी कम रहेगी। तो दो cutting chai हो गईं, कुल दस रुपये हुए।",
+        "roman": "Theek hai, dono mein cheeni kam rahegi. Toh do cutting chai ho gayin, kul das rupaye hue.",
+        "english": "Less sugar in both. Two cutting chais come to ten rupees.",
+        "ms": 5520,
+        "sha256": "a1abcb2fb482f4608ac5153fe5403e5be921d9c86753fb4875f87ca631a32dbe"
+      }
+    ]
+  },
+  "suggestedReply": {
+    "key": "check-bill",
+    "role": "user",
+    "text": "भैया, दो चाय के बीस रुपये हुए न?",
+    "roman": "Bhaiya, do chai ke bees rupaye hue na?",
+    "english": "Two teas come to twenty rupees, right?",
+    "ms": 2560,
+    "sha256": "8c2496052e4af88eedbc0b08f545f753c6b52b5f420f96639d4352aecc5263c6"
+  }
+}

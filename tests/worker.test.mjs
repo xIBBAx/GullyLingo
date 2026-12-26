@@ -311,7 +311,12 @@ test('Cloudflare Worker /api/cowork-plan streams Managed Agent SSE, caches in KV
 test('Hindi order corrections and cancelled tea bills use the scene menu without sending text upstream', async t => {
   const calls = t.mock.method(globalThis, 'fetch', async () => { throw new Error('unexpected upstream call') })
   const env = makeEnv(makeMockKv())
-  for (const [repair, total] of [['ek hi', 10], ['एक ही।', 10], ['चीनी नहीं चाहिए', 20], ['दो चाय रद्द', undefined]]) {
+  for (const [repair, total] of [
+    ['ek hi', 10], ['एक ही।', 10], ['चीनी नहीं चाहिए', 20], ['दो चाय रद्द', undefined],
+    ['एक में चीनी कम', 20], ['ek mein cheeni kam', 20], ['dono mein cheeni kam', 20],
+    ['एक में चीनी कम कर देना और दूसरी में normal डाल देना', 20],
+    ['दोनों में चीनी कम डाल देना please', 20], ['एक ही?', undefined]
+  ]) {
     const ctx = makeCtx()
     const res = await worker.fetch(new Request('https://api.example.workers.dev/api/agent-turn', {
       method: 'POST',

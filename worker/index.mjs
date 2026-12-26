@@ -19,7 +19,7 @@ const PRODUCT_CATALOG = [
   { id: 'dictate', name: 'Dictate', endpoint: '/v2/dictate', role: 'A second transcription with scene vocabulary for comparison' },
   { id: 'token-factory', name: 'Token Factory', endpoint: '/v2/chat/completions (gemma4), /v2/embeddings (embeddinggemma-2)', role: 'Regional street etiquette notes & 768-dim semantic phrase similarity' },
   { id: 'document-ai', name: 'Document AI', endpoint: '/doc-ai/v1/job/parse', role: 'Street menu, auto fare-card, and pharmacy slip scanner -> playable round' },
-  { id: 'voice-agents', name: 'Voice Agents (Samvaad)', endpoint: 'Samvaad automated tests', role: 'Hindi order correction from a simulated Voice Agents conversation. Open chat uses a separate 105B Conversations route.' },
+  { id: 'voice-agents', name: 'Voice Agents (Samvaad)', endpoint: 'Samvaad Tests API', role: 'Three simulated Hindi orders teach the difference between a cup count and a sugar preference. Open chat uses a separate 105B Conversations route.' },
   { id: 'content-studio', name: 'Content Studio', endpoint: '/dubbing/jobs', role: 'Compare a Hindi greeting with the completed Tamil audio export.' },
   { id: 'cowork', name: 'Cowork (Managed Agents)', endpoint: 'https://chat.sarvamclaw.sarvam.ai/v1/responses', role: 'Deployed street-coach managed agent generating 3-step custom city survival drills' }
 ]

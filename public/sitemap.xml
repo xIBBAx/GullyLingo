@@ -29,4 +29,20 @@
       <video:publication_date>2026-12-26</video:publication_date>
     </video:video>
   </url>
+  <url>
+    <loc>https://xibbax.github.io/GullyLingo/watch/order/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://xibbax.github.io/GullyLingo/practice/one-small-tea.jpg</video:thumbnail_loc>
+      <video:title>One Small Tea · GullyLingo</video:title>
+      <video:description>Hear one tea order in Punjabi and Odia. Swap the two recordings and listen for the pause. Then try the same 350 ms gap in both directions.</video:description>
+      <video:content_loc>https://xibbax.github.io/GullyLingo/practice/one-small-tea.mp4</video:content_loc>
+      <video:duration>26</video:duration>
+      <video:publication_date>2026-12-26</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://xibbax.github.io/GullyLingo/mohan/</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
 </urlset>

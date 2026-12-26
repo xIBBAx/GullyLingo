@@ -129,6 +129,7 @@
   min-inline-size: 0;
   gap: .875rem;
 }
+.listen-question { grid-template-columns: minmax(0, 1fr); }
 .listen-question .recall-goal { font-size: var(--type-display); }
 .listen-question .recall-settings label,
 .listen-question .recall-settings select { min-inline-size: 0; max-width: 100%; }

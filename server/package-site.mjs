@@ -55,22 +55,32 @@ function include(key) {
   }
 }
 include('index.html')
+include('mohan/index.html')
 for (const file of fs.readdirSync(path.join(root, 'assets'))) {
   if (file.endsWith('.woff2')) files.add('assets/' + file)
 }
 if (![...files].some(f => f.includes('PocketPanel')) || [...files].some(f => /(?:SceneEngine|\.(mp4|webm|wav)$)/.test(f))) {
   throw Error('Check offline asset graph')
 }
-// The six opt-in practice recordings have stable URLs. A changed recording or
+// The opt-in practice recordings have stable URLs. A changed recording or
 // cache policy must get its own shell, even if the front-end bundle is unchanged.
 const worker = fs.readFileSync(swPath, 'utf8')
-const fingerprint = createHash('sha256').update(worker).update(html).update([...files].join('|'))
+const worksheet = fs.readFileSync(path.join(root, 'mohan/index.html'))
+const fingerprint = createHash('sha256').update(worker).update(html).update(worksheet).update([...files].join('|'))
 const practiceDir = path.join(root, 'practice')
-const exercises = fs.readdirSync(practiceDir).filter(name => /^chai-[a-z-]+\.wav$/.test(name)).sort()
-if (exercises.length !== 6) throw Error('Expected four conversation clips and two dubbing clips')
+const exercises = [
+  'ask', 'change', 'confirm', 'total', 'source-hi', 'dub-ta',
+  'split-ask', 'split-change', 'split-confirm', 'both-ask', 'both-change', 'both-confirm', 'check-bill'
+].map(key => 'chai-' + key + '.wav')
+const found = fs.readdirSync(practiceDir).filter(name => /^chai-.*\.wav$/i.test(name))
+if (found.length !== exercises.length || exercises.some(name => !found.includes(name))) {
+  throw Error('Expected eleven conversation clips and two dubbing clips in practice/')
+}
 const practiceHashes = {}
 for (const name of exercises) {
   const bytes = fs.readFileSync(path.join(practiceDir, name))
+  if (bytes.length <= 44 || bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WAVE' ||
+      bytes.readUInt32LE(4) + 8 !== bytes.length) throw Error('Check practice/' + name)
   fingerprint.update(name).update(bytes)
   practiceHashes[name] = createHash('sha256').update(bytes).digest('hex')
 }

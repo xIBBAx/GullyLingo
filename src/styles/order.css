@@ -66,7 +66,7 @@
   margin-inline: auto;
   padding-block: var(--order-gap) 1.5rem;
 }
-.order-brief, .order-work, .repair-compose, .mohan-replay, .record-controls {
+.order-brief, .order-work, .repair-compose, .mohan-replay, .replay-listening, .record-controls {
   display: grid;
   align-items: start;
   gap: .85rem;
@@ -135,7 +135,31 @@
   font-size: var(--type-small);
   color: var(--ink-muted);
 }
-.repair-details { grid-row: 2; align-self: start; }
+.order-more { grid-row: 2; align-self: start; }
+.order-source, .reply-help { color: var(--ink-muted); font-size: var(--type-small); }
+.order-actions { display: flex; gap: .15rem 1rem; align-items: center; flex-wrap: wrap; }
+.order-actions button { text-align: start; }
+.repair-feedback[data-empty="true"] { position: absolute; }
+.order-entry-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem 1.25rem; }
+.order-entry-label span { color: var(--ink-muted); font-size: var(--type-small); }
+.order-choices, .replay-listening button, #repairTitle { scroll-margin-block: .85rem; }
+.order-choices button:focus-visible, .replay-options button:focus-visible {
+  outline: 3px solid var(--forest);
+  outline-offset: 3px;
+}
+.order-choices:not([data-prices]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+.order-choices:not([data-prices]) button { padding: .68rem .5rem; text-wrap: balance; }
+#chaiRepair:not([data-tea="one"]):not([data-step="0"]) .order-caption p:first-child { font-size: var(--type-title); line-height: 1.2; }
+@media (max-width: 23em) {
+  .order-choices:not([data-prices]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .45rem;
+  }
+}
 #chaiRepair .repair-details p + p { margin-top: .75rem; }
 .order-choices button, .replay-options button { font-size: var(--type-small); }
 .replay-options[data-ready="true"] button { flex: 1 1 10rem; }
@@ -167,7 +191,7 @@
   background: var(--paper-subtle);
   align-content: start;
 }
-.mohan-replay { scroll-margin-block: .75rem; }
+.mohan-replay, .replay-listening { scroll-margin-block: .75rem; }
 .cue-space p[lang="hi-Latn"] { font-weight: 700; }
 .replay-cue > p:last-child { color: var(--ink-muted); }
 .record-controls { gap: .5rem; }
@@ -204,8 +228,12 @@
     padding-block: 1.2rem .7rem;
     font-size: var(--type-small);
   }
-  .order-brief, .order-work, .mohan-replay { gap: .7rem; }
-  .order-work, .repair-details { grid-column: 1; grid-row: auto; }
+  .order-brief, .order-work, .mohan-replay { gap: .55rem; }
+  .order-choices:not([data-prices]) { gap: .45rem; }
+  .order-choices:not([data-prices]) button { padding: .5rem .35rem; line-height: 1.3; }
+  .order-entry-label { gap: .1rem .8rem; }
+  .order-sheet { gap: .72rem; }
+  .order-work, .order-more { grid-column: 1; grid-row: auto; }
   .order-readback { min-height: 0; }
   .order-choices button { padding-inline: .9rem; }
   .repair-entry { gap: .6rem; }
@@ -221,7 +249,14 @@
   .order-sheet[data-step="1"] .order-work { gap: .55rem; }
   .order-caption p:first-child { text-wrap: pretty; }
 }
+@media (max-width: 420px) {
+  #chaiRepair .cinema-stage { padding-top: 6.3rem; }
+  .order-caption { padding-top: 3rem; }
+  .order-caption strong { margin-inline-end: .35rem; }
+}
 @media (max-width: 355px) {
+  #chaiRepair .cinema-stage { padding-top: 5.5rem; }
+  .order-caption { padding-top: 2.8rem; }
   .order-caption { gap: .55rem; }
   .repair-entry input { flex-basis: 7.5rem; }
   .order-choices .btn-secondary-arch { padding-inline: .45rem; }

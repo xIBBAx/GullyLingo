@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { behaviorCoverage, buildExercise, readVoiceAgentRun, settings } from '../server/voice-agent.mjs'
+import { behaviorCoverage, buildExercise, readVoiceAgentRun, settings, mohanChecks } from '../server/voice-agent.mjs'
 
 const session = JSON.parse(readFileSync('src/diagnostics.json', 'utf8')).samvaadVoiceAgent
 const ids = { apiKey: 'local-test-placeholder', orgId: 'org', workspaceId: 'space', suiteId: 'suite', runId: 'run', caseId: 'test' }
@@ -9,7 +9,7 @@ const ids = { apiKey: 'local-test-placeholder', orgId: 'org', workspaceId: 'spac
 function sample() {
   const scenario = {
     name: session.test, test_case_id: 'test',
-    expected_behaviors: ['Asks about sugar', 'Accepts the correction', 'Quotes ₹10'].map(description => ({description}))
+    expected_behaviors: mohanChecks.map(description => ({description}))
   }
   const run = { run_id: 'run', app_id: 'mohan', app_version: 1, test_suite_id: 'suite',
     created_at: '2026-12-26T05:44:26Z', status: 'completed', scope: 'test_case', test_cases: [{test_case_id: 'test'}] }
@@ -18,7 +18,7 @@ function sample() {
   const conversation = [...session.transcriptExcerpts, order, bill].sort((a,b) => a.sourceTurn - b.sourceTurn)
   const execution = {
     run_id: 'run', test_case_id: 'test', test_suite_id: 'suite', test_case_name: scenario.name,
-    evaluation_results: [{ name: 'Asks about sugar', verdict: 'Pass', reasoning: 'Private text is excluded' }],
+    evaluation_results: [{ name: mohanChecks[0], verdict: 'Pass', reasoning: 'Private text is excluded' }],
     transcript: [{role: 'assistant', content: 'Private greeting'}, ...conversation.map(line => ({
       role: line.role, content: line.text + (line.key === 'total' ? ' Private suffix' : '')
     }))]
@@ -85,7 +85,11 @@ test('changed utterances, speaker swaps and grade changes require review', () =>
     f => { f.execution.transcript[6].content = 'Wrong total' },
     f => { f.execution.evaluation_results[0].verdict = 'Fail' },
     f => { f.execution.evaluation_results.push({name:'New behavior',verdict:'Pass'}) },
-    f => { f.scenario.expected_behaviors.pop() }
+    f => { f.scenario.expected_behaviors.pop() },
+    f => { f.run.app_version = 2 },
+    f => { f.scenario.expected_behaviors[0].description = f.execution.evaluation_results[0].name = 'Never asks about sugar' },
+    f => { f.scenario.expected_behaviors[1].description = 'Accepts a third drink' },
+    f => { f.scenario.expected_behaviors[2].description = 'Asks for twenty rupees' }
   ]) {
     const fixture = sample()
     mutation(fixture)

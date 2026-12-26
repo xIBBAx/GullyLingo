@@ -1,4 +1,4 @@
-// The two details in Mohan's saved exercise. This checks short written replies,
+// The two details in Mohan's saved exercises. This checks short written replies,
 // not pronunciation or open conversation. Never send a learner's text away.
 /** @typedef {{ cups: number, lessSugar: boolean }} Order */
 /** @type {Readonly<Order>} */
@@ -92,6 +92,9 @@ export function readOrderChange(text, openMenu = false) {
   const phrase = normalise(text)
     .replace(/^(?:(?:do|two) (?:nahi|ki jagah)|not two) (?=(?:just )?one(?: |$))/, '')
     .replace(/^((?:just )?one(?: cup)?(?: tea)?) instead of two(?= |$)/, '$1')
+  // A serving modifier cannot establish a count. The guided comparison
+  // handles it separately and the open menu keeps the previous quantity.
+  if (/^(?:just )?one(?: hi)?(?: cup)? mein(?: |$)/.test(phrase)) return null
   const cups = cupsIn(phrase, openMenu)
   if (cups) return { cups }
   if (lowSugar(phrase)) return { lessSugar: true }
@@ -135,4 +138,50 @@ export function checkOrderReply(text, previous = INITIAL_ORDER) {
     : order.lessSugar ? 'Less sugar, still two cups. Try “ek hi” for just one.'
     : 'Two cups. Change the count with “ek hi”, then ask for less sugar.'
   return { order, ready, feedback }
+}
+
+// "Ek hi" changes the order to a single tea. "Ek mein" indicates which
+// of the two teas gets less sugar. Preserve the distinction across replies.
+// Never infer the intended phrase from the task the learner was given.
+/** @typedef {'one' | 'split' | 'both'} TeaChoice */
+/** @typedef {{ cups: number, lessSugar: boolean, choice: TeaChoice | null }} TeaTurn */
+/** @type {Readonly<TeaTurn>} */
+export const START_TEA = Object.freeze({ ...INITIAL_ORDER, choice: null })
+
+/**
+ * @param {string} text
+ * @param {Readonly<TeaTurn>} [previous]
+ * @returns {{ order: Readonly<TeaTurn>, result: TeaChoice | null }}
+ */
+export function applyTeaReply(text, previous = START_TEA) {
+  const unchanged = { order: previous, result: null }
+  if (typeof text !== 'string' || text.length > 200) return unchanged
+  const phrase = normalise(text)
+    .replace(/^((?:less sugar|sugar (?:thoda )?less)) ((?:one|both)(?: cup)? mein)$/, '$2 $1')
+    .replace(/^less sugar (in (?:one|both)(?: cup)?)$/, '$1 less sugar')
+  if (!phrase) return unchanged
+  // A final clause may explicitly leave the second cup at regular sweetness.
+  const scope = /^(?:(?:just )?one(?: hi)?(?: cup| tea)? mein|in (?:just )?one(?: cup)?|both(?: cup| tea)?(?: mein)?|in both(?: cup| tea)?)(?: (.*))?$/u.exec(phrase)
+  let choice = previous.choice
+  let lessSugar = previous.lessSugar
+  let cups = previous.cups
+  if (scope) {
+    const both = /^(?:in )?both\b/.test(phrase)
+    const clause = (scope[1] || '').replace(/^with (?=less sugar$)/, '')
+    const sweet = both ? clause : clause.replace(/ (?:and )?(?:दूसरी|दूसरे|doosri|dusri|doosre|dusre) mein (?:normal|नॉर्मल|नार्मल)(?: dal dena| rakhiye)?$/u, '')
+    if (sweet && !lowSugar(sweet) && sweet !== 'less') return unchanged
+    if (clause && !sweet) return unchanged
+    lessSugar ||= Boolean(sweet)
+    choice = both ? 'both' : 'split'
+    cups = 2
+  } else {
+    const change = readOrderChange(text)
+    if (!change) return unchanged
+    if (change.cups) {
+      cups = change.cups
+      choice = cups === 1 ? 'one' : change.lessSugar ? 'both' : null
+    }
+    lessSugar ||= Boolean(change.lessSugar)
+  }
+  return { order: { cups, lessSugar, choice }, result: lessSugar ? choice : null }
 }

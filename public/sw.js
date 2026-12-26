@@ -5,6 +5,7 @@ const SHELL_CACHE = SHELL_PREFIX + '__SHELL_VERSION__'
 const POCKET_CACHE = 'gullylingo-pocket-v1'
 const SHELL_FILES = [
   './index.html',
+  './mohan/index.html',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',
@@ -14,12 +15,12 @@ const SHELL_FILES = [
 const root = new URL('./', self.location.href)
 const appShell = new Set(SHELL_FILES.map(file => new URL(file, root).href))
 
-// The recorded order and the dub are only wanted in Street practice and Dubbing.
+// The recorded orders and the dub are only wanted in Street practice and Dubbing.
 // Stable URLs can outlive the recording. Migrate only exact matches and never
 // let an unavailable dub prevent the Hindi conversation from working offline.
 const practiceHashes = { /*__PRACTICE_HASHES__*/ }
-const practiceFiles = new Set(['ask', 'change', 'confirm', 'total', 'source-hi', 'dub-ta']
-  .map(key => new URL('./practice/chai-' + key + '.wav', root).href))
+const practiceFiles = new Set(Object.keys(practiceHashes)
+  .map(name => new URL('./practice/' + name, root).href))
 
 async function matchesRecording(url, response) {
   const expected = practiceHashes[url.split('/').pop()]
@@ -56,8 +57,26 @@ async function copyDeferredAssets(previous, current) {
 }
 
 let activating
-let savingPractice
-async function savePractice() {
+const worksheetFiles = ['change', 'total', 'split-change', 'split-confirm', 'both-change', 'both-confirm', 'check-bill']
+  .map(key => new URL('./practice/chai-' + key + '.wav', root).href)
+const orderFiles = [...practiceFiles].filter(url => !/chai-(?:source-hi|dub-ta)\.wav$/.test(url))
+const pending = new Map()
+
+function cacheVoice(cache, url) {
+  // A learner can open the worksheet while the exercise is still saving.
+  // Share the overlapping requests while letting either page add missing files.
+  if (!pending.has(url)) {
+    const promise = (async () => {
+      if (await matchesRecording(url, await cache.match(url, { ignoreVary: true }))) return
+      const response = await fetch(new Request(url, { cache: 'reload' }))
+      if (await matchesRecording(url, response)) await cache.put(url, response)
+    })().finally(() => pending.delete(url))
+    pending.set(url, promise)
+  }
+  return pending.get(url)
+}
+
+async function savePractice(paths, requested = false) {
   // Chromium may send a message before the activate event even starts.
   // Wait for the new controller to finish copying the saved recordings.
   const controller = self.registration?.active
@@ -67,18 +86,25 @@ async function savePractice() {
   }
   await activating
   const cache = await caches.open(SHELL_CACHE)
-  await Promise.allSettled([...practiceFiles].map(async url => {
-    if (await cache.match(url, { ignoreVary: true })) return
-    const response = await fetch(new Request(url, { cache: 'reload' }))
-    if (await matchesRecording(url, response)) await cache.put(url, response)
-  }))
+  if (requested || !self.navigator?.connection?.saveData) {
+    await Promise.allSettled(Array.from(paths, url => cacheVoice(cache, url)))
+  }
+  return cache
 }
 
 self.addEventListener('message', event => {
-  if (event.data !== 'save-practice') return
-  // A failed download is optional and can be retried when the device reconnects.
-  savingPractice ??= savePractice().catch(() => {}).finally(() => { savingPractice = null })
-  event.waitUntil(savingPractice)
+  const requested = event.data === 'save-orders'
+  if (!requested && event.data !== 'save-practice' && event.data !== 'save-worksheet') return
+  // The worksheet normally needs seven clips. Its explicit download adds
+  // the four missing turns from the linked exercises and leaves out dubbing.
+  const files = requested ? orderFiles : event.data === 'save-worksheet' ? worksheetFiles : practiceFiles
+  const reply = event.ports?.[0]
+  event.waitUntil(savePractice(files, requested).then(async cache => {
+    if (!reply) return
+    const present = await Promise.all(orderFiles.map(async url =>
+      matchesRecording(url, await cache.match(url, { ignoreVary: true }))))
+    reply.postMessage({ saved: present.filter(Boolean).length, total: orderFiles.length })
+  }).catch(() => reply?.postMessage(null)))
 })
 
 self.addEventListener('install', event => {
@@ -115,8 +141,13 @@ async function serveShell(req, url) {
       const res = await fetch(req)
       if (res.ok || res.status < 500) return res
     } catch { /* The installed release is available below. */ }
-    return (await cache.match('./index.html')) || Response.error()
+    const worksheet = url.pathname === root.pathname + 'mohan/' || url.pathname === root.pathname + 'mohan/index.html'
+    return (await cache.match(worksheet ? './mohan/index.html' : './index.html', { ignoreVary: true })) || Response.error()
   }
+  // A tap can arrive while this same recording is still downloading.
+  // If saving fails, the normal playback request gets another chance.
+  const saving = pending.get(url.href)
+  if (saving) await saving.catch(() => {})
   const cached = await cache.match(url.href, { ignoreVary: true })
   if (cached) return cached
   const res = await fetch(req)
@@ -153,7 +184,13 @@ self.addEventListener('fetch', event => {
   }
 
   if (req.mode === 'navigate') {
-    if (path && path !== 'index.html') return
+    if (path === 'mohan') {
+      const target = new URL('./mohan/', root)
+      target.search = url.search
+      event.respondWith(Response.redirect(target.href, 308))
+      return
+    }
+    if (path && !['index.html', 'mohan/', 'mohan/index.html'].includes(path)) return
   } else if (!appShell.has(url.href) && !practiceFiles.has(url.href) && !/^scenes\/[a-z]+\/poster-(mobile|desktop)\.(avif|webp|jpg)$/.test(path)) {
     return
   }

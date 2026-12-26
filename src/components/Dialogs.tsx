@@ -3,6 +3,7 @@ import { languages } from '../languages.js'
 import type { HintLangCode, LangCode } from '../types/gullylingo'
 
 interface LanguageDialogProps {
+  streetPractice?: boolean
   open: boolean
   practiceLang: LangCode
   hintLang: HintLangCode
@@ -44,6 +45,7 @@ function attachLightDismiss(dialog: HTMLDialogElement | null, onClose: () => voi
 
 export const LanguageDialog: React.FC<LanguageDialogProps> = ({
   open,
+  streetPractice,
   practiceLang,
   hintLang,
   onClose,
@@ -100,7 +102,9 @@ export const LanguageDialog: React.FC<LanguageDialogProps> = ({
         </select>
 
         <p className="dialog-note">
-          Switching the spoken language resets the active scene to turn 1. All 10 Indian languages carry verified Sarvam voice recordings.
+          {streetPractice
+            ? 'Mohan’s saved order stays in Hindi. Changing the spoken language restarts the open conversation below it.'
+            : 'Changing the spoken language restarts the scene. All ten languages have recorded examples.'}
         </p>
 
         <button
@@ -155,7 +159,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ open, isLive, onClose })
             : 'Live coaching is unavailable. You can practise with text or listen back to your recording on this device.'}
         </p>
         <p>
-          In <strong>Street practice</strong>, change Mohan’s tea order and check the bill. Choose <strong>Record my line</strong> to hear your voice in the exchange. This recording stays on your device and clears when you leave or switch tabs.
+          In <strong>Street practice</strong>, try three orders in Hindi. Compare what Mohan says with the menu. Choose <strong>Record my line</strong> to hear your voice in the exchange. This recording stays on your device and clears when you leave or switch tabs.
         </p>
         <p>
           In <strong>Pocket</strong>, choose a city. Pick another Indian language under <strong>Hints in</strong> to hear a familiar reply first. Save while connected for six exchanges and all three spoken scenes. A second language adds six familiar replies.

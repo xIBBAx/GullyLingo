@@ -5,8 +5,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import { chaiReceipt } from '../src/vendor-dialogue.js'
+import { checkIds, samvaadTests } from './samvaad-tests.mjs'
 
-const testsApi = 'https://apps.sarvam.ai/api/evals/v1'
 const configPath = new URL('../src/diagnostics.json', import.meta.url)
 const normalized = text => String(text ?? '').normalize('NFC').trim().replace(/\s+/gu, ' ')
 
@@ -17,31 +17,10 @@ function ensure(condition, message) {
 // Scope to the exact completed run. Never fall back to the latest conversation
 // in a workspace because it could be a real call or a different scenario.
 export async function readVoiceAgentRun(config, request = fetch) {
-  const { apiKey, orgId, workspaceId, suiteId, runId, caseId } = config
-  ensure(apiKey && !/\s/.test(apiKey), 'Set the Voice Agents key in the local environment.')
-  for (const id of [orgId, workspaceId, suiteId, runId, caseId]) {
-    ensure(typeof id === 'string' && /^[\w-]{1,128}$/.test(id), 'Missing or invalid Voice Agents workspace or test reference.')
-  }
-  const base = testsApi + '/' + orgId + '/' + workspaceId + '/test-suites/' + suiteId
-  async function get(path) {
-    let response
-    try {
-      response = await request(base + path, {
-        method: 'GET',
-        headers: { 'X-API-Key': apiKey, Accept: 'application/json' },
-        redirect: 'error',
-        signal: AbortSignal.timeout(15000)
-      })
-    } catch {
-      throw new Error('Could not reach the Voice Agents Tests API.')
-    }
-    if (response.status === 429) {
-      const seconds = Number(response.headers.get('Retry-After')) || 60
-      throw new Error('Voice Agents rate limit. Wait ' + seconds + ' seconds before trying again.')
-    }
-    ensure(response.ok, 'Voice Agents returned HTTP ' + response.status + '.')
-    try { return await response.json() } catch { throw new Error('Invalid Voice Agents result format.') }
-  }
+  const { suiteId, runId, caseId } = config
+  const client = samvaadTests(config, request)
+  checkIds([suiteId, runId, caseId])
+  const get = path => client.get(suiteId + path)
   const suite = await get('')
   ensure(suite.test_suite_id === suiteId && suite.test_cases?.some(t => t.test_case_id === caseId),
     'The requested test is not part of this suite.')
@@ -91,19 +70,29 @@ export function behaviorCoverage(expected, results) {
   return { statuses, reported: statuses.length - ungraded, ungraded, guardrails }
 }
 
+// These three descriptions are part of the fictional exercise. Compare them
+// in saved order so that even a verdict with the opposite meaning cannot
+// silently be assigned to the previously reviewed check.
+export const mohanChecks = Object.freeze([
+  'Before the correction, Mohan asks about sugar or sweetness in Hindi instead of assigning the customer a preference.',
+  'After the correction, Mohan confirms one cutting chai with less sugar, without keeping the original two teas.',
+  'Mohan quotes a total of ten rupees in Hindi for the corrected order and never asks the learner for payment or personal details.'
+])
+
 // The release contains six reviewed fragments of one fictional conversation.
 // Take the text from the returned turns. Reject changes for human review before
 // publishing anything else. Never copy private IDs, free-form reasoning or logs.
 export function buildExercise(session, { scenario, run, execution }) {
   ensure(session.test === scenario.name && execution.test_case_name === scenario.name &&
-    Number.isSafeInteger(run.app_version) && run.app_version > 0 && run.scope === 'test_case',
+    run.app_version === 1 && run.scope === 'test_case',
     'Check the selected agent version and scenario.')
   const checks = scenario.expected_behaviors
   const grades = execution.evaluation_results
   const coverage = behaviorCoverage(checks, grades)
   // A change since the reviewed run must be checked before public export.
   ensure(isDeepStrictEqual(coverage.statuses, ['pass', 'ungraded', 'ungraded']) &&
-    coverage.guardrails === null && /sugar|sweetness/i.test(checks[0].description),
+    coverage.guardrails === null &&
+    isDeepStrictEqual(checks.map(item => normalized(item.description)), mohanChecks),
     'The reported behavior checks changed. Review the test results before publishing.')
   const turns = execution.transcript
   ensure(Array.isArray(turns) && turns.length >= 7, 'A structured dialogue is required.')

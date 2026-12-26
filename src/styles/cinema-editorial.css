@@ -751,6 +751,8 @@ button:disabled {
   color: var(--ink-muted);
 }
 
+.finish-summary a { color: var(--forest); text-decoration: underline; text-underline-offset: .18em; }
+
 .finish-phrases {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -545,7 +545,10 @@ export const SceneDock: React.FC<SceneDockProps> = ({
 
         {finished && (
           <div id="finish" className="finish-panel">
-            <p className="finish-summary">{meta.finishSummary}</p>
+            <p className="finish-summary">
+              {meta.finishSummary}
+              {sceneId === 'chai' && <> <a href="./?scene=agent&amp;tea=both">Can you check Mohan’s bill for two teas in Hindi?</a></>}
+            </p>
             <div className="finish-phrases">
               {lesson.map((r, i) => (
                 <button

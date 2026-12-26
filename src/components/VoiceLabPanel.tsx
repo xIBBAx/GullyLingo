@@ -36,7 +36,7 @@ const PRODUCTS = [
   { name: 'Dictate', ep: '/v2/dictate', desc: 'Produces a second transcript using vocabulary from the scene.' },
   { name: 'Token Factory', ep: 'gemma4 · embeddinggemma-2', desc: 'Regional street etiquette tips & 768-dim semantic phrase similarity.' },
   { name: 'Document AI', ep: '/doc-ai/v1/job/parse', desc: 'Order food from a saved menu, ask about a fare or check a price on a scanned board.' },
-  { name: 'Voice Agents (Samvaad)', ep: 'Samvaad automated tests', desc: 'Practise correcting a tea order from a simulated Hindi conversation.' },
+  { name: 'Voice Agents (Samvaad)', ep: 'Samvaad Tests API', desc: 'Listen to three simulated Hindi orders. Change the sugar, count the cups and catch an incorrect bill.' },
   { name: 'Content Studio', ep: '/dubbing/jobs', desc: 'Compare an original Hindi greeting with its Tamil dub.' },
   { name: 'Cowork (Managed Agents)', ep: 'sarvamclaw /v1/responses', desc: 'Deployed street-coach managed agent building 3-step city survival drills.' }
 ]
@@ -146,6 +146,15 @@ const LabWaveSvg: React.FC<{ data: LabWaveDisplay; label: string }> = ({ data, l
       })}
     </svg>
   )
+}
+
+function focusPracticeTitle() {
+  const target = document.getElementById('repairTitle')
+  target?.focus({ preventScroll: true })
+  window.scrollTo(0, 0)
+  if (target && target.getBoundingClientRect().bottom > window.innerHeight) {
+    target.scrollIntoView({ block: 'nearest' })
+  }
 }
 
 export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
@@ -276,11 +285,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     const directVisit = initialSection.current === activeSubTab
     initialSection.current = activeSubTab
     if (!drawerOpen || activeSubTab !== 'agent' || (directVisit && !focusPractice)) return
-    const frame = requestAnimationFrame(() => {
-      const target = document.getElementById('repairTitle')
-      target?.focus({ preventScroll: true })
-      window.scrollTo(0, 0)
-    })
+    const frame = requestAnimationFrame(focusPracticeTitle)
     return () => cancelAnimationFrame(frame)
   }, [drawerOpen, activeSubTab, focusPractice])
 
@@ -480,8 +485,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     setDrawerOpen(true)
     onChangeSubTab(sub)
     if (sub === 'agent' && activeSubTab === 'agent') {
-      document.getElementById('repairTitle')?.focus({ preventScroll: true })
-      window.scrollTo(0, 0)
+      focusPracticeTitle()
     }
     if (sub === 'prosody') requestAnimationFrame(() => {
       document.getElementById('subtab-prosody')?.focus({ preventScroll: true })

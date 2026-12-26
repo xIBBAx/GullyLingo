@@ -1,18 +1,32 @@
 # GullyLingo
 
-[Play in your browser](https://xibbax.github.io/GullyLingo/) · [Watch the one-minute film](https://xibbax.github.io/GullyLingo/watch/) · [Test your ear](https://xibbax.github.io/GullyLingo/?scene=pause) · [Read the study](https://xibbax.github.io/GullyLingo/?scene=report)
+[Play in your browser](https://xibbax.github.io/GullyLingo/) · [Check Mohan’s bill](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both) · [Watch the one-minute film](https://xibbax.github.io/GullyLingo/watch/) · [Test your ear](https://xibbax.github.io/GullyLingo/?scene=pause)
 
-You ordered two teas. Your friend just left. Can you change the order to one cup, ask for less sugar and catch the price when Mohan answers?
+Two cups of chai cost ₹10 each. Mohan gets the sugar right and quotes ₹10 for both. How would you ask him to check the bill in Hindi?
 
 [![Mohan pours chai in Mumbai. एक ही कर दीजिए। Make that one. Try the Hindi exercise.](public/share.png)](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi)
 
 I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo to rehearse the next thirty seconds of a conversation. Pick a street scene, hear the same line in two deliveries and try a reply. You can speak, type or tap. The guided rounds work without an account or a microphone. I built this for the Beta Testers track of the Sarvam Year-End Hackathon 2026.
 
-[Watch the one-minute film](https://xibbax.github.io/GullyLingo/watch/) to see the [order change](https://xibbax.github.io/GullyLingo/watch/?t=0), [two pauses](https://xibbax.github.io/GullyLingo/watch/?t=22) and [a Kannada lesson without a connection](https://xibbax.github.io/GullyLingo/watch/?t=38). In [Tea in Pune](https://xibbax.github.io/GullyLingo/watch/pune/), take 39 seconds to hear a Hindi order and try it in Marathi. Both films have chapter links, captions in three languages and a transcript.
+[Watch the one-minute film](https://xibbax.github.io/GullyLingo/watch/) to see the [order change](https://xibbax.github.io/GullyLingo/watch/?t=0), [two pauses](https://xibbax.github.io/GullyLingo/watch/?t=22) and [a Kannada lesson without a connection](https://xibbax.github.io/GullyLingo/watch/?t=38). In [Tea in Pune](https://xibbax.github.io/GullyLingo/watch/pune/), take 39 seconds to hear a Hindi order and try it in Marathi. In [One Small Tea](https://xibbax.github.io/GullyLingo/watch/order/), hear a one-second difference when two recordings trade places. All three films have chapter links, captions in three languages and a transcript.
 
-## Try one exchange
+## One tea or one of two?
 
-**[Change the order in Hindi](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi).** Listen to Mohan. Type `cheeni kam` for less sugar, then `ek hi` for just one. The order changes and the sugar preference stays. Pick the new bill. The exercise comes from a completed [Sarvam Voice Agents simulation](docs/STREET_PRACTICE.md#what-samvaad-reported). The automated check covered sugar. I verified the count and price against the transcript.
+[Start at the stall](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both). Select **Hear Mohan**. Say the phrase to yourself and tap **Dono mein cheeni kam.** Each cup costs ₹10. Pick what you owe, then play the exchange. The last voice shows how to question a price politely.
+
+| Listen for | What changes | Bill due | Mohan said |
+|---|---|---:|---:|
+| [एक ही · Ek hi](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) | Only one tea | ₹10 | ₹10 |
+| [एक में · Ek mein](https://xibbax.github.io/GullyLingo/?scene=agent&tea=split) | Less sugar in one of two teas | ₹20 | ₹20 |
+| [दोनों में · Dono mein](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both) | Less sugar in both teas | ₹20 | ₹10 |
+
+These are three text simulations with the same [Sarvam Voice Agents vendor](docs/STREET_PRACTICE.md#what-samvaad-reported). The last test graded sweetness alone, so it passed. An independent menu check caught the wrong total. The app keeps the actual quote and adds a clearly labelled follow-up. I voiced the excerpts separately with Sarvam’s latest speech model.
+
+**[Try the listening worksheet](https://xibbax.github.io/GullyLingo/mohan/)** in English and Hindi. Enter the price you heard separately from the price you worked out. Check your answers on this device or print a copy. [See the test cases and audio](docs/MOHAN_HANDOUT.md).
+
+## More ways to practise
+
+**[Change the order in Hindi](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi).** Listen to Mohan. Type `cheeni kam` for less sugar, then `ek hi` for just one. The order changes and the sugar preference stays. Pick the new bill. You can also give the two details in reverse order.
 
 **[Hear yourself in the exchange](docs/STREET_PRACTICE.md#take-the-customers-part).** Once you get to ₹10, select **Play the exchange**. Then **Record my line** and say “Ek hi kar dijiye, cheeni kam.” Select **Play with my voice** to hear your line between Mohan’s question and his confirmation. This optional recording stays in the browser. You can delete it at any time.
 
@@ -24,7 +38,7 @@ I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo to rehear
 
 **[Hear a pause disappear](https://xibbax.github.io/GullyLingo/?scene=report&listen=hi-p100-t65)**. Choose **Play original**, then **Shorter pause**. The same reply starts 1,246 ms sooner. Now [try answering in two seconds](https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall). Choose **5 seconds** or **Until I’m ready** if you need more time.
 
-[Check Mohan’s simulation](docs/STREET_PRACTICE.md#sarvam-voice-agents) · [Listen to the study](docs/LISTENING_STUDY.md) · [44-clip study data](src/field-study.json) · [Speech measurements](BENCHMARK.md) · [Cinematic plates](docs/VIDEO_PLATES_WORKFLOW.md)
+[Check Mohan’s simulations](docs/STREET_PRACTICE.md#sarvam-voice-agents) · [Listen to the study](docs/LISTENING_STUDY.md) · [44-clip study data](src/field-study.json) · [Speech measurements](BENCHMARK.md) · [Cinematic plates](docs/VIDEO_PLATES_WORKFLOW.md)
 
 ## What works where
 
@@ -33,7 +47,7 @@ I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo to rehear
 - **Online** features include live speech feedback, open dialogue with Mohan and Ravi, custom speech, uploaded menus and new city drills. Audio, text or an uploaded board is sent to the Worker and relevant Sarvam services. Photos are re-encoded on the device before upload. PDF files retain their metadata. Keep private information out of both. Limits apply.
 - **Offline** practice covers [ten cities](docs/PRACTICE_TIMING.md#save-a-city-for-offline-practice). Save a city in [Pocket](https://xibbax.github.io/GullyLingo/?scene=pocket) for six exchanges and all three scenes. Each pack includes 35 recordings, or 41 if you choose another Indian language under **Hints in**. That gives you 90 directions between ten languages. Saved packs reopen without a connection. Videos stay online.
 - **[Street practice](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi)** lets you rehearse a Chennai errand or use Cowork to plan your own. In [Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab&speak=hi), choose **Dubbing**, then **Hear Hindi** and **Hear Tamil dub** to compare the original recording with the completed Content Studio export.
-- **The practice player** saves six audio clips (1.1 MB) when you open it or Dubbing while online, if a service worker is active and Data Saver is off. The typed order and [Meera’s receipt practice](docs/STREET_PRACTICE.md#ask-meera-for-a-bill) run on the device. After the clips are saved, you can also replay the exchange offline.
+- **Street practice** and Dubbing can save 13 short audio clips (2.4 MB) on a visit. The worksheet saves seven of them (1.25 MB). Data Saver stops automatic downloads. Select **Save audio for all three cases** to include the four missing turns, even with Data Saver on. Wait for confirmation that all 11 clips are ready. Saving needs a service worker and enough local storage. Typed order checks and [Meera’s receipts](docs/STREET_PRACTICE.md#ask-meera-for-a-bill) run on the device.
 - **Listen first** checks meaning against the written lesson. **Practise from memory** lets you judge your own replies. Both work in all ten saved packs. Scores last for the round. The app makes no judgement about pronunciation. [How the timing works](docs/PRACTICE_TIMING.md#how-the-pause-works).
 - **Speech repair** lets the learner see the exact words the coach received. If the transcriptions differ, choose one or edit it before submitting the correction. Saved-phrase checks display no invented transcript or confidence score.
 
@@ -57,7 +71,7 @@ flowchart TD
   Scene -->|menu| Scan["Document AI and Mayura"]
   Scene -->|errand| Drill["Cowork managed agent"]
   Scene -->|study| Study["Token Factory notes and embeddings"]
-  Test["Voice Agents simulation"] -->|saved dialogue| Repair["Order correction exercise"]
+  Test["Voice Agents Tests API"] -->|reviewed excerpts| Repair["Three Hindi orders and a bill check"]
   Repair -->|optional| Replay["Local recording between Mohan’s replies"]
   Studio["Content Studio export"] -->|Hindi and Tamil| Dub["Compare the original and the dub"]
   Scene --> Repair
@@ -74,7 +88,7 @@ flowchart TD
 | 6 | **Dictate** | `POST /v2/dictate` (`dictate-v1`) | Scene-specific vocabulary supplies a second transcription for comparison | [server/sarvam.mjs](server/sarvam.mjs), [src/scenes.js](src/scenes.js) |
 | 7 | **Token Factory** | `POST /v2/chat/completions` (`gemma4`), `/v2/embeddings` (`embeddinggemma-2`) | Grounded regional street etiquette notes (`gemma4`) + 768-dim cosine phrase similarity (`embeddinggemma-2`) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
 | 8 | **Document AI** | `POST /doc-ai/v1/job/parse` | Order from a saved menu, check a fare or practise reading prices from an uploaded board. Only the saved food menu supplies names for spoken orders. | [server/sarvam.mjs](server/sarvam.mjs), [src/components/MenuScannerModal.tsx](src/components/MenuScannerModal.tsx) |
-| 9 | **Voice Agents** | Samvaad Tests API · `GET /api/evals/v1/…/test-suites/…/runs/…/test-cases/…` | Imports a completed Hindi simulation and checks the corrected bill against the actual turns before release. The browser replays reviewed excerpts. | [API client](server/voice-agent.mjs), [exercise](src/components/PracticeDesk.tsx), [replay](src/components/MohanReplay.tsx), [evidence](docs/STREET_PRACTICE.md) |
+| 9 | **Voice Agents** | Samvaad Tests API · `POST` suite and run, `GET` each case | Three simulated Hindi orders. Compare graded behaviours with the price the agent actually quoted. The browser uses only reviewed dialogue and saved audio. | [API client](server/samvaad-tests.mjs), [two-cup tests](server/mohan-contrast.mjs), [first test](server/voice-agent.mjs), [evidence](docs/STREET_PRACTICE.md) |
 | 10 | **Content Studio** | Dubbing jobs, audio export | Play the original Hindi invitation and the completed Tamil audio side by side. | [Dubbing client](server/sarvam.mjs), [export](public/practice/chai-dub-ta.wav) |
 | 11 | **Cowork** | Managed Agents conversations and streamed responses | A deployed agent turns a city, language and errand into three spoken steps. Chennai and Bengaluru examples are included. | [Live route](worker/index.mjs), [practice](src/components/CityPractice.tsx) |
 
@@ -139,7 +153,7 @@ npm start
 
 Open **[http://127.0.0.1:4173/](http://127.0.0.1:4173/)**. Without credentials you can tap through guided practice, hear all 44 study recordings, play the Hindi and Tamil exercise and use both saved drills. The full scene library is hosted in the [public release](https://xibbax.github.io/GullyLingo/).
 
-For live calls, add the appropriate credentials to the ignored file `.private/.env.local` or set `SARVAM_ENV_FILE` to its absolute path. Restart `npm start`. Use your own deployed Cowork agent ID if you want custom drills. The included Voice Agents test and Content Studio export require no live key.
+For live calls, add the appropriate credentials to the ignored file `.private/.env.local` or set `SARVAM_ENV_FILE` to its absolute path. Restart `npm start`. Use your own deployed Cowork agent ID if you want custom drills. The included Voice Agents exercises and Content Studio export require no live key.
 
 | Server environment variable | Value / notes |
 |---|---|
@@ -163,7 +177,7 @@ For local development, `npm test`, `npm run typecheck` and `npm run build` need 
 
 ~~~sh
 npm test            # Runs all local automated unit, server & Cloudflare Worker tests (0 paid calls)
-npm run check:agent # Replays the reviewed order and checks which Samvaad grades are missing
+npm run check:agent # Verifies the three orders, saved recordings, grades and independent bills
 npm run check:study # Checks the 44 synthetic study clips and four saved replies offline
 npm run check:pocket # Checks 360 files and 1,800 timed replays in dist-site
 npm run check:order  # Reverses the two tea requests and recovers the original audio

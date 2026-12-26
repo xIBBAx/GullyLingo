@@ -88,13 +88,16 @@ test('a cold offline start chooses the preferred complete city, then a working f
   assert.equal(await firstCompletePack('chennai', count), null)
 })
 
-const clips = ['ask', 'change', 'confirm', 'total', 'source-hi', 'dub-ta'].map(name => 'practice/chai-' + name + '.wav')
+const practicePath = name => 'practice/chai-' + name + '.wav'
+const original = ['ask', 'change', 'confirm', 'total', 'source-hi', 'dub-ta'].map(practicePath)
+const additions = ['split-ask', 'split-change', 'split-confirm', 'both-ask', 'both-change', 'both-confirm', 'check-bill'].map(practicePath)
+const clips = [...original, ...additions]
 const recordings = new Map(clips.map(path => [path, readFileSync('public/' + path)]))
 const expectedHashes = Object.fromEntries([...recordings].map(([path, bytes]) => [
   path.split('/').pop(), createHash('sha256').update(bytes).digest('hex')
 ]))
 
-function setupWorker({ broken = false, prior = new Map(), faults = new Map(), active } = {}) {
+function setupWorker({ broken = false, prior = new Map(), faults = new Map(), active, connection } = {}) {
   const events = {}
   const log = { skipped: false, claimed: false, removed: [], precached: [], fetched: [] }
   const root = 'https://example.org/GullyLingo/'
@@ -113,6 +116,7 @@ function setupWorker({ broken = false, prior = new Map(), faults = new Map(), ac
       if (typeof key === 'string' && saved.has(key.slice(root.length))) return new Response(saved.get(key.slice(root.length)))
       if (present.has(key)) return new Response('cached ' + key)
       if (key === './index.html') return new Response('working release')
+      if (key === './mohan/index.html') return new Response('listening worksheet')
       if (key?.url?.endsWith('saved.wav')) return new Response('saved clip')
     }
   }
@@ -129,6 +133,7 @@ function setupWorker({ broken = false, prior = new Map(), faults = new Map(), ac
   }
   const self = {
     location: new URL('sw.js', root),
+    navigator: { connection },
     registration: { active },
     addEventListener: (name, handler) => { events[name] = handler },
     clients: { claim: async () => { log.claimed = true } },
@@ -146,9 +151,9 @@ function setupWorker({ broken = false, prior = new Map(), faults = new Map(), ac
     return new Response(recordings.get(path))
   }
   runInNewContext(code, { self, caches, URL, Request, Response, fetch, crypto: webcrypto })
-  const dispatch = (name, request) => {
+  const dispatch = (name, request, ports) => {
     let result
-    events[name]({ request, data: request, waitUntil: task => { result = task }, respondWith: task => { result = task } })
+    events[name]({ request, data: request, ports, waitUntil: task => { result = task }, respondWith: task => { result = task } })
     return result
   }
   const get = (path, mode = 'cors') => dispatch('fetch', { method: 'GET', mode, url: new URL(path, root).href })
@@ -185,7 +190,7 @@ test('offline navigation and saved audio work without intercepting reviews, medi
   assert.equal(get('missing-page', 'navigate'), undefined)
 })
 
-test('opening an exercise saves only its six recordings and preserves the matched release', async () => {
+test('opening an exercise saves only its thirteen recordings and preserves the matched release', async () => {
   const { dispatch, log, get } = setupWorker()
   await dispatch('install')
   assert.equal(dispatch('message', 'irrelevant'), undefined)
@@ -254,7 +259,7 @@ test('a release replaces only changed or missing recordings on the next practice
   prior.set('practice/chai-extra.wav', recordings.get(clips[0]))
   const { dispatch, saved, log } = setupWorker({ prior })
   await dispatch('activate')
-  assert.equal(saved.size, 4)
+  assert.equal(saved.size, clips.length - 2)
   assert.equal(saved.has(clips[0]), false)
   assert.equal(saved.has(clips[3]), false)
   assert.deepEqual(log.fetched, [])
@@ -263,13 +268,13 @@ test('a release replaces only changed or missing recordings on the next practice
   assert.deepEqual(saved, recordings)
 })
 
-test('a missing dub leaves the entire spoken order playable and retries just the dub', async () => {
-  const failed = clips.at(-1)
+test('a missing dub leaves every spoken order playable and retries just the dub', async () => {
+  const failed = practicePath('dub-ta')
   const faults = new Map([[failed, () => new Response('unavailable', { status: 503 })]])
   const { dispatch, log, get, saved } = setupWorker({ faults })
   await dispatch('message', 'save-practice')
-  assert.equal(saved.size, 5)
-  for (const path of clips.slice(0, 4)) {
+  assert.equal(saved.size, clips.length - 1)
+  for (const path of clips.filter(path => path !== failed)) {
     assert.deepEqual(Buffer.from(await (await get(path)).arrayBuffer()), recordings.get(path))
   }
   faults.clear()
@@ -304,7 +309,7 @@ test('unreachable coaching, quota limits and bad input have distinct recovery pa
   }
 })
 
-test('a controller message before activation reuses the six existing clips without downloading again', async () => {
+test('a controller message before activation reuses all existing clips without downloading again', async () => {
   const active = Object.assign(new EventTarget(), { state: 'activating' })
   const { dispatch, log, saved } = setupWorker({ prior: recordings, active })
   await dispatch('install')
@@ -327,4 +332,138 @@ test('an abort during activation does not start an extra exercise download', asy
   active.dispatchEvent(new Event('statechange'))
   await loading
   assert.deepEqual(log.fetched, [])
+})
+
+test('a delayed worker keeps the original six clips and fetches the seven additions once', async () => {
+  const prior = new Map(original.map(path => [path, recordings.get(path)]))
+  const active = Object.assign(new EventTarget(), { state: 'activating' })
+  const { dispatch, log, saved } = setupWorker({ prior, active })
+  await dispatch('install')
+  const loading = dispatch('message', 'save-practice')
+  await dispatch('activate')
+  assert.deepEqual(saved, prior)
+  assert.deepEqual(log.fetched, [])
+  active.state = 'activated'
+  active.dispatchEvent(new Event('statechange'))
+  await Promise.all([loading, dispatch('message', 'save-practice')])
+  assert.deepEqual(log.fetched, additions)
+  assert.deepEqual(saved, recordings)
+})
+
+test('data saver leaves the original six available without fetching new recordings', async () => {
+  const prior = new Map(original.map(path => [path, recordings.get(path)]))
+  const connection = { saveData: true }
+  const { dispatch, log, saved } = setupWorker({ prior, connection })
+  await dispatch('activate')
+  await dispatch('message', 'save-practice')
+  assert.deepEqual(log.fetched, [])
+  assert.deepEqual(saved, prior)
+  connection.saveData = false
+  await dispatch('message', 'save-practice')
+  assert.deepEqual(log.fetched, additions)
+  assert.deepEqual(saved, recordings)
+})
+
+test('a wrong recording and a missing bill leave the other practice turns available', async () => {
+  const wrong = practicePath('split-change')
+  const missing = practicePath('check-bill')
+  const faults = new Map([
+    [wrong, () => new Response(recordings.get(practicePath('split-ask')))],
+    [missing, () => new Response('', { status: 404 })]
+  ])
+  const { dispatch, saved, log } = setupWorker({ faults })
+  await dispatch('message', 'save-practice')
+  assert.equal(saved.size, clips.length - 2)
+  assert.ok(!saved.has(wrong) && !saved.has(missing))
+  faults.clear()
+  await dispatch('message', 'save-practice')
+  assert.deepEqual(log.fetched, [...clips, wrong, missing])
+  assert.deepEqual(saved, recordings)
+})
+
+test('offline navigation opens the worksheet in its own directory and leaves other pages alone', async () => {
+  const { dispatch, log, get } = setupWorker()
+  await dispatch('install')
+  assert.ok(log.precached.some(url => url.endsWith('/mohan/index.html')))
+  for (const target of ['mohan/', 'mohan/?source=chai', 'mohan/index.html']) {
+    assert.equal(await (await get(target, 'navigate')).text(), 'listening worksheet')
+  }
+  const redirect = await get('mohan?q=7', 'navigate')
+  assert.match(redirect.headers.get('Location'), /mohan\/\?q=7$/)
+  assert.equal(get('mohan/unknown', 'navigate'), undefined)
+  assert.equal(get('watch/order/', 'navigate'), undefined)
+})
+
+test('the worksheet saves its seven exact clips, shares simultaneous requests and honours Data Saver', async () => {
+  const connection = { saveData: true }
+  const { dispatch, log, saved } = setupWorker({ connection })
+  await dispatch('message', 'save-worksheet')
+  assert.equal(log.fetched.length, 0)
+  connection.saveData = false
+  await Promise.all([dispatch('message', 'save-worksheet'), dispatch('message', 'save-worksheet')])
+  const worksheet = ['change', 'total', 'split-change', 'split-confirm', 'both-change', 'both-confirm', 'check-bill'].map(practicePath)
+  assert.deepEqual(log.fetched, worksheet)
+  assert.equal(saved.size, 7)
+  await Promise.all([dispatch('message', 'save-practice'), dispatch('message', 'save-worksheet')])
+  assert.equal(log.fetched.length, 13)
+  assert.deepEqual(saved, recordings)
+  const sync = setupWorker()
+  await Promise.all([sync.dispatch('message', 'save-worksheet'), sync.dispatch('message', 'save-practice')])
+  assert.equal(sync.log.fetched.length, 13)
+  assert.deepEqual(sync.saved, recordings)
+})
+
+test('playing a worksheet clip shares its pending download and retries only on failure', async () => {
+  const path = practicePath('change')
+  for (const outcome of ['saved', 'unavailable', 'interrupted']) {
+    const pending = Promise.withResolvers()
+    const faults = new Map([[path, () => pending.promise]])
+    const { dispatch, log } = setupWorker({ faults })
+    const requests = () => log.fetched.filter(file => file === path).length
+    const saving = dispatch('message', 'save-worksheet')
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(requests(), 1)
+    faults.delete(path)
+    const playing = dispatch('fetch', new Request('https://example.org/GullyLingo/' + path, {
+      cache: 'reload', headers: { Range: 'bytes=0-' }
+    }))
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(requests(), 1, 'playback started a duplicate download')
+    if (outcome === 'interrupted') pending.reject(new Error('connection lost'))
+    else pending.resolve(outcome === 'saved' ? new Response(recordings.get(path)) : new Response(null, { status: 503 }))
+    const [, response] = await Promise.all([saving, playing])
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), recordings.get(path))
+    assert.equal(requests(), outcome === 'saved' ? 1 : 2, outcome)
+  }
+})
+
+test('an explicit worksheet download verifies all eleven turns and retries only missing or damaged audio', async () => {
+  const connection = { saveData: true }
+  const failed = practicePath('both-ask')
+  const faults = new Map([[failed, () => new Response(null, { status: 503 })]])
+  const { dispatch, log, saved } = setupWorker({ connection, faults })
+  const count = async message => {
+    let result
+    await dispatch('message', message, [{ postMessage: data => { result = data } }])
+    assert.equal(result.total, 11)
+    return result.saved
+  }
+  assert.equal(await count('save-worksheet'), 0)
+  assert.deepEqual(log.fetched, [])
+  connection.saveData = false
+  assert.equal(await count('save-worksheet'), 7)
+  assert.equal(log.fetched.length, 7)
+  assert.equal(await count('save-orders'), 10)
+  assert.equal(log.fetched.length, 11)
+  assert.ok(!log.fetched.some(path => /source-hi|dub-ta/.test(path)))
+  const damaged = practicePath('total')
+  saved.set(damaged, Buffer.from('damaged'))
+  faults.clear()
+  connection.saveData = true
+  assert.equal(await count('save-worksheet'), 9)
+  assert.equal(await count('save-orders'), 11)
+  assert.deepEqual(log.fetched.slice(11).sort(), [damaged, failed].sort())
+  for (const [name, bytes] of saved) assert.deepEqual(bytes, recordings.get(name))
+  assert.equal(await count('save-orders'), 11)
+  assert.equal(log.fetched.length, 13)
 })

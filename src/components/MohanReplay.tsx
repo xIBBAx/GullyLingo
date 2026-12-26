@@ -1,9 +1,9 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import diagnostics from '../diagnostics.json'
 import { localTake, TAKE_LIMIT_SECONDS } from '../local-take.js'
 
-const agent = diagnostics.samvaadVoiceAgent
-const lines = agent.transcriptExcerpts
+export type ExchangeLine = {
+  key: string; role: string; text: string; roman: string; english: string
+}
 export const recordingSupport = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
 export interface RehearsalAudio {
@@ -16,7 +16,12 @@ type Take = { state: 'idle' | 'requesting' | 'recording' | 'finishing'; message:
 type Part = 'example' | 'mine'
 type Playback = { part: Part; index: number }
 
-export function MohanReplay({ play, stop, watch }: RehearsalAudio) {
+type ReplayProps = RehearsalAudio & {
+  lines: readonly ExchangeLine[]
+  lastHint: string
+}
+
+export function MohanReplay({ play, stop, watch, lines, lastHint }: ReplayProps) {
   const [take, setTake] = useState<Take>({ state: 'idle', message: '', url: '' })
   const [current, setCurrent] = useState<Playback | null>(null)
   const [status, setStatus] = useState('')
@@ -28,8 +33,11 @@ export function MohanReplay({ play, stop, watch }: RehearsalAudio) {
   const previousTake = useRef('')
   const detach = useRef<(() => void) | null>(null)
   const active = take.state !== 'idle'
-  const voice = lines[current?.index ?? 1]
-  const isMine = current?.part === 'mine' && voice.key === 'change'
+  const checkBill = lines.at(-1)?.key === 'check-bill'
+  const partIndex = checkBill ? lines.length - 1 : 1
+  const voice = lines[current?.index ?? partIndex]
+  const isMine = current?.part === 'mine' && current.index === partIndex
+  const speaker = (row: ExchangeLine) => row.key === 'check-bill' ? 'Suggested reply' : row.role === 'user' ? 'Customer' : 'Mohan'
 
   useLayoutEffect(() => {
     // A hidden page must not keep a recording or resume it on return.
@@ -67,7 +75,7 @@ export function MohanReplay({ play, stop, watch }: RehearsalAudio) {
   function playPart(part: Part, index: number) {
     if (document.hidden) return
     const row = lines[index]
-    const mine = part === 'mine' && row.key === 'change'
+    const mine = part === 'mine' && index === partIndex
     const src = mine ? take.url : './practice/chai-' + row.key + '.wav'
     if (!src) return
     setStatus('')
@@ -77,7 +85,9 @@ export function MohanReplay({ play, stop, watch }: RehearsalAudio) {
       setStatus(mine ? 'This browser could not play your line. Try recording again.' : reason)
     }, () => {
       if (index + 1 < lines.length) playPart(part, index + 1)
-      else setStatus(part === 'mine' ? 'You heard your line between Mohan’s question and his answer.' : 'Listen for “ek hi” and “cheeni kam” in the correction.')
+      else setStatus(part === 'example' ? lastHint : checkBill
+        ? 'You heard your question after Mohan’s quote.'
+        : 'You heard your line between Mohan’s question and his answer.')
     })
     setCurrent({ part, index })
     detach.current = watch(() => setCurrent(null))
@@ -89,7 +99,7 @@ export function MohanReplay({ play, stop, watch }: RehearsalAudio) {
       setStatus('Playback stopped.')
     } else {
       playPart(part, 0)
-      controls.current?.scrollIntoView({ block: 'nearest' })
+      controls.current?.querySelector('.replay-listening')?.scrollIntoView({ block: 'nearest' })
     }
   }
 
@@ -118,7 +128,7 @@ export function MohanReplay({ play, stop, watch }: RehearsalAudio) {
     playbackFailed.current = false
     // Keep the retry guidance visible on small screens without pulling a
     // reader back if they have already moved away from the playback buttons.
-    const buttons = controls.current?.querySelector('.replay-options')?.getBoundingClientRect()
+    const buttons = controls.current?.querySelector('.replay-listening .replay-options')?.getBoundingClientRect()
     if (buttons && buttons.bottom > 0 && buttons.top < window.innerHeight) {
       messageControl.current?.scrollIntoView({ block: 'nearest' })
     }
@@ -126,41 +136,42 @@ export function MohanReplay({ play, stop, watch }: RehearsalAudio) {
 
   return (
     <div ref={controls} className="mohan-replay" aria-labelledby="replayHeading" role="group">
-      <h2 id="replayHeading">Take the customer’s part</h2>
-      <p>{recordingSupport() ? 'Listen to the example, then hear yourself in the same exchange.' : 'Say the correction aloud, then listen to the example.'}</p>
-      <div className="cue-space">
-        {/* Reserve the tallest line at this width. Stop stays under a finger when
-            a longer reply starts or personal audio replaces the example. */}
-        <div className="cue-measure" aria-hidden="true">
-          {lines.map(row => <div key={row.key}>
-            <strong>{row.role === 'user' ? 'Customer' : 'Mohan'} · 2 of {lines.length}</strong>
-            <p lang="hi">{row.text}</p>
-            <p lang="hi-Latn">{row.roman}</p>
-            <p>{row.english}</p>
-          </div>)}
+      <h2 id="replayHeading">{checkBill ? 'Ask Mohan to check' : 'Take the customer’s part'}</h2>
+      <div className="replay-listening">
+        <div className="replay-options" data-ready={Boolean(take.url)}>
+          <button type="button" className="btn-primary-arch" disabled={active} onClick={() => toggle('example')}>
+            {current?.part === 'example' ? 'Stop example' : 'Play the exchange'}
+          </button>
+          {take.url && <button type="button" data-my-line className="btn-primary-arch" disabled={active} onClick={() => toggle('mine')}>
+            {current?.part === 'mine' ? 'Stop my replay' : 'Play with my voice'}
+          </button>}
         </div>
-        <div className="replay-cue" aria-live="polite" aria-atomic="true">
-          <strong>{current
-            ? (isMine ? 'You' : voice.role === 'assistant' ? 'Mohan' : 'Customer') + ' · ' + (current.index + 1) + ' of ' + lines.length
-            : 'Your line'}</strong>
-          {isMine ? <p>Your recording is playing.</p> : <>
-            <p lang="hi">{voice.text}</p>
-            <p lang="hi-Latn">{voice.roman}</p>
-            <p>{voice.english}</p>
-          </>}
+        <div className="cue-space">
+          {/* Reserve the tallest line at this width. Stop stays under a finger when
+              a longer reply starts or personal audio replaces the example. */}
+          <div className="cue-measure" aria-hidden="true">
+            {lines.map(row => <div key={row.key}>
+              <strong>{speaker(row)} · 2 of {lines.length}</strong>
+              <p lang="hi">{row.text}</p>
+              <p lang="hi-Latn">{row.roman}</p>
+              <p>{row.english}</p>
+            </div>)}
+          </div>
+          <div className="replay-cue" aria-live="polite" aria-atomic="true">
+            <strong>{current
+              ? (isMine ? 'You' : speaker(voice)) + ' · ' + (current.index + 1) + ' of ' + lines.length
+              : checkBill ? 'Your line · Suggested reply' : 'Your line'}</strong>
+            {isMine ? <p>Your recording is playing.</p> : <>
+              <p lang="hi">{voice.text}</p>
+              <p lang="hi-Latn">{voice.roman}</p>
+              <p>{voice.english}</p>
+            </>}
+          </div>
         </div>
-      </div>
-      <div className="replay-options" data-ready={Boolean(take.url)}>
-        <button type="button" className="btn-primary-arch" disabled={active} onClick={() => toggle('example')}>
-          {current?.part === 'example' ? 'Stop example' : 'Play the exchange'}
-        </button>
-        {take.url && <button type="button" data-my-line className="btn-primary-arch" disabled={active} onClick={() => toggle('mine')}>
-          {current?.part === 'mine' ? 'Stop my replay' : 'Play with my voice'}
-        </button>}
       </div>
       {recordingSupport() ? (
         <div className="record-controls">
-          <p id="takePrivacy">Record up to {TAKE_LIMIT_SECONDS} seconds here. Your voice stays on this device and clears when you leave or switch tabs.</p>
+          <p id="takePrivacy">Record up to {TAKE_LIMIT_SECONDS} seconds on this device. Leaving or switching tabs clears your voice. Mohan’s replies stay the same.</p>
           <div className="replay-options">
             <button ref={recordControl} type="button" aria-describedby="takePrivacy" className="btn-secondary-arch" onClick={record}>
               {take.state === 'recording' ? 'Finish recording' : active ? 'Cancel recording' : take.url ? 'Record again' : 'Record my line'}

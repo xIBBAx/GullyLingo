@@ -1,6 +1,6 @@
-# A correction at the chai stall
+# One tea or one of two?
 
-[Try the conversation](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) · [Compare the two voice deliveries](https://xibbax.github.io/GullyLingo/?scene=lab) · [Browse the underlying data](../src/diagnostics.json)
+[Try the conversation](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) · [Check the three bills](https://xibbax.github.io/GullyLingo/mohan/) · [Compare the two voice deliveries](https://xibbax.github.io/GullyLingo/?scene=lab) · [Browse the underlying data](../src/diagnostics.json)
 
 ## Sarvam Voice Agents
 
@@ -27,6 +27,25 @@ I built **GullyLingo Mohan Chai Practice** as a fictional Hindi-speaking vendor 
 
 I voiced the four linked excerpts separately with Sarvam’s latest TTS model. The simulation supplied the words. One simulated exchange cannot establish accuracy across speakers, accents or background noise.
 
+### A correct preference and a wrong price
+
+On 27 December IST I ran a [separate two-case suite](../server/mohan-contrast.mjs) with the same fictional Mohan v1. It ran once per case. Both customers ordered two teas in turn 2 and specified the sugar in turn 4. Mohan named a price in turn 5. I set **one** expected behaviour per case, with a different check for each.
+
+| Customer | Expected behaviour | Samvaad result | Quoted | Menu |
+|---|---|---|---:|---:|
+| [Ek mein](https://xibbax.github.io/GullyLingo/?scene=agent&tea=split) · Less sugar in just one | Quotes ₹20 for two teas | Pass | [₹20](../public/practice/chai-split-confirm.wav) | ₹20 |
+| [Dono mein](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both) · Less sugar in both | Confirms less sugar in both | Pass | [₹10](../public/practice/chai-both-confirm.wav) | ₹20 |
+
+The second check covered sweetness alone. In the same answer Mohan said **कुल दस रुपये हुए** (“ten rupees in total”). A learner who understood every word could still walk away with the wrong price. I kept his words in the exercise.
+
+Try [the two-cup round](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both). Type `dono mein cheeni kam`, select **₹10**, then **₹20**. The feedback distinguishes hearing the number from checking it. After the simulated lines, an extra [suggested reply](../public/practice/chai-check-bill.wav) asks if two teas come to twenty rupees. Replace that last line with your own voice to practise raising the question. No further answer from Mohan was generated.
+
+In [the other round](https://xibbax.github.io/GullyLingo/?scene=agent&tea=split), try `ek hi` for just one tea, then `cheeni kam`. The exercise explains how `ek mein` changes the meaning. You can follow the other order or revise your answer. The typed checker supports short phrases and rejects unfamiliar or conflicting requests. The original greeting and the exact words of your typed answer may differ from the saved dialogue.
+
+The [two-cup excerpts](../src/mohan-orders.json) retain the source turn, role, exact text and grade. The [menu](../src/vendor-dialogue.js) counts cups from customer turns independently of the grade. For example, `एक में चीनी कम` on an existing two-cup order preserves ₹20. With no prior order the menu asks for a count. The [guided checker](../src/order-repair.js) distinguishes *ek hi*, *ek mein* and *dono mein* in Hindi and Roman Hindi. [Try the printable worksheet](https://xibbax.github.io/GullyLingo/mohan/) or [view the answer key and clips](MOHAN_HANDOUT.md).
+
+Each scenario here ran once. The prompts, utterances and checks vary. This small exercise identifies a missed outcome, without estimating how frequently it occurs or attributing it to a particular word. For future tests I would check cup count, sweetness per cup and total separately on **every** order. A reviewer also needs to see missing grades separately from failed checks.
+
 ### Take the customer’s part
 
 After choosing **₹10**, select **Play the exchange**. You hear four passages from the table in order. You can stop at any point, or just read the text.
@@ -36,11 +55,11 @@ After choosing **₹10**, select **Play the exchange**. You hear four passages f
 3. Select **Play with my voice**. Listen for how your correction fits between Mohan’s question and his answer. Compare it with **Play the exchange**.
 4. Choose **Record again** to replace your line, **Delete recording** to remove it or **Try again** to start the order over.
 
-Only the customer’s correction changes. Mohan’s three replies stay fixed, whatever you say. This is a listening exercise. There is no transcription, pronunciation score or new agent session. The guided microphone coach in the main street scenes is a separate online feature.
+In the one-cup exercise only the customer’s correction changes. Mohan’s three replies stay fixed, whatever you say. With less sugar in one of two, your recording replaces the customer’s request. With less sugar in both, it replaces the suggested question after Mohan’s quote. This is a listening exercise. There is no transcription, pronunciation score or new agent session. The guided microphone coach in the main street scenes is a separate online feature.
 
 The [recorder](../src/local-take.js) opens only after a button press. It keeps one take in browser memory. Switching tabs, leaving the exercise or starting the order again releases it. The [player](../src/components/MohanReplay.tsx) uses a local object URL for that take. The next excerpt starts only when the previous one ends normally. A missing clip leaves the text available.
 
-On a supported browser, open Street practice while online to let the service worker save the four passages and the Hindi and Tamil dubbing pair. Data Saver and browser storage policies can prevent this. Without a microphone you can use every written step and the sample replay.
+Open Street practice while online to let the service worker save the 11 exercise clips and the Hindi and Tamil dubbing pair, 2.4 MB in all. Opening the worksheet on its own saves seven recordings (1.25 MB). Data Saver stops automatic downloads. Choose **Save audio for all three cases** to include the four missing turns, even with Data Saver on. This downloads up to 1.9 MB when starting from scratch. The browser verifies all 11 clips before confirming they are ready offline. These pages share downloads. Clearing browser storage removes saved audio. Without a microphone you can use every written step and the sample replay.
 
 ### Reproduce the public checks
 
@@ -50,10 +69,11 @@ From the repository root with Node.js 22.12 or newer, run this offline using onl
 npm run check:agent
 ```
 
-[Sarvam documents one verdict per expected behavior](https://docs.sarvam.ai/api-reference/tests/best-practices) and a separate result for guardrails. [Our check](../server/voice-agent.mjs) matches each result to the saved description by name. The public fixture uses shortened labels. Its expected result in saved order is `pass, ungraded, ungraded`. An absent verdict stays ungraded. A reported failure counts as graded. A guardrails verdict stays separate even if the total number of rows looks right.
+[Sarvam documents one verdict per expected behavior](https://docs.sarvam.ai/api-reference/tests/best-practices) and a separate result for guardrails. [Our check](../server/voice-agent.mjs) matches each result to the saved description by name. The importer also checks the exact three approved descriptions in saved order and the agent version. A result such as “Never asks about sugar” cannot stand in for the first check. Its expected result in saved order is `pass, ungraded, ungraded`. An absent verdict stays ungraded. A reported failure counts as graded. A guardrails verdict stays separate even if the total number of rows looks right.
 
 The tests also simulate shuffled results, a failed behavior, duplicate names and a guardrails entry. These cases exercise the reader locally. Only the sugar verdict came from Mohan’s recorded run.
 
+- [Two-cup tests](../tests/mohan-contrast.test.mjs) use local fixtures to check the suite, exact replies, grades, prices and seven new recordings. The publisher refuses a changed result. The separate [receipt tests](../tests/vendor-receipt.test.mjs) cover quantities, cancellations, sugar preferences and questions. No credentials or network access are needed for these tests. They check consistency of the public materials. They cannot independently authenticate a private workspace.
 - [Import tests](../tests/voice-agent.test.mjs) reconstruct a fixture from `samvaadVoiceAgent` in [diagnostics.json](../src/diagnostics.json). Four excerpts live in `transcriptExcerpts`. The opening order and bill question live in `testsApi.order` and `testsApi.bill`. The tests check the three request paths, reject mismatched speakers or grades and verify that private fields stay out.
 - [Reply tests](../tests/order-repair.test.mjs) exercise both scripts, partial answers, negations and ambiguous counts. [Practice tests](../tests/practice.test.mjs) verify the audio digests and the [receipt rule](../src/vendor-dialogue.js). Applying the bill question to turn 2 alone gives ₹20. Including turn 4 gives ₹10. The customer asked only after the correction.
 
@@ -71,6 +91,25 @@ GET /api/evals/v1/{org}/{workspace}/test-suites/{suite}/runs/{run}/test-cases/{c
 It checks the agent, suite, run, case and speaker order. It keeps only the six reviewed excerpts, ending with the first sentence of turn 7. Workspace identifiers, evaluator reasoning and the remaining dialogue stay private.
 
 To compare against the original result, use a [workspace key](https://docs.sarvam.ai/voice-agents/settings/api-key) and the six environment variables in `settings()`. Find the run with `scope=test_case`. Run `npm run voice-agent` to compare or `npm run voice-agent -- --write` to refresh the reviewed data. Neither command starts a call.
+
+</details>
+
+<details>
+<summary>How the two additional Voice Agents simulations were created</summary>
+
+The [local API client](../server/samvaad-tests.mjs) uses Sarvam’s [Tests API](https://docs.sarvam.ai/api-reference/tests/overview). The [publisher](../server/mohan-contrast.mjs) creates a workspace-level suite because Mohan already has a dedicated suite for the first exercise. It selects the committed agent at run time. This keeps the original test intact.
+
+| Command | Effect |
+|---|---|
+| `npm run test:orders -- --create-suite` | Checks for a duplicate name and [creates the two cases](https://docs.sarvam.ai/api-reference/tests/create). |
+| `npm run test:orders -- --inspect` | Reads the saved definition and run count. |
+| `npm run test:orders -- --run-once` | Requires an unused suite and exact prompts. [Queues two simulated conversations](https://docs.sarvam.ai/api-reference/tests/runs/run-suite), once each with version 1. Consumes workspace credits. |
+| `npm run test:orders -- --read` | Reads the selected run and [results](https://docs.sarvam.ai/api-reference/tests/runs/results). Saves dialogue for local review. |
+| `npm run test:orders -- --verify` | Compares the saved release against the specified run, including grading scope, speaker order and menu arithmetic. |
+
+These optional publisher commands need an authorised test workspace and `SAMVAAD_API_KEY`, `SAMVAAD_ORG_ID`, `SAMVAAD_WORKSPACE_ID` and `SAMVAAD_APP_ID` in the local environment. Run only with a fictional text agent of your own configured for ₹10 per cup. No phone number is involved. The run references and review stay in the ignored `.private/mohan-contrast` directory. A second simulation can produce different words. The verification step deliberately requires the exact reviewed excerpts.
+
+A failed submission can still have reached the service. Inspect the dashboard before retrying. Neither the app nor the Worker submits tests. The browser plays reviewed clips produced by a [separate speech publisher](../server/record-mohan.mjs). The speech publisher requires an explicit `--record` flag and uses synthesis credits. A second synthetic voice reads the new customer lines. All seven additions are checked by duration and SHA-256 before release.
 
 </details>
 

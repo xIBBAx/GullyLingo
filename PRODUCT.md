@@ -16,7 +16,7 @@ Help someone get through a short exchange. Practise an order, a correction, a fa
 
 ## Positioning
 
-The same line can be heard in textbook and conversational delivery. A learner can practise in a scene, compare a recording and take six questions and answers offline. The listening study makes the differences in timing audible and measurable.
+The same line can be heard in textbook and conversational delivery. A learner can practise in a scene, compare a recording and take six questions and answers offline. The listening study makes the differences in timing audible and measurable. Three Hindi orders teach how a small change in wording affects the sugar, the number of cups or both. A bilingual worksheet asks the learner to check the price they heard.
 
 ## Operating Context
 

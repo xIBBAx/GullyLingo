@@ -1,8 +1,10 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
-import { MohanReplay, recordingSupport, type RehearsalAudio } from './MohanReplay'
+import { MohanReplay, type RehearsalAudio } from './MohanReplay'
 import '../styles/order.css'
 import diagnostics from '../diagnostics.json'
-import { INITIAL_ORDER, checkOrderReply } from '../order-repair.js'
+import { START_TEA, applyTeaReply } from '../order-repair.js'
+import { CHAI_PRICE } from '../vendor-dialogue.js'
+import orders from '../mohan-orders.json'
 
 type AudioProps = { play: (url: string, preserve?: boolean, onError?: (message: string) => void) => void }
 
@@ -16,10 +18,8 @@ function useSavedVoice(start: AudioProps['play']) {
     setError('')
     start(url, false, setError)
   }
-  return { play, alert: error && <p ref={message} role="alert">{error}</p> }
+  return { play, clear: () => setError(''), alert: error && <p ref={message} role="alert">{error}</p> }
 }
-
-const { transcriptExcerpts: lines, testsApi: exercise, savedChecks } = diagnostics.samvaadVoiceAgent
 
 function Clip({ name, label, play }: AudioProps & { name: string; label: string }) {
   return (
@@ -29,104 +29,214 @@ function Clip({ name, label, play }: AudioProps & { name: string; label: string 
   )
 }
 
+const { transcriptExcerpts: original, testsApi: exercise, savedChecks } = diagnostics.samvaadVoiceAgent
+
+type Tea = 'one' | 'split' | 'both'
+const cups = (tea: Tea) => tea === 'one' ? exercise.correctedCups : orders.cups
+const menu = (tea: Tea) => cups(tea) * CHAI_PRICE
+const price = (tea: Tea) => tea === 'one' ? exercise.totalRupees : orders[tea].quotedRupees
+
+const scripts = {
+  one: {
+    lines: original,
+    title: 'You ordered two. Now you need one.',
+    instruction: 'Ask for one tea with less sugar.',
+    label: 'Just one tea',
+    reply: 'Ek hi kar dijiye, cheeni kam.',
+    prompt: 'Ek hi kar dijiye…',
+    clue: '“Ek hi” means just one tea.',
+    lesson: '“Ek hi” changed the count. “Cheeni kam” asked for less sugar.',
+    end: 'One tea, less sugar, ₹' + exercise.totalRupees + '.',
+    next: 'split'
+  },
+  split: {
+    lines: orders.split.lines,
+    title: 'Only yours needs less sugar.',
+    instruction: 'Your friend wants a regular tea. Keep both cups.',
+    label: 'Less sugar in one',
+    reply: 'Ek mein cheeni kam.',
+    prompt: 'Ek mein…',
+    clue: '“Ek mein” means in one of the two teas.',
+    lesson: '“Ek mein” changed the sugar in one cup. You still ordered two teas.',
+    end: 'One regular, one with less sugar.',
+    next: 'both'
+  },
+  both: {
+    lines: [...orders.both.lines, orders.suggestedReply],
+    title: 'Less sugar in both teas.',
+    instruction: 'Order for two, then check what Mohan charges.',
+    label: 'Less sugar in both',
+    reply: 'Dono mein cheeni kam.',
+    prompt: 'Dono mein…',
+    clue: '“Dono” keeps both cups.',
+    lesson: 'Mohan got the sugar right. He quoted the price of just one tea.',
+    end: 'Two teas cost ₹' + menu('both') + '.',
+    next: 'one'
+  }
+} as const
+
+function TestNotes({ tea }: { tea: Tea }) {
+  return (
+    <details className="repair-details">
+      <summary>What Samvaad checked</summary>
+      {tea === 'one' ? <>
+        <p>First order · <span lang="hi">{exercise.order.text}</span></p>
+        <p><strong>Graded by Samvaad</strong> · {exercise.reportedChecks} of {savedChecks} checks. Mohan passed by asking how much sugar to add.</p>
+        <p><strong>Checked against the transcript</strong> · The Tests API left {exercise.ungradedChecks} checks ungraded. Mohan confirmed one tea with less sugar in turn 5 and quoted ₹{exercise.totalRupees} in turn 7.</p>
+      </> : <>
+        <p>First order · <span lang="hi-Latn">{orders.openingOrder}</span></p>
+        <p><strong>Graded by Samvaad</strong> · {orders[tea].check} The agent passed that check.</p>
+        <p><strong>Checked against the menu</strong> · Mohan quoted ₹{price(tea)} in turn 5. Two teas cost ₹{menu(tea)}.
+          {tea === 'both' && ' The test only graded sweetness. We added the question about the price as a suggested reply.'}</p>
+      </>}
+      <p>These words come from a Sarvam Voice Agents simulation. We generated the voices separately with Sarvam’s latest speech model. This exercise checks short written replies on this device.</p>
+      <p><a href="./mohan/" target="_blank" rel="noreferrer">Compare all three bills on a worksheet</a></p>
+      <p><a href="https://github.com/xIBBAx/GullyLingo/blob/main/docs/STREET_PRACTICE.md#sarvam-voice-agents" target="_blank" rel="noreferrer">See the tests and transcript excerpts</a></p>
+    </details>
+  )
+}
+
+function initialOrder(): Tea {
+  const value = new URL(location.href).searchParams.get('tea')
+  return value === 'both' || value === 'split' ? value : 'one'
+}
+
+function setOrderLink(tea: Tea) {
+  const link = new URL(location.href)
+  if (tea === 'one') link.searchParams.delete('tea')
+  else link.searchParams.set('tea', tea)
+  window.history.replaceState(null, '', link)
+}
+
 export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio & { stage: (cue: React.ReactNode) => React.ReactNode }) {
-  const { play, alert } = useSavedVoice(start)
+  const { play, alert, clear } = useSavedVoice(start)
+  const [tea, setTea] = useState<Tea>(initialOrder)
+  const [phase, setPhase] = useState<0 | 1 | 2>(0)
   const [hearing, setHearing] = useState('')
+  const [clue, setClue] = useState('')
+  const [order, setOrder] = useState(START_TEA)
+  const [alternate, setAlternate] = useState<Tea | null>(null)
+  const [draft, setDraft] = useState('')
+  const [typedHint, setTypedHint] = useState(false)
+  const heardMohan = useRef(false)
+  const reply = useRef<HTMLInputElement>(null)
+  const prompt = useRef<HTMLButtonElement>(null)
+  const hint = useRef<HTMLDivElement>(null)
   const detach = useRef<(() => void) | null>(null)
+  const prior = useRef({ phase, tea })
+  const scene = scripts[tea]
+  const line = scene.lines[phase === 0 ? 0 : phase === 2 && tea === 'one' ? 3 : 2]
+  const correction = scene.lines[1]
+  const changed = order !== START_TEA
+  const mismatch = price(tea) !== menu(tea)
+
   useLayoutEffect(() => () => { detach.current?.() }, [])
+  useLayoutEffect(() => {
+    if (clue) hint.current?.scrollIntoView({ block: 'nearest' })
+    if (prior.current.phase === phase && prior.current.tea === tea) return
+    prior.current = { phase, tea }
+    const sheet = prompt.current?.closest('#chaiRepair')
+    const action = phase === 2 ? sheet?.querySelector<HTMLButtonElement>('.replay-listening button') : prompt.current
+    action?.focus({ preventScroll: true })
+    const target = phase === 1 ? sheet?.querySelector('.order-choices') : phase === 2 ? action : sheet?.querySelector('#repairTitle')
+    const top = prompt.current?.closest('.order-caption')
+    top?.scrollIntoView({ block: 'nearest' })
+    // On small screens the quoted bill can be several lines tall. Keep the
+    // next decision visible and the focused control within the viewport.
+    if (target && target.getBoundingClientRect().bottom > window.innerHeight) {
+      target.scrollIntoView({ block: 'nearest' })
+      if (phase === 1 && prompt.current && prompt.current.getBoundingClientRect().top < 0) {
+        sheet?.querySelector<HTMLHeadingElement>('#repairTitle')?.focus({ preventScroll: true })
+      }
+    }
+  }, [phase, tea, clue, typedHint])
+
   const say = (key: string) => {
     if (hearing === key) {
       stop()
       return
     }
-    if (key === 'ask' || key === 'confirm') heardMohan.current = true
+    heardMohan.current = true
     play('./practice/chai-' + key + '.wav')
     setHearing(key)
     detach.current = watch(() => setHearing(''))
   }
-  const [phase, setPhase] = useState(0)
-  const [clue, setClue] = useState('')
-  const [order, setOrder] = useState(INITIAL_ORDER)
-  const [draft, setDraft] = useState('')
-  const reply = useRef<HTMLInputElement>(null)
-  const [typedHint, setTypedHint] = useState(false)
-  const heardMohan = useRef(false)
-  const previousPhase = useRef(phase)
-  const prompt = useRef<HTMLButtonElement>(null)
-  const hint = useRef<HTMLParagraphElement>(null)
 
-  useLayoutEffect(() => {
-    if (clue) hint.current?.scrollIntoView({ block: 'nearest' })
-    // Only move focus when a choice or retry button has been replaced.
-    if (previousPhase.current === phase) return
-    previousPhase.current = phase
-    prompt.current?.focus({ preventScroll: true })
-    prompt.current?.closest('.order-caption')?.scrollIntoView({ block: 'nearest' })
-  }, [phase, clue, typedHint])
+  const reset = (next: Tea) => {
+    stop()
+    clear()
+    heardMohan.current = false
+    setTea(next)
+    setOrderLink(next)
+    setOrder(START_TEA)
+    setDraft('')
+    setClue('')
+    setAlternate(null)
+    if (phase === 0 && tea === next) reply.current?.focus()
+    setPhase(0)
+  }
+
+  const checkBill = (next: Tea) => {
+    clear()
+    setTea(next)
+    setOrderLink(next)
+    setDraft('')
+    setClue('')
+    setAlternate(null)
+    setPhase(1)
+    if (heardMohan.current) say(scripts[next].lines[2].key)
+    else stop()
+  }
 
   const answer = (text: string, typed: boolean) => {
     if (!text.trim() || phase !== 0) return
-    const result = checkOrderReply(text, order)
-    setOrder(result.order)
-    if (result.ready) {
-      setDraft('')
-      setClue('')
-      setPhase(1)
-      if (heardMohan.current) say('confirm')
-      return
-    }
+    const { order: next, result } = applyTeaReply(text, order)
+    setOrder(next)
+    if (result === tea) return checkBill(tea)
     setTypedHint(typed)
-    setClue(typed ? result.feedback : '“Dono” keeps both cups. Try “ek hi” for just one.')
+    setAlternate(result)
+    if (result) setClue(scripts[result].clue + ' ' + scene.clue)
+    else if (next === order) setClue('I couldn’t check that reply. Try a shorter phrase or choose one below.')
+    else if (!next.lessSugar && next.choice) setClue(scripts[next.choice].clue + ' Try “cheeni kam” for less sugar.')
+    else setClue((next.lessSugar ? 'Less sugar, still two cups. ' : 'Two cups. ') + scene.clue)
     if (typed) {
-      if (result.order !== order) setDraft('')
+      if (next !== order) setDraft('')
       else reply.current?.select()
       reply.current?.focus({ preventScroll: true })
     }
   }
 
-  const startAgain = () => {
-    stop()
-    heardMohan.current = false
-    setOrder(INITIAL_ORDER)
-    setDraft('')
-    setClue('')
-    if (phase === 0) reply.current?.focus()
-    setPhase(0)
-  }
-
-  const select = (correct: boolean) => {
-    if (phase === 0) {
-      answer(correct ? 'Ek hi kar dijiye, cheeni kam.' : 'Dono mein cheeni kam.', false)
-      return
-    }
-    if (!correct) {
+  const pay = (amount: number) => {
+    if (phase !== 1) return
+    if (amount !== menu(tea)) {
       setTypedHint(false)
-      setClue('Mohan changed the order to one cup. Each cutting chai costs ₹10.')
+      setClue(mismatch ? 'Mohan did say ten. At ₹10 each, what do two cups cost?'
+        : tea === 'one' ? 'Mohan confirmed one cup at ₹10.' : 'One cup has less sugar. Both still cost ₹10 each.')
       return
     }
+    clear()
     setClue('')
     setPhase(2)
-    if (heardMohan.current) say('total')
+    if (tea === 'one' && heardMohan.current) say('total')
     else stop()
   }
-
-  const feedback = <p ref={hint} role="status" className="repair-feedback">{clue}</p>
-
-  const key = ['ask', 'confirm', 'total'][phase]
-  const line = lines.find(item => item.key === key)!
-  const correction = lines.find(item => item.key === 'change')!
-  const edited = order.cups !== INITIAL_ORDER.cups || order.lessSugar
+  const feedback = <div ref={hint} className="repair-feedback" data-empty={!clue}>
+    <p role="status" aria-atomic="true">{clue}</p>
+    {alternate && <button type="button" className="order-text-button" onClick={() => checkBill(alternate)}>
+      Check that bill instead
+    </button>}
+  </div>
 
   return (
-    <section id="chaiRepair" aria-labelledby="repairTitle">
+    <section id="chaiRepair" aria-labelledby="repairTitle" data-tea={tea} data-step={phase}>
       {stage(
         <div className="order-caption">
-          <button type="button" ref={prompt} onClick={() => say(key)}
-            aria-label={hearing === key ? 'Stop audio' : phase === 2 ? 'Hear the price' : 'Hear Mohan'}>
+          <button type="button" ref={prompt} onClick={() => say(line.key)}
+            aria-label={hearing === line.key ? 'Stop audio' : phase === 2 ? 'Hear the price' : 'Hear Mohan'}>
             <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true">
-              {hearing === key ? <path fill="currentColor" d="M5 5h14v14H5z" /> :
+              {hearing === line.key ? <path fill="currentColor" d="M5 5h14v14H5z" /> :
                 <path stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"
-                  d="M3 9h4l5-5v16l-5-5H3z M16 8a6 6 0 0 1 0 8 M19 5a10 10 0 0 1 0 14"/>}
+                  d="M3 9h4v6h-4z M7 9l6-5v16l-6-5 M16 8a6 6 0 0 1 0 8 M19 5a10 10 0 0 1 0 14"/>}
             </svg>
           </button>
           <div aria-live="polite" aria-atomic="true">
@@ -138,78 +248,86 @@ export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio 
       )}
       <div className="order-sheet" data-step={phase}>
         <div className="order-brief">
-          <h1 id="repairTitle" tabIndex={-1}>{phase === 0 ? 'You ordered two. Now you need one.'
-            : phase === 1 ? 'How much do you owe?' : 'One tea, less sugar, ₹' + exercise.totalRupees + '.'}</h1>
+          <p className="order-source">Saved Hindi · Sarvam Voice Agents</p>
+          <h1 id="repairTitle" tabIndex={-1} aria-live="polite">{phase === 0 ? scene.title
+            : phase === 1 ? tea === 'one' ? 'How much do you owe?' : 'What should the bill be?' : scene.end}</h1>
           {phase === 0 ? <>
-            <p>Ask for one tea with less sugar. {recordingSupport()
-              ? 'Check the bill, then hear your voice in the exchange.'
-              : 'Check the bill, then listen to the full exchange.'}</p>
+            <p>{scene.instruction}</p>
             <div className="order-readback" aria-label="Current order" role="group">
               <strong>{order.cups} {order.cups === 1 ? 'cup' : 'cups'}</strong>
-              <span>{order.lessSugar ? 'Less sugar' : 'Sugar not set'}</span>
-              {edited && <button type="button" className="order-text-button" onClick={startAgain}>Reset order</button>}
+              <span>{order.lessSugar ? order.choice === 'split' ? 'Less sugar in one' : 'Less sugar' : '₹' + CHAI_PRICE + ' each'}</span>
+              {changed && <button type="button" className="order-text-button" onClick={() => reset(tea)}>Reset order</button>}
             </div>
           </> : phase === 1 ? <>
-            <p>₹{exercise.totalRupees / exercise.correctedCups} per cup. How many did Mohan confirm?</p>
-            <p lang="hi">{exercise.bill.text}</p>
-            <p>“That’s right. What’s the total?”</p>
+            <p>₹{CHAI_PRICE} per cup. {tea === 'one' ? 'How many did Mohan confirm?' : 'Check what Mohan said against the menu.'}</p>
+            {tea === 'one' && <><p lang="hi">{exercise.bill.text}</p><p>“That’s right. What’s the total?”</p></>}
           </> : <>
-            <p>“Ek hi” changed the count. “Cheeni kam” kept the sweetness clear.</p>
-            <button type="button" className="order-text-button" onClick={startAgain}>Try again</button>
+            {tea !== 'one' && <div className="order-readback" aria-label="Bill check" role="group">
+              <strong>{cups(tea)} × ₹{CHAI_PRICE} = ₹{menu(tea)}</strong>
+              <span>Mohan quoted ₹{price(tea)}</span>
+            </div>}
+            <p>{scene.lesson}</p>
           </>}
         </div>
         <div className="order-work">
           {alert}
-          {phase === 1 && (
-            <div className="change-line">
-              <strong>Example correction</strong>
-              <p lang="hi">{correction.text}</p><p lang="hi-Latn">{correction.roman}</p>
-              <p>{correction.english}</p>
-              <button type="button" className="order-text-button" onClick={() => say('change')}>
-                {hearing === 'change' ? 'Stop correction' : 'Hear the correction'}
-              </button>
-            </div>
-          )}
           {phase === 0 && (
             <form className="repair-compose" onSubmit={event => {
               event.preventDefault()
               answer(draft, true)
             }}>
-              <label htmlFor="repairInput">Try Hindi or Roman Hindi</label>
+              <div className="order-entry-label">
+                <label htmlFor="repairInput">Try Hindi or Roman Hindi</label>
+                <span>Checked on this device</span>
+              </div>
               <div className="repair-entry">
                 <input id="repairInput" ref={reply} type="text" dir="auto" inputMode="text"
                   maxLength={200} autoComplete="off" spellCheck={false}
-                  placeholder="Ek hi kar dijiye…"
-                  value={draft} onChange={e => setDraft(e.target.value)} />
+                  placeholder={scene.prompt} value={draft} onChange={e => setDraft(e.target.value)} />
                 <button type="submit" className="btn-primary-arch" disabled={!draft.trim()}>Reply</button>
               </div>
               {typedHint && feedback}
-              <p>Saved Sarvam Voice Agents exchange. Text stays on this device.</p>
             </form>
           )}
-          {phase < 2 ? (
-            <div className="order-choices" data-prices={phase === 1} key={phase} role="group" aria-label={phase === 0 ? 'Choose a correction' : 'Choose the total'}>
-              {phase === 0 && <strong>Or choose a reply</strong>}
-              <button type="button" className="btn-secondary-arch" onClick={() => select(phase === 1)}>
-                {phase === 0 ? <span lang="hi-Latn">Dono mein cheeni kam.</span> : '₹' + exercise.totalRupees}
-              </button>
-              <button type="button" className="btn-secondary-arch" onClick={() => select(phase === 0)}>
-                {phase === 0 ? <span lang="hi-Latn">Ek hi kar dijiye, cheeni kam.</span> : '₹' + exercise.originalCups * (exercise.totalRupees / exercise.correctedCups)}
+          {phase === 0 ? <>
+            <p className="reply-help">Or choose a reply</p>
+            <div className="order-choices" role="group" aria-label="Choose a reply">
+              {(['both', 'one', 'split'] as const).map(key =>
+                <button key={key} type="button" className="btn-secondary-arch" onClick={() => answer(scripts[key].reply, false)}>
+                  <span lang="hi-Latn">{scripts[key].reply}</span>
+                </button>
+              )}
+            </div>
+          </> : phase === 1 ? <>
+            <div className="order-choices" data-prices="true" role="group" aria-label="Choose the total">
+              {[CHAI_PRICE, CHAI_PRICE * 2].map(amount =>
+                <button key={amount} type="button" className="btn-secondary-arch" onClick={() => pay(amount)}>₹{amount}</button>
+              )}
+            </div>
+            {feedback}
+            <div className="change-line">
+              <strong>{tea === 'one' ? 'Example correction' : 'Example reply'}</strong>
+              <p lang="hi">{correction.text}</p><p lang="hi-Latn">{correction.roman}</p>
+              <p>{correction.english}</p>
+              <button type="button" className="order-text-button" onClick={() => say(correction.key)}>
+                {hearing === correction.key ? 'Stop correction' : tea === 'one' ? 'Hear the correction' : 'Hear the reply'}
               </button>
             </div>
-          ) : (
-            <MohanReplay play={start} stop={stop} watch={watch} />
+          </> : (
+            <MohanReplay key={tea} play={start} stop={stop} watch={watch} lines={scene.lines}
+              lastHint={mismatch ? 'Mohan quoted ₹10. Your question checks the ₹20 total.' : scene.lesson} />
           )}
-          {(!typedHint || phase !== 0) && feedback}
+          {!typedHint && phase === 0 && feedback}
         </div>
-        <details className="repair-details">
-          <summary>How we tested this conversation</summary>
-          <p>First order · <span lang="hi">{exercise.order.text}</span></p>
-          <p>Mohan’s words come from one Sarvam Voice Agents simulation on 26 December 2026. We voiced four excerpts separately with Sarvam’s latest TTS model. The exercise checks short typed replies on this device.</p>
-          <p><strong>Graded by Samvaad</strong> · {exercise.reportedChecks} of {savedChecks} checks. Mohan passed by asking how much sugar to add.</p>
-          <p><strong>Checked against the transcript</strong> · The Tests API left {exercise.ungradedChecks} checks ungraded. Mohan confirmed one tea with less sugar in turn 5 and quoted ₹{exercise.totalRupees} in turn 7.</p>
-          <p><a href="https://github.com/xIBBAx/GullyLingo/blob/main/docs/STREET_PRACTICE.md#sarvam-voice-agents" target="_blank" rel="noreferrer">See the test and transcript excerpts</a></p>
-        </details>
+        <div className="order-more">
+          <div className="order-actions">
+            {phase !== 0 && <button type="button" className="order-text-button" onClick={() => reset(tea)}>Try again</button>}
+            <button type="button" className="order-text-button" onClick={() => reset(scene.next)}>
+              Next order · {scripts[scene.next].label}
+            </button>
+          </div>
+          <TestNotes key={tea} tea={tea} />
+        </div>
       </div>
     </section>
   )

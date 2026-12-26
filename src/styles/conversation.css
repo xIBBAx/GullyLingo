@@ -410,7 +410,7 @@ button, a, select, input { touch-action: manipulation; }
 #agentView .practice-section header > p { order: 1; }
 #agentView .practice-section > details p { font-size: var(--type-small); }
 #agentView .practice-section > details a { overflow-wrap: anywhere; }
-#agentView .practice-listen { white-space: nowrap; }
+#agentView .practice-listen { white-space: normal; max-inline-size: 100%; }
 #agentView .practice-actions { gap: .5rem .85rem; }
 #agentView .practice-section p { line-height: 1.45; }
 @media (min-width: 940px) {
