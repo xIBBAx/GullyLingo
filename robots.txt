@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xibbax.github.io/GullyLingo/sitemap.xml
