@@ -175,6 +175,7 @@ export const App: React.FC = () => {
     const u = new URL(location.href)
     u.searchParams.set('scene', nextView)
     if (nextView !== 'pocket') u.searchParams.delete('city')
+    if (nextView !== 'report') u.searchParams.delete('listen')
     u.searchParams.set('speak', nextLang)
     u.searchParams.set('hints', nextHints)
     history.replaceState(null, '', u)

@@ -1,4 +1,4 @@
-// Interactive Empirical Beta Field Report renderer for GullyLingo v2.5.
+// Export from the original study, including links to the measured recordings.
 // Uses real measured outputs from src/field-study.json across all 10 Indian languages.
 import fieldStudy from './field-study.json'
 
@@ -13,6 +13,8 @@ export function buildFieldReportMarkdown() {
     `Recorded ${fieldStudy.generatedAtIST} with ${fieldStudy.ttsLabel}.`,
     '',
     `This run used ${s.totalClipsEvaluated} synthetic clips. We tested one pair of prompts in each of ${s.languagesTested} languages and varied pace and pitch on 24 short questions. No human listeners were scored.`,
+    '',
+    '[Hear the same Hindi exchange with both pauses](https://xibbax.github.io/GullyLingo/?scene=report&listen=hi-p100-t65) · [Compare the Bengali transcripts](https://xibbax.github.io/GullyLingo/?scene=report&listen=bn-codemix) · [Check all recording hashes](https://github.com/xIBBAx/GullyLingo/blob/main/src/study-index.json)',
     '',
     '## What changed',
     '',
@@ -30,7 +32,9 @@ export function buildFieldReportMarkdown() {
     '',
     '## Short question measurements',
     '',
-    'Quiet time includes both edges of the file. Pauses inside the active span remain intact.',
+    'Quiet time includes both edges of the file. Pauses inside the active span remain intact. The listening comparison uses the same recorded reply after the original or a version with shorter quiet edges. Network time is excluded.',
+    '',
+    '[Reproduce the measurements](https://github.com/xIBBAx/GullyLingo/blob/main/docs/LISTENING_STUDY.md)',
     '',
     '| Language | Prompt | Pace | Pitch | File (ms) | Active span (ms) | Quiet edges (ms) |',
     '|---|---|---:|---:|---:|---:|---:|',

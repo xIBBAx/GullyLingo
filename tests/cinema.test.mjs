@@ -66,13 +66,26 @@ test('video-plates manifest covers all 5 scenes and Service Worker never precach
 })
 
 test('local server serves scene artwork cleanly while blocking private files', async t => {
-  const server = createServer().listen(0, '127.0.0.1')
+  // Use the checked-in static assets, so a fresh clone exercises the same
+  // loopback handler before Vite has created dist.
+  const server = createServer({ assetRoot: new URL('../public/', import.meta.url) }).listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => server.close())
   const base = 'http://127.0.0.1:' + server.address().port
   const okRes = await fetch(base + '/scenes/chai/poster-desktop.webp')
   assert.equal(okRes.status, 200)
   assert.equal(okRes.headers.get('content-type'), 'image/webp')
+  for (const [path, type] of [
+    ['practice/study/hi-p100-t65.wav', 'audio/wav'],
+    ['voices/hi-1-model-clear.wav', 'audio/wav'],
+    ['practice/voice-lab-hindi.vtt', 'text/vtt; charset=utf-8'],
+    ['practice/voice-lab-hindi.mp4', 'video/mp4']
+  ]) {
+    const clip = await fetch(base + '/' + path)
+    assert.equal(clip.status, 200, path)
+    assert.equal(clip.headers.get('content-type'), type)
+    assert.deepEqual(Buffer.from(await clip.arrayBuffer()), readFileSync('public/' + path))
+  }
   const blocked = await fetch(base + '/scenes/../.private/.env.local')
   assert.equal(blocked.status, 404)
 })

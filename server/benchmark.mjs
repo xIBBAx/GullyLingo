@@ -4,7 +4,6 @@ import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import path from 'node:path'
 import {lesson,settings} from '../src/lesson.js'
-import {phrase} from './sarvam.mjs'
 
 export function duration(wav){
   if(wav.toString('ascii',0,4)!=='RIFF'||wav.toString('ascii',8,12)!=='WAVE')throw Error('Expected WAV')
@@ -35,6 +34,7 @@ export function duration(wav){
   return {rateHz:rate,clipMs:ms(count),spanMs:ms(Math.max(0,last-first))}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  const { phrase } = await import('./sarvam.mjs')
   const rows=[]
   for(const [step,row] of lesson.entries())for(const mode of settings){
     const data=phrase(step,'line',mode,1)

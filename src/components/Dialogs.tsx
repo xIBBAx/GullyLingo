@@ -157,6 +157,10 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ open, isLive, onClose })
         <p>
           While online, save a city in <strong>Pocket</strong>. Each saved pack has six exchanges and twelve clips. Turn on <strong>Hear both sides</strong> to play the question first.
         </p>
+        <p className="project-credit">
+          GullyLingo was built by <a href="https://ibrahimsultan.com/about" target="_blank" rel="noopener noreferrer">Ibrahim Sultan</a> for the Sarvam Year-End Hackathon.
+          {' '}<a href="https://github.com/xIBBAx/GullyLingo" target="_blank" rel="noopener noreferrer">Source and study notes</a>
+        </p>
         <button type="button" id="gotit" className="btn-primary-arch" onClick={onClose}>
           Continue
         </button>

@@ -1,0 +1,330 @@
+{
+  "scores": [
+    "Performance",
+    "Accessibility",
+    "Best Practices",
+    "SEO"
+  ],
+  "measures": [
+    "FCP ms",
+    "LCP ms",
+    "TBT ms",
+    "CLS",
+    "Speed Index ms",
+    "Bytes"
+  ],
+  "results": [
+    {
+      "tag": "v31-mobile",
+      "version": "13.9.1",
+      "time": "2026-12-26T06:10:31.583Z",
+      "url": "https://xibbax.github.io/GullyLingo/",
+      "scores": [
+        75,
+        93,
+        100,
+        100
+      ],
+      "measures": [
+        1151.48,
+        5801.48,
+        212,
+        0.0019,
+        2015.3307,
+        1568823
+      ],
+      "config": {
+        "formFactor": "mobile",
+        "throttlingMethod": "simulate",
+        "throttling": {
+          "rttMs": 150,
+          "throughputKbps": 1638.4,
+          "requestLatencyMs": 562.5,
+          "downloadThroughputKbps": 1474.5600000000002,
+          "uploadThroughputKbps": 675,
+          "cpuSlowdownMultiplier": 4
+        },
+        "screenEmulation": {
+          "mobile": true,
+          "width": 412,
+          "height": 823,
+          "deviceScaleFactor": 1.75,
+          "disabled": false
+        }
+      }
+    },
+    {
+      "tag": "v31-desktop",
+      "version": "13.9.1",
+      "time": "2026-12-26T06:11:31.122Z",
+      "url": "https://xibbax.github.io/GullyLingo/",
+      "scores": [
+        92,
+        93,
+        100,
+        100
+      ],
+      "measures": [
+        478.717,
+        798.717,
+        0,
+        0.1722,
+        845.7159,
+        3292277
+      ],
+      "config": {
+        "formFactor": "desktop",
+        "throttlingMethod": "simulate",
+        "throttling": {
+          "rttMs": 40,
+          "throughputKbps": 10240,
+          "requestLatencyMs": 0,
+          "downloadThroughputKbps": 0,
+          "uploadThroughputKbps": 0,
+          "cpuSlowdownMultiplier": 1
+        },
+        "screenEmulation": {
+          "mobile": false,
+          "width": 1350,
+          "height": 940,
+          "deviceScaleFactor": 1,
+          "disabled": false
+        }
+      }
+    },
+    {
+      "tag": "v32-mobile",
+      "version": "13.9.1",
+      "time": "2026-12-26T07:26:11.318Z",
+      "url": "https://xibbax.github.io/GullyLingo/",
+      "scores": [
+        99,
+        100,
+        100,
+        100
+      ],
+      "measures": [
+        1189.699,
+        1939.699,
+        0,
+        0.0008,
+        2004.3718,
+        999568
+      ],
+      "config": {
+        "formFactor": "mobile",
+        "throttlingMethod": "simulate",
+        "throttling": {
+          "rttMs": 150,
+          "throughputKbps": 1638.4,
+          "requestLatencyMs": 562.5,
+          "downloadThroughputKbps": 1474.5600000000002,
+          "uploadThroughputKbps": 675,
+          "cpuSlowdownMultiplier": 4
+        },
+        "screenEmulation": {
+          "mobile": true,
+          "width": 412,
+          "height": 823,
+          "deviceScaleFactor": 1.75,
+          "disabled": false
+        }
+      }
+    },
+    {
+      "tag": "v32-mobile-2",
+      "version": "13.9.1",
+      "time": "2026-12-26T07:27:07.746Z",
+      "url": "https://xibbax.github.io/GullyLingo/",
+      "scores": [
+        98,
+        100,
+        100,
+        100
+      ],
+      "measures": [
+        909.775,
+        1659.775,
+        162.0,
+        0.0008,
+        909.775,
+        999609
+      ],
+      "config": {
+        "formFactor": "mobile",
+        "throttlingMethod": "simulate",
+        "throttling": {
+          "rttMs": 150,
+          "throughputKbps": 1638.4,
+          "requestLatencyMs": 562.5,
+          "downloadThroughputKbps": 1474.5600000000002,
+          "uploadThroughputKbps": 675,
+          "cpuSlowdownMultiplier": 4
+        },
+        "screenEmulation": {
+          "mobile": true,
+          "width": 412,
+          "height": 823,
+          "deviceScaleFactor": 1.75,
+          "disabled": false
+        }
+      }
+    },
+    {
+      "tag": "v32-mobile-3",
+      "version": "13.9.1",
+      "time": "2026-12-26T07:27:27.154Z",
+      "url": "https://xibbax.github.io/GullyLingo/",
+      "scores": [
+        90,
+        100,
+        100,
+        100
+      ],
+      "measures": [
+        911.141,
+        1661.141,
+        392.5,
+        0.0008,
+        911.141,
+        999601
+      ],
+      "config": {
+        "formFactor": "mobile",
+        "throttlingMethod": "simulate",
+        "throttling": {
+          "rttMs": 150,
+          "throughputKbps": 1638.4,
+          "requestLatencyMs": 562.5,
+          "downloadThroughputKbps": 1474.5600000000002,
+          "uploadThroughputKbps": 675,
+          "cpuSlowdownMultiplier": 4
+        },
+        "screenEmulation": {
+          "mobile": true,
+          "width": 412,
+          "height": 823,
+          "deviceScaleFactor": 1.75,
+          "disabled": false
+        }
+      }
+    },
+    {
+      "tag": "v32-desktop",
+      "version": "13.9.1",
+      "time": "2026-12-26T07:26:44.230Z",
+      "url": "https://xibbax.github.io/GullyLingo/",
+      "scores": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "measures": [
+        509.511,
+        669.511,
+        1,
+        0.0,
+        837.7189,
+        2640309
+      ],
+      "config": {
+        "formFactor": "desktop",
+        "throttlingMethod": "simulate",
+        "throttling": {
+          "rttMs": 40,
+          "throughputKbps": 10240,
+          "requestLatencyMs": 0,
+          "downloadThroughputKbps": 0,
+          "uploadThroughputKbps": 0,
+          "cpuSlowdownMultiplier": 1
+        },
+        "screenEmulation": {
+          "mobile": false,
+          "width": 1350,
+          "height": 940,
+          "deviceScaleFactor": 1,
+          "disabled": false
+        }
+      }
+    },
+    {
+      "tag": "v32-desktop-2",
+      "version": "13.9.1",
+      "time": "2026-12-26T07:27:17.465Z",
+      "url": "https://xibbax.github.io/GullyLingo/",
+      "scores": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "measures": [
+        452.459,
+        612.459,
+        0,
+        0.0,
+        646.4311,
+        2640244
+      ],
+      "config": {
+        "formFactor": "desktop",
+        "throttlingMethod": "simulate",
+        "throttling": {
+          "rttMs": 40,
+          "throughputKbps": 10240,
+          "requestLatencyMs": 0,
+          "downloadThroughputKbps": 0,
+          "uploadThroughputKbps": 0,
+          "cpuSlowdownMultiplier": 1
+        },
+        "screenEmulation": {
+          "mobile": false,
+          "width": 1350,
+          "height": 940,
+          "deviceScaleFactor": 1,
+          "disabled": false
+        }
+      }
+    },
+    {
+      "tag": "v32-desktop-3",
+      "version": "13.9.1",
+      "time": "2026-12-26T07:27:37.295Z",
+      "url": "https://xibbax.github.io/GullyLingo/",
+      "scores": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "measures": [
+        249.748,
+        409.748,
+        19,
+        0.0,
+        431.6258,
+        2640227
+      ],
+      "config": {
+        "formFactor": "desktop",
+        "throttlingMethod": "simulate",
+        "throttling": {
+          "rttMs": 40,
+          "throughputKbps": 10240,
+          "requestLatencyMs": 0,
+          "downloadThroughputKbps": 0,
+          "uploadThroughputKbps": 0,
+          "cpuSlowdownMultiplier": 1
+        },
+        "screenEmulation": {
+          "mobile": false,
+          "width": 1350,
+          "height": 940,
+          "deviceScaleFactor": 1,
+          "disabled": false
+        }
+      }
+    }
+  ]
+}

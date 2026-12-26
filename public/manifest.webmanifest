@@ -1,15 +1,19 @@
 {
-  "name": "GullyLingo — Indian Street Survival by Ibrahim Sultan",
+  "name": "GullyLingo by Ibrahim Sultan",
   "short_name": "GullyLingo",
-  "description": "Survive real Indian street conversations in 10 languages across Mumbai, Bengaluru, Chennai, Hyderabad, Kolkata, and Ahmedabad — online with live Sarvam AI or offline in your pocket.",
+  "description": "Practise street conversations in ten Indian languages. Save a city to hear both sides of six exchanges offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "background_color": "#F6F1E7",
   "theme_color": "#244634",
   "lang": "en-IN",
-  "categories": ["education", "travel", "utilities"],
+  "categories": [
+    "education",
+    "travel",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "./icon-192.png",

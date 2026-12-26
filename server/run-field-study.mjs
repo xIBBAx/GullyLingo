@@ -27,7 +27,13 @@ if (!key || !ttsModel || !speaker) {
   process.exit(1)
 }
 
-const cacheDir = path.resolve('.private/field-study-audio')
+// New measurements are unpublished. Never replace the frozen public study or
+// the matching original WAVs. A deliberate --fresh run bypasses the old cache.
+const resultDir = path.resolve('.private/study-runs')
+fs.mkdirSync(resultDir, { recursive: true })
+const runDir = fs.mkdtempSync(path.join(resultDir, new Date().toISOString().replace(/[:.]/g, '-') + '-'))
+const cacheDir = path.join(runDir, 'audio')
+const originalDir = path.resolve('.private/field-study-audio')
 fs.mkdirSync(cacheDir, { recursive: true })
 const hash = v => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16)
 
@@ -55,10 +61,14 @@ async function synth(text, langCode, pace, pitch) {
   const id = hash([text, langCode, pace, pitch])
   const wavPath = path.join(cacheDir, id + '.wav')
   const metaPath = path.join(cacheDir, id + '.json')
-  if (fs.existsSync(wavPath) && fs.existsSync(metaPath)) {
+  const cachedAudio = path.join(originalDir, id + '.wav')
+  const cachedMetadata = path.join(originalDir, id + '.json')
+  if (!process.argv.includes('--fresh') && fs.existsSync(cachedAudio) && fs.existsSync(cachedMetadata)) {
     counts.ttsCacheHits++
-    const wav = fs.readFileSync(wavPath)
-    const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'))
+    const wav = fs.readFileSync(cachedAudio)
+    const meta = JSON.parse(fs.readFileSync(cachedMetadata, 'utf8'))
+    fs.writeFileSync(wavPath, wav)
+    fs.writeFileSync(metaPath, JSON.stringify({ latencyMs: meta.latencyMs }))
     return { wav, latencyMs: meta.latencyMs, stats: duration(wav), cached: true }
   }
   const r = await apiJson('/text-to-speech', payload, 'tts')
@@ -98,14 +108,14 @@ async function runDictate(wav, langCode, vocab) {
     ok: r.ok,
     status: r.status,
     latencyMs: r.latencyMs,
-    text: (r.data?.text || '').trim(),
-    errorDetail: r.ok ? null : (r.data?.error?.message || r.data?.detail || JSON.stringify(r.data)).slice(0, 180)
+    text: (r.data?.text || '').trim()
   }
 }
 
 async function runLid(text) {
   if (!text) return { languageCode: null, scriptCode: null }
   const r = await apiJson('/text-lid', { input: text }, 'lid')
+  if (!r.ok) throw Error('Language identification unavailable')
   return { languageCode: r.data?.language_code || null, scriptCode: r.data?.script_code || null }
 }
 
@@ -119,8 +129,10 @@ async function runPrismCheck(sceneContext, expectedIntent, intents, transcript) 
       understood: { type: 'noul', instructions: 'Would an everyday Indian street vendor immediately understand this utterance without asking to repeat?' }
     }
   }, 'prism')
-  if (!r.ok || !r.data?.answers) return { understood: 0, matched: false, confidence: 0, choice: 'error' }
-  const intent = r.data.answers.intent || {}
+  const intent = r.data?.answers?.intent
+  if (!r.ok || !intent?.choice || !Number.isFinite(intent.confidence) || !Number.isFinite(r.data?.answers?.understood?.noul)) {
+    throw Error('Incomplete intent estimate')
+  }
   const understood = Number((r.data.answers.understood?.noul ?? 0).toFixed(3))
   return {
     understood,
@@ -244,7 +256,7 @@ async function main() {
 
   // 1. Native vs Code-Switched Round-Trip Benchmark across all 10 languages
   const pairResults = []
-  let odiaSchemaBug = null
+  let odiaCodes = null
 
   for (const item of PAIR_BENCH) {
     console.log(`Testing ${item.lang} (${item.code}): native vs ${item.codemixLabel}...`)
@@ -256,23 +268,18 @@ async function main() {
       const padMs = Math.max(0, tts.stats.clipMs - tts.stats.spanMs)
       const padPct = Number(((padMs / Math.max(1, tts.stats.clipMs)) * 100).toFixed(1))
 
-      // Reproduce Odia od-IN Dictate schema bug once cleanly
-      if (item.code === 'od' && kind === 'native' && !odiaSchemaBug) {
-        const bad = await runDictate(tts.wav, 'od-IN', STREET_VOCAB)
-        odiaSchemaBug = {
-          endpoint: '/v2/dictate',
-          ttsAcceptedCode: 'od-IN',
-          dictateRejectedCode: 'od-IN',
-          dictateStatusOnOd: bad.status,
-          dictateErrorOnOd: bad.errorDetail,
-          dictateRequiredCode: 'or-IN'
-        }
+      // Record the two observed statuses. Endpoint support can change.
+      if (item.code === 'od' && kind === 'native') {
+        const trial = await runDictate(tts.wav, 'od-IN', STREET_VOCAB)
+        odiaCodes = { 'od-IN': trial.status }
       }
 
       const [saaras, dict] = await Promise.all([
         runSaaras(tts.wav),
         runDictate(tts.wav, dictateLang, STREET_VOCAB)
       ])
+      if (item.code === 'od' && kind === 'native') odiaCodes['or-IN'] = dict.status
+      if (!saaras.ok || !dict.ok || !saaras.transcript || !dict.text) throw Error('Missing transcript for ' + item.code + ' ' + kind)
       const [saarasLid, dictLid, saarasPrism, dictPrism] = await Promise.all([
         runLid(saaras.transcript),
         runLid(dict.text),
@@ -311,6 +318,7 @@ async function main() {
     const nativeRes = await evalVariant('native', item.native)
     const codemixRes = await evalVariant('codemix', item.codemix)
     const mayuraEn = await runMayuraToEn(item.native, ttsLang)
+    if (!mayuraEn.ok || !mayuraEn.english) throw Error('Missing translation for ' + item.code)
 
     pairResults.push({
       code: item.code,
@@ -382,7 +390,8 @@ async function main() {
 
   const report = {
     generatedAtIST: new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().replace('Z', '+05:30'),
-    ttsLabel: "Sarvam's latest TTS model",
+    ttsLabel: 'Sarvam speech synthesis',
+    synthesis: counts.ttsCacheHits ? 'Includes cached audio. Check the call counts.' : 'Fresh synthesis',
     methodology: 'Reproducible 10-language round-trip evaluation (TTS -> Saaras raw ASR & Dictate w/ street vocab -> Text-LID -> Sarvam Prism understood/intent -> Mayura English back-translation) + 4-language 2x3 pace x pitch prosody sweep.',
     apiCallCounts: counts,
     summary: {
@@ -401,45 +410,22 @@ async function main() {
       codemixSaarasIntentMatches,
       codemixDictateIntentMatches
     },
-    reproducibleIssues: [
-      {
-        id: 'odia-lang-code-split',
-        severity: 'high',
-        title: 'Odia language-code schema split across endpoints (od-IN vs or-IN)',
-        evidence: odiaSchemaBug,
-        impact: 'Apps calling /text-to-speech or /translate with od-IN crash with HTTP 400 when forwarding the same code to /v2/dictate.',
-        workaround: 'Normalize od-IN -> or-IN strictly for /v2/dictate while keeping od-IN on /text-to-speech, /translate, and /transliterate.'
-      },
-      {
-        id: 'silence-padding-overhead',
-        severity: 'medium',
-        title: `Length-dependent TTS silence padding: ${nativePadAvg}% on 2-clause street sentences vs. up to ${Math.max(...prosodySweep.flatMap(s => s.runs.map(r => r.paddingPct)))}% on 3-word prompts`,
-        evidence: { avgPaddingPctTwoClauseNative: nativePadAvg, avgPaddingPctTwoClauseCodemix: codemixPadAvg, sweep: prosodySweep.map(s => ({ lang: s.language, padZero: s.avgPaddingPctPitchZero, padPos: s.avgPaddingPctPitchPos })) },
-        impact: 'Two-clause street utterances (~3-4 s) stay tight (~4% padding across all 10 languages), whereas short 3-word Hindi/Malayalam prompts spike to 38-58% trailing silence.',
-        workaround: 'Measure active speech using a −40 dBFS RMS envelope instead of raw WAV file duration.'
-      },
-      {
-        id: 'script-drift-and-codemix',
-        severity: 'high',
-        title: 'Code-mixed street script drift in Saaras vs. vocabulary-guided Dictate rescue',
-        evidence: {
-          nativeScriptExactSaaras: `${nativeSaarasScriptMatches}/10`,
-          nativeScriptExactDictate: `${nativeDictateScriptMatches}/10`,
-          codemixUnderstoodAvg: codemixSaarasUnderstood,
-          nativeUnderstoodAvg: nativeSaarasUnderstood
-        },
-        impact: 'Real city speakers mix English nouns into regional grammar; running Saaras and vocabulary-assisted Dictate in parallel + Text-LID + Sarvam Prism catches script drift without penalizing accents.',
-        workaround: 'Dual-pass ASR (Saaras raw + Dictate with street vocabulary) paired with Text-LID and Sarvam Prism noul calibration.'
-      },
-      {
-        id: 'mayura-street-idiom-flips',
-        severity: 'medium',
-        title: 'Mayura literal homonym & idiom flips on street fare and pharmacy phrases',
-        evidence: { sampleBackTranslations: pairResults.map(p => ({ lang: p.language, english: p.mayuraBackTranslation })) },
-        impact: 'Raw machine translation can conflate auto meter with metro or soften dosage confirmations.',
-        workaround: 'Pair Mayura hints with human-reviewed street glosses and Sarvam Prism intent verification.'
-      }
-    ],
+    // Keep observations separate from the original human interpretation.
+    // Missing language identification must not be counted as a script match.
+    observations: {
+      dictateOdiaStatus: odiaCodes,
+      nativePadAvg,
+      codemixPadAvg,
+      shortQuestions: prosodySweep.map(s => ({
+        code: s.code,
+        minPaddingPct: Math.min(...s.runs.map(r => r.paddingPct)),
+        maxPaddingPct: Math.max(...s.runs.map(r => r.paddingPct)),
+        monotonicSpanAtZeroPitch: s.monotonicSpanAtZeroPitch
+      })),
+      mixedScriptReview: pairResults.filter(p => !p.codemix.saaras.scriptMatch || !p.codemix.dictate.scriptMatch)
+        .map(p => ({ code: p.code, saaras: p.codemix.saaras.script, dictate: p.codemix.dictate.script })),
+      translationReview: pairResults.map(p => ({ code: p.code, input: p.native.input, output: p.mayuraBackTranslation }))
+    },
     pairs: pairResults,
     prosodySweep
   }
@@ -452,13 +438,14 @@ async function main() {
     }
   }
 
-  fs.writeFileSync('src/field-study.json', serialized + '\n')
-  console.log('Saved src/field-study.json cleanly!')
+  const target = path.join(runDir, 'field-study.json')
+  fs.writeFileSync(target, serialized + '\n', { flag: 'wx' })
+  console.log('Saved private measurements to', path.relative(process.cwd(), target))
   console.log('Summary:', JSON.stringify(report.summary, null, 2))
   console.log('API calls:', JSON.stringify(counts))
 }
 
 main().catch(err => {
-  console.error(err)
+  console.error('Study stopped before completion. Check the API configuration, quota and local audio.')
   process.exit(1)
 })

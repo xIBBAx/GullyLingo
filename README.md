@@ -15,7 +15,7 @@ I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo for the B
 3. [Ask for the meter in Kannada](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en). Decline ₹150 and confirm the destination. Try a wrong reply and recover.
 4. [Open Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab) to compare speech delivery, or [save a Pocket pack](https://xibbax.github.io/GullyLingo/?scene=pocket) before losing signal.
 
-[How I tested the correction](docs/STREET_PRACTICE.md) · [44-clip study data](src/field-study.json) · [Speech measurements](BENCHMARK.md) · [Cinematic plates](docs/VIDEO_PLATES_WORKFLOW.md)
+[How I tested the correction](docs/STREET_PRACTICE.md) · [Listen to the study](docs/LISTENING_STUDY.md) · [44-clip study data](src/field-study.json) · [Speech measurements](BENCHMARK.md) · [Cinematic plates](docs/VIDEO_PLATES_WORKFLOW.md)
 
 ## What works where
 
@@ -66,6 +66,10 @@ flowchart TD
 
 ## What the speech study changed
 
+[Hear the same reply arrive 1.25 seconds sooner](https://xibbax.github.io/GullyLingo/?scene=report&listen=hi-p100-t65). Choose **Play original**, then **Shorter pause**. The second replay keeps every sample between the first and last active windows, including internal pauses. Only a long quiet edge changes. The reply is identical.
+
+[Listen to the Bengali recording](https://xibbax.github.io/GullyLingo/?scene=report&listen=bn-codemix) before reading what the recognisers returned. All 44 synthetic recordings are available on demand. You can [verify the original WAVs](docs/LISTENING_STUDY.md#reproduce-the-check) without a key.
+
 - **Timing.** Twenty longer prompts averaged 4.0% padding around the active speech span. The six short Hindi takes ranged from 10.9% to 58.3%. One 2,378 ms clip contained only 992 ms between the first and last active windows. The app separates duration from this speech span.
 - **Code-switching.** In ten paired examples, average Prism understanding scores after Saaras were 82.7% for mixed-language phrases and 81.1% for native script. These are model scores on synthetic samples. They do not measure human comprehension.
 - **Repair.** In the mixed Bengali sample, Saaras returned a Latin-script transcript containing “Sugar Comb”. Dictate used Bengali script, but still needed review. The app shows both versions and lets the learner fix either one.
@@ -77,6 +81,8 @@ flowchart TD
 On 26 December I fed the Hindi example “एक कटिंग चाय प्लीज़।” into Chromium through a simulated microphone. Both live recognizers returned the same phrase. The earlier free-form acknowledgement added a sugar preference before the customer had chosen one. The [guided branch](src/vendor-dialogue.js) now takes its response from the current scene after the coach accepts the reply. Mohan said “जी, एक कटिंग।” The next turn asks about sugar.
 
 That request took 3,711 ms from the browser, including 2,859 ms at the deployed Worker. The coach result was cached. These figures describe one synthetic test. Accent coverage, background noise and real-world comprehension need separate testing.
+
+[Production performance and accessibility checks](docs/RELEASE_CHECKS.md) include individual lab runs and the test conditions.
 
 ### Earlier API samples (local Windows development machine, Dec 25–26, 2026)
 
@@ -103,7 +109,7 @@ npm run build
 npm start
 ~~~
 
-Open **[http://127.0.0.1:4173/](http://127.0.0.1:4173/)**. Without credentials you can tap through guided practice, read the study, play the included Hindi and Tamil exercise and use both saved drills. The full scene library is hosted in the [public release](https://xibbax.github.io/GullyLingo/).
+Open **[http://127.0.0.1:4173/](http://127.0.0.1:4173/)**. Without credentials you can tap through guided practice, hear all 44 study recordings, play the Hindi and Tamil exercise and use both saved drills. The full scene library is hosted in the [public release](https://xibbax.github.io/GullyLingo/).
 
 For live calls, add the appropriate credentials to the ignored file `.private/.env.local` or set `SARVAM_ENV_FILE` to its absolute path. Restart `npm start`. Use your own deployed Cowork agent ID if you want custom drills. The included Voice Agents test and Content Studio export require no live key.
 
@@ -127,8 +133,9 @@ For local development, `npm test`, `npm run typecheck` and `npm run build` need 
 
 ~~~sh
 npm test            # Runs all local automated unit, server & Cloudflare Worker tests (0 paid calls)
+npm run check:study # Checks the 44 synthetic study clips and four saved replies offline
 npm run benchmark   # Prints PCM clip duration & -40 dBFS active span for local Hindi clips
-npm run field-study # Re-runs the 44-clip 10-language empirical Beta Field Study
+npm run field-study # Private collection with your own keys. May use credits.
 npm run build       # Builds the Node server frontend bundle (dist/)
 npm run build:worker # Bundles the zero-dependency Cloudflare Worker proxy (dist-worker/worker.mjs)
 npm run site        # Builds the zero-key GitHub Pages release (dist-site/) with all 360 verified WAVs

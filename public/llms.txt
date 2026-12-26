@@ -1,11 +1,12 @@
-# GullyLingo — Built by Ibrahim Sultan
+# GullyLingo by Ibrahim Sultan
 
-> Survive real Indian street conversations in 10 languages across 3 living cinematic scenes, a 44-clip Sarvam AI Voice Lab & Beta Field Report, a Document AI street menu scanner, and an offline-first Pocket Survival Kit PWA.
+> Practise a tea order, a metered ride or a fictional pharmacy visit in ten Indian languages. Listen, speak, type or tap. Save a city before going offline.
 
 ## Author
 - **Name:** Ibrahim Sultan
-- **Role:** AI/ML Systems Engineer & WebGL/Full-Stack Developer
+- **Role:** AI Software Engineer in Mumbai, India
 - **Website:** https://ibrahimsultan.com/
+- **About the author:** https://ibrahimsultan.com/about
 - **GitHub:** https://github.com/xIBBAx
 - **LinkedIn:** https://www.linkedin.com/in/-ibrahim-sultan/
 - **X (Twitter):** https://x.com/Ibrahimsultan__
@@ -17,18 +18,20 @@
 - Neighborhood Medicals Pharmacy: https://xibbax.github.io/GullyLingo/?scene=pharmacy&speak=hi&hints=en
 - Voice Lab (Textbook vs. Street PCM Waveform A/B Bench): https://xibbax.github.io/GullyLingo/?scene=lab
 - 44-Clip 10-Language Beta Field Report: https://xibbax.github.io/GullyLingo/?scene=report
+- Listen to a Hindi question with and without long quiet edges: https://xibbax.github.io/GullyLingo/?scene=report&listen=hi-p100-t65
+- Bengali mixed-script example and both transcripts: https://xibbax.github.io/GullyLingo/?scene=report&listen=bn-codemix
 - Offline Pocket Survival Kit PWA (6 Indian Cities): https://xibbax.github.io/GullyLingo/?scene=pocket
 - Source Repository: https://github.com/xIBBAx/GullyLingo
 
 ## All 11 Integrated Sarvam AI Products
 1. **Bulbul (Sarvam's latest TTS model)** (`/text-to-speech`): Textbook vs. Street prosody synthesis across 10 Indian languages and 3 scenes (360 verified WAV clips + live custom phrase A/B bench).
 2. **Saaras** (`/speech-to-text`, `saaras:v4`): Raw multilingual learner speech recognition and transcript-vs-intent diagnostic bench.
-3. **Sarvam 105B** (`/v2/chat/completions`, `sarvam-105b`): Pragmatic street coach judging conversational intent without accent or script penalties.
+3. **Sarvam 105B** (`/v2/chat/completions`, `sarvam-105b`): Coaches the intended meaning of a reply. Learners can correct recognition errors.
 4. **Mayura / Sarvam Translate** (`/translate`, `/transliterate`, `/text-lid`): Independent home-language hints, spoken Romanization, and automated script-mismatch detection.
-5. **Sarvam Prism** (`/v2/systemone`, `sarvam-prism`): Calibrated intent probabilities, 5-level street politeness scoring, comprehension probability, and repair cues.
-6. **Dictate** (`/v2/dictate`, `dictate-v1`): Vocabulary-assisted street dictation rescuing live script and code-mix drift (including Gujarati `Gujr`, Marathi, and Bengali).
+5. **Sarvam Prism** (`/v2/systemone`, `sarvam-prism`): Model estimates for intent, politeness and repair cues. The synthetic study did not test human comprehension.
+6. **Dictate** (`/v2/dictate`, `dictate-v1`): A second transcription with street vocabulary helps the learner see and correct mistakes.
 7. **Token Factory** (`gemma4`, `embeddinggemma-2`): Grounded regional Indian street etiquette tips and 768-dim semantic phrase similarity.
-8. **Document AI** (`/doc-ai/v1/job/parse`): Live street menu, auto tariff card, and pharmacy slip OCR turning photos into playable ordering rounds.
+8. **Document AI** (`/doc-ai/v1/job/parse`): Reads menu items and prices from an uploaded photo to create a practice order.
 9. **Voice Agents** (Samvaad) provided a simulated Hindi conversation for the quantity-correction exercise. Open dialogue uses 105B Conversations separately.
 10. **Content Studio** dubbed the saved Hindi tea-stall greeting into Tamil. Both the original and completed export are playable.
-11. **Cowork (Managed Agents)** (`https://chat.sarvamclaw.sarvam.ai/v1/responses`, deployed agent `gullylingo-street-coach`): Personalized 3-step city survival drill planner + Beta Field Study QA audit.
+11. **Cowork (Managed Agents)** plans a three-step errand in a chosen city and language. Chennai and Bengaluru examples are saved for replay.

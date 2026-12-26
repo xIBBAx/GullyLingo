@@ -2587,7 +2587,7 @@ dialog::backdrop {
   padding: 14px 0;
   border-bottom: 1px solid var(--hairline);
 }
-.finding-row h4 {
+.finding-row h3 {
   font-family: var(--font-serif);
   font-weight: 400;
   font-size: var(--type-body);
@@ -3385,3 +3385,29 @@ dialog::backdrop {
 @media (max-width: 820px) {
   .lab-drawer-panel { scroll-margin-block-start: 6rem; }
 }
+
+.first-exchange a,
+.project-credit a {
+  color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.first-exchange {
+  display: grid;
+  max-width: 42rem;
+  gap: 12px;
+  margin-inline: auto;
+  padding: 24px;
+}
+
+.first-exchange h1,
+.first-exchange h2 {
+  font: 400 var(--type-title)/1.15 var(--font-serif);
+}
+
+.first-exchange h1 { font-size: var(--type-display); }
+.first-exchange h2 { margin-top: 12px; }
+.first-exchange img { width: 100%; height: auto; }
+.first-exchange [lang="hi"] { display: block; font-weight: 700; }
+.first-exchange a[href$=".wav"] { display: inline-block; min-height: 44px; padding-block: 8px; }

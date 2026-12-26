@@ -1,0 +1,88 @@
+.study-listening {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px clamp(20px, 4vw, 50px);
+  padding: clamp(16px, 2vw, 28px);
+  background: var(--paper-subtle);
+  font-size: var(--type-body);
+  overflow-wrap: anywhere;
+}
+
+.study-intro,
+.study-lines,
+.study-results,
+.study-choice label {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.study-intro { gap: 16px; }
+.study-lines p,
+.study-results p,
+.study-method p { margin: 0; }
+.study-lines p:last-child { color: var(--ink-muted); }
+.study-choice {
+  display: grid;
+  grid-template-columns: minmax(8.25rem, 1fr) minmax(0, 1.9fr);
+  gap: 12px;
+}
+
+.study-choice label { font-weight: 700; }
+.study-choice select,
+.study-play {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.study-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.study-play {
+  width: auto;
+  font-weight: 700;
+  color: var(--paper);
+  background: var(--forest);
+  border-color: var(--forest);
+  padding: 10px 20px;
+}
+.study-play.study-alt {
+  background: transparent;
+  color: var(--forest);
+}
+
+.study-method { grid-column: 1 / -1; }
+.study-method summary {
+  color: var(--forest);
+  font-weight: 700;
+  cursor: pointer;
+  padding: 10px 0;
+  width: fit-content;
+}
+.study-method a { color: var(--forest); text-decoration: underline; }
+.study-method p { max-width: 78ch; margin: 8px 0; }
+.study-status { color: var(--forest); min-height: 1.5em; }
+#studyListenTitle { width: fit-content; scroll-margin-top: 1rem; }
+#studyListenTitle:focus:not(:focus-visible) { outline: 0; }
+
+@media (max-width: 1020px) {
+  .study-listening { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+@media (max-width: 580px) {
+  .study-choice { grid-template-columns: minmax(0, 1fr); }
+  .study-play { flex: 1 1 9rem; padding: 10px 6px; }
+  .study-listening { gap: 12px; }
+}

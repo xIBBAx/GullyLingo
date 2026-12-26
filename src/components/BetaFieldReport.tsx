@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react'
+import { StudyListening, type PlaybackProps } from './StudyListening'
 import { CinematicStage } from '../stage/CinematicStage'
 import fieldStudy from '../field-study.json'
 import { buildFieldReportMarkdown } from '../field-report.js'
@@ -16,7 +17,7 @@ const FILTER_TABS: Array<{ id: ReportFilter; label: string }> = [
 const pct1 = (v: number) => `${(Number(v || 0) * 100).toFixed(1)}%`
 const tag = (code: string) => (code === 'od' ? 'or' : code)
 
-interface BetaFieldReportProps {
+interface BetaFieldReportProps extends PlaybackProps {
   headerOverlay?: React.ReactNode
   onBackToLab: () => void
   onOpenScanner: () => void
@@ -24,12 +25,19 @@ interface BetaFieldReportProps {
 }
 
 export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
-  headerOverlay,
+  headerOverlay, isPlaying, play, stop,
   onBackToLab,
   onOpenScanner,
   onOpenAgent
 }) => {
-  const [filter, setFilter] = useState<ReportFilter>('all')
+  const [filter, updateFilter] = useState<ReportFilter>('all')
+  const setFilter = (next: ReportFilter) => {
+    if (filter === next) return
+    const url = new URL(location.href)
+    url.searchParams.delete('listen')
+    history.replaceState(history.state, '', url)
+    updateFilter(next)
+  }
   const [familyFilter, setFamilyFilter] = useState<'all' | 'indo-aryan' | 'dravidian'>('all')
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [exportStatus, setExportStatus] = useState('')
@@ -155,13 +163,12 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
 
           {/* Filter controls: Desktop tabs + Mobile dropdown */}
           <div className="report-filter-bar">
-            <div className="report-filter-tabs" role="tablist" aria-label="Filter empirical findings">
+            <div className="report-filter-tabs" role="group" aria-label="Filter findings">
               {FILTER_TABS.map(t => (
                 <button
                   key={t.id}
                   type="button"
-                  role="tab"
-                  aria-selected={filter === t.id}
+                  aria-pressed={filter === t.id}
                   className={`report-filter-tab ${filter === t.id ? 'is-active' : ''}`}
                   onClick={() => setFilter(t.id)}
                 >
@@ -268,6 +275,8 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
             </div>
           )}
 
+          <StudyListening key={filter} filter={filter} isPlaying={isPlaying} play={play} stop={stop} />
+
           {/* FOCUSED CATEGORY VIEW WHEN FILTERED TO TRANSCRIPTION OR TRANSLATION */}
           {(filter === 'transcription' || filter === 'translation') && (
             <div className="filtered-findings-box">
@@ -275,7 +284,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                 <article key={iss.id} className="finding-row">
                   <span className={`inline-tag ${iss.severity === 'high' ? 'is-warn' : 'is-ok'}`}>{iss.severity.toUpperCase()}</span>
                   <div>
-                    <h4>{iss.title}</h4>
+                    <h3>{iss.title}</h3>
                     <p>{iss.impact}</p>
                     <p className="finding-fix"><strong>Try this</strong> · {iss.workaround}</p>
                   </div>
@@ -316,8 +325,8 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
             <div className="report-detailed-section">
               <div className="band-head">
                 <div>
-                  <h3>10-Language Native vs. Code-Mix Diagnostic Table</h3>
-                  <p className="band-sub">Highlighting marks where the first transcript had a different or unknown script. The percentages are Prism estimates for each transcript.</p>
+                  <h2 className="chart-heading">Speech results in ten languages</h2>
+                  <p className="band-sub">The two transcripts come from the mixed prompt. Mayura translated the separate native line. The highlighted rows mark a different or unknown script. Prism estimated the scores.</p>
                 </div>
                 <div className="preset-row" role="group" aria-label="Filter by language family">
                   {(['all', 'indo-aryan', 'dravidian'] as const).map(f => (
@@ -334,18 +343,18 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                     <tr>
                       <th scope="col">Language</th>
                       <th scope="col">Code-Mix Input</th>
-                      <th scope="col">Saaras Raw</th>
-                      <th scope="col">Dictate Vocab</th>
-                      <th scope="col">Pad % (Nat/Mix)</th>
-                      <th scope="col">Mayura Back-Translation</th>
+                      <th scope="col">Saaras transcript</th>
+                      <th scope="col">Dictate with vocabulary</th>
+                      <th scope="col">Quiet edges (native / mixed)</th>
+                      <th scope="col">Mayura translation of the native line</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredPairs.map(p => (
                       <tr key={p.code} className={!p.codemix.saaras.scriptMatch ? 'is-highlight' : ''}>
                         <th scope="row">{p.language} ({p.code})<br /><small>{p.codemixLabel}</small></th>
-                        <td>{p.codemix.input}</td>
-                        <td lang={tag(p.code)}>{p.codemix.saaras.transcript} <span className={`inline-tag ${p.codemix.saaras.scriptMatch ? 'is-ok' : 'is-warn'}`}>{p.codemix.saaras.script || 'unknown'} · {pct1(p.codemix.saaras.understood)}</span></td>
+                        <td lang={tag(p.code) + '-Latn'}>{p.codemix.input}</td>
+                        <td lang={p.codemix.saaras.script === 'Latn' ? 'en' : tag(p.code)}>{p.codemix.saaras.transcript} <span className={`inline-tag ${p.codemix.saaras.scriptMatch ? 'is-ok' : 'is-warn'}`}>{p.codemix.saaras.script || 'unknown'} · {pct1(p.codemix.saaras.understood)}</span></td>
                         <td lang={tag(p.code)}>{p.codemix.dictate.transcript} <span className="inline-tag is-ok">{p.codemix.dictate.script || 'unknown'} · {pct1(p.codemix.dictate.understood)}</span></td>
                         <td>{p.native.paddingPct}% / {p.codemix.paddingPct}%</td>
                         <td>{p.mayuraBackTranslation}</td>
@@ -360,7 +369,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                   <article key={iss.id} className="finding-row">
                     <span className={`inline-tag ${iss.severity === 'high' ? 'is-warn' : 'is-ok'}`}>{iss.severity.toUpperCase()}</span>
                     <div>
-                      <h4>{iss.title}</h4>
+                      <h3>{iss.title}</h3>
                       <p>{iss.impact}</p>
                       <p className="finding-fix"><strong>Try this</strong> · {iss.workaround}</p>
                     </div>

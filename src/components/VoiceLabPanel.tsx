@@ -496,6 +496,9 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   if (activeSubTab === 'report') {
     return (
       <BetaFieldReport
+        isPlaying={isPlayingAudio}
+        play={onPlayBlobUrl}
+        stop={onStopAudio}
         headerOverlay={headerOverlay}
         onBackToLab={() => {
           setDrawerOpen(false)

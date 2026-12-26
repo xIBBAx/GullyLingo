@@ -1,4 +1,5 @@
 import http from 'node:http'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,7 +18,6 @@ export function pageWithOrigin(html, base) {
     .replace('</head>', '<link rel="canonical" href="' + site.origin + '/"><meta property="og:url" content="' + site.origin + '/"></head>')
 }
 
-const root = fileURLToPath(new URL('../dist/', import.meta.url))
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -29,6 +29,7 @@ const types = {
   '.jpg': 'image/jpeg',
   '.webm': 'video/webm',
   '.mp4': 'video/mp4',
+  '.vtt': 'text/vtt; charset=utf-8',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
   '.ico': 'image/x-icon',
@@ -51,7 +52,8 @@ async function read(req, maxBytes) {
 
 const recent = new Map()
 
-export function createServer() {
+export function createServer({ assetRoot = new URL('../dist/', import.meta.url) } = {}) {
+  const root = fileURLToPath(new URL('./', assetRoot))
   return http.createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
@@ -138,10 +140,20 @@ export function createServer() {
 
       if (!['GET', 'HEAD'].includes(req.method)) throw fault(405)
       const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1)
-      if (!/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|practice\/chai-[\w-]+\.wav|scenes\/[\w/-]+\.(?:avif|webp|png|jpg|webm|mp4)|index\.html|share\.png|icon\.svg|icon-192\.png|icon-512\.png|manifest\.webmanifest|sw\.js|robots\.txt|sitemap\.xml|llms\.txt)$/.test(rel)) throw fault(404)
+      if (!/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|practice\/(?:chai-[\w-]+\.wav|study\/[a-z]{2}-(?:native|codemix|p\d+-t\d+)\.wav|voice-lab-hindi\.(?:mp4|vtt))|scenes\/[\w/-]+\.(?:avif|webp|png|jpg|webm|mp4)|index\.html|share\.png|icon\.svg|icon-192\.png|icon-512\.png|manifest\.webmanifest|sw\.js|robots\.txt|sitemap\.xml|llms\.txt)$/.test(rel)) throw fault(404)
       const file = path.resolve(root, rel)
       if (!file.startsWith(root) || !types[path.extname(file)] || !fs.existsSync(file)) throw fault(404)
       const buffer = rel === 'index.html' ? Buffer.from(pageWithOrigin(fs.readFileSync(file, 'utf8'), process.env.PUBLIC_ORIGIN)) : fs.readFileSync(file)
+      if (rel === 'index.html') {
+        // Authorise only the shipped poster preload. Browsers normalise CRLF
+        // before computing the script digest even on Windows checkouts.
+        const preload = /<script id="stage-preload">([\s\S]*?)<\/script>/.exec(buffer.toString('utf8'))?.[1]
+        if (preload) {
+          const digest = createHash('sha256').update(preload.replace(/\r\n?/g, '\n')).digest('base64')
+          const policy = res.getHeader('Content-Security-Policy')
+          res.setHeader('Content-Security-Policy', policy.replace("script-src 'self'", "script-src 'self' 'sha256-" + digest + "'"))
+        }
+      }
       res.writeHead(200, { 'Content-Type': types[path.extname(file)], 'Content-Length': buffer.length })
       res.end(req.method === 'HEAD' ? undefined : buffer)
     } catch (e) {
