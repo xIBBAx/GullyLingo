@@ -1,97 +1,85 @@
-// GullyLingo Smart Offline Service Worker
-// Caches the lightweight app shell on install (NEVER pre-caches all 39 MB of WAVs).
-// Plays saved city survival packs 100% offline from CacheStorage ('gullylingo-pocket-v1').
-
-const SHELL_CACHE = 'gullylingo-shell-v1'
+// Each release installs as a unit. An interrupted update leaves the previous
+// HTML and its matching bundles intact. City recordings survive all upgrades.
+const SHELL_PREFIX = 'gullylingo-shell-'
+const SHELL_CACHE = SHELL_PREFIX + '70ee916acfc4a90c'
 const POCKET_CACHE = 'gullylingo-pocket-v1'
-
 const SHELL_FILES = [
-  './',
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',
-  './icon-512.png'
-  , './assets/index-C8M6TULu.css', './assets/index-DQzafl23.js', './assets/pixiSceneEngine-Cj7wq0Yx.js', './assets/PocketPanel-0QC8oXTJ.js', './assets/rolldown-runtime-BLXQ4ufn.js', './assets/vendor-gsap-B-kaMygS.js', './assets/vendor-react-CU1MWjoB.js', './assets/VoiceLabPanel-B9SAeSfQ.js', './assets/VoiceLabPanel-mdHkzj0z.css'
+  './icon-512.png',
+  "./assets/index-qFDpDA8k.js",
+  "./assets/index-Daq6jQ90.css",
+  "./assets/PocketPanel-JUwRf50A.js",
+  "./assets/VoiceLabPanel-ONSuhmUp.js",
+  "./assets/VoiceLabPanel-Dp9v1wJR.css",
+  "./assets/atkinson-hyperlegible-next-latin-400-normal-FfmJh7DR.woff2",
+  "./assets/atkinson-hyperlegible-next-latin-700-normal-Dpiyiu63.woff2",
+  "./assets/newsreader-latin-400-italic-CEihAR-f.woff2",
+  "./assets/newsreader-latin-400-normal-BFBkh4jY.woff2",
+  "./assets/newsreader-latin-700-normal-rIgV_oaK.woff2"
 ]
+const root = new URL('./', self.location.href)
+const appShell = new Set(SHELL_FILES.map(file => new URL(file, root).href))
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(SHELL_CACHE).then(cache =>
-      Promise.allSettled(SHELL_FILES.map(async u => {
-        const absUrl = new URL(u, self.location.href).href
-        const res = await fetch(new Request(absUrl, { cache: 'reload' }))
-        if (res.ok) await cache.put(absUrl, res)
-      }))
-    ).then(() => self.skipWaiting())
-  )
+  event.waitUntil((async () => {
+    const cache = await caches.open(SHELL_CACHE)
+    const requests = [...appShell].map(url => new Request(url, {
+      cache: url.includes('/assets/') ? 'force-cache' : 'reload'
+    }))
+    await cache.addAll(requests)
+    await self.skipWaiting()
+  })())
 })
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(
-        keys
-          .filter(k => k.startsWith('gullylingo-') && k !== SHELL_CACHE && k !== POCKET_CACHE)
-          .map(k => caches.delete(k))
-      )
-    ).then(() => self.clients.claim())
-  )
+  event.waitUntil((async () => {
+    const keys = await caches.keys()
+    await Promise.all(keys.filter(key => key.startsWith(SHELL_PREFIX) && key !== SHELL_CACHE)
+      .map(key => caches.delete(key)))
+    await self.clients.claim()
+  })())
 })
+
+async function serveShell(req, url) {
+  const cache = await caches.open(SHELL_CACHE)
+  if (req.mode === 'navigate') {
+    try {
+      const res = await fetch(req)
+      if (res.ok || res.status < 500) return res
+    } catch { /* The installed release is available below. */ }
+    return (await cache.match('./index.html')) || Response.error()
+  }
+  const cached = await cache.match(url.href, { ignoreVary: true })
+  if (cached) return cached
+  const res = await fetch(req)
+  if (res.ok && res.type === 'basic') {
+    try { await cache.put(url.href, res.clone()) } catch { /* A full cache must not block playback. */ }
+  }
+  return res
+}
 
 self.addEventListener('fetch', event => {
   const req = event.request
   if (req.method !== 'GET') return
   const url = new URL(req.url)
+  if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)) return
+  const path = url.pathname.slice(root.pathname.length)
+  if (path.startsWith('api/') || path.endsWith('.webm') || path.endsWith('.mp4')) return
 
-  // Never intercept cross-origin APIs (Cloudflare Worker) or live /api/* calls
-  if (url.origin !== self.location.origin) return
-  if (url.pathname.includes('/api/')) return
-
-  // Never cache video plates in SW (browser HTTP range cache handles streaming; keeps PWA compact)
-  if (url.pathname.endsWith('.webm') || url.pathname.endsWith('.mp4')) return
-
-  // Audio clips: serve from saved Pocket pack cache first, else network
-  if (url.pathname.endsWith('.wav')) {
-    event.respondWith(
-      caches.open(POCKET_CACHE).then(async cache => {
-        const hit = await cache.match(req, { ignoreSearch: true })
-        if (hit) return hit
-        return fetch(req)
-      })
-    )
+  if (path.startsWith('voices/') && path.endsWith('.wav')) {
+    event.respondWith(caches.open(POCKET_CACHE).then(async cache =>
+      (await cache.match(req, { ignoreSearch: true })) || fetch(req)
+    ))
     return
   }
 
-  // Navigation requests (HTML): network-first when online, cached index.html when offline
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then(res => {
-          if (res.ok) {
-            const copy = res.clone()
-            caches.open(SHELL_CACHE).then(c => c.put('./index.html', copy))
-          }
-          return res
-        })
-        .catch(async () => {
-          const cache = await caches.open(SHELL_CACHE)
-          return (await cache.match('./index.html')) || (await cache.match('./'))
-        })
-    )
+    if (path && path !== 'index.html') return
+  } else if (!appShell.has(url.href) && !/^scenes\/[a-z]+\/poster-(mobile|desktop)\.(avif|webp|jpg)$/.test(path)) {
     return
   }
-
-  // Static app shell assets (JS, CSS, fonts, images): cache-first with URL-keyed lookup (handles crossorigin ES modules offline)
-  event.respondWith(
-    caches.open(SHELL_CACHE).then(async cache => {
-      const hit = (await cache.match(req, { ignoreVary: true })) || (await cache.match(url.href, { ignoreVary: true }))
-      if (hit) return hit
-      const res = await fetch(req)
-      if (res.ok && res.type === 'basic') {
-        cache.put(url.href, res.clone())
-      }
-      return res
-    })
-  )
+  event.respondWith(serveShell(req, url))
 })
