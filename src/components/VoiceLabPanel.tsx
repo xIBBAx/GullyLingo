@@ -53,8 +53,10 @@ interface VoiceLabPanelProps {
   defaultLang: LangCode
   headerOverlay?: React.ReactNode
   isPlayingAudio: boolean
-  onPlaySceneClip: (sceneId: SceneId, lang: LangCode, step: number, mode: DeliveryMode) => Promise<ArrayBuffer | undefined>
-  onPlayBlobUrl: (url: string, preserve?: boolean, onError?: (message: string) => void) => void
+  onPlaySceneClip: (sceneId: SceneId, lang: LangCode, step: number, mode: DeliveryMode,
+    after?: () => void, onError?: (message: string) => void) => Promise<ArrayBuffer | undefined>
+  onPlayBlobUrl: (url: string, preserve?: boolean, onError?: (message: string) => void, after?: () => void) => void
+  watchAudioStop: (listener: () => void) => () => void
   onStopAudio: () => void
   onOpenScannerModal: () => void
 }
@@ -155,6 +157,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   isPlayingAudio,
   onPlaySceneClip,
   onPlayBlobUrl,
+  watchAudioStop,
   onStopAudio,
   onOpenScannerModal
 }) => {
@@ -169,11 +172,12 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   const labRows = useMemo(() => getLesson(labLang, labScene) as Array<{ title: string; line: string; latin: string; phonetic: string }>, [labLang, labScene])
   // These waveforms and line-* recordings belong to the vendor's prompt.
   const [customPhrase, setCustomPhrase] = useState(() => labRows[0].line)
-  const [activeDelivery, setActiveDelivery] = useState<DeliveryMode | null>(null)
+  const [playback, setPlayback] = useState<{ delivery: DeliveryMode; pair: boolean } | null>(null)
   const comparisonId = useRef(0)
   const [usingCustomAudio, setUsingCustomAudio] = useState(false)
   const [customBusy, setCustomBusy] = useState(false)
   const [statusMsg, setStatusMsg] = useState('')
+  const benchStatus = useRef<HTMLParagraphElement>(null)
   const [verdict, setVerdict] = useState<'clear' | 'street' | null>(null)
   const [liveWavePair, setLiveWavePair] = useState<{ clear: LabWaveDisplay; street: LabWaveDisplay } | null>(null)
   const [decodedSceneWaves, setDecodedSceneWaves] = useState<Record<string, LabWaveDisplay>>({})
@@ -197,7 +201,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   const resetComparison = (text: string) => {
     onStopAudio()
     releaseComparison()
-    setActiveDelivery(null)
+    setPlayback(null)
     setCustomPhrase(text)
     setStatusMsg('')
     setUsingCustomAudio(false)
@@ -221,7 +225,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       if (initialSection.current !== 'report') document.querySelector<HTMLElement>('.report-title')?.focus({ preventScroll: true })
     }
     setCustomBusy(false)
-    setActiveDelivery(null)
+    setPlayback(null)
     return () => { ++comparisonId.current }
   }, [activeSubTab])
 
@@ -285,22 +289,38 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   const displayedPrompt = labRows[labStep]
   const sceneInput = [displayedPrompt.line, displayedPrompt.latin].includes(customPhrase.trim())
   const hasPair = sceneInput || usingCustomAudio
-  const playing = (delivery: DeliveryMode) => isPlayingAudio && activeDelivery === delivery
+  const playing = (delivery: DeliveryMode) => playback?.delivery === delivery
+  const comparing = customBusy || playback?.pair
+  const voiceName = (delivery: DeliveryMode) => delivery === 'clear' ? 'Textbook' : 'Street'
+  const position = playback?.pair ? (playback.delivery === 'clear' ? ' · 1 of 2' : ' · 2 of 2') : ''
+  const playbackStatus = playback
+    ? `${isPlayingAudio ? 'Playing' : 'Loading'} ${voiceName(playback.delivery)}${position}`
+    : statusMsg
 
-  const handlePlayDelivery = async (delivery: DeliveryMode) => {
-    if (customBusy || !hasPair) return
-    if (playing(delivery)) {
-      onStopAudio()
-      setActiveDelivery(null)
-      return
+  useEffect(() => {
+    const line = benchStatus.current
+    const button = document.getElementById('synthCustomBtn')?.getBoundingClientRect()
+    if (!line || !button || !playbackStatus || button.top < 0 || button.bottom > innerHeight) return
+    if (line.getBoundingClientRect().bottom > innerHeight) line.scrollIntoView({ block: 'nearest' })
+  }, [playbackStatus])
+
+  // The shared player calls after only on a natural end. Stopping or leaving
+  // this screen cancels its callback, even if a clip is still being fetched.
+  const playDelivery = async (delivery: DeliveryMode, pair: boolean, request: number) => {
+    if (request !== comparisonId.current || document.hidden) return
+    const after = pair && delivery === 'clear' ? () => { void playDelivery('street', true, request) } : undefined
+    const failed = (message: string) => {
+      if (request !== comparisonId.current) return
+      const label = voiceName(delivery)
+      setStatusMsg(message.startsWith('Tap') ? `Tap play to hear ${label}.` : `${label} audio unavailable. Check your connection and try again.`)
     }
-    setActiveDelivery(delivery)
-    if (usingCustomAudio && customClipsRef.current[delivery]) {
-      onPlayBlobUrl(customClipsRef.current[delivery]!)
-      return
-    }
-    const buf = await onPlaySceneClip(labScene, labLang, labStep, delivery)
-    if (buf) {
+    const url = customClipsRef.current[delivery]
+    const sceneClip = url ? null : onPlaySceneClip(labScene, labLang, labStep, delivery, after, failed)
+    if (url) onPlayBlobUrl(url, false, failed, after)
+    setPlayback({ delivery, pair })
+    watchAudioStop(() => setPlayback(null))
+    const buf = await sceneClip
+    if (buf && request === comparisonId.current) {
       try {
         const a = analyzeWavBuffer(buf) as WavAnalysis
         const key = `${labScene}/${labLang}/${labStep}/${delivery}`
@@ -309,13 +329,21 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     }
   }
 
+  const handlePlayDelivery = (delivery: DeliveryMode) => {
+    if (customBusy || !hasPair) return
+    onStopAudio()
+    if (!playing(delivery)) void playDelivery(delivery, false, ++comparisonId.current)
+  }
+
   const handleCompareVoices = async (e: React.FormEvent) => {
     e.preventDefault()
     const text = customPhrase.trim()
-    if (!text || customBusy) return
+    onStopAudio()
+    if (!text || comparing) return
+    const request = ++comparisonId.current
     if (hasPair) {
       if (sceneInput) setStatusMsg(`Recorded ${languages[labLang][0]} prompt · ${SCENES[labScene].shortName} · Turn ${labStep + 1}`)
-      await handlePlayDelivery('street')
+      await playDelivery('clear', true, request)
       return
     }
     if (!isLive) {
@@ -323,8 +351,13 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       return
     }
 
-    const request = ++comparisonId.current
-    onStopAudio()
+    // A later voice, navigation or explicit stop wins over a delayed synthesis.
+    const unwatch = watchAudioStop(() => {
+      if (request !== comparisonId.current) return
+      ++comparisonId.current
+      setCustomBusy(false)
+      setStatusMsg('')
+    })
     setCustomBusy(true)
     setStatusMsg(`Synthesizing Textbook & Street live for ${languages[labLang][0]} via Sarvam’s latest TTS model…`)
     try {
@@ -334,13 +367,11 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       ])
       const [cBuf, sBuf] = await Promise.all([cRes.blob.arrayBuffer(), sRes.blob.arrayBuffer()])
       if (request !== comparisonId.current) return
-      if (customClipsRef.current.clear) URL.revokeObjectURL(customClipsRef.current.clear)
-      if (customClipsRef.current.street) URL.revokeObjectURL(customClipsRef.current.street)
-      customClipsRef.current.clear = URL.createObjectURL(cRes.blob)
-      customClipsRef.current.street = URL.createObjectURL(sRes.blob)
-
       const cA = analyzeWavBuffer(cBuf) as WavAnalysis
       const sA = analyzeWavBuffer(sBuf) as WavAnalysis
+      unwatch()
+      customClipsRef.current.clear = URL.createObjectURL(cRes.blob)
+      customClipsRef.current.street = URL.createObjectURL(sRes.blob)
       setLiveWavePair({
         clear: buildDisplayFromAnalysis(cA, `${cRes.latencyMs} ms${cRes.cache === 'hit' ? ' cache' : ''}`),
         street: buildDisplayFromAnalysis(sA, `${sRes.latencyMs} ms${sRes.cache === 'hit' ? ' cache' : ''}`)
@@ -351,14 +382,14 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
         : cRes.cache === 'hit' || sRes.cache === 'hit' ? 'One saved and one fresh clip' : 'Synthesized live'
       setStatusMsg(delta ? `${source}. Street is ${Math.abs(delta)} ms ${delta < 0 ? 'shorter' : 'longer'}.`
         : `${source}. Both clips have the same duration.`)
-      setActiveDelivery('street')
-      onPlayBlobUrl(customClipsRef.current.street)
+      void playDelivery('clear', true, request)
     } catch (err) {
       if (request !== comparisonId.current) return
       setStatusMsg((err as { status?: number }).status === 429
         ? 'Hourly live TTS quota reached. Tap Use scene phrase to compare verified clips.'
         : 'Could not synthesize that phrase right now. Try a verified scene phrase.')
     } finally {
+      unwatch()
       if (request === comparisonId.current) setCustomBusy(false)
     }
   }
@@ -384,7 +415,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       const reply = String(data.reply || '').trim()
       if (!reply) throw Error('Missing vendor reply')
       const gloss = String(data.gloss || '')
-      const role = String(data.vendor) + (data.receipt ? ' · Scene price' : ' · 105B Conversations')
+      const role = String(data.vendor) + (data.receipt ? ' · Scene price' : data.model === 'scene-menu' ? ' · Scene menu' : ' · 105B Conversations')
       setAgentMessages(prev => [...prev.slice(-8), { role: 'You', text, kind: 'user' }, { role, text: reply, gloss, kind: 'vendor' }])
       setAgentHistory(prev => [...prev.slice(-8), { role: 'user', content: text }, { role: 'assistant', content: reply }])
       setAgentInput('')
@@ -482,13 +513,15 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
             />
 
             <div className="lab-compare-row">
-              <button type="submit" id="synthCustomBtn" className="btn-primary-arch" disabled={customBusy || !customPhrase.trim()}>
+              <button type="submit" id="synthCustomBtn" className="btn-primary-arch" disabled={!customPhrase.trim()}>
                 <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
-                  <path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4" />
-                  <path d="M18.2 6.2a8.2 8.2 0 0 1 0 11.6" />
+                  {comparing ? <rect x="6" y="6" width="12" height="12" fill="currentColor" /> : <>
+                    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+                    <path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4" />
+                    <path d="M18.2 6.2a8.2 8.2 0 0 1 0 11.6" />
+                  </>}
                 </svg>
-                <span>{customBusy ? 'Synthesizing…' : 'Compare voices'}</span>
+                <span>{comparing ? 'Stop comparison' : 'Compare voices'}</span>
               </button>
 
               <span className="hairline-v-mini" aria-hidden="true" />
@@ -512,7 +545,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
             </div>
           )}
 
-          {statusMsg && <p id="customBenchStatus" className="dock-notice" role="status">{statusMsg}</p>}
+          <p ref={benchStatus} id="customBenchStatus" className="dock-notice" role="status" aria-atomic="true">{playbackStatus}</p>
         </div>
 
         <div className="dock-right lab-dock-right">

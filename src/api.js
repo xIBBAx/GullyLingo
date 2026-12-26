@@ -30,6 +30,13 @@ export function menuUploadName(mime) {
   }
 }
 
+// A rejected input (including silence) can be retried on the same connection.
+// Transport, quota and service failures need an explicit fresh readiness check.
+export function coachUnavailable(error) {
+  const status = error?.status
+  return !status || [401, 403, 404, 408, 429].includes(status) || status >= 500
+}
+
 export function createApiClient(apiBase = resolveApiBase()) {
   let liveReady = false
   let modeLabel = 'offline'

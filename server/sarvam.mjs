@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { lesson, getLesson, settings, speeds, sampleAnswer } from '../src/lesson.js'
-import { recentDialogue, vendorPrompt, priceTurn, guidedAcknowledgement } from '../src/vendor-dialogue.js'
+import { recentDialogue, vendorPrompt, menuTurn, guidedAcknowledgement } from '../src/vendor-dialogue.js'
 import { languages } from '../src/languages.js'
 import { readPrism } from '../src/prism.js'
 import { SCENES, SCENE_IDS, getScene, getSceneRows } from '../src/scenes.js'
@@ -451,7 +451,7 @@ export async function scanStreetCard(bytes, filename = 'card.png', mimeType = 'i
   return { jobId, status, title: parsed.title, items: enriched, blockCount: blocks.length, latencyMs: Date.now() - t0 }
 }
 
-// Unified Live Voice Turn (parallel Saaras + Dictate -> Text-LID -> parallel 105B + Prism -> Voice Agents + live TTS)
+// Unified Live Voice Turn (parallel Saaras + Dictate -> Text-LID -> parallel 105B + Prism -> guided reply + live TTS)
 export async function liveTurn(bytes, type, lang = 'hi', sceneId = 'chai', step = 0, wantAudio = true) {
   validateLang(lang)
   validateScene(sceneId)
@@ -523,7 +523,7 @@ export async function agentTurn(sceneId = 'chai', lang = 'hi', history = [], utt
   const scene = getScene(sceneId)
   const langName = languages[lang][0]
   const safeHistory = recentDialogue(history)
-  const price = priceTurn(sceneId, lang, safeHistory, utterance)
+  const price = menuTurn(sceneId, lang, safeHistory, utterance)
   if (price) return { ...price, vendor: scene.vendor }
   const system = vendorPrompt(scene, langName)
   const data = await call('/v2/chat/completions', {

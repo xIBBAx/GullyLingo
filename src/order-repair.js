@@ -9,6 +9,7 @@ export const INITIAL_ORDER = Object.freeze({ cups: 2, lessSugar: false })
 const variants = {
   one: 'एक १ 1 ek',
   two: '२ 2',
+  three: 'तीन ३ teen 3',
   do: 'दो',
   both: 'दोनों दोनो dono donon',
   just: 'सिर्फ सिर्फ़ बस sirf bas only',
@@ -59,33 +60,39 @@ function normalise(text) {
   while ([',', 'bhaiya', 'please', 'ji'].includes(parts[parts.length - 1])) parts.pop()
   const line = parts.join(' ')
   // "One less sugar" might count sugar, not cups. "One, less sugar" separates them.
-  if (/^(?:just )?(?:one|two|do) (?:less|sugar) /.test(line)) return ''
+  if (/^(?:just )?(?:one|two|three|do) (?:less|sugar) /.test(line)) return ''
   return line.replace(/(?: ,)+ /g, ' ').replace(/\bcup of tea\b/g, 'cup tea')
 }
 
-/** @param {string} phrase */
-function cupsIn(phrase) {
+/**
+ * Only the open menu offers a third cup. The saved two-to-one exercise has
+ * recorded responses for its original two quantities.
+ * @param {string} phrase
+ * @param {boolean} openMenu
+ */
+function cupsIn(phrase, openMenu) {
   // "do" at the beginning means two. In "ek hi kar do" it is a verb.
   const count = phrase.replace(/ please$/, '')
     .replace(/ (?:kar (?:dijiye|dena|do)|kardo|karna|de (?:do|dijiye)|dena|dijiye|chahiye)$/, '')
-  const match = /^(?:make (?:it|that) )?(?:just )?(one|two|both|do)(?: hi)?(?: cup)?(?: cutting)?(?: tea)?(?: hi| just)?$/.exec(count)
+  const match = /^(?:make (?:it|that) )?(?:just )?(one|two|three|both|do)(?: hi)?(?: cup)?(?: cutting)?(?: tea)?(?: hi| just)?$/.exec(count)
   if (!match) return null
+  if (match[1] === 'three') return openMenu ? 3 : null
   return match[1] === 'one' ? 1 : 2
 }
 
 /** @param {string} phrase */
 function lowSugar(phrase) {
   const preference = phrase.replace(/^tea mein /, '')
-    .replace(/ (?:dalna|dal (?:dijiye|do|dena)|daaliye|rakhiye|kar (?:dijiye|do|dena)|karna|chahiye|ke saath)$/, '')
+    .replace(/ (?:do|de do|dalna|dal (?:dijiye|do|dena)|daaliye|rakhiye|kar (?:dijiye|do|dena)|karna|chahiye|ke saath)$/, '')
   return /^(?:(?:thoda |a little )?less sugar|sugar (?:thoda )?less)$/.test(preference)
 }
 
 /** @param {string} text */
-function understand(text) {
+export function readOrderChange(text, openMenu = false) {
   const phrase = normalise(text)
     .replace(/^(?:(?:do|two) (?:nahi|ki jagah)|not two) (?=(?:just )?one(?: |$))/, '')
     .replace(/^((?:just )?one(?: cup)?(?: tea)?) instead of two(?= |$)/, '$1')
-  const cups = cupsIn(phrase)
+  const cups = cupsIn(phrase, openMenu)
   if (cups) return { cups }
   if (lowSugar(phrase)) return { lessSugar: true }
 
@@ -95,12 +102,12 @@ function understand(text) {
   for (let i = 1; i < parts.length; i++) {
     const left = parts.slice(0, i).join(' ')
     const right = parts.slice(i).join(' ')
-    const quantity = cupsIn(left)
+    const quantity = cupsIn(left, openMenu)
     if (quantity && lowSugar(right.replace(/^(?:with|mein|and) /, ''))) {
       return { cups: quantity, lessSugar: true }
     }
     if (lowSugar(left)) {
-      const amount = cupsIn(right.replace(/^(?:and|wali) /, ''))
+      const amount = cupsIn(right.replace(/^(?:and|wali) /, ''), openMenu)
       if (amount) return { cups: amount, lessSugar: true }
     }
   }
@@ -115,7 +122,7 @@ function understand(text) {
  * @returns {{ order: Order, ready: boolean, feedback: string }}
  */
 export function checkOrderReply(text, previous = INITIAL_ORDER) {
-  const change = typeof text === 'string' && text.length <= 200 && understand(text)
+  const change = typeof text === 'string' && text.length <= 200 && readOrderChange(text)
   if (!change) return {
     order: previous,
     ready: false,

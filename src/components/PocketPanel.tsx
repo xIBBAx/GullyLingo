@@ -1,14 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { CinematicStage } from '../stage/CinematicStage'
 import { POCKET_CITIES, getPocketPack } from '../pocket-packs.js'
-import { PocketRecall } from './PocketRecall'
+import { PocketRecall, type RecallScene } from './PocketRecall'
 import { CounterCardDialog } from './Dialogs'
-import { POCKET_CACHE, countCachedUrls, rememberCity, saveCityPackOffline, type BeforeInstallPromptEvent } from './pocketOffline'
-import type { LangCode, SceneId } from '../types/gullylingo'
+import { PACK_UPDATED, POCKET_CACHE, countCachedUrls, storedPacks, rememberCity, saveCityPackOffline, type BeforeInstallPromptEvent } from './pocketOffline'
+import type { HintLangCode, LangCode, SceneId } from '../types/gullylingo'
 
 const tag = (code: string) => (code === 'od' ? 'or' : code)
 
+type Practice = 'recall' | 'listen' | null
+
 interface PocketPanelProps {
+  hints: HintLangCode
+  onHints: (lang: HintLangCode) => void
   guided: boolean
   cityId: string
   onCityChange: (city: string) => void
@@ -21,6 +25,8 @@ interface PocketPanelProps {
 
 export const PocketPanel: React.FC<PocketPanelProps> = ({
   guided,
+  hints,
+  onHints,
   cityId,
   onCityChange,
   installPromptEvent,
@@ -30,12 +36,21 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
   onPackSavedChange
 }) => {
   const [cachedCount, setCachedCount] = useState(0)
+  const [available, setAvailable] = useState<string[]>([])
+  const [playError, setPlayError] = useState<{ clip: string; message: string } | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveProgress, setSaveProgress] = useState('')
   const [status, setStatus] = useState('')
   const [isOffline, setIsOffline] = useState(!navigator.onLine)
   const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 820px)').matches)
-  const [recalling, setRecalling] = useState(() => new URL(location.href).searchParams.get('practice') === 'recall')
+  const [practice, setPractice] = useState<Practice>(() => {
+    const mode = new URL(location.href).searchParams.get('practice')
+    return mode === 'listen' || mode === 'recall' ? mode : null
+  })
+  const [scene, setScene] = useState<RecallScene | null>(null)
+  const listening = practice === 'listen'
+  const recalling = practice !== null
+  const listenButton = useRef<HTMLButtonElement>(null)
   const recallButton = useRef<HTMLButtonElement>(null)
   const [bothSides, setBothSides] = useState(false)
   const [speaker, setSpeaker] = useState<'prompt' | 'reply' | null>(null)
@@ -57,6 +72,12 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
   const objectUrl = useRef<string | null>(null)
   const pack = getPocketPack(cityId)
   const fullySaved = cachedCount === pack.clipUrls.length
+  const alternative = isOffline && !fullySaved && POCKET_CITIES.find(city =>
+    city.id !== cityId && available.includes(city.id))
+  const selectCity = (id: string) => {
+    rememberCity(id)
+    onCityChange(id)
+  }
 
   const refreshCached = useCallback(async () => {
     const ticket = ++cacheTicket.current
@@ -87,10 +108,36 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
   useEffect(() => {
     setCachedCount(0)
     setStatus('')
+    setPlayError(null)
     stopAudio()
     void refreshCached()
-    return () => { ++cacheTicket.current }
+    const update = () => { void refreshCached() }
+    window.addEventListener(PACK_UPDATED, update)
+    window.addEventListener('pageshow', update)
+    return () => {
+      ++cacheTicket.current
+      window.removeEventListener(PACK_UPDATED, update)
+      window.removeEventListener('pageshow', update)
+    }
   }, [refreshCached, stopAudio])
+
+  useEffect(() => {
+    let generation = 0
+    const refresh = () => {
+      const ticket = ++generation
+      void storedPacks().then(packs => {
+        if (generation === ticket) setAvailable(packs.map(p => p.id))
+      }).catch(() => { if (generation === ticket) setAvailable([]) })
+    }
+    refresh()
+    window.addEventListener(PACK_UPDATED, refresh)
+    window.addEventListener('pageshow', refresh)
+    return () => {
+      ++generation
+      window.removeEventListener(PACK_UPDATED, refresh)
+      window.removeEventListener('pageshow', refresh)
+    }
+  }, [])
 
   useEffect(() => {
     const width = matchMedia('(max-width: 820px)')
@@ -112,6 +159,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
 
   const playOfflineCapable = (reply: string, prompt?: string) => {
     stopAudio()
+    setPlayError(null)
     if (playingClipUrl === reply) return
     const ticket = audioTicket.current
     const audio = audioRef.current ??= new Audio()
@@ -119,18 +167,25 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
     const fail = () => {
       if (ticket !== audioTicket.current) return
       stopAudio()
-      setStatus(navigator.onLine ? 'Could not play that phrase. Try again.' : 'Save this city while online to hear the clips offline.')
+      setPlayError({
+        clip: reply,
+        message: navigator.onLine ? 'Could not play this phrase. Try again.'
+          : 'No audio for this phrase offline. Save the city when you reconnect.'
+      })
     }
 
     const playPart = async (url: string, part: 'prompt' | 'reply') => {
       try {
         let blob: Blob | undefined
         if ('caches' in window) {
-          const cache = await caches.open(POCKET_CACHE)
-          const hit = await cache.match(url, { ignoreSearch: true })
-          if (hit) blob = await hit.blob()
+          try {
+            const cache = await caches.open(POCKET_CACHE)
+            const hit = await cache.match(url, { ignoreSearch: true })
+            if (hit) blob = await hit.blob()
+          } catch { /* Online playback still works if storage is blocked. */ }
         }
         if (ticket !== audioTicket.current) return
+        if (!blob && !navigator.onLine) return fail()
         if (objectUrl.current) URL.revokeObjectURL(objectUrl.current)
         objectUrl.current = blob ? URL.createObjectURL(blob) : null
         audio.src = objectUrl.current || url
@@ -148,17 +203,19 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
     void playPart(prompt || reply, prompt ? 'prompt' : 'reply')
   }
 
-  const changeRecall = (open: boolean) => {
+  const changePractice = (next: Practice) => {
     stopAudio()
     setStatus('')
     setTipsOpen(false)
-    setRecalling(open)
+    setPlayError(null)
+    setPractice(next)
+    setScene(null)
     const url = new URL(location.href)
     url.searchParams.set('city', cityId)
-    if (open) url.searchParams.set('practice', 'recall')
+    if (next) url.searchParams.set('practice', next)
     else url.searchParams.delete('practice')
     history.replaceState(history.state, '', url)
-    if (!open) requestAnimationFrame(() => recallButton.current?.focus())
+    if (!next) requestAnimationFrame(() => (listening ? listenButton : recallButton).current?.focus())
   }
 
   const handleSavePack = async () => {
@@ -173,10 +230,10 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
         setSaveProgress(`Saving ${done}/${total} clips…`)
       })
       setStatus(`${pack.city} is ready. You can play all ${n} clips in airplane mode.`)
-      await refreshCached()
       onPackSavedChange?.()
     } catch (err) {
-      setStatus((err as Error).message || 'Could not save offline pack right now.')
+      setStatus(err instanceof Error && err.name === 'Error' && err.message
+        ? err.message : 'Check your connection and available storage, then save again.')
     } finally {
       setSaving(false)
       setSaveProgress('')
@@ -210,13 +267,10 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
           className="pocket-select"
           value={cityId}
           disabled={saving}
-          onChange={e => {
-            rememberCity(e.target.value)
-            onCityChange(e.target.value)
-          }}
+          onChange={e => selectCity(e.target.value)}
         >
           {POCKET_CITIES.map(c => (
-            <option key={c.id} value={c.id}>{c.city}</option>
+            <option key={c.id} value={c.id}>{c.city}{available.includes(c.id) ? ' · saved' : ''}</option>
           ))}
         </select>
         <span className="pocket-meta-count">{pack.phrases.length} exchanges · {pack.clipUrls.length} audio clips</span>
@@ -238,7 +292,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
           {fullySaved
             ? `Saved offline (${cachedCount}/${pack.clipUrls.length} clips)`
             : isOffline
-              ? 'Reconnect to save this city.'
+              ? 'You can read these phrases. Reconnect to save the audio.'
               : cachedCount ? `${cachedCount} of ${pack.clipUrls.length} clips saved. Resume to finish.` : 'Not saved offline'}
         </span>
       </p>
@@ -248,20 +302,19 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
           type="button"
           id="saveCityOfflineBtn"
           className={`btn-primary-arch ${fullySaved ? 'is-saved' : ''}`}
-          disabled={saving}
-          onClick={handleSavePack}
+          disabled={saving || (isOffline && !alternative)}
+          onClick={alternative ? () => selectCity(alternative.id) : handleSavePack}
         >
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {!alternative && <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 4v11" />
             <path d="M7.5 11.5L12 16l4.5-4.5" />
             <path d="M5 19.5h14" />
-          </svg>
+          </svg>}
           <span>
             {saving
               ? (saveProgress || 'Saving…')
-              : fullySaved
-                ? `Saved offline ✓`
-                : 'Save city pack offline'}
+              : fullySaved ? 'Saved offline ✓'
+                : alternative ? `Open saved ${alternative.city}` : 'Save city pack offline'}
           </span>
         </button>
 
@@ -288,12 +341,12 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
     <div id="pocketView" className="cinema-experience" role="tabpanel" aria-labelledby="tab-pocket">
       {/* CINEMATIC MUMBAI HERITAGE TERMINUS STAGE */}
       <CinematicStage
-        sceneId="pocket"
+        sceneId={scene?.id ?? 'pocket'}
         stageVariant="pocket"
         showSubtitle={false}
-        animState={isPlayingClip ? 'speaking' : 'idle'}
-        step={0}
-        isPlayingAudio={isPlayingClip}
+        animState={isPlayingClip || scene?.speaking ? 'speaking' : 'idle'}
+        step={scene?.step ?? 0}
+        isPlayingAudio={isPlayingClip || Boolean(scene?.speaking)}
         headerOverlay={headerOverlay}
       />
 
@@ -302,14 +355,20 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
         {!exerciseFirst && cityControls}
         <div key="phrases" className="dock-right pocket-dock-right">
           {recalling ? (
-            <PocketRecall pack={pack} primary={exerciseFirst} key={cityId} onExit={() => changeRecall(false)} />
+            <PocketRecall pack={pack} primary={exerciseFirst} key={cityId}
+              listenFirst={listening} hints={hints} onHints={onHints} onStage={setScene}
+              onExit={() => changePractice(null)} />
           ) : (
             <>
               <div className="pocket-list-header">
                 <h2 className="pocket-list-title">{pack.city} phrases</h2>
                 <span className="pocket-list-lang">{pack.langName}</span>
-                <button type="button" className="btn-ghost-link recall-open" ref={recallButton}
-                  onClick={() => changeRecall(true)}>Practise from memory</button>
+                <div className="pocket-drills">
+                  <button type="button" className="btn-ghost-link recall-open" ref={listenButton}
+                    onClick={() => changePractice('listen')}>Listen first</button>
+                  <button type="button" className="btn-ghost-link recall-open" ref={recallButton}
+                    onClick={() => changePractice('recall')}>Practise from memory</button>
+                </div>
                 <label className="pocket-duet">
                   <input type="checkbox" checked={bothSides} onChange={e => {
                     stopAudio()
@@ -337,6 +396,8 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
                         )}
                         <p lang={tag(pack.lang) + '-Latn'} className={`pocket-cell-phrase ${bothSides && isThisPlaying && speaker === 'reply' ? 'pocket-speaking' : ''}`}>{item.sayPhonetic}</p>
                         <p className="pocket-cell-meaning">{item.english}</p>
+                        {!bigCard && playError?.clip === item.modelClip &&
+                          <p role="status" className="pocket-cell-meaning">{playError.message}</p>}
                         {item.scene === 'pharmacy' && item.step === 1 && (
                           <p className="pocket-cell-meaning">Example only. Check your own instructions with a pharmacist.</p>
                         )}
@@ -358,7 +419,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
                         <button
                           type="button"
                           className="show-big-btn"
-                          onClick={() => { stopAudio(); setBigCard({
+                          onClick={() => { stopAudio(); setPlayError(null); setBigCard({
                             headerLabel: `${pack.langName} · ${pack.city}${item.scene === 'pharmacy' ? ' · Practice dialogue' : ''}`,
                             nativeText: item.sayNative,
                             phoneticText: item.sayPhonetic,
@@ -421,8 +482,10 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
         phoneticText={bigCard?.phoneticText || ''}
         englishText={bigCard?.englishText || ''}
         langTag={bigCard?.langTag || 'hi'}
+        playing={isPlayingClip && playingClipUrl === bigCard?.clipUrl}
+        message={playError?.clip === bigCard?.clipUrl ? playError?.message : undefined}
         onPlay={() => { if (bigCard) playOfflineCapable(bigCard.clipUrl) }}
-        onClose={() => { stopAudio(); setBigCard(null) }}
+        onClose={() => { stopAudio(); setPlayError(null); setBigCard(null) }}
       />
     </div>
   )

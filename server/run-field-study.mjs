@@ -392,7 +392,7 @@ async function main() {
     generatedAtIST: new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().replace('Z', '+05:30'),
     ttsLabel: 'Sarvam speech synthesis',
     synthesis: counts.ttsCacheHits ? 'Includes cached audio. Check the call counts.' : 'Fresh synthesis',
-    methodology: 'Reproducible 10-language round-trip evaluation (TTS -> Saaras raw ASR & Dictate w/ street vocab -> Text-LID -> Sarvam Prism understood/intent -> Mayura English back-translation) + 4-language 2x3 pace x pitch prosody sweep.',
+    methodology: 'Twenty synthetic clips pair native-script and mixed prompts in ten languages. Saaras and Dictate transcribed each clip. Text-LID and Prism evaluated the transcripts. Mayura separately translated the ten original native-script inputs. A further 24 short recordings vary pace and pitch across four languages.',
     apiCallCounts: counts,
     summary: {
       languagesTested: pairResults.length,

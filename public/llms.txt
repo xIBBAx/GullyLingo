@@ -16,13 +16,16 @@
 - One-minute walkthrough with English, Hindi and Kannada captions, transcript and links to each exercise: https://xibbax.github.io/GullyLingo/watch/
 - Practise from memory in Mumbai with an adjustable pause and no microphone: https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall
 - Offline practice timing, including reproducible audio checks: https://github.com/xIBBAx/GullyLingo/blob/main/docs/PRACTICE_TIMING.md
-- Street practice, Voice Agents, Cowork and dubbing: https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi
+- [Listen first](https://xibbax.github.io/GullyLingo/?scene=pocket&city=chennai&practice=listen&hints=kn) lets you hear the Chennai driver in Tamil and choose the meaning in Kannada. The round separates matches from self-reported recall.
+- [Correct an order](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) uses a saved Hindi Voice Agents simulation. Check the quantity, sugar and ₹10 bill. Try a new errand with Cowork.
+- [Dubbing](https://xibbax.github.io/GullyLingo/?scene=lab&speak=hi) in Voice Lab compares the original Hindi with the Tamil Content Studio export.
 - Mumbai Chai Stall (default): https://xibbax.github.io/GullyLingo/
 - Bengaluru Auto Stand (Kannada): https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en
 - Neighborhood Medicals Pharmacy: https://xibbax.github.io/GullyLingo/?scene=pharmacy&speak=hi&hints=en
 - Voice Lab (Textbook vs. Street PCM Waveform A/B Bench): https://xibbax.github.io/GullyLingo/?scene=lab
 - 44-Clip 10-Language Beta Field Report: https://xibbax.github.io/GullyLingo/?scene=report
 - Listen to a Hindi question with and without long quiet edges: https://xibbax.github.io/GullyLingo/?scene=report&listen=hi-p100-t65
+- [Compare ten pairs](https://xibbax.github.io/GullyLingo/?scene=report&compare=ml-saaras) shows how a single omission changes Prism’s average score on synthetic transcripts. No human listeners were measured.
 - Bengali mixed-script example and both transcripts: https://xibbax.github.io/GullyLingo/?scene=report&listen=bn-codemix
 - Ten downloadable city packs with six exchanges each: https://xibbax.github.io/GullyLingo/?scene=pocket
 - Source Repository: https://github.com/xIBBAx/GullyLingo

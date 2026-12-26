@@ -1,6 +1,26 @@
 # Release checks
 
-On 26 December 2026 I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
+On 26 and 27 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
+
+## Production 4.0
+
+[Source a4402db](https://github.com/xIBBAx/GullyLingo/commit/a4402db8eee5e5f77946170766127c954ffa3117) · [Pages d1c2b23](https://github.com/xIBBAx/GullyLingo/commit/d1c2b23f0798184b0eeb66b591474681204a9303) · [Deployment](https://github.com/xIBBAx/GullyLingo/actions/runs/51998007033)
+
+The public checks below used the 27 December release in Mumbai. The same runs appear under 26 December in UTC. They cover version 4.0. The later **Listen first** exercise and paired score controls have separate [practice](PRACTICE_TIMING.md#listen-first) and [study](LISTENING_STUDY.md#does-the-mixed-line-score-higher) checks.
+
+### On the public site
+
+- Compared 72 served files with the release build. All 72 matched byte for byte.
+- Saved [Chennai](https://xibbax.github.io/GullyLingo/?scene=pocket&city=chennai&hints=kn) in Tamil with Kannada hints. A fresh offline launch reopened the right city and hint language. Twelve audio files and eight posters matched the release. The round covered six exchanges and repeated the two replies marked for review.
+- Checked the audio prepared for all 60 [Pocket exchanges](PRACTICE_TIMING.md) at 0.35, 2 and 5 seconds. All 180 mixes matched. Twelve played to the end. The test stopped the other 168 after checking the audio in memory. This test used a simulated service status and sent no microphone input.
+- Started playback 56 times across the 44 [study recordings](LISTENING_STUDY.md), including replays with shorter pauses. Four played to the end. Eight automated axe checks on timing and transcript views reported no violations.
+- Verified the [one-minute film](https://xibbax.github.io/GullyLingo/watch/) at 0, [22](https://xibbax.github.io/GullyLingo/watch/?t=22) and [38 seconds](https://xibbax.github.io/GullyLingo/watch/?t=38). Checked the English, Hindi and Kannada caption tracks, the transcript, the download and the page without JavaScript.
+
+### Before publication
+
+A clean build from the release source passed 111 tests, type checking, the app and Worker builds and `npm run site:public`. All 551 files matched the prepared site. The comparison used Node.js 26.15.1.
+
+A separate Chromium run against the local release candidate covered 212 views at ten window sizes, including 320 × 640 and 667 × 375. It exercised the guided conversation, tea correction, navigation and keyboard controls. All 301 assertions passed. The 40 automated axe checks reported no violations. These checks used a simulated offline service status. They do not test the availability of the live speech service.
 
 ## Production 3.2
 
@@ -13,16 +33,18 @@ On 26 December 2026 I checked [the public app](https://xibbax.github.io/GullyLin
 
 ## Homepage loading
 
-The only URL measured was the production homepage. The [eight recorded runs](lighthouse-3.2.json) retain the actual UTC times, screen emulation and throttling parameters from Lighthouse 13.9.1. Scores are out of 100. LCP is the time until the largest visible content appears. TBT is total blocking time, and CLS measures unexpected layout movement.
+The only URL measured was the production homepage. The [eight earlier runs](lighthouse-3.2.json) and [six 4.0 runs](lighthouse-4.0.json) retain UTC times, screen emulation and throttling parameters from Lighthouse 13.9.1. Scores are out of 100. LCP is the time until the largest visible content appears. TBT is total blocking time, and CLS measures unexpected layout movement.
 
 | Version and profile | Runs | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS | Bytes |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 3.1 mobile | 1 | 75 | 93 | 100 | 100 | 5.801 s | 212 ms | 0.0019 | 1,568,823 |
 | 3.2 mobile | 3 | 98 | 100 | 100 | 100 | 1.661 s | 162 ms | 0.0008 | 999,601 |
+| 4.0 mobile | 3 | 99 | 100 | 100 | 100 | 1.744 s | 87 ms | 0.0009 | 1,025,471 |
 | 3.1 desktop | 1 | 92 | 93 | 100 | 100 | 0.799 s | 0 ms | 0.1722 | 3,292,277 |
 | 3.2 desktop | 3 | 100 | 100 | 100 | 100 | 0.612 s | 1 ms | 0 | 2,640,244 |
+| 4.0 desktop | 3 | 100 | 100 | 100 | 100 | 0.655 s | 0 ms | 0.0002 | 2,666,172 |
 
-Each 3.2 value is the median of the three values in its column. Mobile performance varied between 90 and 99. The earlier build has just one reading per profile, so the difference is directional. Simulated lab scores do not represent real-user data, accessibility certification or search ranking.
+Each 3.2 and 4.0 value is the median of the three readings in its column. Mobile performance ranged from 90 to 99 in 3.2 and from 94 to 100 in 4.0. Median mobile blocking time fell by 75 ms while the largest content appeared 83 ms later. Version 3.1 has one reading per profile. These simulated results cannot establish real-user performance, accessibility certification or search ranking.
 
 To repeat a run against the build currently served, use Lighthouse with a clean Chrome profile. Append `--preset=desktop` for desktop. Check the deployed revision first.
 

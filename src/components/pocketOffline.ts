@@ -1,5 +1,6 @@
-import { POCKET_CITIES, firstCompletePack, getPocketPack } from '../pocket-packs.js'
+import { POCKET_CITIES, canRestorePocket, firstCompletePack, getPocketPack } from '../pocket-packs.js'
 
+export const PACK_UPDATED = 'gullylingo:pack-updated'
 export const POCKET_CACHE = 'gullylingo-pocket-v1'
 const SAVED_CITY = 'gullylingo-pocket-city'
 const SAVED_HINTS = 'gullylingo-pocket-hints'
@@ -8,12 +9,13 @@ export function rememberHints(hints: string) {
   try { localStorage.setItem(SAVED_HINTS, hints) } catch { /* Storage is optional. */ }
 }
 
-// Only a new, address-free offline launch should restore a pack. A shared
-// scene, saved exercise or language link always takes precedence.
+// Look up recordings only for the home and bare Pocket shortcuts. If the
+// learner navigates or reconnects during the lookup, leave the new URL alone.
 export async function restoreOfflinePack() {
-  if (navigator.onLine || location.search || location.hash || !('caches' in window)) return
+  if (navigator.onLine || !canRestorePocket(location) || !('caches' in window)) return
+  const address = location.href
   const pack = await firstCompletePack(preferredCity(''), countCachedUrls)
-  if (!pack || navigator.onLine || location.search || location.hash) return
+  if (!pack || navigator.onLine || address !== location.href) return
   const url = new URL(location.href)
   url.searchParams.set('scene', 'pocket')
   url.searchParams.set('city', pack.id)
@@ -22,7 +24,7 @@ export async function restoreOfflinePack() {
     const hints = localStorage.getItem(SAVED_HINTS)
     if (hints && /^[a-z]{2}$/.test(hints)) url.searchParams.set('hints', hints)
   } catch { /* The city still works if storage is disabled. */ }
-  history.replaceState(null, '', url)
+  history.replaceState(history.state, '', url)
 }
 
 export interface BeforeInstallPromptEvent extends Event {
@@ -86,22 +88,32 @@ export async function saveOfflinePosters(scenes: string[]) {
   }))
 }
 
+// Checking keys first avoids opening a missing clip for every unsaved city.
+// Verify clip contents before offering a pack to an offline learner.
+export async function storedPacks(verify = true) {
+  if (!('caches' in window) || !(await caches.has(POCKET_CACHE))) return []
+  const cache = await caches.open(POCKET_CACHE)
+  const urls = new Set((await cache.keys()).map(request => request.url))
+  if (!urls.size) return []
+  const found = []
+  for (const city of POCKET_CITIES) {
+    const pack = getPocketPack(city.id)
+    if (!pack.clipUrls.every(path => urls.has(new URL(path, location.href).href))) continue
+    if (!verify || await countCachedUrls(pack.clipUrls) === pack.clipUrls.length) found.push(pack)
+  }
+  return found
+}
+
 // Updating the shell discards its posters, but saved audio lives in a separate
 // cache. Warm only artwork used by the packs the learner already has.
 export async function refreshSavedArtwork() {
-  if (!navigator.onLine || !navigator.serviceWorker?.controller || !('caches' in window)) return
+  if (!navigator.onLine || !navigator.serviceWorker?.controller) return
   const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
-  if (connection?.saveData || !(await caches.has(POCKET_CACHE))) return
-  const cache = await caches.open(POCKET_CACHE)
-  const urls = new Set((await cache.keys()).map(request => request.url))
-  if (!urls.size) return
+  if (connection?.saveData) return
   const scenes = new Set<string>()
-  for (const city of POCKET_CITIES) {
-    const pack = getPocketPack(city.id)
-    if (pack.clipUrls.every(path => urls.has(new URL(path, location.href).href))) {
-      scenes.add('pocket')
-      for (const item of pack.phrases) scenes.add(item.scene)
-    }
+  for (const pack of await storedPacks(false)) {
+    scenes.add('pocket')
+    for (const item of pack.phrases) scenes.add(item.scene)
   }
   if (scenes.size) await saveOfflinePosters([...scenes])
 }
@@ -136,25 +148,37 @@ export async function saveCityPackOffline(
 ): Promise<number> {
   if (!('caches' in window)) throw new Error('Offline storage unavailable in this browser.')
   const pack = getPocketPack(cityId)
+  // Selection belongs to the initiating tap. A late download may finish after
+  // a different city has been chosen in another part of the app.
+  rememberCity(pack.id)
+  const hints = new URLSearchParams(location.search).get('hints')
+  if (hints && /^[a-z]{2}$/.test(hints)) rememberHints(hints)
   await ensureOfflineShell()
   const cache = await caches.open(POCKET_CACHE)
   const scenes = new Set(['pocket', ...pack.phrases.map(item => item.scene)])
   const posters = saveOfflinePosters([...scenes]).catch(() => {})
   let saved = 0
-  for (const url of pack.clipUrls) {
-    const existing = await cache.match(url, { ignoreSearch: true })
-    if (!await validClip(existing)) {
-      if (existing) await cache.delete(url, { ignoreSearch: true })
-      const res = await fetch(url, { signal: AbortSignal.timeout(15000) })
-      if (!await validClip(res.clone())) throw new Error('A voice clip was incomplete. Reconnect and try saving again.')
-      await cache.put(url, res)
+  try {
+    for (const url of pack.clipUrls) {
+      const existing = await cache.match(url, { ignoreSearch: true })
+      if (!await validClip(existing)) {
+        if (existing) await cache.delete(url, { ignoreSearch: true })
+        if (!navigator.onLine) throw new Error('Reconnect to finish saving this city.')
+        const res = await fetch(url, { signal: AbortSignal.timeout(15000) }).catch(() => {
+          throw new Error('Check your connection and save again. Finished clips stay on this device.')
+        })
+        if (!await validClip(res.clone())) throw new Error('A voice clip was incomplete. Reconnect and try saving again.')
+        try { await cache.put(url, res) } catch {
+          throw new Error('The browser could not store this clip. Check available space and try again.')
+        }
+      }
+      saved++
+      onProgress?.(saved, pack.clipUrls.length)
     }
-    saved++
-    onProgress?.(saved, pack.clipUrls.length)
+    await posters
+    return saved
+  } finally {
+    // A failed download can still leave new clips ready to play.
+    window.dispatchEvent(new Event(PACK_UPDATED))
   }
-  await posters
-  rememberCity(pack.id)
-  const hints = new URLSearchParams(location.search).get('hints')
-  if (hints && /^[a-z]{2}$/.test(hints)) rememberHints(hints)
-  return saved
 }

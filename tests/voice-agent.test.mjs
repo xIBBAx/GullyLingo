@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { buildExercise, readVoiceAgentRun, settings } from '../server/voice-agent.mjs'
+import { behaviorCoverage, buildExercise, readVoiceAgentRun, settings } from '../server/voice-agent.mjs'
 
 const session = JSON.parse(readFileSync('src/diagnostics.json', 'utf8')).samvaadVoiceAgent
 const ids = { apiKey: 'local-test-placeholder', orgId: 'org', workspaceId: 'space', suiteId: 'suite', runId: 'run', caseId: 'test' }
@@ -90,5 +90,48 @@ test('changed utterances, speaker swaps and grade changes require review', () =>
     const fixture = sample()
     mutation(fixture)
     assert.throws(() => buildExercise(session,fixture))
+  }
+})
+
+test('Mohan has one reported pass and two ungraded checks, even with a Guardrails result', () => {
+  const { scenario, execution } = sample()
+  const grades = execution.evaluation_results
+  const saved = scenario.expected_behaviors
+  assert.deepEqual(behaviorCoverage(saved, grades), {
+    statuses: ['pass', 'ungraded', 'ungraded'], reported: 1, ungraded: 2, guardrails: null
+  })
+  const guard = { name: 'Guardrails', verdict: 'Fail' }
+  const summary = behaviorCoverage(saved, [guard, ...grades])
+  assert.deepEqual(summary, {
+    statuses: ['pass', 'ungraded', 'ungraded'], reported: 1, ungraded: 2, guardrails: 'fail'
+  })
+  assert.doesNotMatch(JSON.stringify(summary), /sugar|Private text|Quotes/)
+  assert.equal(behaviorCoverage(saved, []).ungraded, 3)
+})
+
+test('out-of-order behavior names match saved positions and a failed check still counts as graded', () => {
+  const { expected_behaviors: saved } = sample().scenario
+  const grades = [2, 0, 1].map(i => ({ name: saved[i].description, verdict: i === 1 ? 'Fail' : 'Pass' }))
+  assert.deepEqual(behaviorCoverage(saved, grades), {
+    statuses: ['pass', 'fail', 'pass'], reported: 3, ungraded: 0, guardrails: null
+  })
+  assert.deepEqual(behaviorCoverage(saved, [grades[0]]).statuses, ['ungraded', 'ungraded', 'pass'])
+})
+
+test('ambiguous evaluation metadata is rejected without disclosing test text or reasons', () => {
+  const secret = 'private-mock-test-label'
+  const saved = [{ description: secret }]
+  const grade = { name: secret, verdict: 'Pass', reasoning: 'private-mock-reason' }
+  const guard = { name: 'Guardrails', verdict: 'Pass' }
+  for (const [expected, results] of [
+    [[], []], [null, []], [saved, null], [[{}], []],
+    [[...saved, { description: ' ' + secret }], [grade]], [saved, [grade, grade]],
+    [saved, [guard, guard]], [[{ description: 'Guardrails' }], [guard]],
+    [saved, [{ ...grade, name: secret + ' changed' }]], [saved, [{ ...grade, verdict: 'indeterminate' }]]
+  ]) {
+    assert.throws(() => behaviorCoverage(expected, results), error => {
+      assert.doesNotMatch(error.message, /private-mock/)
+      return true
+    })
   }
 })

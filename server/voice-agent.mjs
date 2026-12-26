@@ -58,6 +58,39 @@ export async function readVoiceAgentRun(config, request = fetch) {
   return { scenario: suite.test_cases.find(t => t.test_case_id === caseId), run, execution }
 }
 
+// Join each returned verdict to its saved behaviour by name. The optional
+// guardrails result is suite-wide and cannot cover a missing behaviour.
+// Return positions and states only. The caller's labels may contain private data.
+// https://docs.sarvam.ai/api-reference/tests/best-practices
+export function behaviorCoverage(expected, results) {
+  ensure(Array.isArray(expected) && expected.length && Array.isArray(results),
+    'Expected saved behaviors and a list of evaluation results.')
+  const checks = new Map()
+  for (const item of expected) {
+    const name = normalized(item?.description)
+    ensure(typeof item?.description === 'string' && name && name !== 'Guardrails' && !checks.has(name),
+      'Missing, reserved or duplicate behavior description.')
+    checks.set(name, 'ungraded')
+  }
+  let guardrails = null
+  for (const result of results) {
+    const name = normalized(result?.name)
+    const verdict = normalized(result?.verdict).toLowerCase()
+    ensure(typeof result?.name === 'string' && typeof result?.verdict === 'string' &&
+      (verdict === 'pass' || verdict === 'fail'), 'Unrecognised evaluation result.')
+    if (name === 'Guardrails') {
+      ensure(guardrails === null, 'Duplicate guardrails result.')
+      guardrails = verdict
+    } else {
+      ensure(checks.get(name) === 'ungraded', 'Unexpected or repeated behavior result.')
+      checks.set(name, verdict)
+    }
+  }
+  const statuses = [...checks.values()]
+  const ungraded = statuses.filter(status => status === 'ungraded').length
+  return { statuses, reported: statuses.length - ungraded, ungraded, guardrails }
+}
+
 // The release contains six reviewed fragments of one fictional conversation.
 // Take the text from the returned turns. Reject changes for human review before
 // publishing anything else. Never copy private IDs, free-form reasoning or logs.
@@ -67,8 +100,10 @@ export function buildExercise(session, { scenario, run, execution }) {
     'Check the selected agent version and scenario.')
   const checks = scenario.expected_behaviors
   const grades = execution.evaluation_results
-  ensure(checks?.length === 3 && grades?.length === 1 && grades[0].name === checks[0].description &&
-    /sugar|sweetness/i.test(grades[0].name) && grades[0].verdict?.toLowerCase() === 'pass',
+  const coverage = behaviorCoverage(checks, grades)
+  // A change since the reviewed run must be checked before public export.
+  ensure(isDeepStrictEqual(coverage.statuses, ['pass', 'ungraded', 'ungraded']) &&
+    coverage.guardrails === null && /sugar|sweetness/i.test(checks[0].description),
     'The reported behavior checks changed. Review the test results before publishing.')
   const turns = execution.transcript
   ensure(Array.isArray(turns) && turns.length >= 7, 'A structured dialogue is required.')
@@ -106,8 +141,8 @@ export function buildExercise(session, { scenario, run, execution }) {
     testsApi: {
       appVersion: run.app_version,
       scope: run.scope,
-      reportedChecks: grades.length,
-      ungradedChecks: checks.length - grades.length,
+      reportedChecks: coverage.reported,
+      ungradedChecks: coverage.ungraded,
       order,
       bill,
       originalCups: initial.cups,

@@ -1,11 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getPocketPack } from '../pocket-packs.js'
 import { practiceExchange } from '../study-audio.js'
+import { guidesFor } from '../scene-hints'
+import { reviewRound } from '../listen-first.js'
+import { ListeningQuestion, type Meaning } from './ListeningQuestion'
+import type { HintLangCode, SceneId } from '../types/gullylingo'
 import '../styles/recall.css'
 
 type Pack = ReturnType<typeof getPocketPack>
 type Speaker = 'loading' | 'prompt' | 'turn' | 'example'
-type Play = 'round' | 'answer'
+type Play = 'round' | 'answer' | 'prompt'
+type Attempt = { item: Pack['phrases'][number]; meaning: Meaning | null; again: boolean }
+export type RecallScene = { id: SceneId; step: number; speaking: boolean }
+
+interface Props {
+  pack: Pack
+  primary: boolean
+  listenFirst: boolean
+  hints: HintLangCode
+  onHints: (lang: HintLangCode) => void
+  onStage: (scene: RecallScene | null) => void
+  onExit: () => void
+}
 
 async function clip(url: string, signal: AbortSignal) {
   // The installed service worker serves this exact URL from the saved city.
@@ -16,9 +32,12 @@ async function clip(url: string, signal: AbortSignal) {
 
 // No microphone, recording, transcript or learner history. Progress lasts only
 // until the learner leaves this city, closes the exercise or refreshes.
-export function PocketRecall({ pack, primary, onExit }: { pack: Pack; primary: boolean; onExit: () => void }) {
+export function PocketRecall({ pack, primary, listenFirst, hints, onHints, onStage, onExit }: Props) {
   const [round, setRound] = useState(() => pack.phrases)
-  const [review, setReview] = useState<Pack['phrases']>([])
+  const [attempts, setAttempts] = useState<Attempt[]>([])
+  const [meaning, setMeaning] = useState<Meaning | null>(null)
+  const { matched, remembered, skipped, review } = reviewRound(attempts)
+  const result = useRef<HTMLParagraphElement>(null)
   const [position, setPosition] = useState(0)
   const [pause, setPause] = useState(2000)
   const [revealed, setRevealed] = useState(false)
@@ -33,6 +52,21 @@ export function PocketRecall({ pack, primary, onExit }: { pack: Pack; primary: b
   const Goal = primary ? 'h2' : 'h3'
   const item = round[position]
   const lang = pack.lang === 'od' ? 'or' : pack.lang
+  const checking = listenFirst && !meaning
+  const explanation = !item || !listenFirst ? null : guidesFor(item.scene as SceneId, hints, item.step)
+  const feedback = meaning === 'matched' ? 'That’s right.'
+    : meaning === 'missed' ? 'Different meaning. We’ll keep this question for review.'
+      : 'Skipped. We’ll keep this question for review.'
+
+  useEffect(() => {
+    if (!listenFirst) return
+    onStage(item ? { id: item.scene as SceneId, step: item.step, speaking: speaker === 'prompt' } : null)
+  }, [listenFirst, item, speaker, onStage])
+
+  useEffect(() => {
+    if (meaning) result.current?.focus()
+  }, [meaning])
+
   const stop = useCallback(() => {
     release.current?.()
     setActive(null)
@@ -139,17 +173,26 @@ export function PocketRecall({ pack, primary, onExit }: { pack: Pack; primary: b
     } catch { fail() }
   }
 
+  const answer = (choice: Meaning) => {
+    if (!checking) return
+    stop()
+    setError('')
+    setMeaning(choice)
+  }
+
   const mark = (again: boolean) => {
     if (!revealed || !item) return
     stop()
     setError('')
     setRevealed(false)
-    if (again) setReview(current => [...current, item])
+    setAttempts(current => [...current, { item, meaning, again }])
+    setMeaning(null)
     setPosition(position + 1)
   }
 
   const restart = (next: Pack['phrases']) => {
-    setReview([])
+    setAttempts([])
+    setMeaning(null)
     setRound(next)
     setPosition(0)
   }
@@ -171,7 +214,10 @@ export function PocketRecall({ pack, primary, onExit }: { pack: Pack; primary: b
       </div>
       {!item ? (
         <div className="recall-complete">
-          <p>You marked {round.length - review.length} of {round.length} replies as remembered.</p>
+          {listenFirst && (
+            <p>You matched {matched} of {round.length} meanings.{skipped ? ' Skipped ' + skipped + '.' : ''}</p>
+          )}
+          <p>You marked {remembered} of {round.length} replies as remembered.</p>
           {review.length > 0 && (
             <p>To revisit · {review.map(p => p.title).join(' · ')}</p>
           )}
@@ -183,8 +229,18 @@ export function PocketRecall({ pack, primary, onExit }: { pack: Pack; primary: b
             <button type="button" className="btn-secondary-arch" onClick={() => restart(pack.phrases)}>Practise all six</button>
           </div>
         </div>
+      ) : checking ? (
+        <ListeningQuestion item={item} lang={lang} hints={hints} primary={primary}
+          playing={active === 'prompt'} started={speaker === 'prompt'} error={error}
+          play={() => play('prompt')} onHints={onHints} onAnswer={answer} />
       ) : (
         <>
+          {meaning && explanation && (
+            <p className="listen-result" role="status" tabIndex={-1} ref={result}>
+              <strong>{feedback}</strong>
+              <span lang={hints === 'od' ? 'or' : hints}>{explanation.meaning}</span>
+            </p>
+          )}
           <div className="recall-settings">
             <Goal className="recall-goal">{item.title}</Goal>
             <label>Time to reply
@@ -209,7 +265,7 @@ export function PocketRecall({ pack, primary, onExit }: { pack: Pack; primary: b
               <strong>{item.scene === 'chai' ? 'Tea seller' : item.scene === 'auto' ? 'Driver' : 'Pharmacist'}</strong>
               <p lang={lang}>{item.vendorLine}</p>
               <p lang={lang + '-Latn'}>{item.vendorLatin}</p>
-              <p>{item.vendorMeaning}</p>
+              {!explanation && <p lang="en">{item.vendorMeaning}</p>}
             </div>
             <div className="recall-line">
               <strong>{revealed ? 'One way to reply' : 'Your reply'}</strong>
@@ -217,7 +273,9 @@ export function PocketRecall({ pack, primary, onExit }: { pack: Pack; primary: b
                 <p lang={lang}>{item.sayNative}</p>
                 <p lang={lang + '-Latn'}>{item.sayPhonetic}</p>
                 <p>{item.english}</p>
-              </> : <p>{pause === 0 ? 'Take your time. Reveal the example when you’re ready.'
+              </> : explanation && hints !== 'en'
+                ? <p lang={hints === 'od' ? 'or' : hints}>{explanation.goal}</p>
+                : <p>{pause === 0 ? 'Take your time. Reveal the example when you’re ready.'
                 : pause === 350 ? 'Listen to the exchange with a short pause.'
                   : 'Try to answer before the example plays.'}</p>}
             </div>

@@ -2,22 +2,21 @@
 
 [Play in your browser](https://xibbax.github.io/GullyLingo/) · [Watch the one-minute film](https://xibbax.github.io/GullyLingo/watch/) · [Read the study](https://xibbax.github.io/GullyLingo/?scene=report)
 
-You know how to ask for tea. Can you change two cups to one, keep the sugar low and catch the price when the vendor answers?
+You ordered two teas. Your friend just left. Can you change the order to one cup, ask for less sugar and catch the price when Mohan answers?
 
-I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo for the Beta Testers track of the Sarvam Year-End Hackathon 2026. It lets people rehearse the next thirty seconds of a conversation before they need it. Hear a line slowly and at street speed, try a reply, then see what the other person understood. No account or microphone is required for the guided rounds. A useful answer in another language can move the conversation forward. An offline meaning match invites you to try the local line and makes no claim about pronunciation.
+[![Mohan pours chai in Mumbai. एक ही कर दीजिए। Make that one. Try the Hindi exercise.](public/share.png)](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi)
 
-![Mohan at the Mumbai chai stall with a Hindi practice line](public/share.png)
+I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo to rehearse the next thirty seconds of a conversation. Pick a street scene, hear the line at two speeds and try a reply. You can speak, type or tap. The guided rounds work without an account or a microphone. I built this for the Beta Testers track of the Sarvam Year-End Hackathon 2026.
 
 The [one-minute film](https://xibbax.github.io/GullyLingo/watch/) has English, Hindi and Kannada captions and a transcript. Jump to [the change of order](https://xibbax.github.io/GullyLingo/watch/?t=0), [two versions of the same exchange](https://xibbax.github.io/GullyLingo/watch/?t=22) or [the offline exercise](https://xibbax.github.io/GullyLingo/watch/?t=38). [Project page](https://ibrahimsultan.com/projects/gullylingo) · [Earlier 28-second game tour](https://x.com/Ibrahimsultan__/status/2136692497296613812)
 
-## Try it in one minute
+## Try one exchange
 
-[Start a two-second challenge](https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall). Press **Play exchange**. Ask for one cutting chai before the example appears. Want more time? Pick **5 seconds** or **Until I’m ready**. Mark the lines you want to revisit. The round works without a microphone.
+**[Change the order in Hindi](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi)**. Listen to Mohan. Type `ek hi` for just one and `cheeni kam` for less sugar, in either order. Listen to what he confirms and check the ₹10 bill. I used a completed Sarvam Voice Agents simulation to build this exercise. The automated check covered sugar. I checked the cup count and price against the transcript.
 
-1. [Correct a tea order in Hindi](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi). Listen to Mohan. Reply `ek hi`, then `cheeni kam`. Check how many teas he counts, how much sugar he adds and what he charges. The exercise comes from an actual **Sarvam Voice Agents** simulation.
-2. On the same screen, choose **Chennai**. Rehearse the correction in Tamil, then use **Sarvam Cowork** to plan your own errand. Listen to the original Hindi line and the completed Tamil **Content Studio** dub.
-3. [Ask for the meter in Kannada](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en). Decline ₹150 and confirm the destination. Try a wrong reply and recover.
-4. [Open Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab) to compare speech delivery, or [save a Pocket pack](https://xibbax.github.io/GullyLingo/?scene=pocket) before losing signal.
+**[Catch a change in the fare](https://xibbax.github.io/GullyLingo/?scene=pocket&city=chennai&practice=listen&hints=kn)**. Choose **Play prompt** or **Read prompt**. Is Ravi offering a flat ₹150 or asking for ₹20 on top of the meter? Hear Tamil and pick the meaning in Kannada, English or one of nine other Indian languages. Then try replying before you hear the example. Missed meanings and replies you mark for review return once each.
+
+**[Hear a pause disappear](https://xibbax.github.io/GullyLingo/?scene=report&listen=hi-p100-t65)**. Choose **Play original**, then **Shorter pause**. The same reply starts 1,246 ms sooner. Now [try answering in two seconds](https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall). Choose **5 seconds** or **Until I’m ready** if you need more time.
 
 [Check Mohan’s simulation](docs/STREET_PRACTICE.md#sarvam-voice-agents) · [Listen to the study](docs/LISTENING_STUDY.md) · [44-clip study data](src/field-study.json) · [Speech measurements](BENCHMARK.md) · [Cinematic plates](docs/VIDEO_PLATES_WORKFLOW.md)
 
@@ -27,8 +26,9 @@ The [one-minute film](https://xibbax.github.io/GullyLingo/watch/) has English, H
 - **Ten spoken languages** are Hindi, Marathi, Tamil, Kannada, Telugu, Malayalam, Bengali, Gujarati, Punjabi and Odia. Choose hints independently. Native script, Romanized lines and English meanings support different reading levels.
 - **Online** features include microphone feedback, open-ended vendor dialogue, custom speech, uploaded menus and new city drills. Audio, text or an uploaded board is sent to the Worker and relevant Sarvam services. Photos are re-encoded on the device before upload. PDF files retain their metadata. Keep private information out of both. Limits apply.
 - **Offline** practice covers [ten city packs](docs/PRACTICE_TIMING.md#save-a-city-for-offline-practice), one per language. Save a city in [Pocket](https://xibbax.github.io/GullyLingo/?scene=pocket) while connected. Each pack contains six exchanges and 12 clips. Turn on **Hear both sides** to hear the prompt and reply. Open the installed app without a connection and it will look for a complete saved pack. Links to specific scenes and cities still take priority. The full 360-clip library streams on demand. Videos stay out of the offline cache.
-- **Street practice** saves six audio clips (1.1 MB) when you open it or Dubbing while online, if a service worker is active and Data Saver is off. The typed order works offline once the app is installed. The free-form vendor chat needs a connection.
-- **Recall** works in every saved pack. Your self-checks last for the current round. Repeat just the replies you marked for review. [How the timing works](docs/PRACTICE_TIMING.md#how-the-pause-works).
+- **[Street practice](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi)** lets you rehearse a Chennai errand or use Cowork to plan your own. In [Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab&speak=hi), choose **Dubbing**, then **Hear Hindi** and **Hear Tamil dub** to compare the original recording with the completed Content Studio export.
+- **The practice player** saves six audio clips (1.1 MB) when you open it or Dubbing while online, if a service worker is active and Data Saver is off. The typed order works offline once the app is installed. The free-form vendor chat needs a connection.
+- **Listen first** checks meaning against the written lesson. **Practise from memory** lets you judge your own replies. Both work in all ten saved packs. Scores last for the round. The app makes no judgement about pronunciation. [How the timing works](docs/PRACTICE_TIMING.md#how-the-pause-works).
 - **Speech repair** lets the learner see the exact words the coach received. If the transcriptions differ, choose one or edit it before submitting the correction. Saved-phrase checks display no invented transcript or confidence score.
 
 [Watch a 15-second Hindi voice comparison](https://xibbax.github.io/GullyLingo/practice/voice-lab-hindi.mp4) · [Read the transcript and method](docs/VOICE_LAB_DEMO.md)
@@ -78,7 +78,7 @@ flowchart TD
 
 - **Timing.** Twenty longer prompts averaged 4.0% padding around the active speech span. The six short Hindi takes ranged from 10.9% to 58.3%. One 2,378 ms clip contained only 992 ms between the first and last active windows. The app separates duration from this speech span.
 - **In the app.** I checked another 360 lesson recordings. Across the 60 Pocket exchanges, the gap between voices ranged from 84 to 1,412 ms. The [recall exercise](https://xibbax.github.io/GullyLingo/?scene=pocket&city=hyderabad&practice=recall) lets learners set the pause. [180 replay checks](docs/lesson-timing.json) verify that the speech stays intact.
-- **Code-switching.** In ten paired examples, average Prism understanding scores after Saaras were 82.7% for mixed-language phrases and 81.1% for native script. These are model scores on synthetic samples. They do not measure human comprehension.
+- **Code-switching.** [Leave one language out](https://xibbax.github.io/GullyLingo/?scene=report&compare=ml-saaras). With all ten pairs, mixed prompts led by 1.58 points on Prism’s estimate of first-try understanding after Saaras. Without Malayalam the gap fell to −0.23 points. A single pair reverses the result. Each prompt was synthesised once, so these scores cannot establish how listeners would respond.
 - **Repair.** In the mixed Bengali sample, Saaras returned a Latin-script transcript containing “Sugar Comb”. Dictate used Bengali script, but still needed review. The app shows both versions and lets the learner fix either one.
 - **Translation.** Some meter requests came back as references to the metro. The lesson keeps its own English meaning beside the translation.
 - **Odia.** Speech and translation use the language code `od-IN`. Dictate uses `or-IN`.
@@ -148,10 +148,13 @@ For live calls, add the appropriate credentials to the ignored file `.private/.e
 
 ## Verification and release
 
+[Release evidence](docs/RELEASE_CHECKS.md) covers browser widths, offline audio and performance. [The listening study](docs/LISTENING_STUDY.md) separates waveform measurements from model estimates.
+
 For local development, `npm test`, `npm run typecheck` and `npm run build` need no paid calls. The release commands below have different prerequisites. The local release command `npm run site` expects the 360 render files in `.private/release-audio/`. Generating missing audio or study material with `npm run voices` or `npm run field-study` uses your Sarvam account and may consume credits.
 
 ~~~sh
 npm test            # Runs all local automated unit, server & Cloudflare Worker tests (0 paid calls)
+npm run check:agent # Replays the reviewed order and checks which Samvaad grades are missing
 npm run check:study # Checks the 44 synthetic study clips and four saved replies offline
 npm run check:pocket # Checks 360 files and 180 timed replays in a built dist-site directory
 npm run benchmark   # Prints PCM clip duration & -40 dBFS active span for local Hindi clips

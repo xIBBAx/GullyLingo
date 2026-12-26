@@ -12,8 +12,8 @@ import { App } from './App'
 import { restoreOfflinePack } from './components/pocketOffline'
 
 async function start() {
-  // Block only the offline, queryless start. Normal navigation renders synchronously.
-  if (!navigator.onLine && !location.search) {
+  // Normal navigation renders synchronously.
+  if (!navigator.onLine) {
     try { await restoreOfflinePack() } catch { /* Keep the text lessons usable without storage. */ }
   }
   const rootEl = document.getElementById('root')

@@ -180,6 +180,12 @@ export function getPocketPack(cityId = 'bengaluru') {
   return { ...city, langName, langNative, phrases, clipUrls }
 }
 
+// The installed Pocket shortcut does not name a city. Honour any more
+// specific address, including saved exercises, language links and fragments.
+export function canRestorePocket({ search, hash }) {
+  return !hash && (!search || search === '?scene=pocket')
+}
+
 // An incomplete download must never displace a working pack at offline launch.
 export async function firstCompletePack(preferred, countClips) {
   const choices = new Set([preferred, ...POCKET_CITIES.map(c => c.id)])

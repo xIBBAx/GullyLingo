@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { createApiClient } from '../src/api.js'
 import { getScene } from '../src/scenes.js'
-import { firstCompletePack, getPocketPack, POCKET_CITIES } from '../src/pocket-packs.js'
+import { canRestorePocket, firstCompletePack, getPocketPack, POCKET_CITIES } from '../src/pocket-packs.js'
 
 test('a delayed status response cannot bring back Live after going offline', async t => {
   const api = createApiClient('https://example.org')
@@ -61,6 +61,17 @@ test('saved pharmacy exchanges use the same indirect timing cue as the main less
   for (const item of timing) {
     assert.equal(item.vendorMeaning, guides.pharmacy.en[3])
     assert.doesNotMatch(item.vendorMeaning, /tablet|twice|daily|dose|\d/i)
+  }
+})
+
+test('only the home and generic Pocket shortcuts can select a saved pack automatically', () => {
+  const allowed = path => canRestorePocket(new URL(path, 'https://example.org/'))
+  assert.equal(allowed('/'), true)
+  assert.equal(allowed('/?scene=pocket'), true)
+  for (const search of ['?scene=lab', '?scene=auto&speak=kn', '?speak=te', '#help', '?scene=pocket#review',
+    '?scene=pocket&speak=kn', '?city=mumbai', '?scene=pocket&hints=hi', '?scene=pocket&city=kochi',
+    '?scene=pocket&practice=recall', '?scene=pocket&scene=chai']) {
+    assert.equal(allowed('/' + search), false, search)
   }
 })
 
@@ -165,4 +176,15 @@ test('opening an exercise saves only its six recordings and preserves the matche
   const saved = log.precached
   await dispatch('message', 'save-practice')
   assert.equal(log.precached, saved)
+})
+
+test('unreachable coaching, quota limits and bad input have distinct recovery paths', async () => {
+  const { coachUnavailable } = await import('../src/api.js')
+  for (const status of [401, 403, 404, 408, 429, 500, 503]) {
+    assert.equal(coachUnavailable({ status }), true, String(status))
+  }
+  assert.equal(coachUnavailable(new TypeError('Failed to fetch')), true)
+  for (const status of [400, 413, 415, 422]) {
+    assert.equal(coachUnavailable({ status }), false, String(status))
+  }
 })

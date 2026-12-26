@@ -1,7 +1,7 @@
 {
   "generatedAtIST": "2026-12-25T18:36:39.506+05:30",
   "ttsLabel": "Sarvam's latest TTS model",
-  "methodology": "Reproducible 10-language round-trip evaluation (TTS -> Saaras raw ASR & Dictate w/ street vocab -> Text-LID -> Sarvam Prism understood/intent -> Mayura English back-translation) + 4-language 2x3 pace x pitch prosody sweep.",
+  "methodology": "Twenty synthetic clips pair native-script and mixed prompts in ten languages. Saaras and Dictate transcribed each clip. Text-LID and Prism evaluated the transcripts. Mayura separately translated the ten original native-script inputs. A further 24 short recordings vary pace and pitch across four languages.",
   "apiCallCounts": {
     "tts": 44,
     "ttsCacheHits": 0,

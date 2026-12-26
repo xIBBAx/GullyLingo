@@ -35,6 +35,7 @@ interface SceneDockProps {
   micPending: boolean
   isComparing: boolean
   isLiveApi: boolean
+  onOpenSaved: () => void
   notice: string
   options: DialogueOption[]
   selectedOptIdx: number
@@ -83,6 +84,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   micPending,
   isComparing,
   isLiveApi,
+  onOpenSaved,
   notice,
   options,
   selectedOptIdx,
@@ -172,7 +174,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
     if (!focusChoice.current) return
     focusChoice.current = false
     optionRefs.current[selectedOptIdx]?.focus({ preventScroll: true })
-  }, [selectedOptIdx, showChoices])
+  }, [selectedOptIdx, showChoices, typingOpen])
 
   const pick = (idx: number) => {
     if (idx === selectedOptIdx) return
@@ -372,27 +374,30 @@ export const SceneDock: React.FC<SceneDockProps> = ({
             )}
             {typingOpen && (
               <form id="answer" className="inline-type-form" onSubmit={handleFormSubmit}>
-                <label htmlFor="input" className="visually-hidden">Type your reply</label>
+                <label htmlFor="input">Type in {languages[lang][0]} or Roman script</label>
                 <input
                   id="input"
                   type="text"
                   maxLength={200}
                   dir="auto"
                   autoComplete="off"
-                  placeholder={`Your reply in ${languages[lang][0]} or Roman script`}
+                  placeholder="Your reply"
+                  aria-describedby={isLiveApi ? 'reply-disclosure' : undefined}
                   value={typedReply}
                   onChange={e => setTypedReply(e.target.value)}
                   disabled={replyLocked}
                   autoFocus
                 />
                 <button type="submit" id="send" className="btn-primary-arch btn-compact" disabled={replyLocked}>
-                  Send
+                  {isLiveApi ? 'Send' : 'Check'}
                 </button>
-                <button type="button" className="btn-ghost-link" onClick={() => {
+                <button type="button" className="btn-ghost-link" disabled={replyLocked} onClick={() => {
+                  focusChoice.current = true
                   setTypingOpen(false)
-                  document.getElementById('type')?.focus()
+                  setShowChoices(true)
+                  onOpenSaved()
                 }}>
-                  Cancel
+                  Use a saved reply
                 </button>
               </form>
             )}
@@ -591,6 +596,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
               </svg>
             </button>
           )}
+          {isLiveApi && <p id="reply-disclosure">Voice and text go to Sarvam.</p>}
           <div className="record-or-type">
             <button
                 type="button"

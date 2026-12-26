@@ -186,7 +186,8 @@ export function RepairRound({ play: start, stop }: AudioProps & { stop: () => vo
       <details className="repair-details">
         <summary>How we tested this conversation</summary>
         <p>Mohan’s words come from one Sarvam Voice Agents simulation on 26 December 2026. We voiced four excerpts separately with Sarvam’s latest TTS model. The exercise checks short typed replies on this device.</p>
-        <p>The Samvaad Tests API returned {exercise.reportedChecks} grade for {savedChecks} checks on version {exercise.appVersion}. Mohan passed the sugar question. We checked the quantity and total against the transcript ourselves.</p>
+        <p><strong>Graded by Samvaad</strong> · {exercise.reportedChecks} of {savedChecks} checks. Mohan passed by asking how much sugar to add.</p>
+        <p><strong>Checked against the transcript</strong> · The Tests API left {exercise.ungradedChecks} checks ungraded. Mohan confirmed one tea with less sugar in turn 5 and quoted ₹{exercise.totalRupees} in turn 7.</p>
         <p><a href="https://github.com/xIBBAx/GullyLingo/blob/main/docs/STREET_PRACTICE.md#sarvam-voice-agents" target="_blank" rel="noreferrer">See the test and transcript excerpts</a></p>
       </details>
     </section>

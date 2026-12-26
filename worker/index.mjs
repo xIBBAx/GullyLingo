@@ -3,7 +3,7 @@
 // Enforces strict CORS allowlist, per-IP rate limiting, daily global credit-unit cap, deterministic KV caching,
 // and strict NDA output sanitization so public visitors & judges experience real-time Sarvam inference safely.
 
-import { recentDialogue, vendorPrompt, priceTurn, guidedAcknowledgement } from '../src/vendor-dialogue.js'
+import { recentDialogue, vendorPrompt, menuTurn, guidedAcknowledgement } from '../src/vendor-dialogue.js'
 import { languages } from '../src/languages.js'
 import { readPrism } from '../src/prism.js'
 import { SCENE_IDS, getScene, getSceneRows } from '../src/scenes.js'
@@ -510,7 +510,7 @@ async function runAgentTurn(env, sceneId, lang, history = [], utterance = '') {
   const scene = getScene(sceneId)
   const langName = languages[lang][0]
   const safeHistory = recentDialogue(history)
-  const price = priceTurn(sceneId, lang, safeHistory, utterance)
+  const price = menuTurn(sceneId, lang, safeHistory, utterance)
   if (price) return { ...price, vendor: scene.vendor }
   const system = vendorPrompt(scene, langName)
   const { data, latencyMs } = await sarvamCall(env, '/v2/chat/completions', {

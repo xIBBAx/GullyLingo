@@ -178,6 +178,8 @@ interface CounterCardDialogProps {
   phoneticText: string
   englishText: string
   langTag: string
+  playing: boolean
+  message?: string
   onPlay: () => void
   onClose: () => void
 }
@@ -189,6 +191,8 @@ export const CounterCardDialog: React.FC<CounterCardDialogProps> = ({
   phoneticText,
   englishText,
   langTag,
+  playing,
+  message,
   onPlay,
   onClose
 }) => {
@@ -214,15 +218,18 @@ export const CounterCardDialog: React.FC<CounterCardDialogProps> = ({
         </div>
         <div className="show-big-body">
           <p id="counterCardNative" className="show-big-native" lang={langTag}>{nativeText}</p>
-          <p id="counterCardPhonetic" className="show-big-phonetic">{phoneticText}</p>
+          <p id="counterCardPhonetic" lang={langTag + '-Latn'} className="show-big-phonetic">{phoneticText}</p>
           <p id="counterCardEnglish" className="show-big-english">{englishText}</p>
+          {message && <p role="status" className="show-big-english">{message}</p>}
           <button type="button" id="counterCardPlay" className="btn-primary-arch show-big-play" onClick={onPlay}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
-              <path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4" />
-              <path d="M18.2 6.2a8.2 8.2 0 0 1 0 11.6" />
+              {playing ? <rect x="6" y="6" width="12" height="12" fill="currentColor" /> : <>
+                <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+                <path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4" />
+                <path d="M18.2 6.2a8.2 8.2 0 0 1 0 11.6" />
+              </>}
             </svg>
-            <span>Play phrase</span>
+            <span>{playing ? 'Stop phrase' : 'Play phrase'}</span>
           </button>
         </div>
       </div>

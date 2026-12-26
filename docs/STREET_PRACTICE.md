@@ -32,8 +32,12 @@ I voiced the four linked excerpts separately with Sarvam’s latest TTS model. T
 From the repository root with Node.js 22.12 or newer, run this offline using only the public files.
 
 ```sh
-node --test tests/voice-agent.test.mjs tests/order-repair.test.mjs tests/practice.test.mjs
+npm run check:agent
 ```
+
+[Sarvam documents one verdict per expected behavior](https://docs.sarvam.ai/api-reference/tests/best-practices) and a separate result for guardrails. [Our check](../server/voice-agent.mjs) matches each result to the saved description by name. The public fixture uses shortened labels. Its expected result in saved order is `pass, ungraded, ungraded`. An absent verdict stays ungraded. A reported failure counts as graded. A guardrails verdict stays separate even if the total number of rows looks right.
+
+The tests also simulate shuffled results, a failed behavior, duplicate names and a guardrails entry. These cases exercise the reader locally. Only the sugar verdict came from Mohan’s recorded run.
 
 - [Import tests](../tests/voice-agent.test.mjs) reconstruct a fixture from `samvaadVoiceAgent` in [diagnostics.json](../src/diagnostics.json). Four excerpts live in `transcriptExcerpts`. The opening order and bill question live in `testsApi.order` and `testsApi.bill`. The tests check the three request paths, reject mismatched speakers or grades and verify that private fields stay out.
 - [Reply tests](../tests/order-repair.test.mjs) exercise both scripts, partial answers, negations and ambiguous counts. [Practice tests](../tests/practice.test.mjs) verify the audio digests and the [receipt rule](../src/vendor-dialogue.js). Applying the bill question to turn 2 alone gives ₹20. Including turn 4 gives ₹10. The customer asked only after the correction.
@@ -57,11 +61,13 @@ To compare against the original result, use a [workspace key](https://docs.sarva
 
 ## Open vendor dialogue
 
-The separate **Try your own words** form sends the current conversation to the [Worker](../worker/index.mjs) through `POST /api/agent-turn`. It uses Sarvam 105B Conversations and TTS. A new chat starts empty. A saved example never enters its history. Switching vendor or language discards pending replies. Each request includes at most the five latest exchange pairs.
+The separate **Try your own words** form sends the current conversation to the [Worker](../worker/index.mjs) through `POST /api/agent-turn`. Most replies use Sarvam 105B Conversations. The Worker can also synthesise the spoken response. A new chat starts empty. A saved example never enters its history. Switching vendor or language discards pending replies. Each request includes at most the five latest exchange pairs.
 
-During production testing, the model initially quoted ₹5 for one cutting chai. The lesson price is ₹10. [The menu check](../src/vendor-dialogue.js) now handles explicit one-to-three-cup totals in the Hindi exercise using the learner’s latest clear quantity. A price from that rule is labelled **Scene price**. Other replies still come from the conversation model and can be wrong.
+During production testing, the model initially quoted ₹5 for one cutting chai. The lesson price is ₹10. [The menu check](../src/vendor-dialogue.js) now handles explicit one-to-three-cup totals in the Hindi exercise using the learner’s latest clear quantity. A price from that rule is labelled **Scene price**. If the count is missing, cancelled or unclear, **Scene menu** asks how many cups to count. Other replies can come from the conversation model and can be wrong.
 
-To reproduce, select Mohan with Hindi and enter these two turns separately.
+For a short correction, try `दो चाय`, then `ek hi`, then `बिल?`. The latest clear quantity is one cup, so the bill is ₹10. Start again with `दो चाय`, then `चीनी नहीं चाहिए`, then `बिल?`. Declining sugar leaves two teas on the order. A ₹20 bill is correct this time. [The Worker tests](../tests/worker.test.mjs) exercise these cases with speech output turned off and no upstream calls.
+
+To reproduce the earlier live check, select Mohan with Hindi and enter these two turns separately.
 
 1. भैया दो कटिंग चाय, चीनी कम।
 2. रुकिए, एक ही कर दीजिए। अब कुल कितने हुए?
@@ -86,4 +92,6 @@ Try saying each line and mark it complete. These are self-checks. For a new dril
 
 The [Hindi source](../public/practice/chai-source-hi.wav) is the synthetic opening line from the Mumbai lesson. A private [dubbing job](../server/collect-diagnostics.mjs) uploaded it to Content Studio and requested Tamil speech. I checked both processing and export status for that existing job and recovered the [completed Tamil WAV](../public/practice/chai-dub-ta.wav), a 1.691 second stereo export sampled at 44.1 kHz. No visitor has to create another billable job to hear the difference.
 
-Open **What would you like?** in Street practice and play the pair. No private URLs or job identifiers are needed. Source and export digests, excerpt lengths and the two saved city drills are in [diagnostics.json](../src/diagnostics.json). Run `npm test` to check the six WAVs against their SHA-256 digests, exercise the receipt cases and validate the response parsers.
+[Open Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab&speak=hi) and choose **Dubbing**. Under **What would you like?**, select **Hear Hindi**, then **Hear Tamil dub**. Listen for the pause after the opening word. You can also switch directly from the **Street practice** tab to **Dubbing**.
+
+No private URLs or job identifiers are needed. Source and export digests, excerpt lengths and the two saved city drills are in [diagnostics.json](../src/diagnostics.json). Run `npm test` to check the six WAVs against their SHA-256 digests, exercise the receipt cases and validate the response parsers.

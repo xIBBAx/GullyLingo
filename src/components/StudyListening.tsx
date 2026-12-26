@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import '../styles/study.css'
+import { pocketCityForLanguage } from '../pocket-packs.js'
 import study from '../field-study.json'
 import index from '../study-index.json'
 import { getSceneRows } from '../scenes.js'
@@ -50,11 +51,17 @@ async function recording(id: string, path: string, signal: AbortSignal) {
   return buffer
 }
 
-export function StudyListening({ filter, isPlaying, play, stop }: PlaybackProps & { filter: Family }) {
-  const options = filter === 'timing' ? questions : filter === 'all' ? allOptions : sentences
+export function StudyListening({ filter, pairCode, onSelect, isPlaying, play, stop }: PlaybackProps & {
+  filter: Family
+  pairCode?: string
+  onSelect: (take: string) => void
+}) {
+  // Mayura was tested only on the ten original native-script inputs.
+  const options = filter === 'timing' ? questions : filter === 'all' ? allOptions
+    : filter === 'translation' ? sentences.filter(o => o.id.endsWith('-native')) : sentences
   const [initial] = useState(() => new URL(location.href).searchParams.get('listen'))
-  const [id, setId] = useState(() => options.find(o => o.id === initial)?.id ??
-    defaultTake(filter, filter === 'translation' ? 'mr' :
+  const [id, setId] = useState(() => options.find(o => o.id === initial)?.id ||
+    (pairCode && pairCode + '-codemix') || defaultTake(filter, filter === 'translation' ? 'mr' :
       filter === 'transcription' || filter === 'codemix' ? 'bn' : 'hi'))
   const { code } = options.find(o => o.id === id)!
   const group = study.pairs.find(p => p.code === code)!
@@ -94,9 +101,7 @@ export function StudyListening({ filter, isPlaying, play, stop }: PlaybackProps 
     setBusy(null)
     setError('')
     setId(next)
-    const url = new URL(location.href)
-    url.searchParams.set('listen', next)
-    history.replaceState(history.state, '', url)
+    onSelect(next)
   }
 
   const listen = async (mode: Take) => {
@@ -148,20 +153,25 @@ export function StudyListening({ filter, isPlaying, play, stop }: PlaybackProps 
     <section className="study-listening" aria-labelledby="studyListenTitle">
       <div className="study-intro">
         <h2 id="studyListenTitle" ref={heading} tabIndex={-1} className="chart-heading">
-          <em>{question ? 'Hear the pause' : 'What did the recognisers hear?'}</em>
+          <em>{question ? 'Hear the pause' : filter === 'translation' ? 'How did the meaning change?' : 'What did the recognisers hear?'}</em>
         </h2>
         <div className="study-choice">
           <label>Language
-            <select value={code} onChange={e => select(defaultTake(filter, e.target.value))}>
+            <select value={code} onChange={e => {
+              const next = e.target.value
+              select(question ? defaultTake(filter, next) : next + (mixed ? '-codemix' : '-native'))
+            }}>
               {study.pairs.filter(p => options.some(o => o.code === p.code)).map(p =>
                 <option key={p.code} value={p.code}>{p.language}</option>)}
             </select>
           </label>
-          <label>Recording
-            <select value={id} onChange={e => select(e.target.value)}>
-              {options.filter(o => o.code === code).map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-            </select>
-          </label>
+          {filter !== 'translation' && (
+            <label>Recording
+              <select value={id} onChange={e => select(e.target.value)}>
+                {options.filter(o => o.code === code).map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+              </select>
+            </label>
+          )}
         </div>
         {question && reply ? (
           <div className="study-lines">
@@ -185,9 +195,10 @@ export function StudyListening({ filter, isPlaying, play, stop }: PlaybackProps 
               ms(version.skippedMs) + ' sooner in the shorter replay. The words and pauses inside the question stay intact.'
             : 'Neither edge needs shortening. Listen to the original question and reply.'}</p>
         </> : <>
+          {code === 'od' && <p>In this study, speech synthesis used <strong>od-IN</strong>. Dictate required <strong>or-IN</strong> for the same language.</p>}
           <p><strong>Saaras</strong> <span lang={sample.saaras.script === 'Latn' ? 'en' : tag}>{sample.saaras.transcript}</span></p>
           <p><strong>Dictate</strong> <span lang={tag}>{sample.dictate.transcript}</span></p>
-          {!mixed && <p><strong>Mayura translation</strong> {group.mayuraBackTranslation}</p>}
+          {!mixed && <p><strong>Mayura translation of the original text</strong> {group.mayuraBackTranslation}</p>}
           {mixed && !sample.saaras.scriptMatch &&
             <p>The first transcript used a different or unidentified script. Compare it with the second before correcting the learner.</p>}
         </>}
@@ -197,7 +208,7 @@ export function StudyListening({ filter, isPlaying, play, stop }: PlaybackProps 
         </div>
         {question && <p className="study-next">
           <a href={'?scene=pocket&practice=recall&city=' +
-            (code === 'gu' ? 'ahmedabad' : code === 'ta' ? 'chennai' : 'mumbai')}>
+            (pocketCityForLanguage(code) ?? 'mumbai')}>
             Choose your own pause in Pocket
           </a>
         </p>}

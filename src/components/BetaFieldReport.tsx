@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react'
 import { StudyListening, type PlaybackProps } from './StudyListening'
 import { CinematicStage } from '../stage/CinematicStage'
 import fieldStudy from '../field-study.json'
+import { questionId } from '../study-audio.js'
+import { PairComparison, requestedPair, type Selection } from './PairComparison'
 import { buildFieldReportMarkdown } from '../field-report.js'
 
 type ReportFilter = 'all' | 'timing' | 'codemix' | 'transcription' | 'translation'
@@ -17,6 +19,20 @@ const FILTER_TABS: Array<{ id: ReportFilter; label: string }> = [
 const pct1 = (v: number) => `${(Number(v || 0) * 100).toFixed(1)}%`
 const tag = (code: string) => (code === 'od' ? 'or' : code)
 
+const clipLanguage = (take: string | null) =>
+  fieldStudy.pairs.find(p => take === p.code + '-native' || take === p.code + '-codemix')?.code
+
+// Update the two controls together. Keep unrelated app settings and avoid
+// creating a history entry for every arrow-key change in the selectors.
+function reportUrl(pair?: Selection, take?: string) {
+  const url = new URL(location.href)
+  if (pair) url.searchParams.set('compare', pair.code + '-' + pair.recognizer)
+  else url.searchParams.delete('compare')
+  if (take) url.searchParams.set('listen', take)
+  else url.searchParams.delete('listen')
+  history.replaceState(history.state, '', url)
+}
+
 interface BetaFieldReportProps extends PlaybackProps {
   headerOverlay?: React.ReactNode
   onBackToLab: () => void
@@ -30,13 +46,23 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
   onOpenScanner,
   onOpenAgent
 }) => {
-  const [filter, updateFilter] = useState<ReportFilter>('all')
-  const setFilter = (next: ReportFilter) => {
-    if (filter === next) return
-    const url = new URL(location.href)
-    url.searchParams.delete('listen')
-    history.replaceState(history.state, '', url)
+  const [initial] = useState(requestedPair)
+  const [selection, setSelection] = useState<Selection>(() => initial ?? {
+    code: clipLanguage(new URLSearchParams(location.search).get('listen')) ?? 'ml',
+    recognizer: 'saaras'
+  })
+  const [filter, updateFilter] = useState<ReportFilter>(initial ? 'codemix' : 'all')
+  const [version, remount] = useState(0)
+  const setFilter = (next: ReportFilter, take?: string) => {
+    if (filter === next && !take) return
+    reportUrl(undefined, take)
     updateFilter(next)
+    remount(v => v + 1)
+  }
+  const compare = (pair: Selection) => {
+    reportUrl(pair)
+    setSelection(pair)
+    remount(v => v + 1)
   }
   const [familyFilter, setFamilyFilter] = useState<'all' | 'indo-aryan' | 'dravidian'>('all')
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -63,14 +89,10 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
     })
   }, [])
 
-  // Compute exact code-switching vs native metrics from empirical field-study.json!
-  const codemixMean = Number(fieldStudy.summary.codemixSaarasUnderstood) * 100
-  const nativeMean = Number(fieldStudy.summary.nativeSaarasUnderstood) * 100
   const twoClauseMeanPad = Number(
     ((fieldStudy.summary.avgPaddingPctNative + fieldStudy.summary.avgPaddingPctCodemix) / 2).toFixed(1)
   )
   const twoClauseCount = fieldStudy.pairs.length * 2
-  const codemixIntentMatches = fieldStudy.pairs.filter(p => p.codemix.saaras.intentMatch).length
 
   const filteredPairs = useMemo(
     () => fieldStudy.pairs.filter(p => familyFilter === 'all' || p.family.toLowerCase() === familyFilter),
@@ -114,6 +136,14 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
 
   const showTimingChart = filter === 'all' || filter === 'timing'
   const showCodemixChart = filter === 'all' || filter === 'codemix'
+  const selectClip = (take: string) => {
+    const code = showCodemixChart && clipLanguage(take)
+    const pair = code ? { ...selection, code } : undefined
+    if (pair) setSelection(pair)
+    // Standalone recording links keep their familiar All findings view.
+    const comparing = filter === 'codemix' || selection.recognizer === 'dictate' || !!requestedPair()
+    reportUrl(comparing ? pair : undefined, take)
+  }
 
   return (
     <div id="reportView" className="cinema-experience report-experience">
@@ -194,31 +224,31 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
           {(showTimingChart || showCodemixChart) && (
             <div className={`report-charts-grid ${showTimingChart && showCodemixChart ? 'is-two-col' : 'is-single-col'}`}>
               {showTimingChart && (
-                <section className="report-chart-col" aria-labelledby="timingChartTitle">
+                <figure className="report-chart-col timing-figure" data-picture="" aria-labelledby="timingChartTitle">
                   <h2 id="timingChartTitle" className="chart-heading"><em>Quiet edges in short prompts</em></h2>
-                  <div className="range-chart" role="list" aria-label="Leading and trailing padding range across 4 languages">
+                  <p>How much of the file falls before and after speech? Each range covers six takes. Choose a language to hear the take with the largest share of quiet time.</p>
+                  <div className="range-chart" role="group" aria-label="Share of time outside the speech span">
                     {silenceRanges.map(item => {
                       const leftPct = Math.max(0, Math.min(100, (item.minPct / 60) * 100))
-                      const widthPct = Math.max(4, Math.min(100 - leftPct, ((item.maxPct - item.minPct) / 60) * 100))
+                      const widthPct = Math.min(100 - leftPct, ((item.maxPct - item.minPct) / 60) * 100)
                       const isHovered = hoveredSweep === item.code
                       return (
-                        <div
+                        <button type="button"
                           key={item.code}
                           className={`range-row ${isHovered ? 'is-active' : ''}`}
-                          role="listitem"
-                          tabIndex={0}
+                          onClick={() => setFilter(filter, questionId(item.code, item.peakRun))}
                           onMouseEnter={() => setHoveredSweep(item.code)}
                           onMouseLeave={() => setHoveredSweep(null)}
                           onFocus={() => setHoveredSweep(item.code)}
                           onBlur={() => setHoveredSweep(null)}
-                          aria-label={`${item.language}: ${item.minPct.toFixed(1)}% to ${item.maxPct.toFixed(1)}% combined edge padding`}
                         >
                           <span className="range-lang">{item.language}</span>
                           <span className="range-val">{item.minPct.toFixed(1)}% – {item.maxPct.toFixed(1)}%</span>
-                          <div className="range-track" aria-hidden="true">
+                          <span className="range-track" aria-hidden="true">
                             <span className="range-fill" style={{ left: `${leftPct}%`, width: `${widthPct}%` }} />
-                          </div>
-                        </div>
+                          </span>
+                          <span className="visually-hidden"> quiet time. Open the recording with the most quiet time.</span>
+                        </button>
                       )
                     })}
                     <div className="range-axis" aria-hidden="true">
@@ -228,54 +258,29 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                       </div>
                     </div>
                   </div>
-                  <p className="chart-footnote">
+                  <figcaption className="chart-footnote">
                     {hoveredSweep ? (() => {
                       const sel = silenceRanges.find(r => r.code === hoveredSweep)
                       return sel
-                        ? `${sel.language} (“${sel.prompt}”) peak: ${sel.peakRun.paddingPct}% (${sel.peakRun.paddingMs} / ${sel.peakRun.clipMs} ms @ ${sel.peakRun.pace}×, pitch ${sel.peakRun.pitch}).`
+                        ? <>{sel.language} · <span lang={tag(sel.code)}>{sel.prompt}</span> · {sel.peakRun.paddingMs} ms of {sel.peakRun.clipMs} ms outside speech at {sel.peakRun.pace}× speed and pitch {sel.peakRun.pitch}.</>
                         : ''
                     })() : (
-                      <em>Two-clause phrases: {twoClauseMeanPad}% mean padding across {twoClauseCount} clips.</em>
+                      <>The {twoClauseCount} longer phrases averaged {twoClauseMeanPad}% quiet time at their edges.</>
                     )}
-                  </p>
-                </section>
+                  </figcaption>
+                </figure>
               )}
 
               {showCodemixChart && (
-                <section className="report-chart-col" aria-labelledby="codemixChartTitle">
-                  <h2 id="codemixChartTitle" className="chart-heading"><em>Code-switching and intent</em></h2>
-                  <p className="chart-sub-label">Mean Prism score on Saaras transcripts</p>
-                  <div className="hbar-chart" role="list" aria-label="Mean Sarvam Prism understood score comparison">
-                    <div className="hbar-row" role="listitem" aria-label={`Code-switched: ${codemixMean.toFixed(1)}%`}>
-                      <span className="hbar-label">Code-switched</span>
-                      <div className="hbar-track" aria-hidden="true">
-                        <span className="hbar-fill" style={{ width: `${codemixMean}%` }} />
-                      </div>
-                      <span className="hbar-val">{codemixMean.toFixed(1)}%</span>
-                    </div>
-                    <div className="hbar-row" role="listitem" aria-label={`Native script: ${nativeMean.toFixed(1)}%`}>
-                      <span className="hbar-label">Native script</span>
-                      <div className="hbar-track" aria-hidden="true">
-                        <span className="hbar-fill" style={{ width: `${nativeMean}%` }} />
-                      </div>
-                      <span className="hbar-val">{nativeMean.toFixed(1)}%</span>
-                    </div>
-                    <div className="hbar-axis" aria-hidden="true">
-                      <span className="hbar-axis-spacer" />
-                      <div className="axis-ticks axis-ticks-6">
-                        <span>0%</span><span>20%</span><span>40%</span><span>60%</span><span>80%</span><span>100%</span>
-                      </div>
-                    </div>
-                  </div>
-                  <p className="chart-footnote">
-                    <em>Prism matched the intended meaning on {codemixIntentMatches} of {fieldStudy.pairs.length} mixed prompts. No human listeners were tested.</em>
-                  </p>
-                </section>
+                <PairComparison selection={selection} onChange={compare}
+                  onOpen={take => { selectClip(take); remount(v => v + 1) }} />
               )}
             </div>
           )}
 
-          <StudyListening key={filter} filter={filter} isPlaying={isPlaying} play={play} stop={stop} />
+          <StudyListening key={version} filter={filter} isPlaying={isPlaying} play={play} stop={stop}
+            pairCode={filter === 'codemix' || requestedPair() ? selection.code : undefined}
+            onSelect={selectClip} />
 
           {/* FOCUSED CATEGORY VIEW WHEN FILTERED TO TRANSCRIPTION OR TRANSLATION */}
           {(filter === 'transcription' || filter === 'translation') && (
@@ -295,15 +300,15 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
 
           {/* BOTTOM 3-COLUMN SUMMARY STRIP + View detailed findings */}
           <footer className="report-summary-strip">
-            <button type="button" className="summary-pill-col" onClick={() => { setFilter('transcription'); setDetailsOpen(true) }}>
+            <button type="button" className="summary-pill-col" onClick={() => { setFilter('transcription', 'bn-codemix'); setDetailsOpen(true) }}>
               <em>Transcription</em>
               <span>Compare two transcripts</span>
             </button>
-            <button type="button" className="summary-pill-col" onClick={() => { setFilter('translation'); setDetailsOpen(true) }}>
+            <button type="button" className="summary-pill-col" onClick={() => { setFilter('translation', 'mr-native'); setDetailsOpen(true) }}>
               <em>Translation</em>
               <span>Street idioms changed meaning</span>
             </button>
-            <button type="button" className="summary-pill-col" onClick={() => { setFilter('transcription'); setDetailsOpen(true) }}>
+            <button type="button" className="summary-pill-col" onClick={() => { setFilter('transcription', 'od-native'); setDetailsOpen(true) }}>
               <em>Cross-API</em>
               <span>Odia language-code mismatch</span>
             </button>

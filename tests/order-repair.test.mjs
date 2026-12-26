@@ -39,6 +39,14 @@ test('a learner can give either detail first, then finish in a different script'
   }
 })
 
+test('a final Hindi imperative after a sugar preference leaves the cup count alone', () => {
+  for (const words of ['चीनी कम दो', 'कम चीनी दो', 'cheeni kam do', 'kam cheeni de do']) {
+    assert.deepEqual(checkOrderReply(words, one).order, goal, words)
+    assert.deepEqual(checkOrderReply(words, INITIAL_ORDER).order, sweet, words)
+  }
+  assert.deepEqual(checkOrderReply('कम चीनी दो चाय', one).order, sweet)
+})
+
 test('short corrections work in Hindi, Roman Hindi, mixed script and simple English', () => {
   for (const line of [
     'भैया, एक कटिंग चाय देना। चीनी कम।',

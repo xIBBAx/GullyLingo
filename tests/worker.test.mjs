@@ -275,3 +275,27 @@ test('Cloudflare Worker /api/cowork-plan streams Managed Agent SSE, caches in KV
   assert.equal(r2.headers.get('X-GullyLingo-Cache'), 'hit')
   assert.equal(coworkCalls, 1)
 })
+
+test('Hindi order corrections and cancelled tea bills use the scene menu without sending text upstream', async t => {
+  const calls = t.mock.method(globalThis, 'fetch', async () => { throw new Error('unexpected upstream call') })
+  const env = makeEnv(makeMockKv())
+  for (const [repair, total] of [['ek hi', 10], ['एक ही।', 10], ['चीनी नहीं चाहिए', 20], ['दो चाय रद्द', undefined]]) {
+    const ctx = makeCtx()
+    const res = await worker.fetch(new Request('https://api.example.workers.dev/api/agent-turn', {
+      method: 'POST',
+      headers: { Origin: 'https://xibbax.github.io', 'X-GullyLingo': '1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        scene: 'chai', lang: 'hi', utterance: 'बिल?', speak: false,
+        history: ['दो चाय', repair].map(content => ({ role: 'user', content }))
+      })
+    }), env, ctx)
+    await ctx.flush()
+    assert.equal(res.status, 200)
+    const result = await res.json()
+    assert.equal(result.vendor, 'Mohan')
+    assert.equal(result.model, 'scene-menu')
+    assert.equal(result.receipt?.total, total)
+    if (!total) assert.match(result.gloss, /How many/)
+  }
+  assert.equal(calls.mock.callCount(), 0)
+})

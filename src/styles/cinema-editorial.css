@@ -1413,56 +1413,36 @@ button:disabled {
   margin-top: -6px;
 }
 
-/* Trailing Silence Dumbbell Range Chart */
-.range-chart {
-  display: grid;
-  gap: 12px;
+/* Quiet time as a share of each recorded file, on the same 0–60% scale. */
+.timing-figure {
+  margin: 0;
+  font-size: var(--type-body);
 }
+.timing-figure p { margin: 0; }
+.range-chart { display: grid; gap: 14px; }
 .range-row {
   display: grid;
-  grid-template-columns: 92px 110px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  padding: 2px 0;
-  border-radius: 3px;
+  width: 100%;
+  min-height: 48px;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  align-items: baseline;
+  gap: 6px;
+  padding-block: 2px;
 }
-.range-row.is-active {
-  background: color-mix(in srgb, var(--paper) 55%, transparent);
-}
-.range-lang {
-  font-size: var(--type-body);
-  color: var(--ink);
-}
-.range-val {
-  font-size: var(--type-small);
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
+.range-row.is-active .range-lang { text-decoration: underline; text-underline-offset: .2em; }
+.range-lang { font: 700 var(--type-body)/1.4 var(--font-sans); color: var(--forest); }
+.range-val { font-size: var(--type-body); color: var(--ink); font-variant-numeric: tabular-nums; }
 .range-track {
   position: relative;
-  height: 7px;
-  border-radius: var(--radius-control);
-  background: var(--paper);
+  grid-column: 1 / -1;
+  height: 12px;
+  background: var(--paper-subtle);
 }
-.range-fill {
-  position: absolute;
-  top: -2px;
-  height: 11px;
-  border-radius: var(--radius-control);
-  background: var(--forest);
-  transition: background-color 140ms ease;
-}
-.range-row.is-active .range-fill {
-  background: var(--forest);
-}
-
-.range-axis {
-  display: grid;
-  grid-template-columns: 214px minmax(0, 1fr);
-  gap: 12px;
-  margin-top: 2px;
-}
+.range-fill { position: absolute; inset-block: 0; background: var(--forest); }
+.range-axis-spacer { display: none; }
+.range-axis { margin-top: -6px; }
+.range-axis .axis-ticks { border: 0; }
 .hbar-axis {
   display: grid;
   grid-template-columns: 8.5rem minmax(0, 1fr) 3.5rem;
@@ -2758,20 +2738,6 @@ dialog::backdrop {
     border-top: 1px solid var(--hairline);
     padding-top: 18px;
   }
-  .range-row {
-    grid-template-columns: 74px 86px minmax(0, 1fr);
-    gap: 8px;
-  }
-  .range-val {
-    font-size: var(--type-small);
-  }
-  .range-axis {
-    grid-template-columns: 168px minmax(0, 1fr);
-    gap: 8px;
-  }
-  .range-axis .axis-ticks {
-    font-size: var(--type-small);
-  }
   .range-axis .axis-ticks span:nth-child(2n) {
     display: none;
   }
@@ -2781,13 +2747,15 @@ dialog::backdrop {
     gap: 8px;
   }
   .report-summary-strip {
-    grid-template-columns: 1fr auto;
-    border-top: 1px solid var(--hairline);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.2rem;
   }
-  .summary-pill-col:nth-child(2),
-  .summary-pill-col:nth-child(3) {
-    display: none;
+  .summary-pill-col {
+    min-height: 44px;
+    padding-left: 0;
+    border-left: 0;
   }
+  .summary-action-col { justify-self: start; }
 
   /* Live Menu Scanner modal mobile layout */
   .editorial-dialog.scanner-modal {

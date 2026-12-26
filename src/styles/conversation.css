@@ -180,7 +180,10 @@ button, a, select, input { touch-action: manipulation; }
 .author-line { margin-inline-start: auto; color: var(--ink-muted); }
 .author-line a { color: var(--forest); }
 .lesson-response .inline-type-form { margin-top: 0; }
+.lesson-response .inline-type-form label { flex: 1 0 100%; }
 .lesson-response .inline-type-form input { min-height: 48px; }
+#reply-disclosure { color: var(--ink-muted); text-align: center; text-wrap: balance; }
+.lesson-console .inline-type-form .btn-ghost-link { text-align: start; }
 .lesson-response .outcome-panel { display: grid; gap: .5rem; }
 .lesson-response .outcome-header { display: grid; gap: .4rem; }
 .lesson-response .outcome-actions { margin-block-start: .5rem; }

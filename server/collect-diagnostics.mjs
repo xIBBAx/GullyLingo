@@ -97,7 +97,7 @@ for (const sceneId of ['auto', 'pharmacy']) {
   }
 }
 
-// 4. Voice Agents (sarvam-105b-conversations) sample multi-turn vendor exchanges for all 3 scenes
+// 4. Open vendor dialogue (sarvam-105b-conversations) sample multi-turn vendor exchanges for all 3 scenes
 const agentDemos = {}
 const agentPrompts = {
   chai: { lang: 'hi', turns: ['Bhaisaab, ek cutting chai milegi, adrak zyada aur cheeni kam?', 'Aur ek bun maska bhi saath mein, kitna hua total?'] },

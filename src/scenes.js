@@ -122,7 +122,7 @@ export const SCENES = {
       {
         title: 'Confirm the drop point',
         goal: 'Confirm stopping right near the metro station.',
-        meaning: 'Should I drop you at 100 Feet Road?',
+        meaning: 'Should I drop you near 100 Feet Road?',
         english: 'Sure, I’ll stop by the metro station.',
         tip: 'Naming a clear landmark like the metro station prevents confusion at busy junctions.',
         criterion: 'Confirms stopping near the metro station or 100 Feet Road landmark. Reject changing destination to the airport.',
@@ -159,7 +159,7 @@ export const SCENES = {
       {
         title: 'Ask for fever relief',
         goal: 'Say you have a fever and ask for paracetamol.',
-        meaning: 'Yes, what do you need today?',
+        meaning: 'What seems to be the problem?',
         english: 'Here’s the paracetamol.',
         tip: 'Naming your symptom briefly helps the pharmacist confirm the right strength.',
         criterion: 'Mentions fever or headache and asks for paracetamol or fever medicine. Reject asking only for water.',
@@ -189,7 +189,7 @@ export const SCENES = {
       {
         title: 'Ask for total & bill',
         goal: 'Say that is all, ask the total, and request a bill.',
-        meaning: 'Here is the strip. Anything else?',
+        meaning: 'Here’s your medicine. Anything else?',
         english: 'Thirty-two rupees. Here is your bill. Take care!',
         tip: 'Asking for a printed bill makes reimbursements and checking batch dates effortless.',
         criterion: 'Says nothing else is needed and asks for the total price and bill. Reject asking for an injection.',
