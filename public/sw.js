@@ -38,11 +38,33 @@ async function copyRecordings(previous, current) {
   }
 }
 
+// An open tab can still request a previous lazy module after clients.claim().
+// Keep one generation of deferred scripts and CSS. The private suffix prevents
+// copying them on the next upgrade or matching a current bundle by mistake.
+function deferredAsset(url) {
+  return url.href.startsWith(root.href) && !url.search && !appShell.has(url.href) &&
+    /^assets\/(?!index-)[\w-]+\.(?:js|css)$/.test(url.pathname.slice(root.pathname.length))
+}
+
+async function copyDeferredAssets(previous, current) {
+  const old = await caches.open(previous)
+  for (const req of await old.keys()) {
+    if (!deferredAsset(new URL(req.url))) continue
+    const response = await old.match(req, { ignoreVary: true })
+    if (response?.ok) await current.put(req.url + '?previous', response)
+  }
+}
+
 let activating
 let savingPractice
 async function savePractice() {
-  // An open tab can receive controllerchange before activation has finished
-  // copying its recordings. Wait for that copy before asking for missing files.
+  // Chromium may send a message before the activate event even starts.
+  // Wait for the new controller to finish copying the saved recordings.
+  const controller = self.registration?.active
+  if (controller?.state === 'activating') {
+    await new Promise(resolve => controller.addEventListener('statechange', resolve, { once: true }))
+    if (controller.state !== 'activated') return
+  }
   await activating
   const cache = await caches.open(SHELL_CACHE)
   await Promise.allSettled([...practiceFiles].map(async url => {
@@ -78,6 +100,7 @@ self.addEventListener('activate', event => {
     for (const key of previous) {
       // Optional recordings must never block a working app update.
       try { await copyRecordings(key, current) } catch { /* Retry when the exercise opens. */ }
+      try { await copyDeferredAssets(key, current) } catch { /* A full cache must not block activation. */ }
       await caches.delete(key)
     }
     await self.clients.claim()
@@ -118,6 +141,13 @@ self.addEventListener('fetch', event => {
   if (path.startsWith('voices/') && path.endsWith('.wav')) {
     event.respondWith(caches.open(POCKET_CACHE).then(async cache =>
       (await cache.match(req, { ignoreSearch: true })) || fetch(req)
+    ))
+    return
+  }
+
+  if (req.mode !== 'navigate' && deferredAsset(url)) {
+    event.respondWith(caches.open(SHELL_CACHE).then(async cache =>
+      (await cache.match(url.href + '?previous', { ignoreVary: true })) || fetch(req)
     ))
     return
   }

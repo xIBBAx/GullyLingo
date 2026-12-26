@@ -1,0 +1,97 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+export type StopWatch = (onStop: () => void) => () => void
+
+interface Take {
+  bytes: ArrayBuffer
+  onEnd?: () => void
+  onStop?: () => void
+}
+
+// A real end advances a listening exercise. Stopping for a different track,
+// a dialog or a hidden tab only releases the player and its temporary URL.
+export function useStudyPlayback<K extends string>(watch: StopWatch) {
+  const player = useRef<HTMLAudioElement | null>(null)
+  const release = useRef<(() => void) | null>(null)
+  const [active, setActive] = useState<K | null>(null)
+  const [message, setMessage] = useState('')
+  const [failed, setFailed] = useState<K | null>(null)
+
+  const stop = useCallback(() => {
+    release.current?.()
+    setActive(null)
+    setFailed(null)
+    setMessage('')
+  }, [])
+
+  useEffect(() => {
+    const hidden = () => { if (document.hidden) stop() }
+    document.addEventListener('visibilitychange', hidden)
+    window.addEventListener('pagehide', stop)
+    return () => {
+      document.removeEventListener('visibilitychange', hidden)
+      window.removeEventListener('pagehide', stop)
+      release.current?.()
+    }
+  }, [stop])
+
+  async function play(key: K, label: string, prepare: (signal: AbortSignal) => Promise<Take>) {
+    stop()
+    if (active === key) return
+    const audio = player.current ??= new Audio()
+    const request = new AbortController()
+    const { signal } = request
+    const detach = watch(stop)
+    let url: string | undefined
+    let take: Take | undefined
+    const fail = (reason: string) => {
+      if (signal.aborted) return
+      stop()
+      setFailed(key)
+      setMessage(reason)
+    }
+    const timer = window.setTimeout(() => fail('The recording took too long. Try again or read the timings.'), 15000)
+    release.current = () => {
+      release.current = null
+      request.abort()
+      detach()
+      window.clearTimeout(timer)
+      take?.onStop?.()
+      audio.onplaying = audio.onended = audio.onerror = null
+      audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
+      if (url) URL.revokeObjectURL(url)
+    }
+    setActive(key)
+    setMessage('Opening ' + label + '…')
+    try {
+      take = await prepare(signal)
+      if (signal.aborted) return
+      url = URL.createObjectURL(new Blob([take.bytes], { type: 'audio/wav' }))
+      audio.onplaying = () => {
+        window.clearTimeout(timer)
+        setMessage('Playing ' + label + '.')
+      }
+      audio.onerror = () => fail('This recording did not play. Try again or read the timings.')
+      audio.onended = () => {
+        if (signal.aborted) return
+        take?.onEnd?.()
+        stop()
+      }
+      audio.src = url
+      await audio.play()
+    } catch (err) {
+      fail(err instanceof Error && err.name === 'NotAllowedError'
+        ? 'Audio is ready. Tap play again.'
+        : 'The recordings could not be verified. You can read the timings, or refresh the saved clips when connected.')
+    }
+  }
+  return { play, stop, active, message, failed }
+}
+
+export async function readRecording(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { signal })
+  if (response.status !== 200) throw Error('Missing recording')
+  return response.arrayBuffer()
+}

@@ -8,6 +8,7 @@ import { requestPracticeAudio } from './pocketOffline'
 import { recentDialogue } from '../vendor-dialogue.js'
 import { CinematicStage } from '../stage/CinematicStage'
 import { BetaFieldReport } from './BetaFieldReport'
+import { PausePractice } from './PausePractice'
 import { languages } from '../languages.js'
 import { getLesson } from '../lesson.js'
 import { SCENES } from '../scenes.js'
@@ -488,13 +489,25 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     })
   }
 
+  if (activeSubTab === 'pause') {
+    return <PausePractice
+      direct={initialSection.current === 'pause' && !focusPractice}
+      headerOverlay={headerOverlay}
+      watch={watchAudioStop}
+      back={() => onChangeSubTab('prosody')}
+      openReport={() => onChangeSubTab('report')}
+    />
+  }
+
   if (activeSubTab === 'report') {
     return (
       <BetaFieldReport
+        watch={watchAudioStop}
         isPlaying={isPlayingAudio}
         play={onPlayBlobUrl}
         stop={onStopAudio}
         headerOverlay={headerOverlay}
+        onOpenPause={() => onChangeSubTab('pause')}
         onBackToLab={() => {
           setDrawerOpen(false)
           onChangeSubTab('prosody')
@@ -530,6 +543,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
             <h1 className="dock-heading lab-heading">Hear the difference.</h1>
             <div className="lab-shortcuts">
               <button type="button" className="text-tool" onClick={() => openReportSection('agent')}>Street practice</button>
+              <button type="button" className="text-tool" id="openPause" onClick={() => onChangeSubTab('pause')}>Test your ear</button>
               <button type="button" className="text-tool" id="viewReportBtn" onClick={() => openReportSection('report')}>View report</button>
               <button type="button" className="text-tool" onClick={() => openReportSection('prosody')}>Dubbing</button>
             </div>

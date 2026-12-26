@@ -1,0 +1,139 @@
+{
+  "rateHz": 22050,
+  "blockFrames": 221,
+  "rmsDbFS": -40,
+  "requestedMs": 350,
+  "targetFrames": 7718,
+  "sources": {
+    "pa": {
+      "language": "Punjabi",
+      "text": "ਇੱਕ ਛੋਟੀ ਚਾਹ ਦਿਓ ਜੀ।",
+      "file": "voices/pa-0-model-clear.wav",
+      "bytes": 111210,
+      "frames": 55583,
+      "durationMs": 2520.771,
+      "sha256": "4fd825f13750bcf095919cd01024ac63840bdb4a348c394269a02dcd4beddec4",
+      "activeStartFrame": 221,
+      "activeEndFrame": 30498
+    },
+    "od": {
+      "language": "Odia",
+      "text": "ଗୋଟେ ଛୋଟ ଚା ଦିଅନ୍ତୁ।",
+      "file": "voices/od-0-model-clear.wav",
+      "bytes": 87122,
+      "frames": 43539,
+      "durationMs": 1974.558,
+      "sha256": "2fb3ff5fef61e5020d09861443269d51378111c5229c7e42b82c183e2bedb229",
+      "activeStartFrame": 1547,
+      "activeEndFrame": 40443
+    }
+  },
+  "directions": {
+    "pa-od": {
+      "raw": {
+        "file": "pa-od-raw.wav",
+        "bytes": 198288,
+        "frames": 99122,
+        "durationMs": 4495.329,
+        "sha256": "16efde160e6c84e3ae0866153e99727251b951cf6fb14df1c700e854aa6199ce",
+        "firstEndFrame": 30498,
+        "firstEndMs": 1383.129,
+        "secondStartFrame": 57130,
+        "secondStartMs": 2590.93,
+        "gapFrames": 26632,
+        "gapMs": 1207.8
+      },
+      "aligned": {
+        "file": "pa-od-350.wav",
+        "bytes": 160460,
+        "frames": 80208,
+        "durationMs": 3637.551,
+        "sha256": "019f40723db89d26ae11e5d6321c99dddf65c5a4479fae7e3b1670eb758866ae",
+        "firstEndFrame": 30498,
+        "firstEndMs": 1383.129,
+        "secondStartFrame": 38216,
+        "secondStartMs": 1733.152,
+        "gapFrames": 7718,
+        "gapMs": 350.023
+      },
+      "removedZeroFrames": 18914,
+      "insertedZeroFrames": 0,
+      "sensitivity": [
+        {
+          "rmsDbFS": -44,
+          "rawGapFrames": 25748,
+          "rawGapMs": 1167.71,
+          "fixedEditGapFrames": 6834,
+          "fixedEditGapMs": 309.932
+        },
+        {
+          "rmsDbFS": -40,
+          "rawGapFrames": 26632,
+          "rawGapMs": 1207.8,
+          "fixedEditGapFrames": 7718,
+          "fixedEditGapMs": 350.023
+        },
+        {
+          "rmsDbFS": -36,
+          "rawGapFrames": 27074,
+          "rawGapMs": 1227.846,
+          "fixedEditGapFrames": 8160,
+          "fixedEditGapMs": 370.068
+        }
+      ]
+    },
+    "od-pa": {
+      "raw": {
+        "file": "od-pa-raw.wav",
+        "bytes": 198288,
+        "frames": 99122,
+        "durationMs": 4495.329,
+        "sha256": "56d200ab56d40d410aee036836176c81528df4432c3c7d1beb2f0515a68508d4",
+        "firstEndFrame": 40443,
+        "firstEndMs": 1834.15,
+        "secondStartFrame": 43760,
+        "secondStartMs": 1984.58,
+        "gapFrames": 3317,
+        "gapMs": 150.431
+      },
+      "aligned": {
+        "file": "od-pa-350.wav",
+        "bytes": 207090,
+        "frames": 103523,
+        "durationMs": 4694.921,
+        "sha256": "14e1c1e880b8890daedf9abe5e928fadbe0ccd6514cafc0995974ecca96cb6dd",
+        "firstEndFrame": 40443,
+        "firstEndMs": 1834.15,
+        "secondStartFrame": 48161,
+        "secondStartMs": 2184.172,
+        "gapFrames": 7718,
+        "gapMs": 350.023
+      },
+      "removedZeroFrames": 0,
+      "insertedZeroFrames": 4401,
+      "sensitivity": [
+        {
+          "rmsDbFS": -44,
+          "rawGapFrames": 3317,
+          "rawGapMs": 150.431,
+          "fixedEditGapFrames": 7718,
+          "fixedEditGapMs": 350.023
+        },
+        {
+          "rmsDbFS": -40,
+          "rawGapFrames": 3317,
+          "rawGapMs": 150.431,
+          "fixedEditGapFrames": 7718,
+          "fixedEditGapMs": 350.023
+        },
+        {
+          "rmsDbFS": -36,
+          "rawGapFrames": 3980,
+          "rawGapMs": 180.499,
+          "fixedEditGapFrames": 8381,
+          "fixedEditGapMs": 380.091
+        }
+      ]
+    }
+  }
+}

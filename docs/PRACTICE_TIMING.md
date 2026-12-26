@@ -37,7 +37,7 @@ The exercise never opens a microphone. It keeps the review list in memory for th
 
 ## Save a city for offline practice
 
-Each pack has six prompts and six replies in one language. Fares and stops are part of the practice dialogue.
+Each pack starts with six prompts and six replies in one language. Saving also includes the remaining recordings needed to play all three scenes in that language. Fares and stops are part of the practice dialogue.
 
 | City | Language | City | Language |
 |---|---|---|---|
@@ -47,13 +47,17 @@ Each pack has six prompts and six replies in one language. Fares and stops are p
 | [Hyderabad](https://xibbax.github.io/GullyLingo/?scene=pocket&city=hyderabad) | Telugu | [Amritsar](https://xibbax.github.io/GullyLingo/?scene=pocket&city=amritsar) | Punjabi |
 | [Kolkata](https://xibbax.github.io/GullyLingo/?scene=pocket&city=kolkata) | Bengali | [Bhubaneswar](https://xibbax.github.io/GullyLingo/?scene=pocket&city=bhubaneswar) | Odia |
 
-Open a city while connected. Choose **Save city pack offline**. Wait for **Saved offline (12/12 clips)** for the basic pack, or **18/18 clips** when you choose a different Indian language for hints. If the city is already saved, the app can add just the six replies in the second language. Turn off the network, reload the page, enable **Hear both sides** and play an exchange. You should hear the question followed by the reply. Choose **Kannada to Tamil** in the Chennai example to practise from the other language instead.
+Open a city while connected and choose **Save city pack offline**. The app shows the full audio size before the download. A complete pack contains **35 recordings**, or **41** with a different Indian language selected for hints. The six Pocket conversations download first, followed by six familiar replies if selected, then 23 more recordings for full scenes. The three scenes use nine prompts in two deliveries, nine model replies and eight spoken confirmations. When the learner asks Meera to confirm the words they heard, the app replays the learner’s question.
+
+For [Chennai with Kannada hints](https://xibbax.github.io/GullyLingo/?scene=pocket&city=chennai&hints=kn), wait for **Saved offline (41/41 clips)**. Turn off the network, reopen the app and enable **Hear both sides** to hear a Tamil question and reply. Choose **Kannada to Tamil** for a familiar prompt instead. Switch to **Auto** to hear the driver in both Street and Textbook delivery. The videos stay online. Offline scenes use still artwork where available.
+
+The [Pune film](https://xibbax.github.io/GullyLingo/watch/pune/) shows an earlier 18-clip pack. Those recordings still work. With version 4.4, **Add scene audio** brings an older complete pack up to date without fetching its existing files again. A second city in a language already used for hints can share those recordings.
 
 ### If a download stops
 
-Reconnect and choose **Save city pack offline** again. For example, if six of twelve clips arrived, the app can reuse those six. [The download code](../src/components/pocketOffline.ts) checks the saved WAV headers and declared lengths. It requests any missing or invalid files. A partial count means the whole round may still need a connection.
+Reconnect and resume. The [download code](../src/components/pocketOffline.ts) requests up to four files at a time. It verifies each WAV by byte count and SHA-256 against the [lesson inventory](../src/lesson-integrity.json). Only missing or damaged files need downloading again. An interrupted download can leave working phrases on the device. A partial count means the full scene may still need a connection.
 
-Open the app from its home screen or the plain [Pocket shortcut](https://xibbax.github.io/GullyLingo/?scene=pocket) while offline. It looks for the preferred city first, then another complete pack. A link naming a city, language or exercise takes priority. If that city is incomplete, you can still read its phrases or switch to a fully saved city when one is available. Clearing browser storage can remove saved audio.
+Open the app from its home screen or the plain [Pocket shortcut](https://xibbax.github.io/GullyLingo/?scene=pocket) while offline. It looks for the preferred city’s six complete exchanges first, then another saved city. It restores that city’s last saved hint language when all six replies are available. A link naming a city, language or exercise takes priority. If that city is incomplete, you can still read its phrases or switch to a fully saved city when one is available. Clearing browser storage can remove saved audio.
 
 An automated test ran the local Pages build in Chromium at 390 × 844 pixels and saved all ten packs. After an offline reload, the browser decoded all 120 expected WAVs and completed both sides of all 60 exchanges. The test used 4× playback to check the controls. The timings below come from the original audio samples.
 
@@ -73,6 +77,8 @@ The [44-clip study](LISTENING_STUDY.md) found long quiet edges on short syntheti
 | Replays checked at three pauses per pair | 180 |
 
 The 25.62 seconds describe the whole library. Each exercise uses just two recordings. For example, the Mumbai sugar exchange has a 983 ms gap when its files are joined. The Hyderabad tea order has a 1,412 ms gap. These figures exclude loading and playback startup. They describe these particular recordings and say nothing about how quickly a person can answer.
+
+Try [reversing the two voices](VOICE_ORDER.md) or [comparing four replies by ear](https://xibbax.github.io/GullyLingo/?scene=pause).
 
 ## How the pause works
 

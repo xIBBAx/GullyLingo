@@ -1,6 +1,6 @@
 # GullyLingo
 
-[Play in your browser](https://xibbax.github.io/GullyLingo/) · [Watch the one-minute film](https://xibbax.github.io/GullyLingo/watch/) · [Read the study](https://xibbax.github.io/GullyLingo/?scene=report)
+[Play in your browser](https://xibbax.github.io/GullyLingo/) · [Watch the one-minute film](https://xibbax.github.io/GullyLingo/watch/) · [Test your ear](https://xibbax.github.io/GullyLingo/?scene=pause) · [Read the study](https://xibbax.github.io/GullyLingo/?scene=report)
 
 You ordered two teas. Your friend just left. Can you change the order to one cup, ask for less sugar and catch the price when Mohan answers?
 
@@ -8,7 +8,7 @@ You ordered two teas. Your friend just left. Can you change the order to one cup
 
 I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo to rehearse the next thirty seconds of a conversation. Pick a street scene, hear the same line in two deliveries and try a reply. You can speak, type or tap. The guided rounds work without an account or a microphone. I built this for the Beta Testers track of the Sarvam Year-End Hackathon 2026.
 
-The [one-minute film](https://xibbax.github.io/GullyLingo/watch/) has English, Hindi and Kannada captions and a transcript. Jump to [the change of order](https://xibbax.github.io/GullyLingo/watch/?t=0), [two versions of the same exchange](https://xibbax.github.io/GullyLingo/watch/?t=22) or [the offline exercise](https://xibbax.github.io/GullyLingo/watch/?t=38). [Project page](https://ibrahimsultan.com/projects/gullylingo) · [Earlier 28-second game tour](https://x.com/Ibrahimsultan__/status/2136692497296613812)
+[Watch the one-minute film](https://xibbax.github.io/GullyLingo/watch/) to see the [order change](https://xibbax.github.io/GullyLingo/watch/?t=0), [two pauses](https://xibbax.github.io/GullyLingo/watch/?t=22) and [a Kannada lesson without a connection](https://xibbax.github.io/GullyLingo/watch/?t=38). In [Tea in Pune](https://xibbax.github.io/GullyLingo/watch/pune/), take 39 seconds to hear a Hindi order and try it in Marathi. Both films have chapter links, captions in three languages and a transcript.
 
 ## Try one exchange
 
@@ -20,6 +20,8 @@ The [one-minute film](https://xibbax.github.io/GullyLingo/watch/) has English, H
 
 **[Catch a change in the fare](https://xibbax.github.io/GullyLingo/?scene=pocket&city=chennai&practice=listen&hints=kn)**. Choose **Play prompt** or **Read prompt**. Is Ravi offering a flat ₹150 or asking for ₹20 on top of the meter? Hear Tamil and pick the meaning in Kannada, English or one of nine other Indian languages. Then try replying before you hear the example. Missed meanings and replies you mark for review return once each.
 
+**[What if you swap the voices?](https://xibbax.github.io/GullyLingo/?scene=report&study=order)** Play Punjabi then Odia. Swap them and try again. The wait drops from 1,208 to 150 ms without changing either recording. [Test your ear](https://xibbax.github.io/GullyLingo/?scene=pause) on four orders, or choose **Read timings** for the silent version. [Reproduce both experiments](docs/VOICE_ORDER.md).
+
 **[Hear a pause disappear](https://xibbax.github.io/GullyLingo/?scene=report&listen=hi-p100-t65)**. Choose **Play original**, then **Shorter pause**. The same reply starts 1,246 ms sooner. Now [try answering in two seconds](https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall). Choose **5 seconds** or **Until I’m ready** if you need more time.
 
 [Check Mohan’s simulation](docs/STREET_PRACTICE.md#sarvam-voice-agents) · [Listen to the study](docs/LISTENING_STUDY.md) · [44-clip study data](src/field-study.json) · [Speech measurements](BENCHMARK.md) · [Cinematic plates](docs/VIDEO_PLATES_WORKFLOW.md)
@@ -29,7 +31,7 @@ The [one-minute film](https://xibbax.github.io/GullyLingo/watch/) has English, H
 - **Three scenes** cover a [Mumbai chai stall](https://xibbax.github.io/GullyLingo/), [Bengaluru auto stand](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn) and [fictional pharmacy](https://xibbax.github.io/GullyLingo/?scene=pharmacy). They are speaking exercises. Prices and prescriptions are fictional. Ask a qualified professional for medical advice.
 - **Ten spoken languages** are Hindi, Marathi, Tamil, Kannada, Telugu, Malayalam, Bengali, Gujarati, Punjabi and Odia. Choose hints independently. Reply options show the local script, a Roman reading and the same request in your chosen hint language. An exact typed match for that hint is checked locally and counts for meaning. You can listen to the target example and try again.
 - **Online** features include live speech feedback, open dialogue with Mohan and Ravi, custom speech, uploaded menus and new city drills. Audio, text or an uploaded board is sent to the Worker and relevant Sarvam services. Photos are re-encoded on the device before upload. PDF files retain their metadata. Keep private information out of both. Limits apply.
-- **Offline** practice covers [ten cities](docs/PRACTICE_TIMING.md#save-a-city-for-offline-practice). Save a city in [Pocket](https://xibbax.github.io/GullyLingo/?scene=pocket) for six questions and six replies. Pick another Indian language under **Hints in** to add six familiar replies. That gives you 90 directions between ten languages. The installed app looks for a complete pack when you open it offline. A direct link still opens the city or scene you chose. The full library of 360 clips streams on demand. Videos stay out of the offline cache.
+- **Offline** practice covers [ten cities](docs/PRACTICE_TIMING.md#save-a-city-for-offline-practice). Save a city in [Pocket](https://xibbax.github.io/GullyLingo/?scene=pocket) for six exchanges and all three scenes. Each pack includes 35 recordings, or 41 if you choose another Indian language under **Hints in**. That gives you 90 directions between ten languages. Saved packs reopen without a connection. Videos stay online.
 - **[Street practice](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi)** lets you rehearse a Chennai errand or use Cowork to plan your own. In [Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab&speak=hi), choose **Dubbing**, then **Hear Hindi** and **Hear Tamil dub** to compare the original recording with the completed Content Studio export.
 - **The practice player** saves six audio clips (1.1 MB) when you open it or Dubbing while online, if a service worker is active and Data Saver is off. The typed order and [Meera’s receipt practice](docs/STREET_PRACTICE.md#ask-meera-for-a-bill) run on the device. After the clips are saved, you can also replay the exchange offline.
 - **Listen first** checks meaning against the written lesson. **Practise from memory** lets you judge your own replies. Both work in all ten saved packs. Scores last for the round. The app makes no judgement about pronunciation. [How the timing works](docs/PRACTICE_TIMING.md#how-the-pause-works).
@@ -84,6 +86,7 @@ flowchart TD
 
 - **Timing.** Twenty longer prompts averaged 4.0% padding around the active speech span. The six short Hindi takes ranged from 10.9% to 58.3%. One 2,378 ms clip contained only 992 ms between the first and last active windows. The app separates duration from this speech span.
 - **In the app.** I checked another 360 lesson recordings. Across the 60 Pocket exchanges, the gap between voices ranged from 84 to 1,412 ms. The [recall exercise](https://xibbax.github.io/GullyLingo/?scene=pocket&city=hyderabad&practice=recall) lets learners set the pause. [180 replay checks](docs/lesson-timing.json) verify that the speech stays intact.
+- **Reused recordings.** Of 540 bilingual joins, 18 exceeded a 350 ms wait. Nine started with the same Punjabi line and nine ended with the same Telugu line. Those are two recurring edges. The [full check](docs/VOICE_ORDER.md#how-much-comes-from-reusing-a-recording) counts each removed sample once and tests three thresholds.
 - **Code-switching.** [Leave one language out](https://xibbax.github.io/GullyLingo/?scene=report&compare=ml-saaras). With all ten pairs, mixed prompts led by 1.58 points on Prism’s estimate of first-try understanding after Saaras. Without Malayalam the gap fell to −0.23 points. A single pair reverses the result. Each prompt was synthesised once, so these scores cannot establish how listeners would respond.
 - **Repair.** In the mixed Bengali sample, Saaras returned a Latin-script transcript containing “Sugar Comb”. Dictate used Bengali script, but still needed review. The app shows both versions and lets the learner fix either one.
 - **Translation.** Some meter requests came back as references to the metro. The lesson keeps its own English meaning beside the translation.
@@ -162,7 +165,10 @@ For local development, `npm test`, `npm run typecheck` and `npm run build` need 
 npm test            # Runs all local automated unit, server & Cloudflare Worker tests (0 paid calls)
 npm run check:agent # Replays the reviewed order and checks which Samvaad grades are missing
 npm run check:study # Checks the 44 synthetic study clips and four saved replies offline
-npm run check:pocket # Checks 360 files and 180 timed replays in a built dist-site directory
+npm run check:pocket # Checks 360 files and 1,800 timed replays in dist-site
+npm run check:order  # Reverses the two tea requests and recovers the original audio
+npm run check:pause  # Checks every listening schedule and transcript
+npm run check:integrity # Checks local WAVs against the client inventory
 npm run benchmark   # Prints PCM clip duration & -40 dBFS active span for local Hindi clips
 npm run field-study # Private collection with your own keys. May use credits.
 npm run build       # Builds the Node server frontend bundle (dist/)
@@ -171,6 +177,9 @@ npm run site        # Builds the zero-key GitHub Pages release (dist-site/) with
 ~~~
 
 ## Craft and accessibility
+
+[Project page](https://ibrahimsultan.com/projects/gullylingo) · [Earlier 28-second game tour](https://x.com/Ibrahimsultan__/status/2136692497296613812)
+
 
 The cinema views use Newsreader and Atkinson Hyperlegible Next. Keyboard controls, text alternatives, native dialogs, motion controls and microphone-free practice support different ways to play. Artwork and videos use the [documented production workflow](docs/VIDEO_PLATES_WORKFLOW.md). Third-party notices cover [Newsreader](licenses/Newsreader-OFL.txt), [Atkinson Hyperlegible Next](licenses/AtkinsonHyperlegibleNext-OFL.txt), [PixiJS](licenses/PixiJS-MIT.txt), [React](licenses/React-MIT.txt) and [GSAP](https://gsap.com/standard-license/).
 

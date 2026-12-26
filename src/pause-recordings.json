@@ -1,0 +1,102 @@
+{
+  "hi": {
+    "step": 1,
+    "frames": 109262,
+    "moved": 13964,
+    "spans": [
+      [
+        663,
+        19448
+      ],
+      [
+        41130,
+        72733
+      ],
+      [
+        76245,
+        106301
+      ]
+    ],
+    "sha256": [
+      "3d08e4b752b7cf05ac8191a0cda31a7354ea6d6b32f16be23f36b1bb223f677b",
+      "03125c9e0bd3558cf27dcb28041e927e57dca27662fe6df6641d2727deeb4d68",
+      "be038d03d290b980125eaf31e526b1f9998bd3741c4f92088370af474e094eb1"
+    ],
+    "transcriptHash": "835503dabcbbecd39f5147b853de550a9f0317d0b6d83147f920051c41e71fcf"
+  },
+  "ta": {
+    "step": 0,
+    "frames": 123551,
+    "moved": 17584,
+    "spans": [
+      [
+        884,
+        23647
+      ],
+      [
+        48949,
+        74585
+      ],
+      [
+        78659,
+        120428
+      ]
+    ],
+    "sha256": [
+      "e9d13fe34ea4dea8f34c1fb4b1589fae2a273a8d8159455da08db98e25f0390c",
+      "465ba6d503d81c4d2e253760fb97decb118ec821d36082b53e52f39412cdb1ee",
+      "7f7365fe1ca79a8215e14d92552b3fe98b66955295fe8264006a451fd9c48a7f"
+    ],
+    "transcriptHash": "b4b9786c8ca89b3f52ea13e137581ed37e65f62298633d134e2416d452307bf3"
+  },
+  "gu": {
+    "step": 2,
+    "frames": 128525,
+    "moved": 16700,
+    "spans": [
+      [
+        221,
+        24531
+      ],
+      [
+        48949,
+        85856
+      ],
+      [
+        88500,
+        125628
+      ]
+    ],
+    "sha256": [
+      "8e0703ff26624b8d7fa21af8b2dc98092bde263b33741e733388ccec86657189",
+      "a1444065668b6cb3f58d1421951a92ff017a9ebf92fdf9fc03a7e3978e3e11d9",
+      "a800d0da39df69023d491845b2c54ee48aae5ab47431f49f26e2573ac2c7d8e9"
+    ],
+    "transcriptHash": "37a56e14f2f2d11934ad1a53fb57e37615b4c9b37594e1275a07168c3f61d25b"
+  },
+  "bn": {
+    "step": 1,
+    "frames": 112874,
+    "moved": 0,
+    "spans": [
+      [
+        221,
+        28288
+      ],
+      [
+        31205,
+        70985
+      ],
+      [
+        74549,
+        109688
+      ]
+    ],
+    "sha256": [
+      "f269adaa3e46d500e12f75ba9539cd327878e219724680c2baea46c7668ec3c2",
+      "6eed83ed10b48c8610a34a91c2c8a162c2943ec08690771dc9627aac1eadf428",
+      "c236281d52a1812b3d198943ac8cca2bc3554a528314a61846bffc63e67398e5"
+    ],
+    "transcriptHash": "34e44e29acb46f180cee81f3bd726ae5f5d16d6de197e76bc494b58c78ca96e2"
+  }
+}

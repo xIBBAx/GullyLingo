@@ -158,7 +158,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ open, isLive, onClose })
           In <strong>Street practice</strong>, change Mohan’s tea order and check the bill. Choose <strong>Record my line</strong> to hear your voice in the exchange. This recording stays on your device and clears when you leave or switch tabs.
         </p>
         <p>
-          In <strong>Pocket</strong>, choose a city. Pick another Indian language under <strong>Hints in</strong> to hear a familiar reply first. Save while connected for six questions and six replies, plus six more replies if you chose a second language.
+          In <strong>Pocket</strong>, choose a city. Pick another Indian language under <strong>Hints in</strong> to hear a familiar reply first. Save while connected for six exchanges and all three spoken scenes. A second language adds six familiar replies.
         </p>
         <p className="project-credit">
           GullyLingo was built by <a href="https://ibrahimsultan.com/about" target="_blank" rel="noopener noreferrer">Ibrahim Sultan</a> for the Sarvam Year-End Hackathon.

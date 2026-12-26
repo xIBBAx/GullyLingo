@@ -173,3 +173,24 @@
   .recall[data-paired="true"] .recall-choices { gap: .45rem; }
   .pocket-dock .pocket-cta-stack { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* The panel scrolls the full distance. Only the media can stay in the
+   original stage until its lower edge passes under the navigation. */
+@media (max-width: 620px) {
+  #pocketView:has(.recall[data-paired="true"]) > .cinema-stage {
+    display: grid;
+    grid-template: 100% / 100%;
+    overflow: clip;
+  }
+  #pocketView:has(.recall[data-paired="true"]) > .cinema-stage > :is(.stage-poster-picture, .stage-video, .stage-canvas-host) {
+    grid-area: 1 / 1;
+    position: sticky;
+    inset: var(--pocket-art-top, 0px) auto auto;
+    /* Let a full-height image travel within the clipped grid track. */
+    margin-block-end: -100%;
+  }
+}
+@media (min-width: 20em) and (max-width: 620px) and (min-height: 651px) {
+  #pocketView { --pocket-art-top: 4.75rem; }
+  #pocketView .stage-chai { --pocket-art-top: 4rem; }
+}

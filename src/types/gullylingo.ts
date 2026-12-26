@@ -1,8 +1,8 @@
 export type SceneId = 'chai' | 'auto' | 'pharmacy'
 export type StageWorldId = SceneId | 'lab' | 'pocket'
 export type TopTabId = StageWorldId
-export type DeepViewId = TopTabId | 'scanner' | 'agent' | 'report'
-export type LabSubTabId = 'prosody' | 'report' | 'agent'
+export type DeepViewId = TopTabId | 'scanner' | 'agent' | 'report' | 'pause'
+export type LabSubTabId = 'prosody' | 'report' | 'agent' | 'pause'
 export type LangCode = 'hi' | 'mr' | 'ta' | 'kn' | 'te' | 'ml' | 'bn' | 'gu' | 'pa' | 'od'
 export type HintLangCode = 'en' | LangCode
 export type DeliveryMode = 'clear' | 'street'

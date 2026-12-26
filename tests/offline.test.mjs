@@ -94,7 +94,7 @@ const expectedHashes = Object.fromEntries([...recordings].map(([path, bytes]) =>
   path.split('/').pop(), createHash('sha256').update(bytes).digest('hex')
 ]))
 
-function setupWorker({ broken = false, prior = new Map(), faults = new Map() } = {}) {
+function setupWorker({ broken = false, prior = new Map(), faults = new Map(), active } = {}) {
   const events = {}
   const log = { skipped: false, claimed: false, removed: [], precached: [], fetched: [] }
   const root = 'https://example.org/GullyLingo/'
@@ -118,8 +118,9 @@ function setupWorker({ broken = false, prior = new Map(), faults = new Map() } =
   }
   const caches = {
     open: async name => name === 'gullylingo-shell-v1' ? {
+      async keys() { return [...prior.keys()].map(path => new Request(new URL(path, root))) },
       async match(key) {
-        const bytes = prior.get(key.slice(root.length))
+        const bytes = prior.get((key.url || key).slice(root.length))
         if (bytes) return new Response(bytes)
       }
     } : cache,
@@ -128,6 +129,7 @@ function setupWorker({ broken = false, prior = new Map(), faults = new Map() } =
   }
   const self = {
     location: new URL('sw.js', root),
+    registration: { active },
     addEventListener: (name, handler) => { events[name] = handler },
     clients: { claim: async () => { log.claimed = true } },
     skipWaiting: async () => { log.skipped = true }
@@ -198,6 +200,32 @@ test('opening an exercise saves only its six recordings and preserves the matche
   assert.equal(get('practice/study/hi.wav'), undefined)
   await dispatch('message', 'save-practice')
   assert.deepEqual(log.fetched, clips)
+})
+
+test('open tabs can still load the previous Pocket and Voice Lab bundles after an update', async () => {
+  const prior = new Map([
+    ['assets/index-old.js', 'old entry'],
+    ['assets/VoiceLabPanel-older.js?previous', 'expired'],
+    ['assets/PocketPanel-current.js', 'superseded'],
+    ['assets/PocketPanel-old.js', 'old Pocket'],
+    ['assets/VoiceLabPanel-old.js', 'old studio'],
+    ['assets/VoiceLabPanel-old.css', 'old style'],
+    ['assets/watch-old.js?random=1', 'query'],
+    ['assets/cover-old.jpg', 'poster'],
+    ['https://elsewhere.example/assets/Panel.js', 'outside']
+  ])
+  const { dispatch, get, saved, log } = setupWorker({ prior })
+  await dispatch('install')
+  await dispatch('activate')
+  for (const [file, contents] of prior) {
+    if (/Panel-old\.(?:js|css)$/.test(file)) assert.equal(await (await get(file)).text(), contents)
+  }
+  assert.equal(saved.size, 3)
+  assert.match(await (await get('assets/PocketPanel-current.js')).text(), /^cached /)
+  assert.equal(get('assets/index-old.js'), undefined)
+  assert.equal(get('assets/VoiceLabPanel-older.js?previous'), undefined)
+  assert.equal(get('https://elsewhere.example/assets/Panel.js'), undefined)
+  assert.deepEqual(log.fetched, [])
 })
 
 test('a shell upgrade keeps matching practice clips without downloading anything', async () => {
@@ -274,4 +302,29 @@ test('unreachable coaching, quota limits and bad input have distinct recovery pa
   for (const status of [400, 413, 415, 422]) {
     assert.equal(coachUnavailable({ status }), false, String(status))
   }
+})
+
+test('a controller message before activation reuses the six existing clips without downloading again', async () => {
+  const active = Object.assign(new EventTarget(), { state: 'activating' })
+  const { dispatch, log, saved } = setupWorker({ prior: recordings, active })
+  await dispatch('install')
+  const loading = dispatch('message', 'save-practice')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(log.fetched, [])
+  await dispatch('activate')
+  active.state = 'activated'
+  active.dispatchEvent(new Event('statechange'))
+  await loading
+  assert.deepEqual(saved, recordings)
+  assert.deepEqual(log.fetched, [])
+})
+
+test('an abort during activation does not start an extra exercise download', async () => {
+  const active = Object.assign(new EventTarget(), { state: 'activating' })
+  const { dispatch, log } = setupWorker({ active })
+  const loading = dispatch('message', 'save-practice')
+  active.state = 'redundant'
+  active.dispatchEvent(new Event('statechange'))
+  await loading
+  assert.deepEqual(log.fetched, [])
 })

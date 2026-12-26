@@ -374,6 +374,16 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
 
   const posterAsset = isMobile ? entry.posters.mobile : entry.posters.desktop
 
+  useEffect(() => {
+    if (sceneId !== 'lab') return
+    const retry = () => {
+      const img = posterImgRef.current
+      if (img?.dataset.missing) img.src = posterAsset.fallback
+    }
+    window.addEventListener('online', retry)
+    return () => window.removeEventListener('online', retry)
+  }, [posterAsset.fallback, sceneId])
+
   // The artwork already shows the LCD. The first reply requests the meter,
   // the second secures it. Retrying the destination leaves the fare agreed.
   const meterState = sceneId !== 'auto' ? undefined
@@ -399,8 +409,14 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
         <img
           ref={posterImgRef}
           className="stage-poster-img"
-          onError={event => { event.currentTarget.style.visibility = 'hidden' }}
-          onLoad={event => { event.currentTarget.style.removeProperty('visibility') }}
+          onError={event => {
+            event.currentTarget.dataset.missing = 'true'
+            event.currentTarget.style.visibility = 'hidden'
+          }}
+          onLoad={event => {
+            delete event.currentTarget.dataset.missing
+            event.currentTarget.style.removeProperty('visibility')
+          }}
           src={posterAsset.fallback}
           width={posterAsset.width}
           height={posterAsset.height}

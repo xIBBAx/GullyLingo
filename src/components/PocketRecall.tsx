@@ -1,3 +1,4 @@
+import { readLessonClip as clip } from './pocketOffline'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getPocketPack } from '../pocket-packs.js'
 import { practiceExchange } from '../study-audio.js'
@@ -25,13 +26,6 @@ interface Props {
   onExit: () => void
 }
 
-async function clip(url: string, signal: AbortSignal) {
-  // The installed service worker serves this exact URL from the saved city.
-  const response = await fetch(url, { signal })
-  if (response.status !== 200) throw Error('Missing voice')
-  return response.arrayBuffer()
-}
-
 // No microphone, recording, transcript or learner history. Progress lasts only
 // until the learner leaves this city, closes the exercise or refreshes.
 export function PocketRecall({ pack, primary, fromHint, saving, listenFirst, hints, onHints, onStage, onExit }: Props) {
@@ -41,7 +35,10 @@ export function PocketRecall({ pack, primary, fromHint, saving, listenFirst, hin
   const { matched, remembered, skipped, review } = reviewRound(attempts)
   const result = useRef<HTMLParagraphElement>(null)
   const [position, setPosition] = useState(0)
-  const [pause, setPause] = useState(2000)
+  const [pause, setPause] = useState(() => {
+    const value = new URL(location.href).searchParams.get('gap')
+    return value !== null && ['0', '350', '2000', '5000'].includes(value) ? Number(value) : 2000
+  })
   const [revealed, setRevealed] = useState(false)
   const [active, setActive] = useState<Play | null>(null)
   const [speaker, setSpeaker] = useState<Speaker | null>(null)
@@ -291,6 +288,9 @@ export function PocketRecall({ pack, primary, fromHint, saving, listenFirst, hin
               <select className="pocket-select" value={pause} onChange={e => {
                 stop()
                 setPause(Number(e.target.value))
+                const url = new URL(location.href)
+                url.searchParams.set('gap', e.target.value)
+                history.replaceState(history.state, '', url)
                 setError('')
                 setRevealed(false)
               }}>

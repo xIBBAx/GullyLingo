@@ -1,4 +1,6 @@
-import { POCKET_CITIES, canRestorePocket, firstCompletePack, getPocketPack } from '../pocket-packs.js'
+import type { HintLangCode } from '../types/gullylingo'
+import { clipBytes, matchesLessonClip } from '../lesson-integrity.js'
+import { POCKET_CITIES, canRestorePocket, firstCompletePack, getPocketPack, restoredHints } from '../pocket-packs.js'
 
 export const PACK_UPDATED = 'gullylingo:pack-updated'
 export const POCKET_CACHE = 'gullylingo-pocket-v1'
@@ -7,6 +9,20 @@ const SAVED_HINTS = 'gullylingo-pocket-hints'
 
 export function rememberHints(hints: string) {
   try { localStorage.setItem(SAVED_HINTS, hints) } catch { /* Storage is optional. */ }
+}
+
+// Old packs had one shared hint setting. Pin a working legacy language to
+// this city before a visit to another destination can replace it.
+export async function savedHintsFor(cityId: string): Promise<HintLangCode> {
+  try {
+    const key = SAVED_HINTS + '-' + cityId
+    const pinned = localStorage.getItem(key)
+    const selected = await restoredHints(cityId, [pinned, localStorage.getItem(SAVED_HINTS)], countCachedUrls)
+    if (!pinned && selected !== 'en' && !localStorage.getItem(key)) {
+      try { localStorage.setItem(key, selected) } catch { /* Optional. */ }
+    }
+    return selected as HintLangCode
+  } catch { return 'en' }
 }
 
 // Look up recordings only for the home and bare Pocket shortcuts. If the
@@ -20,10 +36,8 @@ export async function restoreOfflinePack() {
   url.searchParams.set('scene', 'pocket')
   url.searchParams.set('city', pack.id)
   url.searchParams.set('speak', pack.lang)
-  try {
-    const hints = localStorage.getItem(SAVED_HINTS)
-    if (hints && /^[a-z]{2}$/.test(hints)) url.searchParams.set('hints', hints)
-  } catch { /* The city still works if storage is disabled. */ }
+  url.searchParams.set('hints', await savedHintsFor(pack.id))
+  if (navigator.onLine || address !== location.href) return
   history.replaceState(history.state, '', url)
 }
 
@@ -139,13 +153,28 @@ export async function refreshSavedArtwork() {
   if (scenes.size) await saveOfflinePosters([...scenes])
 }
 
-async function validClip(res?: Response): Promise<boolean> {
-  if (!res?.ok || res.status !== 200) return false
-  const bytes = await res.arrayBuffer()
-  if (bytes.byteLength <= 44) return false
-  const view = new DataView(bytes)
-  return view.getUint32(0) === 0x52494646 && view.getUint32(8) === 0x57415645 &&
-    view.getUint32(4, true) + 8 <= bytes.byteLength
+async function validClip(path: string, res?: Response): Promise<boolean> {
+  if (res?.status !== 200) return false
+  try { return await matchesLessonClip(path, await res.arrayBuffer()) } catch { return false }
+}
+
+export function audioSize(urls: string[]) {
+  return (urls.reduce((size, path) => size + clipBytes(path), 0) / 1e6).toFixed(1) + ' MB'
+}
+
+// A successful WAV response can still be a different speaker or language.
+// Check the exact recording before local playback, even on a warm cache hit.
+export async function readLessonClip(path: string, signal = AbortSignal.timeout(15000)) {
+  let response: Response | undefined
+  if (!navigator.onLine && 'caches' in window) {
+    const cache = await caches.open(POCKET_CACHE)
+    response = await cache.match(path, { ignoreSearch: true })
+  }
+  if (!response) response = await fetch(path, { signal })
+  if (response.status !== 200) throw Error('Missing voice')
+  const bytes = await response.arrayBuffer()
+  if (!await matchesLessonClip(path, bytes)) throw Error('Voice file did not match this lesson')
+  return bytes
 }
 
 export async function countCachedUrls(urls: string[]): Promise<number> {
@@ -155,7 +184,7 @@ export async function countCachedUrls(urls: string[]): Promise<number> {
     let hits = 0
     for (const u of urls) {
       const m = await cache.match(u, { ignoreSearch: true })
-      if (await validClip(m)) hits++
+      if (await validClip(u, m)) hits++
     }
     return hits
   } catch {
@@ -169,16 +198,16 @@ const pendingClips = new Map<string, Promise<void>>()
 
 async function storeClip(cache: Cache, url: string) {
   const existing = await cache.match(url, { ignoreSearch: true })
-  if (await validClip(existing).catch(() => false)) return
+  if (await validClip(url, existing)) return
   // Remove a damaged response before fetching. The worker reads this cache.
   if (existing) await cache.delete(url, { ignoreSearch: true })
   if (!navigator.onLine) throw new Error('Reconnect and save again.')
-  const res = await fetch(url, { signal: AbortSignal.timeout(15000) }).catch(() => {
+  const res = await fetch(url, { signal: AbortSignal.timeout(15000), cache: 'reload' }).catch(() => {
     throw new Error('Check your connection and save again.')
   })
   if (!res.ok) throw new Error('One clip is unavailable. Try saving again shortly.')
-  if (!await validClip(res.clone()).catch(() => false)) {
-    throw new Error('A voice clip was incomplete. Reconnect and save again.')
+  if (!await validClip(url, res.clone())) {
+    throw new Error('A voice file did not match this lesson. Reconnect and save again.')
   }
   try { await cache.put(url, res) } catch {
     throw new Error('Check available storage and save again.')
@@ -199,33 +228,42 @@ export async function saveCityPackOffline(
   hints?: string
 ): Promise<number> {
   if (!('caches' in window)) throw new Error('Offline storage unavailable in this browser.')
-  const pack = getPocketPack(cityId, hints)
-  const urls = [...pack.clipUrls, ...pack.hintClips]
+  const selected = hints ?? new URLSearchParams(location.search).get('hints') ?? 'en'
+  const pack = getPocketPack(cityId, selected)
+  const urls = pack.downloadClips
   // Selection belongs to the initiating tap. A late download may finish after
   // a different city has been chosen in another part of the app.
   rememberCity(pack.id)
-  const selected = hints ?? new URLSearchParams(location.search).get('hints')
   if (selected && /^[a-z]{2}$/.test(selected)) rememberHints(selected)
   await ensureOfflineShell()
   const cache = await caches.open(POCKET_CACHE)
   const scenes = new Set(['pocket', ...pack.phrases.map(item => item.scene)])
   const posters = saveOfflinePosters([...scenes]).catch(() => {})
   let saved = 0
-  try {
-    for (const url of urls) {
-      try {
+  // Bound concurrency on slow connections. Finish the six essentials and
+  // then the familiar replies before spending bandwidth on the full scenes.
+  async function saveGroup(group: string[], incomplete: string) {
+    for (let i = 0; i < group.length; i += 4) {
+      const results = await Promise.allSettled(group.slice(i, i + 4).map(async url => {
         await saveClip(cache, url)
-      } catch (error) {
+        saved++
+        onProgress?.(saved, urls.length)
+      }))
+      const failed = results.find(result => result.status === 'rejected')
+      if (failed) {
+        const error = failed.reason
         const next = error instanceof Error && error.name === 'Error'
           ? error.message : 'Check available storage and save again.'
-        const status = saved >= pack.clipUrls.length
-          ? `${pack.city} is ready offline. Some ${pack.hintName} replies still need to download.`
-          : `The ${pack.city} pack is incomplete. Saved clips stay on this device.`
-        throw new Error(`${status} ${next}`)
+        throw new Error(incomplete + ' ' + next)
       }
-      saved++
-      onProgress?.(saved, urls.length)
     }
+  }
+  try {
+    await saveGroup(pack.clipUrls, 'The ' + pack.city + ' pack is incomplete. Your saved clips are still here.')
+    await saveGroup(pack.hintClips, pack.city + ' is ready. Some ' + pack.hintName + ' replies still need to download.')
+    // Browsing an unsaved city later must not replace a working pair.
+    try { localStorage.setItem(SAVED_HINTS + '-' + pack.id, pack.hintCode ?? (selected === pack.lang ? selected : 'en')) } catch { /* Optional. */ }
+    await saveGroup(pack.sceneClips, 'The six exchanges are ready. Resume to finish saving the three scenes.')
     await posters
     return saved
   } finally {

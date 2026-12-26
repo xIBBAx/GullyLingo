@@ -306,11 +306,16 @@ button, a, select, input { touch-action: manipulation; }
 
 /* Voice comparison and conversation practice. */
 .lab-dock, .pocket-dock, .report-shell, .editorial-panel.lab-drawer-panel { padding-inline: var(--gutter); }
+.lab-dock-left { container: voice-dock / inline-size; }
 .lab-shortcuts {
   display: flex;
   flex-wrap: wrap;
   gap: 0 1.3rem;
   align-items: center;
+}
+@container voice-dock (max-width: 28rem) {
+  .lab-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 22rem; }
+  .lab-shortcuts button { text-align: start; justify-self: start; white-space: normal; overflow-wrap: anywhere; }
 }
 .lab-shortcuts button, .lab-scene-link { text-decoration: underline; text-underline-offset: .25rem; }
 .lab-shortcuts button:hover, .lab-scene-link:hover { text-decoration-thickness: 2px; }
@@ -508,6 +513,7 @@ button, a, select, input { touch-action: manipulation; }
 /* A larger browser font can double the width of the text on a small screen. */
 @media (max-width: 19.99em) {
   :root { --gutter: 4vw; }
+  body { min-width: 0; }
   html { scroll-padding-top: .75rem; }
   .mobile-header-shell { position: relative; }
   .mobile-header-shell .mobile-top-row,
@@ -545,3 +551,15 @@ button, a, select, input { touch-action: manipulation; }
   .lesson-instruction { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; }
   .lesson-utilities, .record-or-type { flex-wrap: wrap; gap: .4rem 1rem; }
 }
+
+.panel-retry {
+  margin: 12svh auto;
+  max-width: 42rem;
+  padding: 1rem var(--gutter);
+  color: var(--ink);
+  font-size: var(--type-body);
+}
+.panel-retry h1 { font: 400 var(--type-display)/1.12 var(--font-serif); }
+.panel-retry p { margin-block: 1rem; }
+.panel-retry div { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.panel-retry a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--forest); text-underline-offset: .22em; }

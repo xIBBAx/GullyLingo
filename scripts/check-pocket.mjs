@@ -35,6 +35,15 @@ for (const name of lessonFiles) {
 
 // Assert byte identity up to each retained boundary, including breath and internal pauses.
 const targetsMs = [350, 2000, 5000]
+const joins = []
+const cuts = new Map()
+// A single quiet edge can be used by several pairs. Count each removed
+// sample once by retaining the largest cut on each side of a recording.
+function cut(name, edge, frames) {
+  if (!frames) return
+  const key = name + '/' + edge
+  if (frames > (cuts.get(key)?.frames ?? 0)) cuts.set(key, { name, edge, frames })
+}
 const rate = 22050
 const silence = Buffer.alloc(Math.round(Math.max(...targetsMs) * rate / 1000) * 2)
 function verifyPair(prompt, reply) {
@@ -43,8 +52,13 @@ function verifyPair(prompt, reply) {
   assert.ok(q && a, label)
   const rawFrames = q.measured.frames - q.measured.activeEnd + a.measured.activeStart
   const recordedMs = Math.round(rawFrames * 1000 / rate)
+  joins.push({ prompt, reply, rawFrames })
   for (const target of targetsMs) {
     const mix = practiceExchange(q.audio, a.audio, target)
+    if (target === 350) {
+      cut(prompt, 'end', mix.trimEnd)
+      cut(reply, 'start', mix.trimStart)
+    }
     const first = q.measured.frames - mix.trimEnd
     const second = first + mix.insert
     const replyStart = second + a.measured.activeStart - mix.trimStart
@@ -111,4 +125,63 @@ else assert.deepEqual(report, JSON.parse(await readFile(destination, 'utf8')), '
 console.log(live ? 'Public Pocket audio' : 'Local Pocket audio', JSON.stringify(summary))
 console.log('Familiar then local replies', JSON.stringify({
   pairs: familiarPairs.size, verifiedPausesMs: targetsMs, verifiedReplays: familiarPairs.size * targetsMs.length
+}))
+
+// Remeasure the same joins independently at two nearby thresholds. The
+// installed mixer continues to use -40 dBFS. No model calls or rerenders.
+function activeEdges(audio, db) {
+  const samples = Buffer.from(audio, 44)
+  const frames = samples.length / 2
+  let head = frames, tail = frames
+  const limit = 32768 ** 2 * 10 ** (db / 10)
+  for (let from = 0; from < frames; from += 221) {
+    const to = Math.min(from + 221, frames)
+    let total = 0
+    for (let i = from; i < to; i++) total += samples.readInt16LE(i * 2) ** 2
+    if (total >= (to - from) * limit) {
+      head = Math.min(head, from)
+      tail = frames - to
+    }
+  }
+  assert.ok(head < frames)
+  return { head, tail }
+}
+
+const targetFrames = Math.round(rate * 350 / 1000)
+const long = joins.filter(j => j.rawFrames > targetFrames)
+const contributors = new Map()
+for (const db of [-44, -40, -36]) {
+  const spans = new Map(Array.from(clips, ([file, c]) => [file, activeEdges(c.audio, db)]))
+  for (const { prompt, reply, rawFrames } of joins) {
+    const { tail } = spans.get(prompt)
+    const { head } = spans.get(reply)
+    assert.equal(tail + head > targetFrames, rawFrames > targetFrames, prompt + ' ' + reply + ' ' + db)
+    if (db !== -40) continue
+    assert.equal(tail + head, rawFrames)
+    if (rawFrames > targetFrames && prompt.endsWith('model-clear.wav')) {
+      const contributor = tail > head ? prompt : reply
+      contributors.set(contributor, (contributors.get(contributor) ?? 0) + 1)
+    }
+  }
+}
+assert.equal(long.length, 30)
+assert.deepEqual(contributors, new Map([['./voices/pa-0-model-clear.wav', 9], ['./voices/te-1-model-clear.wav', 9]]))
+
+let samples = 0, nonzero = 0, peak = 0
+for (const { name, edge, frames } of cuts.values()) {
+  const wav = files.get(name)
+  const start = edge === 'start' ? 44 : wav.length - frames * 2
+  for (let i = 0; i < frames; i++) {
+    const value = wav.readInt16LE(start + i * 2)
+    samples++
+    if (value === 0) continue
+    assert.equal(name, './voices/te-1-model-clear.wav')
+    nonzero++
+    peak = Math.max(peak, Math.abs(value))
+  }
+}
+assert.deepEqual([cuts.size, samples, nonzero, peak], [13, 218254, 86, 1])
+console.log('Quiet edges at 350 ms', JSON.stringify({
+  joins: joins.length, longer: long.length, bilingual: Object.fromEntries(contributors),
+  thresholds: [-44, -40, -36], uniqueEdges: cuts.size, samples, nonzero, peak
 }))

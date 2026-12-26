@@ -166,7 +166,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   }, [outcome, finished, step])
 
   useLayoutEffect(() => {
-    if (notice && (isRecording || micPending || hasLocalRecording || document.activeElement?.matches('#mic, #shadow'))) {
+    if (notice && (notice.startsWith('Reconnect to save') || notice.startsWith('Voice unavailable') || isRecording || micPending || hasLocalRecording || document.activeElement?.matches('#mic, #shadow'))) {
       document.getElementById('notice')?.scrollIntoView({ block: 'nearest' })
     }
   }, [notice, hasLocalRecording, isRecording, micPending])

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
 import { SCENE_IDS } from '../src/scenes.js'
 import { languages } from '../src/languages.js'
 import { clipFileFor } from '../src/pocket-packs.js'
@@ -20,6 +21,24 @@ export function voiceDigest(files) {
   return digest(lessonFiles.map(name => digest(files.get(name)) + '  ' + name + '\n').join(''))
 }
 
+// A transient CDN error on one WAV should not force a fresh download of
+// the whole collection. Honour Retry-After and keep the original deadline.
+async function getFile(name, work) {
+  const url = new URL(name, base)
+  const options = {
+    redirect: 'error', credentials: 'omit',
+    signal: AbortSignal.any([work.signal, AbortSignal.timeout(30000)])
+  }
+  const response = await fetch(url, options)
+  if (![502, 503, 504].includes(response.status)) return response
+  const after = response.headers.get('retry-after') ?? '1'
+  const wait = /^\d+$/.test(after) ? Number(after) * 1000 : Date.parse(after) - Date.now()
+  if (!Number.isFinite(wait) || wait > 20000) return response
+  await response.body?.cancel()
+  await delay(Math.max(1000, wait), undefined, { signal: options.signal })
+  return fetch(url, options)
+}
+
 // Explicit public build only. No account, speech calls or access to private files.
 // Check the entire collection before a single downloaded byte reaches disk.
 export async function publicVoices() {
@@ -29,10 +48,7 @@ export async function publicVoices() {
   async function load() {
     while (todo.length && !work.signal.aborted) {
       const name = todo.shift()
-      const response = await fetch(new URL(name, base), {
-        redirect: 'error', credentials: 'omit',
-        signal: AbortSignal.any([work.signal, AbortSignal.timeout(30000)])
-      })
+      const response = await getFile(name, work)
       if (response.status !== 200 || !response.body) throw Error(name + ' returned ' + response.status)
       const parts = []
       let size = 0

@@ -167,13 +167,13 @@ export function createServer({ assetRoot = new URL('../dist/', import.meta.url) 
       }
 
       if (!['GET', 'HEAD'].includes(req.method)) throw fault(405)
-      if (url.pathname === '/watch') {
-        res.writeHead(308, { Location: '/watch/' + url.search })
+      if (url.pathname === '/watch' || url.pathname === '/watch/pune') {
+        res.writeHead(308, { Location: url.pathname + '/' + url.search })
         return res.end()
       }
-      const rel = url.pathname === '/watch/' ? 'watch/index.html'
+      const rel = url.pathname === '/watch/' || url.pathname === '/watch/pune/' ? url.pathname.slice(1) + 'index.html'
         : url.pathname === '/' ? 'index.html' : url.pathname.slice(1)
-      if (!/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|practice\/(?:chai-[\w-]+\.wav|study\/[a-z]{2}-(?:native|codemix|p\d+-t\d+)\.wav|voice-lab-hindi\.(?:mp4|vtt)|two-teas\.(?:mp4|jpg|(?:en|hi|kn)\.vtt))|watch\/index\.html|scenes\/[\w/-]+\.(?:avif|webp|png|jpg|webm|mp4)|index\.html|share\.png|icon\.svg|icon-192\.png|icon-512\.png|manifest\.webmanifest|sw\.js|robots\.txt|sitemap\.xml|llms\.txt)$/.test(rel)) throw fault(404)
+      if (!/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|practice\/(?:chai-[\w-]+\.wav|study\/[a-z]{2}-(?:native|codemix|p\d+-t\d+)\.wav|voice-lab-hindi\.(?:mp4|vtt)|two-teas\.(?:mp4|jpg|(?:en|hi|kn)\.vtt)|tea-in-pune\.(?:mp4|jpg|(?:en|hi|mr)\.vtt))|watch\/(?:pune\/)?index\.html|scenes\/[\w/-]+\.(?:avif|webp|png|jpg|webm|mp4)|index\.html|share\.png|icon\.svg|icon-192\.png|icon-512\.png|manifest\.webmanifest|sw\.js|robots\.txt|sitemap\.xml|llms\.txt)$/.test(rel)) throw fault(404)
       const file = path.resolve(root, rel)
       if (!file.startsWith(root) || !types[path.extname(file)] || !fs.existsSync(file)) throw fault(404)
       if (file.endsWith('.mp4') || file.endsWith('.webm')) return serveVideo(req, res, file)

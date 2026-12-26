@@ -1,5 +1,5 @@
 // Each Pocket pack pairs six street prompts with six learner replies from the released WAVs.
-import { getScene, getSceneRows } from './scenes.js'
+import { getScene, getSceneRows, SCENE_IDS } from './scenes.js'
 import { languages } from './languages.js'
 
 // These packs use the complete tea exchange, a negotiation with no named route
@@ -188,7 +188,30 @@ export function getPocketPack(cityId = 'bengaluru', hints = 'en') {
   })
   const clipUrls = [...new Set(phrases.flatMap(p => [p.modelClip, p.vendorClip]))]
   const hintClips = phrases.flatMap(p => p.hint ? [p.hint.clip] : [])
-  return { ...city, langName, langNative, phrases, clipUrls, hintCode, hintName, hintClips }
+  // Keep the original six exchanges first, so existing city packs and
+  // interrupted saves remain usable. The remaining clips cover every control
+  // in all three scenes. A quoted question replays the model instead of a
+  // pharmacist's answer, so that turn never needs a confirmation recording.
+  const sceneClips = SCENE_IDS.flatMap(scene => getScene(scene).stepsMeta.flatMap((row, step) => {
+    const roles = ['line-street', 'model-clear', 'line-clear']
+    if (!row.questionOnly) roles.push('response-street')
+    return roles.map(role => clipFileFor(scene, city.lang, step, role))
+  })).filter(url => !clipUrls.includes(url))
+  const downloadClips = [...clipUrls, ...hintClips, ...sceneClips]
+  return { ...city, langName, langNative, phrases, clipUrls, hintCode, hintName, hintClips, sceneClips, downloadClips }
+}
+
+// Only use this fallback on a bare offline launch. A shared link that names
+// a city or a hint language must always keep the sender's selection.
+export async function restoredHints(cityId, choices, countClips) {
+  for (const code of new Set(choices)) {
+    if (!code) continue
+    if (code === 'en') return 'en'
+    const pack = getPocketPack(cityId, code)
+    if (code === pack.lang) return code
+    if (pack.hintCode && await countClips(pack.hintClips) === pack.hintClips.length) return code
+  }
+  return 'en'
 }
 
 // The installed Pocket shortcut does not name a city. Honour any more

@@ -2,6 +2,16 @@
 
 On 26 and 27 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## Listening and offline scenes in 4.4
+
+- [One small tea](VOICE_ORDER.md) uses the same two files in both directions. An independent render checks their original and adjusted PCM bytes, restores the original join and compares the two cue times with the browser mixer. Across 600 joins, the same 30 exceed 350 ms at −44, −40 and −36 dBFS.
+- The [listening exercise](https://xibbax.github.io/GullyLingo/?scene=pause) has 12 possible schedules. I verified the 12 source recordings, four shared transcripts, all 96 A/B renders and 288 speech spans. Reading without sound finished the exercise with zero WAV requests at 11 browser sizes, from 280 to 1,440 pixels wide. The choices last until you leave or restart.
+- [Tea in Pune](https://xibbax.github.io/GullyLingo/watch/pune/) has five chapters and three caption tracks of 17 cues each. I tested the chapter buttons by keyboard and touch, plus all five direct links. On Chromium playback and the transcript also worked with JavaScript off. Opening a chapter link did not fetch the movie before play.
+- A 4.3 tab could turn blank after a release if the learner had never opened Pocket. The new service worker keeps one generation of older deferred scripts and styles for such tabs. In an isolated 4.3 upgrade I opened Pocket and Voice Lab offline after activation. Blocking a new CSS file during install left the older release playable. In separate tests with the worker disabled, a missing panel offered a manual reload in Chromium, Firefox and WebKit.
+- I interrupted an upgrade from 12 to 35 saved recordings. The old six exchanges stayed playable and resuming fetched just the missing audio. An 18-clip bilingual pack added 23 files to reach 41. A same-length file with a changed sample failed verification. Retrying fetched only that recording. [The client inventory](../src/lesson-integrity.json) covers all 360 original WAVs. Browser storage and Web Crypto are required to save a verified pack.
+
+- In ten clean Chromium profiles I checked all ten city packs. Across the three scenes the browser decoded the expected WAV for 900 manual actions and 150 automatic transitions. Three equal-length cache substitutions were refused and repaired with one download each. A separate new-process offline test replayed Chennai in Kannada and Tamil and Pune in Hindi and Marathi after clearing the ordinary HTTP cache. These checks used local files and browser playback events. They cannot evaluate accents or the physical audio output of a phone.
+
 ## Bilingual practice in 4.3
 
 - I paired each [Pocket request](PRACTICE_TIMING.md#start-in-a-language-you-know) with the same scene and turn in the other nine languages. All 540 pairs passed the three audio timing checks. The 360 original files kept their hashes. These are mechanical checks. Native speakers may prefer other words.

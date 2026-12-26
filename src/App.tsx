@@ -3,12 +3,10 @@ import { CinematicStage } from './stage/CinematicStage'
 import { EditorialWaveform } from './components/EditorialWaveform'
 import { guidesFor } from './scene-hints'
 import { SceneDock } from './components/SceneDock'
-import { countCachedUrls, preferredCity, refreshPracticeAudio, refreshSavedArtwork, rememberHints, saveCityPackOffline, saveOfflinePosters, type BeforeInstallPromptEvent } from './components/pocketOffline'
+import { PACK_UPDATED, readLessonClip, countCachedUrls, preferredCity, refreshPracticeAudio, refreshSavedArtwork, rememberHints, saveCityPackOffline, saveOfflinePosters, type BeforeInstallPromptEvent } from './components/pocketOffline'
 import { HelpDialog, LanguageDialog } from './components/Dialogs'
 import { MenuScannerModal } from './components/MenuScannerModal'
 
-const PocketPanel = lazy(() => import('./components/PocketPanel').then(m => ({ default: m.PocketPanel })))
-const VoiceLabPanel = lazy(() => import('./components/VoiceLabPanel').then(m => ({ default: m.VoiceLabPanel })))
 import { makeCard } from './card.js'
 import { getLesson, sampleAnswer } from './lesson.js'
 import { languages } from './languages.js'
@@ -33,6 +31,26 @@ import type {
   TopTabId,
   VerdictResult
 } from './types/gullylingo'
+
+// A tab can outlive more than one release, or be running without a worker.
+// Only recover the panel that failed. Let the learner decide when to reload.
+function unavailable(panel: 'Voice Lab' | 'Pocket') {
+  return { default: () => (
+    <section className="panel-retry" role="alert">
+      <h1>{panel} couldn’t open.</h1>
+      <p>Reconnect and reload this page. Reloading keeps your saved city packs.</p>
+      <div>
+        <button type="button" className="btn-primary-arch" onClick={() => location.reload()}>Reload page</button>
+        <a href="?scene=chai">Open Chai Stall</a>
+      </div>
+    </section>
+  ) }
+}
+
+const PocketPanel = lazy<typeof import('./components/PocketPanel').PocketPanel>(() => import('./components/PocketPanel')
+  .then(m => ({ default: m.PocketPanel }), () => unavailable('Pocket')))
+const VoiceLabPanel = lazy<typeof import('./components/VoiceLabPanel').VoiceLabPanel>(() => import('./components/VoiceLabPanel')
+  .then(m => ({ default: m.VoiceLabPanel }), () => unavailable('Voice Lab')))
 
 const guided = import.meta.env.MODE === 'pages'
 const tag = (code: string) => (code === 'od' ? 'or' : code)
@@ -74,9 +92,9 @@ function parseInitialParams(): {
   } else if (rawScene === 'lab') {
     topTab = 'lab'
     labSubTab = 'prosody'
-  } else if (rawScene === 'report') {
+  } else if (rawScene === 'report' || rawScene === 'pause') {
     topTab = 'lab'
-    labSubTab = 'report'
+    labSubTab = rawScene
   } else if (rawScene === 'scanner') {
     topTab = 'chai'
     sceneId = 'chai'
@@ -139,9 +157,14 @@ export const App: React.FC = () => {
   const [helpDialogOpen, setHelpDialogOpen] = useState(false)
   const [scannerModalOpen, setScannerModalOpen] = useState(init.openScanner)
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null)
-  const [packSavedMap, setPackSavedMap] = useState<Record<string, boolean>>({})
+  const pack = useMemo(() => getPocketPack(packFor(lang), hints), [lang, hints])
+  const [saved, setSaved] = useState<{ city: string, hintCode: string | null, base: boolean, scenes: boolean, all: boolean } | null>(null)
+  const baseSaved = saved !== null && saved.city === pack.id && saved.base
+  const scenesSaved = baseSaved && saved.scenes
+  const pairSaved = scenesSaved && (!pack.hintCode || (saved.hintCode === pack.hintCode && saved.all))
   const [pocketCity, setPocketCity] = useState(() => preferredCity(packFor(init.lang), init.explicitLanguage))
   const [packSavingDock, setPackSavingDock] = useState(false)
+  const dockSaveVersion = useRef(0)
   const [hasLocalRecording, setHasLocalRecording] = useState(false)
   const [outcome, setOutcome] = useState<{
     verdict: VerdictResult
@@ -188,11 +211,14 @@ export const App: React.FC = () => {
     if (nextView !== 'pocket') {
       u.searchParams.delete('city')
       u.searchParams.delete('practice')
+      u.searchParams.delete('gap')
     } else if (city) {
       u.searchParams.set('city', city)
     }
     if (nextView !== 'report') {
       u.searchParams.delete('listen')
+      u.searchParams.delete('study')
+      u.searchParams.delete('order')
       u.searchParams.delete('compare')
     }
     u.searchParams.set('speak', nextLang)
@@ -279,17 +305,29 @@ export const App: React.FC = () => {
     }
   }, [])
 
-  // Check cached city pack status for dock button label
-  const refreshPackStatus = useCallback(async () => {
-    const cityId = packFor(lang)
-    const pack = getPocketPack(cityId)
-    const count = await countCachedUrls(pack.clipUrls)
-    setPackSavedMap(prev => ({ ...prev, [cityId]: count === pack.clipUrls.length }))
-  }, [lang])
-
+  // Street prompts need just the destination. A bilingual rehearsal also
+  // needs the six replies in the language the learner already speaks.
   useEffect(() => {
-    refreshPackStatus()
-  }, [refreshPackStatus])
+    let request = 0
+    const refresh = async () => {
+      const sequence = ++request
+      const [local, familiar, scene] = await Promise.all([
+        countCachedUrls(pack.clipUrls), countCachedUrls(pack.hintClips), countCachedUrls(pack.sceneClips)
+      ])
+      if (sequence !== request) return
+      const base = local === pack.clipUrls.length
+      const scenes = base && scene === pack.sceneClips.length
+      setSaved({ city: pack.id, hintCode: pack.hintCode, base, scenes, all: scenes && familiar === pack.hintClips.length })
+    }
+    void refresh()
+    window.addEventListener(PACK_UPDATED, refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      request++
+      window.removeEventListener(PACK_UPDATED, refresh)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [pack])
 
   const stopAudio = useCallback(() => {
     audioSeqRef.current++
@@ -377,9 +415,8 @@ export const App: React.FC = () => {
 
   const fetchAudioBlob = useCallback(async (sId: SceneId, lCode: LangCode, idx: number, part: string, style: DeliveryMode) => {
     if (guided) {
-      const res = await fetch('./voices/' + voiceFilename(sId, lCode, idx, part, style))
-      if (!res.ok) throw new Error('Clip missing')
-      return res.blob()
+      const bytes = await readLessonClip('./voices/' + voiceFilename(sId, lCode, idx, part, style))
+      return new Blob([bytes], { type: 'audio/wav' })
     }
     const { blob } = await apiRef.current.fetchWav('say', { step: idx, part, mode: style, speed: 1, lang: lCode, scene: sId }, 90000)
     return blob
@@ -492,7 +529,8 @@ export const App: React.FC = () => {
         ? comparing ? 'Tap Compare my voice to listen.' : 'Tap play to hear it.'
         : comparing && part === 'model'
           ? 'The example is unavailable. Your recording is still on this device.'
-          : 'Voice unavailable. Keep playing with text.')
+          : navigator.onLine ? 'Voice unavailable. Keep playing with text.'
+            : 'Reconnect to save all three scenes. You can keep practising with text.')
       return undefined
     }
   }, [step, mode, sceneId, lang, isRecording, busy, micPending, stopAudio, fetchAudioBlob, startProgressTicker])
@@ -533,11 +571,11 @@ export const App: React.FC = () => {
       setAnimState('idle')
     }, verdict.pass ? 4200 : 2200)
 
-    if (navigator.onLine && playbackTicket === audioSeqRef.current && verdict.pass && (activeRow.questionOnly || !liveData?.replyAudioBase64)) {
+    if ((navigator.onLine || scenesSaved) && playbackTicket === audioSeqRef.current && verdict.pass && (activeRow.questionOnly || !liveData?.replyAudioBase64)) {
       if (activeRow.questionOnly) playClip('model', step, 'clear', sceneId, lang, { preserveAnim: true })
       else playClip('response', step, 'street', sceneId, lang, { preserveAnim: true })
     }
-  }, [step, lang, sceneId, activeRow, playClip])
+  }, [step, lang, sceneId, activeRow, playClip, scenesSaved])
 
   const submitReply = useCallback(async (rawText: string, optMeta?: DialogueOption) => {
     if (busy || isRecording || micPending) return
@@ -755,32 +793,37 @@ export const App: React.FC = () => {
 
   const handleSaveOfflineFromDock = useCallback(async () => {
     if (packSavingDock) return
-    const cityId = packFor(lang)
-    if (packSavedMap[cityId] || !guided) {
+    const openPack = () => {
+      chosenLanguage.current = lang
       selectTopTab('pocket')
-      setPocketCity(cityId)
-      const locationUrl = new URL(location.href)
-      locationUrl.searchParams.set('city', cityId)
-      history.replaceState(null, '', locationUrl)
+    }
+    if (pairSaved || !guided || (!navigator.onLine && baseSaved)) {
+      openPack()
       return
     }
     const version = turnVersion.current
+    const download = ++dockSaveVersion.current
+    const current = () => version === turnVersion.current && download === dockSaveVersion.current
+    const voices = pack.langName + (pack.hintName ? ' and ' + pack.hintName : '')
     setPackSavingDock(true)
-    setNotice(`Saving ${getPocketPack(cityId).city} offline survival pack…`)
+    setNotice('Saving ' + pack.city + ' for offline practice…')
     try {
-      const n = await saveCityPackOffline(cityId)
-      setPackSavedMap(prev => ({ ...prev, [cityId]: true }))
-      if (version === turnVersion.current) setNotice(`Saved ${getPocketPack(cityId).city} for offline use. All ${n} clips are ready.`)
-    } catch {
-      if (version === turnVersion.current) {
-        selectTopTab('pocket')
-        setPocketCity(cityId)
-        syncUrl('pocket', lang, hints, cityId)
+      const n = await saveCityPackOffline(pack.id, (done, total) => {
+        if (current() && done % 5 === 0) setNotice('Saving ' + pack.city + ' · ' + done + ' of ' + total + ' clips')
+      }, hints)
+      if (current()) {
+        setSaved({ city: pack.id, hintCode: pack.hintCode, base: true, scenes: true, all: true })
+        setNotice('Saved ' + voices + ' for ' + pack.city + '. All ' + n + ' clips are ready.')
+      }
+    } catch (error) {
+      if (current()) {
+        setNotice(error instanceof Error && error.name === 'Error' && error.message
+          ? error.message : 'Check your connection or storage and try saving again.')
       }
     } finally {
       setPackSavingDock(false)
     }
-  }, [lang, hints, packSavingDock, packSavedMap, selectTopTab, syncUrl])
+  }, [lang, hints, packSavingDock, pack, pairSaved, baseSaved, selectTopTab])
 
   const handleDownloadShareCard = useCallback(() => {
     stopAudio()
@@ -826,12 +869,10 @@ export const App: React.FC = () => {
   }
 
   const isPlayableScene = topTab === 'chai' || topTab === 'auto' || topTab === 'pharmacy'
-  const currentCityId = packFor(lang)
-  const packSavedLabel = packSavingDock
-    ? 'Saving offline…'
-    : packSavedMap[currentCityId]
-      ? 'Open ' + languages[lang][0] + ' pack'
-      : 'Save ' + languages[lang][0] + ' offline'
+  const packSavedLabel = packSavingDock ? 'Saving offline…'
+    : pairSaved || !guided || (baseSaved && !navigator.onLine) ? 'Open ' + pack.langName + ' pack'
+      : scenesSaved && pack.hintName ? 'Save ' + pack.hintName + ' replies'
+        : 'Save ' + pack.langName + (pack.hintName ? ' and ' + pack.hintName : '') + ' offline'
 
   const guide = guidesFor(sceneId, hints, step)
   const isConfirmation = Boolean(finished || outcome?.verdict.pass)
@@ -1136,10 +1177,9 @@ export const App: React.FC = () => {
                 setSelectedOptIdx(next)
                 setOutcome(null)
                 setAnimState('idle')
-                // Saved packs include Street prompts and model replies for their six turns.
-                // Don't request a missing example automatically while disconnected.
-                if (navigator.onLine || (mode === 'street' && packSavedMap[packFor(lang)] &&
-                  getPocketPack(packFor(lang)).phrases.some(item => item.scene === sceneId && item.step === next))) {
+                // A legacy pack still has Street prompts for its six exchanges.
+                if (navigator.onLine || scenesSaved || (mode === 'street' && baseSaved &&
+                  pack.phrases.some(item => item.scene === sceneId && item.step === next))) {
                   playClip('line', next, mode, sceneId, lang)
                 }
               }}
@@ -1179,7 +1219,7 @@ export const App: React.FC = () => {
               focusPractice={focusPractice}
               onChangeSubTab={sub => {
                 stopAudio()
-                if (sub === 'report' || labSubTab === 'report') window.scrollTo(0, 0)
+                if (sub === 'report' || sub === 'pause' || labSubTab === 'report' || labSubTab === 'pause') window.scrollTo(0, 0)
                 setLabSubTab(sub)
                 syncUrl(sub === 'prosody' ? 'lab' : sub, lang, hints)
               }}
@@ -1217,12 +1257,16 @@ export const App: React.FC = () => {
                 rememberHints(next)
                 syncUrl('pocket', getPocketPack(pocketCity).lang as LangCode, next, pocketCity)
               }}
-              onCityChange={nextCity => {
+              onCityChange={(nextCity, savedHints) => {
+                if (savedHints) {
+                  setHints(savedHints)
+                  rememberHints(savedHints)
+                }
                 const speech = getPocketPack(nextCity).lang as LangCode
                 chosenLanguage.current = speech
                 setLang(speech)
                 setPocketCity(nextCity)
-                syncUrl('pocket', speech, hints, nextCity)
+                syncUrl('pocket', speech, savedHints ?? hints, nextCity)
               }}
               installPromptEvent={installPrompt}
               headerOverlay={
@@ -1235,7 +1279,6 @@ export const App: React.FC = () => {
                 chosenLanguage.current = targetLang
                 selectTopTab(targetScene, { overrideLang: targetLang })
               }}
-              onPackSavedChange={refreshPackStatus}
             />
           </Suspense>
         )}
@@ -1249,6 +1292,10 @@ export const App: React.FC = () => {
         onApply={(nextLang, nextHints) => {
           chosenLanguage.current = nextLang
           const reset = nextLang !== lang
+          if (nextHints !== hints) {
+            dockSaveVersion.current++
+            if (packSavingDock) setNotice('')
+          }
           setLang(nextLang)
           setHints(nextHints)
           rememberHints(nextHints)

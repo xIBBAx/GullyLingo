@@ -17,4 +17,16 @@
       <video:publication_date>2026-12-26</video:publication_date>
     </video:video>
   </url>
+  <url>
+    <loc>https://xibbax.github.io/GullyLingo/watch/pune/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://xibbax.github.io/GullyLingo/practice/tea-in-pune.jpg</video:thumbnail_loc>
+      <video:title>Tea in Pune · GullyLingo</video:title>
+      <video:description>Hear a Hindi tea order and try it in Marathi. Save Pune in Pocket, ask for less sugar and check the price offline.</video:description>
+      <video:content_loc>https://xibbax.github.io/GullyLingo/practice/tea-in-pune.mp4</video:content_loc>
+      <video:duration>39</video:duration>
+      <video:publication_date>2026-12-26</video:publication_date>
+    </video:video>
+  </url>
 </urlset>

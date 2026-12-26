@@ -5,12 +5,16 @@ import fieldStudy from '../field-study.json'
 import { questionId } from '../study-audio.js'
 import { PairComparison, requestedPair, type Selection } from './PairComparison'
 import { buildFieldReportMarkdown } from '../field-report.js'
+import { ReverseVoices } from './ReverseVoices'
+import type { StopWatch } from './useStudyPlayback'
+import orderResults from '../reversed-pair.json'
 
-type ReportFilter = 'all' | 'timing' | 'codemix' | 'transcription' | 'translation'
+type ReportFilter = 'all' | 'order' | 'timing' | 'codemix' | 'transcription' | 'translation'
 
 const FILTER_TABS: Array<{ id: ReportFilter; label: string }> = [
   { id: 'all', label: 'All findings' },
   { id: 'timing', label: 'Speech timing' },
+  { id: 'order', label: 'Swap languages' },
   { id: 'codemix', label: 'Code-switching' },
   { id: 'transcription', label: 'Transcription' },
   { id: 'translation', label: 'Translation' }
@@ -24,8 +28,13 @@ const clipLanguage = (take: string | null) =>
 
 // Update the two controls together. Keep unrelated app settings and avoid
 // creating a history entry for every arrow-key change in the selectors.
-function reportUrl(pair?: Selection, take?: string) {
+function reportUrl(pair?: Selection, take?: string, swap = false) {
   const url = new URL(location.href)
+  if (swap) url.searchParams.set('study', 'order')
+  else {
+    url.searchParams.delete('study')
+    url.searchParams.delete('order')
+  }
   if (pair) url.searchParams.set('compare', pair.code + '-' + pair.recognizer)
   else url.searchParams.delete('compare')
   if (take) url.searchParams.set('listen', take)
@@ -34,15 +43,17 @@ function reportUrl(pair?: Selection, take?: string) {
 }
 
 interface BetaFieldReportProps extends PlaybackProps {
+  watch: StopWatch
   headerOverlay?: React.ReactNode
+  onOpenPause: () => void
   onBackToLab: () => void
   onOpenScanner: () => void
   onOpenAgent: () => void
 }
 
 export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
-  headerOverlay, isPlaying, play, stop,
-  onBackToLab,
+  headerOverlay, isPlaying, play, stop, watch,
+  onBackToLab, onOpenPause,
   onOpenScanner,
   onOpenAgent
 }) => {
@@ -51,11 +62,18 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
     code: clipLanguage(new URLSearchParams(location.search).get('listen')) ?? 'ml',
     recognizer: 'saaras'
   })
-  const [filter, updateFilter] = useState<ReportFilter>(initial ? 'codemix' : 'all')
+  const [filter, updateFilter] = useState<ReportFilter>(() => {
+    const query = new URLSearchParams(location.search)
+    if (!initial && !query.has('listen') && query.get('study') === 'order') return 'order'
+    return initial ? 'codemix' : 'all'
+  })
+  const swap = filter === 'order'
   const [version, remount] = useState(0)
   const setFilter = (next: ReportFilter, take?: string) => {
     if (filter === next && !take) return
-    reportUrl(undefined, take)
+    stop()
+    setExportStatus('')
+    reportUrl(next === 'codemix' ? selection : undefined, take, next === 'order')
     updateFilter(next)
     remount(v => v + 1)
   }
@@ -112,14 +130,14 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
   }, [filter])
 
   const handleDownloadJson = () => {
-    const blob = new Blob([JSON.stringify(fieldStudy, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify(swap ? orderResults : fieldStudy, null, 2)], { type: 'application/json' })
     const u = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = u
-    a.download = 'GullyLingo-Sarvam-Beta-Field-Study.json'
+    a.download = swap ? 'GullyLingo-Voice-Order.json' : 'GullyLingo-Sarvam-Beta-Field-Study.json'
     a.click()
     setTimeout(() => URL.revokeObjectURL(u), 15000)
-    setExportStatus('Downloaded the data for all 44 synthetic clips.')
+    setExportStatus(swap ? 'Saved the measurements for both language orders.' : 'Downloaded the data for all 44 synthetic clips.')
   }
 
   const handleDownloadMarkdown = () => {
@@ -167,25 +185,23 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
             </button>
             <span aria-hidden="true">/</span>
             <span>Field Report</span>
+            <button type="button" className="text-tool report-practice" onClick={onOpenPause}>Test your ear</button>
           </nav>
 
           {/* Header row: Title | 44 clips · 10 Indian languages || Download JSON | Download Markdown */}
           <header className="report-top-row">
             <div className="report-title-group">
-              <h1 className="report-title" tabIndex={-1}><em>Beta Field Report</em></h1>
+              <h1 className="report-title" tabIndex={-1}><em>{swap ? 'One small tea' : 'Beta Field Report'}</em></h1>
               <span className="hairline-v-tall" aria-hidden="true" />
               <span className="report-meta-subtitle">
-                {fieldStudy.summary.totalClipsEvaluated} synthetic clips · {fieldStudy.summary.languagesTested} Indian languages
+                {swap ? 'Two recordings · Punjabi and Odia' : fieldStudy.summary.totalClipsEvaluated + ' synthetic clips · ' + fieldStudy.summary.languagesTested + ' Indian languages'}
               </span>
             </div>
 
-            <div className="report-export-btns">
-              <button type="button" id="downloadFieldJson" className="btn-secondary-arch btn-compact" onClick={handleDownloadJson}>
-                Download JSON
-              </button>
-              <button type="button" id="copyFieldMd" className="btn-secondary-arch btn-compact" onClick={handleDownloadMarkdown}>
-                Download Markdown
-              </button>
+            <div className="report-downloads">
+              <span aria-hidden="true">Download</span>
+              <button type="button" id="downloadFieldJson" className="text-tool" aria-label="Download JSON" onClick={handleDownloadJson}>JSON</button>
+              {!swap && <button type="button" id="copyFieldMd" className="text-tool" aria-label="Download Markdown" onClick={handleDownloadMarkdown}>Markdown</button>}
             </div>
           </header>
 
@@ -278,9 +294,10 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
             </div>
           )}
 
+          {filter === 'order' ? <ReverseVoices watch={watch} /> :
           <StudyListening key={version} filter={filter} isPlaying={isPlaying} play={play} stop={stop}
             pairCode={filter === 'codemix' || requestedPair() ? selection.code : undefined}
-            onSelect={selectClip} />
+            onSelect={selectClip} />}
 
           {/* FOCUSED CATEGORY VIEW WHEN FILTERED TO TRANSCRIPTION OR TRANSLATION */}
           {(filter === 'transcription' || filter === 'translation') && (
@@ -299,7 +316,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
           )}
 
           {/* BOTTOM 3-COLUMN SUMMARY STRIP + View detailed findings */}
-          <footer className="report-summary-strip">
+          {!swap && <footer className="report-summary-strip">
             <button type="button" className="summary-pill-col" onClick={() => { setFilter('transcription', 'bn-codemix'); setDetailsOpen(true) }}>
               <em>Transcription</em>
               <span>Compare two transcripts</span>
@@ -323,10 +340,10 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                 {detailsOpen ? 'Hide detailed findings' : 'View detailed findings'}
               </button>
             </div>
-          </footer>
+          </footer>}
 
           {/* EXPANDABLE DETAILED TABLES, 10-LANGUAGE DIAGNOSTICS & QUICK LINKS TO SCANNER / VENDOR AGENT */}
-          {detailsOpen && (
+          {!swap && detailsOpen && (
             <div className="report-detailed-section">
               <div className="band-head">
                 <div>
