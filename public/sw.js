@@ -12,12 +12,17 @@ const SHELL_FILES = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png'
+  /*__PRECACHE_ASSETS__*/
 ]
 
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(SHELL_CACHE).then(cache =>
-      Promise.allSettled(SHELL_FILES.map(u => cache.add(new Request(u, { cache: 'reload' }))))
+      Promise.allSettled(SHELL_FILES.map(async u => {
+        const absUrl = new URL(u, self.location.href).href
+        const res = await fetch(new Request(absUrl, { cache: 'reload' }))
+        if (res.ok) await cache.put(absUrl, res)
+      }))
     ).then(() => self.skipWaiting())
   )
 })
@@ -42,6 +47,9 @@ self.addEventListener('fetch', event => {
   // Never intercept cross-origin APIs (Cloudflare Worker) or live /api/* calls
   if (url.origin !== self.location.origin) return
   if (url.pathname.includes('/api/')) return
+
+  // Never cache video plates in SW (browser HTTP range cache handles streaming; keeps PWA compact)
+  if (url.pathname.endsWith('.webm') || url.pathname.endsWith('.mp4')) return
 
   // Audio clips: serve from saved Pocket pack cache first, else network
   if (url.pathname.endsWith('.wav')) {
@@ -74,14 +82,14 @@ self.addEventListener('fetch', event => {
     return
   }
 
-  // Static app shell assets (JS, CSS, fonts, images): cache-first with runtime populate
+  // Static app shell assets (JS, CSS, fonts, images): cache-first with URL-keyed lookup (handles crossorigin ES modules offline)
   event.respondWith(
     caches.open(SHELL_CACHE).then(async cache => {
-      const hit = await cache.match(req)
+      const hit = (await cache.match(req, { ignoreVary: true })) || (await cache.match(url.href, { ignoreVary: true }))
       if (hit) return hit
       const res = await fetch(req)
       if (res.ok && res.type === 'basic') {
-        cache.put(req, res.clone())
+        cache.put(url.href, res.clone())
       }
       return res
     })

@@ -10,8 +10,11 @@
   },
   "scripts": {
     "dev": "node server/index.mjs --dev",
+    "typecheck": "tsc --noEmit",
     "build": "vite build",
     "build:worker": "node server/build-worker.mjs",
+    "precompute-waveforms": "node scripts/precompute-waveforms.mjs",
+    "sync-video-plates": "node scripts/sync-video-plates.mjs",
     "field-study": "node server/run-field-study.mjs",
     "start": "node server/index.mjs",
     "benchmark": "node server/benchmark.mjs",
@@ -24,12 +27,19 @@
     "check-examples": "node server/check-examples.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/newsreader": "^5.3.1",
     "@fontsource/atkinson-hyperlegible-next": "^5.2.9",
-    "@fontsource/figtree": "5.3.1",
     "@fontsource/newsreader": "^5.2.9",
-    "three": "0.188.0"
+    "gsap": "^3.15.1",
+    "pixi.js": "^8.24.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
     "vite": "8.4.6"
   }
 }

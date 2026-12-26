@@ -1,0 +1,156 @@
+{
+  "chai": {
+    "idle": {
+      "desktop": {
+        "mp4": "./scenes/chai/idle-desktop.mp4",
+        "width": 1280,
+        "height": 720,
+        "loop": true,
+        "durationSec": 10
+      },
+      "mobile": {
+        "mp4": "./scenes/chai/idle-mobile.mp4",
+        "width": 720,
+        "height": 576,
+        "loop": true,
+        "durationSec": 10
+      }
+    },
+    "listening": {
+      "desktop": {
+        "mp4": "./scenes/chai/listening-desktop.mp4",
+        "width": 1280,
+        "height": 720,
+        "loop": true,
+        "durationSec": 10
+      },
+      "mobile": {
+        "mp4": "./scenes/chai/listening-mobile.mp4",
+        "width": 720,
+        "height": 576,
+        "loop": true,
+        "durationSec": 10
+      }
+    },
+    "success": {
+      "desktop": {
+        "mp4": "./scenes/chai/success-desktop.mp4",
+        "width": 1280,
+        "height": 720,
+        "loop": false,
+        "durationSec": 5.04
+      },
+      "mobile": {
+        "mp4": "./scenes/chai/success-mobile.mp4",
+        "width": 720,
+        "height": 576,
+        "loop": false,
+        "durationSec": 5.04
+      }
+    }
+  },
+  "auto": {
+    "idle": {
+      "desktop": {
+        "mp4": "./scenes/auto/idle-desktop.mp4",
+        "width": 1280,
+        "height": 720,
+        "loop": true,
+        "durationSec": 10
+      },
+      "mobile": {
+        "mp4": "./scenes/auto/idle-mobile.mp4",
+        "width": 720,
+        "height": 576,
+        "loop": true,
+        "durationSec": 10
+      }
+    },
+    "listening": {
+      "desktop": {
+        "mp4": "./scenes/auto/listening-desktop.mp4",
+        "width": 1280,
+        "height": 720,
+        "loop": true,
+        "durationSec": 10
+      },
+      "mobile": {
+        "mp4": "./scenes/auto/listening-mobile.mp4",
+        "width": 720,
+        "height": 576,
+        "loop": true,
+        "durationSec": 10
+      }
+    },
+    "wrong": {
+      "desktop": {
+        "mp4": "./scenes/auto/wrong-desktop.mp4",
+        "width": 1280,
+        "height": 720,
+        "loop": false,
+        "durationSec": 10
+      },
+      "mobile": {
+        "mp4": "./scenes/auto/wrong-mobile.mp4",
+        "width": 720,
+        "height": 576,
+        "loop": false,
+        "durationSec": 10
+      }
+    }
+  },
+  "pharmacy": {
+    "idle": {
+      "desktop": {
+        "mp4": "./scenes/pharmacy/idle-desktop.mp4",
+        "width": 1280,
+        "height": 720,
+        "loop": true,
+        "durationSec": 10
+      },
+      "mobile": {
+        "mp4": "./scenes/pharmacy/idle-mobile.mp4",
+        "width": 720,
+        "height": 576,
+        "loop": true,
+        "durationSec": 10
+      }
+    }
+  },
+  "lab": {
+    "idle": {
+      "desktop": {
+        "mp4": "./scenes/lab/idle-desktop.mp4",
+        "width": 1280,
+        "height": 720,
+        "loop": true,
+        "durationSec": 10
+      },
+      "mobile": {
+        "mp4": "./scenes/lab/idle-mobile.mp4",
+        "width": 768,
+        "height": 432,
+        "loop": true,
+        "durationSec": 10
+      }
+    }
+  },
+  "pocket": {
+    "idle": {
+      "desktop": {
+        "mp4": "./scenes/pocket/idle-desktop.mp4",
+        "width": 1280,
+        "height": 720,
+        "loop": true,
+        "durationSec": 10
+      },
+      "mobile": {
+        "mp4": "./scenes/pocket/idle-mobile.mp4",
+        "width": 768,
+        "height": 432,
+        "loop": true,
+        "durationSec": 10
+      }
+    }
+  }
+}

@@ -21,6 +21,7 @@
     "IP_WINDOW_LIMIT": "35",
     "IP_SCAN_HOURLY_LIMIT": "6",
     "IP_CUSTOM_TTS_HOURLY_LIMIT": "25",
+    "IP_COWORK_HOURLY_LIMIT": "6",
     "DAILY_DUB_CAP": "2",
     "SARVAM_STT_MODEL": "saaras:v4",
     "SARVAM_LLM_MODEL": "sarvam-105b",
@@ -29,7 +30,8 @@
     "SARVAM_TRANSLATE_MODEL": "mayura:v1",
     "SARVAM_OPEN_MODEL": "gemma4",
     "SARVAM_EMBED_MODEL": "embeddinggemma-2",
-    "SARVAM_AGENT_MODEL": "sarvam-105b-conversations"
+    "SARVAM_AGENT_MODEL": "sarvam-105b-conversations",
+    "SARVAM_COWORK_AGENT_ID": "01MAQ7XMSB6XNZ4FTSMHEPM176"
   },
   "kv_namespaces": [
     {
