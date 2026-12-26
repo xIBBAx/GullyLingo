@@ -155,6 +155,9 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ open, isLive, onClose })
             : 'Live coaching is unavailable. You can practise with text or listen back to your recording on this device.'}
         </p>
         <p>
+          In <strong>Street practice</strong>, change Mohan’s tea order and check the bill. Choose <strong>Record my line</strong> to hear your voice in the exchange. This recording stays on your device and clears when you leave or switch tabs.
+        </p>
+        <p>
           While online, save a city in <strong>Pocket</strong>. Each saved pack has six exchanges and twelve clips. Choose <strong>Hear both sides</strong> to play the question first or <strong>Practise from memory</strong> to hide the answer until you’re ready.
         </p>
         <p className="project-credit">

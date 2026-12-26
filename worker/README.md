@@ -22,7 +22,8 @@ Lightweight, zero-dependency Cloudflare Worker that gives public visitors and ju
 ### City practice and saved examples
 
 - `POST /api/cowork-plan` takes a city, spoken language code and fictional goal. Cowork returns a three-step drill through Managed Agents. The Worker sends no conversation IDs to the browser.
-- `POST /api/agent-turn` accepts up to ten recent history entries. Open dialogue uses 105B Conversations. Explicit Hindi price checks can return a deterministic receipt from the lesson menu.
+- `POST /api/agent-turn` accepts a message of up to 200 characters and up to ten recent history entries. Mohan and Ravi use Sarvam 105B Conversations for open dialogue. A Hindi tea bill can come from the lesson menu.
+- [Meera’s guided counter](../docs/STREET_PRACTICE.md#ask-meera-for-a-bill) runs in the browser. A direct request to `/api/agent-turn` with `scene: "pharmacy"` still goes through the Worker’s readiness, validation and quota checks. The [same local rules](../src/counter-dialogue.js) ignore history and return `source: "guided-counter"` with either the fictional ₹32 receipt or a reminder to ask a pharmacist. Even with `speak: true`, the Worker makes no model or synthesis request for this scene.
 - The [Voice Agents practice round](../docs/STREET_PRACTICE.md) replays a simulated Samvaad test. Content Studio dubbing runs privately during asset preparation. Both use saved examples in the browser. Job creation and arbitrary job status lookups are not public Worker operations.
 
 Usage limits are best effort. KV counters are eventually consistent. A cached response may still consume a local request allowance. Keep secrets in Cloudflare secret bindings. Do not commit credentials.

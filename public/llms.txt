@@ -17,7 +17,8 @@
 - Practise from memory in Mumbai with an adjustable pause and no microphone: https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall
 - Offline practice timing, including reproducible audio checks: https://github.com/xIBBAx/GullyLingo/blob/main/docs/PRACTICE_TIMING.md
 - [Listen first](https://xibbax.github.io/GullyLingo/?scene=pocket&city=chennai&practice=listen&hints=kn) lets you hear the Chennai driver in Tamil and choose the meaning in Kannada. The round separates matches from self-reported recall.
-- [Correct an order](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) uses a saved Hindi Voice Agents simulation. Check the quantity, sugar and ₹10 bill. Try a new errand with Cowork.
+- [Correct an order](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) uses a saved Hindi Voice Agents simulation. Check the quantity, sugar and ₹10 bill. Play the four excerpts or replace one with your voice on this device. The other three replies stay fixed.
+- [Ask Meera for a bill](https://github.com/xIBBAx/GullyLingo/blob/main/docs/STREET_PRACTICE.md#ask-meera-for-a-bill) works offline in all ten languages. The fictional counter recognises receipt requests and directs other questions to a pharmacist.
 - [Dubbing](https://xibbax.github.io/GullyLingo/?scene=lab&speak=hi) in Voice Lab compares the original Hindi with the Tamil Content Studio export.
 - Mumbai Chai Stall (default): https://xibbax.github.io/GullyLingo/
 - Bengaluru Auto Stand (Kannada): https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en
@@ -39,6 +40,6 @@
 6. **Dictate** (`/v2/dictate`, `dictate-v1`): A second transcription with street vocabulary helps the learner see and correct mistakes.
 7. **Token Factory** (`gemma4`, `embeddinggemma-2`): Grounded regional Indian street etiquette tips and 768-dim semantic phrase similarity.
 8. **Document AI** (`/doc-ai/v1/job/parse`): Reads labels and prices on uploaded boards. Saved food menus support ordering rounds. Other boards support price questions.
-9. **Voice Agents** (Samvaad) supplied a simulated Hindi conversation for the quantity-correction exercise. The Tests API graded the sugar question. The importer checks the corrected quantity and ₹10 bill against the conversation. The learner can correct one detail at a time offline. See https://github.com/xIBBAx/GullyLingo/blob/main/server/voice-agent.mjs. Open dialogue uses 105B Conversations separately.
+9. **Voice Agents** (Samvaad) supplied a simulated Hindi conversation for the quantity-correction exercise. The Tests API graded the sugar question. The importer checks the corrected quantity and ₹10 bill against the conversation. The learner can correct one detail at a time offline. See https://github.com/xIBBAx/GullyLingo/blob/main/server/voice-agent.mjs. Mohan and Ravi also offer separate live dialogue through 105B Conversations.
 10. **Content Studio** dubbed the saved Hindi tea-stall greeting into Tamil. Both the original and completed export are playable.
 11. **Cowork (Managed Agents)** plans a three-step errand in a chosen city and language. Chennai and Bengaluru examples are saved for replay.

@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import '../styles/practice.css'
 import { RepairRound, DubComparison } from './PracticeDesk'
+import { VendorExample } from './VendorExample'
+import { counterQuestion, counterTurn, counterTextLang } from '../counter-dialogue.js'
 import { CityPractice } from './CityPractice'
 import { saveOfflinePosters } from './pocketOffline'
 import { recentDialogue } from '../vendor-dialogue.js'
@@ -185,12 +187,34 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   const drawerRef = useRef<HTMLDivElement | null>(null)
 
   const [agentScene, setAgentScene] = useState<SceneId>(defaultScene)
-  const [agentMessages, setAgentMessages] = useState<Array<{ role: string; text: string; gloss?: string; kind: 'user' | 'vendor' }>>([])
+  const [agentMessages, setAgentMessages] = useState<Array<{ id: number; role: string; text: string; gloss?: string; kind: 'user' | 'vendor' }>>([])
   const [agentHistory, setAgentHistory] = useState<Array<{ role: string; content: string }>>([])
   const [agentInput, setAgentInput] = useState('')
   const [agentStatus, setAgentStatus] = useState('')
   const [agentBusy, setAgentBusy] = useState(false)
   const agentToken = useRef(0)
+  const lastTurnId = useRef(0)
+  const feed = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!agentMessages.length) return
+    const frame = requestAnimationFrame(() => {
+      const last = feed.current?.lastElementChild
+      const form = document.getElementById('agentForm')
+      if (!last || !form || document.hidden) return
+      const view = window.visualViewport?.height ?? window.innerHeight
+      const next = form.getBoundingClientRect()
+      // A late remote reply should not pull someone back from another exercise.
+      if (agentScene !== 'pharmacy' && !form.contains(document.activeElement) &&
+          (next.bottom < 0 || last.getBoundingClientRect().top > view * 2)) return
+      last.scrollIntoView({ block: 'nearest' })
+      // Keep the keyboard target in view along with the answer on small phones.
+      const tall = form.getBoundingClientRect().bottom - last.getBoundingClientRect().top
+      if (tall + 120 <= view || form.contains(document.activeElement)) {
+        form.scrollIntoView({ block: 'nearest' })
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [agentMessages, agentScene])
 
   const releaseComparison = () => {
     ++comparisonId.current
@@ -267,7 +291,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     initialSection.current = activeSubTab
     if (!drawerOpen || activeSubTab !== 'agent' || (directVisit && !focusPractice)) return
     const frame = requestAnimationFrame(() => {
-      const target = document.getElementById('subtab-agent')
+      const target = document.getElementById('repairTitle')
       target?.focus({ preventScroll: true })
       window.scrollTo(0, 0)
     })
@@ -400,10 +424,32 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     setStatusMsg(`Loaded ${SCENES[labScene].shortName} (${languages[labLang][0]}) Turn ${labStep + 1}.`)
   }
 
+  const atCounter = agentScene === 'pharmacy'
+  const canReply = atCounter || isLive
+  const addExchange = (text: string, role: string, reply: string, gloss: string) => {
+    // Preserve the nodes of older turns when the bounded history advances.
+    const id = lastTurnId.current
+    lastTurnId.current += 2
+    setAgentMessages(prev => [...prev.slice(-8),
+      { id, role: 'You', text, kind: 'user' },
+      { id: id + 1, role, text: reply, gloss, kind: 'vendor' }
+    ])
+    setAgentInput('')
+  }
+
+  const askMeera = (text: string) => {
+    onStopAudio()
+    const { vendor, reply, gloss } = counterTurn(labLang, text)
+    addExchange(text, vendor, reply, gloss)
+    setAgentStatus('')
+  }
+
   const handleAgentSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const text = agentInput.trim()
-    if (!text || !isLive || agentBusy) return
+    if (!text || !canReply || agentBusy) return
+    if (atCounter) return askMeera(text)
+    onStopAudio()
     const token = ++agentToken.current
     setAgentBusy(true)
     setAgentStatus('Waiting for ' + SCENES[agentScene].vendor + '…')
@@ -416,9 +462,8 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       if (!reply) throw Error('Missing vendor reply')
       const gloss = String(data.gloss || '')
       const role = String(data.vendor) + (data.receipt ? ' · Scene price' : data.model === 'scene-menu' ? ' · Scene menu' : ' · 105B Conversations')
-      setAgentMessages(prev => [...prev.slice(-8), { role: 'You', text, kind: 'user' }, { role, text: reply, gloss, kind: 'vendor' }])
+      addExchange(text, role, reply, gloss)
       setAgentHistory(prev => [...prev.slice(-8), { role: 'user', content: text }, { role: 'assistant', content: reply }])
-      setAgentInput('')
       setAgentStatus('Spoken reply unavailable. You can still read the response.')
       if (typeof data.audioBase64 === 'string' && data.audioBase64) {
         const u = URL.createObjectURL(base64WavToBlob(data.audioBase64))
@@ -448,6 +493,10 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     openDubbing.current = sub === 'prosody' && activeSubTab !== 'prosody'
     setDrawerOpen(true)
     onChangeSubTab(sub)
+    if (sub === 'agent' && activeSubTab === 'agent') {
+      document.getElementById('repairTitle')?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    }
     if (sub === 'prosody') requestAnimationFrame(() => {
       document.getElementById('subtab-prosody')?.focus({ preventScroll: true })
       drawerRef.current?.querySelector('.subnav-tabs')?.scrollIntoView({ block: 'start' })
@@ -476,16 +525,19 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
 
   return (
     <div id="labView" className={activeSubTab === 'agent' ? 'cinema-experience is-practising' : 'cinema-experience'} role="tabpanel" aria-labelledby="tab-lab">
-      {/* CINEMATIC STUDIO DESK STAGE */}
-      <CinematicStage
-        sceneId={activeSubTab === 'agent' ? 'chai' : 'lab'}
+      {activeSubTab === 'agent' ? (
+        <RepairRound play={onPlayBlobUrl} stop={onStopAudio} watch={watchAudioStop}
+          stage={cue => <CinematicStage sceneId="chai" stageVariant="lab" showSubtitle={false}
+            animState={stageAnim} step={0} isPlayingAudio={isPlayingAudio} headerOverlay={<>{headerOverlay}{cue}</>} />} />
+      ) : <CinematicStage
+        sceneId="lab"
         stageVariant="lab"
         showSubtitle={false}
         animState={stageAnim}
         step={labStep}
         isPlayingAudio={isPlayingAudio}
         headerOverlay={headerOverlay}
-      />
+      />}
 
       {activeSubTab !== 'agent' && (
         <section className="editorial-dock lab-dock" aria-label="Voice Lab console">
@@ -722,53 +774,53 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
 
             {activeSubTab === 'agent' && (
               <div id="agentView" className="lab-stack practice-desk">
-                <RepairRound play={onPlayBlobUrl} stop={onStopAudio} />
                 <CityPractice lang={labLang} isLive={isLive}
                   plan={(city, language, goal) => api.postJson('cowork-plan', { city, lang: language, goal }, 50000)} />
                 <section className="practice-section" aria-labelledby="openVendorTitle">
                   <header>
-                    <strong>105B Conversations · {languages[labLang][0]}</strong>
-                    <h2 id="openVendorTitle">Try your own words with {SCENES[agentScene].vendor}</h2>
-                    <p>This fictional conversation uses Sarvam for live replies and speech. Keep personal details out of your message.</p>
-                    {agentScene === 'pharmacy' && <p>For language practice only. Ask a qualified professional about medicines.</p>}
+                    <strong>{atCounter ? 'Guided counter' : '105B Conversations'} · {languages[labLang][0]}</strong>
+                    <h2 id="openVendorTitle">{atCounter ? 'Ask Meera for a bill' : 'Try your own words with ' + SCENES[agentScene].vendor}</h2>
+                    {atCounter
+                      ? <p>Ask for the total or a receipt in {languages[labLang][0]}, Roman script or English. This fictional exchange stays on this device. Ask a pharmacist about real medicines.</p>
+                      : <p>This fictional conversation uses Sarvam for live replies and speech. Leave out personal details.</p>}
                   </header>
                   <div className="practice-actions">
-                    <select aria-label="Choose street vendor" value={agentScene} onChange={e => setAgentScene(e.target.value as SceneId)}>
+                    <select aria-label="Choose street vendor" value={agentScene} onChange={e => { onStopAudio(); setAgentScene(e.target.value as SceneId) }}>
                       <option value="chai">Mohan · Mumbai Chai Stall</option>
                       <option value="auto">Ravi · Bengaluru Auto Stand</option>
                       <option value="pharmacy">Meera · Neighborhood Medicals</option>
                     </select>
-                    <button type="button" className="practice-listen" onClick={resetVendor}>Start over</button>
+                    <button type="button" className="practice-listen" onClick={() => { onStopAudio(); resetVendor() }}>Start over</button>
                   </div>
-                <div id="agentFeed" className="agent-transcript" aria-live="polite">
-                  {agentMessages.map((m, idx) => (
-                    <div key={idx} className={`agent-turn ${m.kind}`}>
-                      <span className="agent-role">{m.role}</span>
-                      <p className="agent-text" lang={tag(labLang)}>{m.text}</p>
-                      {m.gloss && <p className="agent-gloss">{m.gloss}</p>}
+                  {atCounter && (
+                    <div className="practice-actions">
+                      <button id="requestBill" type="button" className="btn-secondary-arch" onClick={() => askMeera(counterQuestion(labLang).text)}>
+                        <span lang={tag(labLang)}>{counterQuestion(labLang).text}</span>
+                      </button>
+                      <span lang={tag(labLang) + '-Latn'}>{counterQuestion(labLang).roman}</span>
                     </div>
-                  ))}
-                </div>
-                <form id="agentForm" className="inline-type-form" onSubmit={handleAgentSubmit}>
-                  <label htmlFor="agentInput" className="visually-hidden">Your message to {SCENES[agentScene].vendor}</label>
-                  <input id="agentInput" maxLength={200} disabled={agentBusy || !isLive} autoComplete="off"
-                    value={agentInput} onChange={e => setAgentInput(e.target.value)} placeholder={isLive ? 'Write a reply in ' + languages[labLang][0] : 'Live practice offline'} />
-                  <button type="submit" className="btn-primary-arch" disabled={!isLive || agentBusy || !agentInput.trim()}>
-                    {agentBusy ? 'Waiting…' : 'Send turn'}
-                  </button>
-                </form>
-                <p id="agentStatus" role="status">{agentStatus}</p>
-                <details>
-                  <summary>Read a saved {languages[diagnostics.agentDemos[agentScene].lang as LangCode][0]} example</summary>
-                  {agentScene === 'pharmacy' && <p>This fictional exchange is for language practice. Ask a pharmacist about real medicines.</p>}
-                  {diagnostics.agentDemos[agentScene].exchanges.map(({ user, reply, gloss }, index) => (
-                    <div className="practice-example" key={index}>
-                      <p>You · <bdi lang={diagnostics.agentDemos[agentScene].lang + '-Latn'}>{user}</bdi></p>
-                      <p>{SCENES[agentScene].vendor} · <bdi lang={diagnostics.agentDemos[agentScene].lang}>{reply}</bdi></p>
-                      <p>{gloss}</p>
-                    </div>
-                  ))}
-                </details>
+                  )}
+                  <div id="agentFeed" ref={feed} className="agent-transcript" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions">
+                    {agentMessages.map(m => (
+                      <div key={m.id} className={`agent-turn ${m.kind}`}>
+                        <span className="agent-role">{m.role}</span>
+                        <p className="agent-text" dir="auto" lang={m.kind === 'vendor' ? tag(labLang)
+                          : atCounter ? counterTextLang(labLang, m.text)
+                          : /^([\p{Script=Latin}\s\p{N}\p{P}₹]+)$/u.test(m.text) ? tag(labLang) + '-Latn' : tag(labLang)}>{m.text}</p>
+                        {m.gloss && <p className="agent-gloss">{m.gloss}</p>}
+                      </div>
+                    ))}
+                  </div>
+                  <form id="agentForm" className="inline-type-form" onSubmit={handleAgentSubmit}>
+                    <label htmlFor="agentInput" className="visually-hidden">Your message to {SCENES[agentScene].vendor}</label>
+                    <input id="agentInput" maxLength={200} disabled={agentBusy || !canReply} autoComplete="off"
+                      value={agentInput} onChange={e => setAgentInput(e.target.value)} placeholder={atCounter ? 'A bill, please.' : isLive ? 'Write a reply in ' + languages[labLang][0] : 'Live practice offline'} />
+                    <button type="submit" className="btn-primary-arch" disabled={!canReply || agentBusy || !agentInput.trim()}>
+                      {agentBusy ? 'Waiting…' : atCounter ? 'Ask Meera' : 'Send turn'}
+                    </button>
+                  </form>
+                  <p id="agentStatus" role="status">{agentStatus}</p>
+                  <VendorExample scene={agentScene} lang={labLang} />
                 </section>
                 <DubComparison play={onPlayBlobUrl} />
               </div>

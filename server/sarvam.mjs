@@ -3,6 +3,7 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { lesson, getLesson, settings, speeds, sampleAnswer } from '../src/lesson.js'
 import { recentDialogue, vendorPrompt, menuTurn, guidedAcknowledgement } from '../src/vendor-dialogue.js'
+import { counterTurn } from '../src/counter-dialogue.js'
 import { languages } from '../src/languages.js'
 import { readPrism } from '../src/prism.js'
 import { SCENES, SCENE_IDS, getScene, getSceneRows } from '../src/scenes.js'
@@ -514,12 +515,14 @@ export async function liveTurn(bytes, type, lang = 'hi', sceneId = 'chai', step 
   }
 }
 
-// Open vendor chat uses the conversations model, separately from the Samvaad simulation.
+// Meera uses the same offline counter as the browser. Other vendor turns
+// can use Conversations independently of the saved Samvaad simulation.
 export async function agentTurn(sceneId = 'chai', lang = 'hi', history = [], utterance = '') {
   validateScene(sceneId)
   validateLang(lang)
   if (typeof utterance !== 'string' || !utterance.trim() || utterance.length > 200) throw fault(400)
   if (!Array.isArray(history) || history.length > 10) throw fault(400)
+  if (sceneId === 'pharmacy') return counterTurn(lang, utterance)
   const scene = getScene(sceneId)
   const langName = languages[lang][0]
   const safeHistory = recentDialogue(history)

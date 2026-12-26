@@ -321,6 +321,7 @@ button, a, select, input { touch-action: manipulation; }
 .lab-dock .lab-dock-left, .pocket-dock .pocket-dock-left { gap: 1rem; justify-content: start; }
 .lab-dock .lab-dock-right { gap: 1.3rem; justify-content: center; }
 .lab-dock .lab-heading { margin-bottom: -.75rem; }
+.lab-dock #customBenchStatus:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .lab-phrase-form { gap: .55rem; }
 .lab-field-label { font-weight: 700; line-height: 1.4; }
 .lab-field-label span { font-weight: 400; color: var(--ink-muted); }
@@ -338,30 +339,16 @@ button, a, select, input { touch-action: manipulation; }
 .lab-verdict-group { display: flex; gap: .75rem; font-size: var(--type-small); }
 .lab-verdict-group .verdict-choice-btn { font-weight: 700; font-family: var(--font-sans); }
 .lab-legend-row, .lab-legend-row::before, .lab-legend-row::after { border: none; }
-.is-practising .stage-variant-lab {
-  min-height: 14rem;
-  height: 31svh;
-  flex: none;
-}
-.is-practising .stage-chai .stage-video, .is-practising .stage-chai .stage-poster-img { object-position: 50% 31%; }
-.is-practising .stage-motion-toggle { bottom: 1rem; }
 .lab-drawer-panel .subnav-tabs .subnav-btn { font-family: var(--font-sans); }
 #agentView .practice-section { width: min(100%, 62rem); }
 #agentView .practice-section > header { gap: .55rem; }
 #agentView header p { max-width: 68ch; }
-#agentView #repairTitle { font-family: var(--font-serif); line-height: 1.12; font-size: var(--type-display); font-weight: 400; letter-spacing: -.02em; text-wrap: balance; }
 #agentView .practice-line, #dubComparison .practice-line { padding: 1.25rem 1.5rem; column-gap: 1rem; background: var(--paper-subtle); }
 #agentView .practice-line p:first-of-type { font-size: var(--type-title); line-height: 1.45; font-weight: 400; }
 .practice-actions .btn-secondary-arch { font-family: var(--font-sans); }
-#agentView .repair-compose { gap: .45rem; }
-#agentView .order-readback { padding: 0; margin: 0; }
 #agentView .practice-actions { gap: .5rem 1rem; }
-#agentView .repair-compose .repair-feedback, #agentView .repair-feedback { font-weight: 700; }
-#agentView .repair-entry input { padding: .7rem 1rem; font-size: var(--type-body); }
 #agentView .practice-listen { font-family: var(--font-sans); }
 #agentView .practice-section summary { font-family: var(--font-sans); }
-#agentView .repair-compose > p:last-child { color: var(--ink-muted); }
-#agentView .repair-entry input:focus-visible { outline-offset: 2px; }
 #agentView .practice-section .practice-line > div { flex: 1 1 18rem; }
 .pocket-dock .pocket-select, .pocket-dock .pocket-city-field select { min-height: 46px; font-family: var(--font-sans); }
 .pocket-dock .pocket-list-title, .pocket-dock .pocket-city-title { text-wrap: balance; }
@@ -387,13 +374,12 @@ button, a, select, input { touch-action: manipulation; }
   .lab-dock, .pocket-dock { gap: 1.6rem; border: none; }
   .lab-shortcuts { gap: 0 1.2rem; }
   .lab-dock .lab-dock-right { padding-top: 0; border: none; gap: 1rem; }
-  .lab-compare-grid { gap: 1.4rem; }
+  .lab-compare-grid { gap: 1.4rem; border-top: none; }
   .lab-compare-grid .lab-delivery-col:last-child { border: none; }
   .lab-compare-grid .lab-wave-row { justify-content: start; }
   .lab-compare-grid .lab-wave-row svg.lab-wave-svg { width: min(75%, 16rem); }
   .lab-footer-bar { gap: 1rem; align-items: start; }
   .lab-footer-bar .lab-verdict-group { justify-content: start; gap: .75rem; }
-  .is-practising .stage-variant-lab { min-height: 10.5rem; height: 25svh; }
   .lab-drawer-panel .subnav-tabs { flex-wrap: wrap; justify-content: start; gap: .2rem 1.1rem; }
   .lab-drawer-panel .subnav-btn { padding-inline: 0; }
   .lab-drawer-panel .lab-return { margin-left: 0; }
@@ -404,9 +390,10 @@ button, a, select, input { touch-action: manipulation; }
   .pocket-dock .pocket-phrase-cell { padding-block: .85rem; }
 }
 
-/* Keep the changing order beside the speaker on wide displays. */
+/* Other practice tools sit below the saved conversation. */
 .is-practising .editorial-panel.lab-drawer-panel { padding-block-start: .8rem; }
-.lab-drawer-panel .panel-container { width: min(100%, 74rem); gap: 0; }
+.lab-drawer-panel .panel-container { max-width: 74rem; width: 100%; gap: 0; }
+.is-practising .lab-drawer-panel { padding-inline: var(--gutter); }
 .lab-drawer-panel .subnav-tabs { margin-bottom: 1.7rem; }
 .lab-drawer-panel .subnav-tabs .subnav-btn { font-size: var(--type-small); }
 .lab-drawer-panel .subnav-tabs .subnav-btn:focus-visible { outline-offset: -2px; }
@@ -418,41 +405,11 @@ button, a, select, input { touch-action: manipulation; }
 #agentView .practice-section > details p { font-size: var(--type-small); }
 #agentView .practice-section > details a { overflow-wrap: anywhere; }
 #agentView .practice-listen { white-space: nowrap; }
-#agentView #chaiRepair .order-readback { gap: .5rem 1.2rem; }
-#agentView .repair-main { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; }
-#agentView .repair-brief { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; align-content: start; }
-#agentView .repair-brief > header { display: grid; gap: .6rem; }
-#agentView .repair-brief .order-readback { align-items: center; }
-#agentView .repair-brief .order-readback span { font: 400 var(--type-body)/1.45 var(--font-sans); }
-#agentView .practice-section .repair-entry input::placeholder { color: var(--ink-muted); }
-#agentView .practice-section .btn-primary-arch:disabled { opacity: 1; background: var(--paper-subtle); color: var(--ink-muted); border-color: transparent; }
-#agentView .repair-compose p { font-size: var(--type-small); }
-#agentView .practice-actions .btn-secondary-arch { font-size: var(--type-small); }
-#agentView #chaiRepair .practice-line { padding: 0; background: none; }
 #agentView .practice-actions { gap: .5rem .85rem; }
-#agentView .repair-main .practice-actions strong { font-weight: 400; font-size: var(--type-small); }
-#agentView #chaiRepair .repair-feedback { color: var(--forest); }
-#agentView #chaiRepair .repair-main .practice-listen { justify-self: start; }
-#agentView .repair-details { align-self: start; }
-#agentView .repair-details p { max-width: 66ch; }
-#agentView .repair-details summary { display: list-item; }
-#agentView .repair-main [role="status"] { scroll-margin-block: .6rem; }
 #agentView .practice-section p { line-height: 1.45; }
-#agentView .repair-brief p { font-size: var(--type-body); }
-#agentView .repair-main .repair-entry + p { font-size: var(--type-small); }
 @media (min-width: 940px) {
-  .is-practising .stage-variant-lab { height: max(17rem, 35svh); }
-  #agentView #chaiRepair {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
-    align-items: start;
-    gap: .6rem clamp(2rem, 5vw, 6rem);
-  }
-  #agentView .repair-main { grid-column: 2; grid-row: 1 / span 2; gap: 1rem; }
-  #agentView .repair-details { grid-column: 1; grid-row: 2; }
-  #agentView .practice-section#chaiRepair { grid-template-rows: auto 1fr; }
   #agentView .practice-section > header h2 { font-size: var(--type-display); }
   #agentView .practice-section + .practice-section { padding-block-start: 2.3rem; }
-  #agentView .repair-brief .order-readback { padding-block-start: .75rem; }
 }
 @media (max-width: 939px) {
   .is-practising .lab-drawer-panel { padding-block-start: .25rem; }
@@ -463,14 +420,8 @@ button, a, select, input { touch-action: manipulation; }
     margin-bottom: 1rem;
   }
   .lab-drawer-panel .subnav-tabs .subnav-btn { padding-inline: 0; flex: none; }
-  #agentView #chaiRepair .practice-actions .btn-secondary-arch { min-height: 46px; }
-  #agentView #chaiRepair .repair-brief, #agentView #chaiRepair .repair-main { gap: .75rem; }
-  #agentView .practice-section#chaiRepair { gap: .8rem; }
-  #agentView .repair-brief p, #agentView .practice-section#chaiRepair p { font-size: var(--type-small); }
-  #agentView #chaiRepair .practice-line p:first-child { font-size: var(--type-body); }
 }
 @media (max-width: 600px) {
-  .is-practising .stage-variant-lab { height: clamp(8.75rem, 20svh, 12rem); min-height: 8.75rem; }
   .lab-drawer-panel .panel-container .subnav-tabs {
     display: grid; grid-template-columns: repeat(2, minmax(0,1fr));
     gap: 0 1rem;
@@ -478,12 +429,7 @@ button, a, select, input { touch-action: manipulation; }
   .lab-drawer-panel .subnav-tabs .subnav-btn { justify-self: start; text-align: start; }
   .lab-drawer-panel .subnav-tabs .subnav-btn.is-active { font-weight: 700; }
   .lab-drawer-panel .subnav-tabs .subnav-btn.is-active::after { display: none; }
-  .is-practising #agentView #repairTitle { font-size: var(--type-title); line-height: 1.2; }
   #agentView .practice-line { row-gap: .3rem; }
-  #agentView #chaiRepair .repair-main .practice-actions strong { width: 100%; }
-  #agentView #chaiRepair .repair-main .practice-actions button { flex: 1 1 auto; }
-  #agentView .practice-section .repair-entry input { padding-inline: .65rem; font-size: var(--type-small); }
-  #agentView .practice-section .repair-entry .btn-primary-arch { min-inline-size: 4rem; padding-inline: .7rem; }
 }
 
 .scanner-modal { overflow-wrap: anywhere; }
@@ -578,7 +524,7 @@ button, a, select, input { touch-action: manipulation; }
   .reply-controls #reply { padding-inline: .45rem; gap: .3rem; }
   .record-or-type #mic, .reply-controls #type { flex: 0 1 auto; }
   .response-tools, .lesson-utilities { column-gap: .75rem; }
-  .lab-drawer-panel .panel-container .subnav-tabs, #agentView .repair-entry { grid-template-columns: minmax(0,1fr); }
+  .lab-drawer-panel .panel-container .subnav-tabs { grid-template-columns: minmax(0,1fr); }
 }
 
 /* Keep the scene strip intact at large browser text sizes on a tablet. */

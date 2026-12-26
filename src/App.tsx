@@ -290,6 +290,11 @@ export const App: React.FC = () => {
       p.onended = null
       p.onerror = null
       p.pause()
+      // Release the decoder's reference to a local recording on stop, too.
+      if (p.src.startsWith('blob:')) {
+        p.removeAttribute('src')
+        p.load()
+      }
     }
     activeClipKeyRef.current = null
     setIsPlayingAudio(false)

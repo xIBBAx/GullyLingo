@@ -1,16 +1,16 @@
-// Bounded, cached diagnostic & pre-baked verification script across all 10 Sarvam products.
-// Outputs NDA-safe verified data for the zero-key GitHub Pages release.
+// Refresh the public language diagnostics while keeping the recorded evidence.
 import fs from 'node:fs'
 import path from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import {
   ready, transliterateLine, detectLanguageScript, decideIntent,
-  dictate, culturalNote, semanticSimilarity, agentTurn, createDubJob, getDubStatus
+  dictate, culturalNote, semanticSimilarity, createDubJob, getDubStatus
 } from './sarvam.mjs'
 import { languages } from '../src/languages.js'
 import { getLesson } from '../src/lesson.js'
-import { SCENES, SCENE_IDS } from '../src/scenes.js'
+import { SCENES } from '../src/scenes.js'
 import examples from '../src/examples.json' with { type: 'json' }
+import prior from '../src/diagnostics.json' with { type: 'json' }
 
 if (!ready) throw Error('Configure .private/.env.local before running diagnostics.')
 
@@ -97,28 +97,8 @@ for (const sceneId of ['auto', 'pharmacy']) {
   }
 }
 
-// 4. Open vendor dialogue (sarvam-105b-conversations) sample multi-turn vendor exchanges for all 3 scenes
-const agentDemos = {}
-const agentPrompts = {
-  chai: { lang: 'hi', turns: ['Bhaisaab, ek cutting chai milegi, adrak zyada aur cheeni kam?', 'Aur ek bun maska bhi saath mein, kitna hua total?'] },
-  auto: { lang: 'kn', turns: ['Anna, Indiranagar Metro station hogbeku, meter haaktira?', 'Traffic irli anna, meter ashte kodtini, hogona?'] },
-  pharmacy: { lang: 'hi', turns: ['Didi, halka bukhaar hai, paracetamol 500mg milegi?', 'Khaane ke baad leni hai na? Ek bill bhi de dijiyega.'] }
-}
-for (const sceneId of SCENE_IDS) {
-  const { lang, turns } = agentPrompts[sceneId]
-  const convo = []
-  const history = []
-  for (const [idx, u] of turns.entries()) {
-    const res = await cached(`agent:${sceneId}:${idx}`, () => agentTurn(sceneId, lang, history, u))
-    convo.push({ user: u, reply: res.reply, gloss: res.gloss, vendor: res.vendor, latencyMs: res.latencyMs })
-    history.push({ role: 'user', content: u }, { role: 'assistant', content: res.reply })
-  }
-  agentDemos[sceneId] = { lang, vendor: SCENES[sceneId].vendor, model: 'sarvam-105b-conversations', exchanges: convo }
-  console.log(`Voice Agent demo (${sceneId}): ${convo.length} turns ready`)
-}
-
-// 5. Content Studio (/dubbing/jobs) — 1 real 1.7-second Hindi chai clip dubbed to Tamil (voice_cloning: true)
-const dubSample = await cached('dub:hi_to_ta_chai0', async () => {
+// 4. A verified Content Studio export needs no new job, even on a fresh cache.
+const dubSample = prior.contentStudioDub?.status === 'completed' ? null : await cached('dub:hi_to_ta_chai0', async () => {
   const wav = fs.readFileSync(path.resolve('.private/release-audio/hi-0-line-street.wav'))
   const job = await createDubJob('hi', ['ta'], wav)
   await pause(2500)
@@ -126,30 +106,27 @@ const dubSample = await cached('dub:hi_to_ta_chai0', async () => {
   try { status = await getDubStatus(job.jobId) } catch {}
   return { ...job, samplePrompt: 'बताइए, क्या लेंगे?', sourceClip: 'hi-0-line-street.wav', statusSnapshot: status?.live || null }
 })
-console.log('Content Studio dubbing check:', dubSample.jobId, dubSample.status)
 
-// 6. Include controlled pace-only experiment if present
+// 5. Include controlled pace-only experiment if present
 const paceExpPath = path.resolve('.private/pace-only-experiment.json')
 const paceExperiment = fs.existsSync(paceExpPath) ? JSON.parse(fs.readFileSync(paceExpPath, 'utf8')) : null
 
-// Write NDA-safe public diagnostics JSON (strictly verified zero secrets/URLs)
-// Preserve the audited Voice Agents, managed-agent and completed export evidence.
-const prior = fs.existsSync('src/diagnostics.json') ? JSON.parse(fs.readFileSync('src/diagnostics.json', 'utf8')) : {}
+// Keep the original date, Voice Agents and Cowork evidence and all six historical
+// Conversations replies in agentDemos. Replaying those prompts today would mix
+// Meera's guided counter and Mohan's menu rules into the model timings.
 const publicDiag = {
   ...prior,
-  generatedAt: '2026-12-25',
   languages: matrix,
   edgeCases,
   sceneNotes,
-  agentDemos,
-  contentStudioDub: prior.contentStudioDub?.status === 'completed' ? prior.contentStudioDub : {
+  contentStudioDub: dubSample ? {
     sourceLang: dubSample.sourceLang,
     targetLangs: dubSample.targetLangs,
     samplePrompt: dubSample.samplePrompt,
     status: dubSample.status,
     voiceCloning: true,
     pipelineStage: dubSample.statusSnapshot?.status || dubSample.statusSnapshot?.data?.status || 'queued'
-  },
+  } : prior.contentStudioDub,
   paceExperiment: paceExperiment || prior.paceExperiment
 }
 

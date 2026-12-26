@@ -6,13 +6,15 @@ You ordered two teas. Your friend just left. Can you change the order to one cup
 
 [![Mohan pours chai in Mumbai. एक ही कर दीजिए। Make that one. Try the Hindi exercise.](public/share.png)](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi)
 
-I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo to rehearse the next thirty seconds of a conversation. Pick a street scene, hear the line at two speeds and try a reply. You can speak, type or tap. The guided rounds work without an account or a microphone. I built this for the Beta Testers track of the Sarvam Year-End Hackathon 2026.
+I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo to rehearse the next thirty seconds of a conversation. Pick a street scene, hear the same line in two deliveries and try a reply. You can speak, type or tap. The guided rounds work without an account or a microphone. I built this for the Beta Testers track of the Sarvam Year-End Hackathon 2026.
 
 The [one-minute film](https://xibbax.github.io/GullyLingo/watch/) has English, Hindi and Kannada captions and a transcript. Jump to [the change of order](https://xibbax.github.io/GullyLingo/watch/?t=0), [two versions of the same exchange](https://xibbax.github.io/GullyLingo/watch/?t=22) or [the offline exercise](https://xibbax.github.io/GullyLingo/watch/?t=38). [Project page](https://ibrahimsultan.com/projects/gullylingo) · [Earlier 28-second game tour](https://x.com/Ibrahimsultan__/status/2136692497296613812)
 
 ## Try one exchange
 
-**[Change the order in Hindi](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi)**. Listen to Mohan. Type `ek hi` for just one and `cheeni kam` for less sugar, in either order. Listen to what he confirms and check the ₹10 bill. I used a completed Sarvam Voice Agents simulation to build this exercise. The automated check covered sugar. I checked the cup count and price against the transcript.
+**[Change the order in Hindi](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi).** Listen to Mohan. Type `cheeni kam` for less sugar, then `ek hi` for just one. The order changes and the sugar preference stays. Pick the new bill. The exercise comes from a completed [Sarvam Voice Agents simulation](docs/STREET_PRACTICE.md#what-samvaad-reported). The automated check covered sugar. I verified the count and price against the transcript.
+
+**[Hear yourself in the exchange](docs/STREET_PRACTICE.md#take-the-customers-part).** Once you get to ₹10, select **Play the exchange**. Then **Record my line** and say “Ek hi kar dijiye, cheeni kam.” Select **Play with my voice** to hear your line between Mohan’s question and his confirmation. This optional recording stays in the browser. You can delete it at any time.
 
 **[Catch a change in the fare](https://xibbax.github.io/GullyLingo/?scene=pocket&city=chennai&practice=listen&hints=kn)**. Choose **Play prompt** or **Read prompt**. Is Ravi offering a flat ₹150 or asking for ₹20 on top of the meter? Hear Tamil and pick the meaning in Kannada, English or one of nine other Indian languages. Then try replying before you hear the example. Missed meanings and replies you mark for review return once each.
 
@@ -24,10 +26,10 @@ The [one-minute film](https://xibbax.github.io/GullyLingo/watch/) has English, H
 
 - **Three scenes** cover a [Mumbai chai stall](https://xibbax.github.io/GullyLingo/), [Bengaluru auto stand](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn) and [fictional pharmacy](https://xibbax.github.io/GullyLingo/?scene=pharmacy). They are speaking exercises. Prices and prescriptions are fictional. Ask a qualified professional for medical advice.
 - **Ten spoken languages** are Hindi, Marathi, Tamil, Kannada, Telugu, Malayalam, Bengali, Gujarati, Punjabi and Odia. Choose hints independently. Native script, Romanized lines and English meanings support different reading levels.
-- **Online** features include microphone feedback, open-ended vendor dialogue, custom speech, uploaded menus and new city drills. Audio, text or an uploaded board is sent to the Worker and relevant Sarvam services. Photos are re-encoded on the device before upload. PDF files retain their metadata. Keep private information out of both. Limits apply.
+- **Online** features include live speech feedback, open dialogue with Mohan and Ravi, custom speech, uploaded menus and new city drills. Audio, text or an uploaded board is sent to the Worker and relevant Sarvam services. Photos are re-encoded on the device before upload. PDF files retain their metadata. Keep private information out of both. Limits apply.
 - **Offline** practice covers [ten city packs](docs/PRACTICE_TIMING.md#save-a-city-for-offline-practice), one per language. Save a city in [Pocket](https://xibbax.github.io/GullyLingo/?scene=pocket) while connected. Each pack contains six exchanges and 12 clips. Turn on **Hear both sides** to hear the prompt and reply. Open the installed app without a connection and it will look for a complete saved pack. Links to specific scenes and cities still take priority. The full 360-clip library streams on demand. Videos stay out of the offline cache.
 - **[Street practice](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi)** lets you rehearse a Chennai errand or use Cowork to plan your own. In [Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab&speak=hi), choose **Dubbing**, then **Hear Hindi** and **Hear Tamil dub** to compare the original recording with the completed Content Studio export.
-- **The practice player** saves six audio clips (1.1 MB) when you open it or Dubbing while online, if a service worker is active and Data Saver is off. The typed order works offline once the app is installed. The free-form vendor chat needs a connection.
+- **The practice player** saves six audio clips (1.1 MB) when you open it or Dubbing while online, if a service worker is active and Data Saver is off. The typed order and [Meera’s receipt practice](docs/STREET_PRACTICE.md#ask-meera-for-a-bill) run on the device. After the clips are saved, you can also replay the exchange offline.
 - **Listen first** checks meaning against the written lesson. **Practise from memory** lets you judge your own replies. Both work in all ten saved packs. Scores last for the round. The app makes no judgement about pronunciation. [How the timing works](docs/PRACTICE_TIMING.md#how-the-pause-works).
 - **Speech repair** lets the learner see the exact words the coach received. If the transcriptions differ, choose one or edit it before submitting the correction. Saved-phrase checks display no invented transcript or confidence score.
 
@@ -44,14 +46,16 @@ flowchart TD
   Input --> Language["Mayura and script detection"]
   Language --> Coach["105B and Prism"]
   Coach --> Reply["Guided scene acknowledgement"]
-  Scene -->|open chat| Dialogue["105B Conversations or a scene receipt"]
+  Scene -->|Mohan or Ravi| Dialogue["105B Conversations or a chai receipt"]
+  Scene -->|Meera| Counter["Local bill request in ten languages"]
   Dialogue --> Speech
   Reply --> Speech["Sarvam speech synthesis"]
   Scene -->|menu| Scan["Document AI and Mayura"]
   Scene -->|errand| Drill["Cowork managed agent"]
   Scene -->|study| Study["Token Factory notes and embeddings"]
   Test["Voice Agents simulation"] -->|saved dialogue| Repair["Order correction exercise"]
-  Studio["Content Studio export"] -->|Hindi and Tamil| Repair
+  Repair -->|optional| Replay["Local recording between Mohan’s replies"]
+  Studio["Content Studio export"] -->|Hindi and Tamil| Dub["Compare the original and the dub"]
   Scene --> Repair
   Scene --> Saved["Pocket audio in browser storage"]
 ~~~
@@ -66,7 +70,7 @@ flowchart TD
 | 6 | **Dictate** | `POST /v2/dictate` (`dictate-v1`) | Scene-specific vocabulary supplies a second transcription for comparison | [server/sarvam.mjs](server/sarvam.mjs), [src/scenes.js](src/scenes.js) |
 | 7 | **Token Factory** | `POST /v2/chat/completions` (`gemma4`), `/v2/embeddings` (`embeddinggemma-2`) | Grounded regional street etiquette notes (`gemma4`) + 768-dim cosine phrase similarity (`embeddinggemma-2`) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
 | 8 | **Document AI** | `POST /doc-ai/v1/job/parse` | Order from a saved menu, check a fare or practise reading prices from an uploaded board. Only the saved food menu supplies names for spoken orders. | [server/sarvam.mjs](server/sarvam.mjs), [src/components/MenuScannerModal.tsx](src/components/MenuScannerModal.tsx) |
-| 9 | **Voice Agents** | Samvaad Tests API · `GET /api/evals/v1/…/test-suites/…/runs/…/test-cases/…` | Imports a completed Hindi simulation and checks the corrected bill against the actual turns before release. The browser replays reviewed excerpts. | [API client](server/voice-agent.mjs), [exercise](src/components/PracticeDesk.tsx), [evidence](docs/STREET_PRACTICE.md) |
+| 9 | **Voice Agents** | Samvaad Tests API · `GET /api/evals/v1/…/test-suites/…/runs/…/test-cases/…` | Imports a completed Hindi simulation and checks the corrected bill against the actual turns before release. The browser replays reviewed excerpts. | [API client](server/voice-agent.mjs), [exercise](src/components/PracticeDesk.tsx), [replay](src/components/MohanReplay.tsx), [evidence](docs/STREET_PRACTICE.md) |
 | 10 | **Content Studio** | Dubbing jobs, audio export | Play the original Hindi invitation and the completed Tamil audio side by side. | [Dubbing client](server/sarvam.mjs), [export](public/practice/chai-dub-ta.wav) |
 | 11 | **Cowork** | Managed Agents conversations and streamed responses | A deployed agent turns a city, language and errand into three spoken steps. Chennai and Bengaluru examples are included. | [Live route](worker/index.mjs), [practice](src/components/CityPractice.tsx) |
 
@@ -102,7 +106,7 @@ That request took 3,711 ms from the browser, including 2,859 ms at the deployed 
 | Dictate (`/v2/dictate`, 1.8–2.3 s WAV with custom vocabulary) | `596–610 ms` |
 | Mayura (`/transliterate` & `/text-lid`) | `882–1,005 ms` |
 | Token Factory (`gemma4` etiquette / `embeddinggemma-2` 768-dim) | `400 ms` |
-| Open vendor dialogue (`sarvam-105b-conversations`) | `103–177 ms` |
+| Six earlier vendor replies (`sarvam-105b-conversations`, before the guided counter) | `103–177 ms` |
 | Document AI (`/doc-ai/v1/job/parse`, submit + poll + results) | `2,517–2,593 ms` |
 | Cowork / Managed Agents (`sarvamclaw /v1/responses`, 3-step Bengaluru Kannada drill) | `~4,000 ms` (cached: `1 ms`) |
 

@@ -25,6 +25,7 @@ A phone on the way to an errand or a browser at home. A learner can tap, type or
 ## Capabilities and Constraints
 
 - Ten city packs, ten spoken languages and three guided conversations. Offline access depends on saving a pack and the browser retaining its storage.
+- The optional customer recording in Street practice stays in browser memory. Playback replaces one line in the saved exchange. The other three responses remain fixed.
 - Microphone and menu upload are optional. Live recognition, translation, new speech and generated drills need connectivity. Keep private credentials on the server.
 - The chai correction uses a recorded test conversation. Distinguish transcript observations from automated grades, recorded examples from live responses and self-checks from speech recognition.
 - Keep fictional prices and medical role-play distinct from real advice. Keep study findings tied to the actual recordings.

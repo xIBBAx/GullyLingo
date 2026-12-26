@@ -4,6 +4,7 @@
 // and strict NDA output sanitization so public visitors & judges experience real-time Sarvam inference safely.
 
 import { recentDialogue, vendorPrompt, menuTurn, guidedAcknowledgement } from '../src/vendor-dialogue.js'
+import { counterTurn } from '../src/counter-dialogue.js'
 import { languages } from '../src/languages.js'
 import { readPrism } from '../src/prism.js'
 import { SCENE_IDS, getScene, getSceneRows } from '../src/scenes.js'
@@ -507,6 +508,7 @@ async function runAgentTurn(env, sceneId, lang, history = [], utterance = '') {
   validateLang(lang)
   if (typeof utterance !== 'string' || !utterance.trim() || utterance.length > 200) throw new HttpError(400)
   if (!Array.isArray(history) || history.length > 10) throw new HttpError(400)
+  if (sceneId === 'pharmacy') return counterTurn(lang, utterance)
   const scene = getScene(sceneId)
   const langName = languages[lang][0]
   const safeHistory = recentDialogue(history)
@@ -904,7 +906,7 @@ export default {
         const res = await runAgentTurn(env, body.scene || 'chai', body.lang || 'hi', body.history || [], body.utterance || '')
         let audioBase64 = null
         let ttsLatencyMs = 0
-        if (body.speak && res.reply) {
+        if (body.speak && res.reply && res.source !== 'guided-counter') {
           try {
             const tts = await synthesizeSpeech(env, ctx, { text: res.reply, lang: body.lang || 'hi', mode: 'street', speed: 1 })
             audioBase64 = bytesToBase64(tts.bytes)

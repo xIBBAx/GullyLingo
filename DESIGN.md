@@ -59,7 +59,7 @@ Keep the four sizes above. On small screens reduce display text to 32 or 28 pixe
 
 The stage carries the vendor, their words and playback. The paper below it carries the immediate task, the learner’s line and the action, in that order. Keep the question and answer on the same phone screen where space permits. On narrow screens stack the parts and let labels wrap.
 
-In Street practice the order stays beside the exchange on large screens. On phones the bill, speaker, current reply and feedback follow one another. Keep feedback visible above the keyboard.
+In Street practice keep Mohan’s speech on the picture, the changing order on paper and the reply beside it on large screens. Put the two short choices side by side on a phone. Reserve enough space for the longest replay line so that Stop stays under the learner’s finger. Keep the latest vendor reply and input visible together.
 
 ## Elevation & Depth
 

@@ -153,7 +153,7 @@ export function createServer({ assetRoot = new URL('../dist/', import.meta.url) 
         if (url.pathname === '/api/similarity') return json(200, await semanticSimilarity(body.utterance, body.expected))
         if (url.pathname === '/api/agent-turn') {
           const r = await agentTurn(body.scene || 'chai', body.lang || 'hi', body.history || [], body.utterance || '')
-          if (body.speak && r.reply) {
+          if (body.speak && r.reply && r.source !== 'guided-counter') {
             try {
               const tts = await talkCustom({ text: r.reply, lang: body.lang || 'hi', mode: 'street' })
               return json(200, { ...r, audioBase64: tts.bytes.toString('base64'), ttsLatencyMs: tts.latencyMs || 1 })

@@ -64,9 +64,25 @@
 .practice-section select:disabled { cursor: default; }
 .practice-section details p { margin-block: .45rem; }
 .practice-section summary { padding-block: .65rem; }
+/* Register the live log before the first reply arrives. */
 .practice-section [role=status]:empty,
-.practice-section .agent-transcript:empty { display: none; }
-.practice-section .agent-transcript { min-height: auto; }
+.practice-section .agent-transcript:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.practice-section .agent-transcript { min-height: auto; border: none; padding: 0; grid-template-columns: minmax(0, 1fr); }
+#agentFeed .agent-turn { border: none; max-width: min(100%, 64ch); scroll-margin-block: 7rem .65rem; }
+#agentFeed .agent-turn.user { background: var(--paper-subtle); }
+#agentFeed .agent-turn.vendor { padding: .35rem 0; }
+#agentFeed .agent-text, #agentFeed .agent-gloss { font-family: var(--font-sans); }
+#agentFeed .agent-gloss { color: var(--ink-muted); margin-block-start: .35rem; }
+#agentForm { scroll-margin-block-end: 1rem; }
+#requestBill { padding-block: .8rem; line-height: 1.55; }
+#agentView .practice-actions > select { width: auto; max-width: 100%; font: 400 var(--type-small)/1.4 var(--font-sans); }
+#agentView .practice-actions:has(#requestBill) { flex-direction: column; align-items: flex-start; }
 .practice-section [role=status] { color: var(--forest); }
 .practice-line,
 .practice-actions {
@@ -117,7 +133,7 @@
 .city-task input { accent-color: var(--forest); width: 1.25rem; height: 1.25rem; flex: none; }
 .city-task:has(:checked) { background: var(--sage-wash); }
 .practice-section .inline-type-form { display: flex; flex-wrap: wrap; gap: .75rem; }
-.practice-section #agentInput { flex: 1 1 15rem; }
+.practice-section #agentInput { flex: 1 1 9rem; }
 @media (max-width: 860px) {
   .city-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .city-form label:last-of-type, .city-form button { grid-column: 1 / -1; }
@@ -141,28 +157,3 @@
   .lab-drawer-panel .subnav-btn { white-space: normal; text-align: left; line-height: 1.15; }
   .lab-drawer-panel .lab-return { display: none; }
 }
-
-.repair-compose {
-  display: grid;
-  gap: .55rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-.repair-compose label { font-weight: 700; }
-.repair-entry {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .625rem;
-}
-.repair-entry input { flex: 1 1 10rem; }
-.repair-entry button { min-inline-size: 5rem; padding-inline: .95rem; }
-.order-readback {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: .25rem 1.5rem;
-  font-size: var(--type-title);
-  font-family: var(--font-serif);
-  line-height: 1.3;
-}
-.order-readback .practice-listen { font-family: var(--font-sans); }
-.repair-compose + .order-readback { margin-block: .25rem; }

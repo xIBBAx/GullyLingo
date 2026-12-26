@@ -1,6 +1,6 @@
 {
   "name": "gullylingo",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "private": true,
   "type": "module",
   "description": "Practise a tea order, a metered ride and a pharmacy visit in ten Indian languages. A voice-first learning app by Ibrahim Sultan.",
@@ -16,7 +16,7 @@
     "precompute-waveforms": "node scripts/precompute-waveforms.mjs",
     "sync-video-plates": "node scripts/sync-video-plates.mjs",
     "check:pocket": "node scripts/check-pocket.mjs",
-    "check:agent": "node --test tests/voice-agent.test.mjs tests/order-repair.test.mjs tests/practice.test.mjs",
+    "check:agent": "node --test tests/voice-agent.test.mjs tests/order-repair.test.mjs tests/practice.test.mjs tests/counter-dialogue.test.mjs tests/vendor-example.test.mjs tests/local-take.test.mjs",
     "check:study": "node scripts/study-recordings.mjs",
     "field-study": "node server/run-field-study.mjs",
     "start": "node server/index.mjs",

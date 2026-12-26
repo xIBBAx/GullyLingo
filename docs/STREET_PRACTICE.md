@@ -10,7 +10,7 @@ You ordered two teas. Your friend changes their mind. Can you ask Mohan for just
 2. Type `cheeni kam` and select **Reply**. The order still shows **2 cups**, now with **Less sugar**.
 3. Reply `ek hi`. Listen for **one** in Mohan’s confirmation. Try **₹20** to see why the original total no longer applies, then choose **₹10**.
 
-Try the two replies in reverse order. The [local checker](../src/order-repair.js) remembers each detail, so either order works. It checks short written phrases on your device, leaves uncertain replies open for correction and makes no network requests. [The exercise](../src/components/PracticeDesk.tsx) plays saved clips. The separate live chat below uses Sarvam 105B.
+Try the two replies in reverse order. The [local checker](../src/order-repair.js) remembers each detail, so either order works. It checks short written phrases on your device, leaves uncertain replies open for correction and makes no network requests. [The exercise](../src/components/PracticeDesk.tsx) plays saved clips. Further down the page you can [chat with Mohan or Ravi](#open-vendor-dialogue) or [ask Meera for a bill](#ask-meera-for-a-bill).
 
 ### What Samvaad reported
 
@@ -26,6 +26,21 @@ I built **GullyLingo Mohan Chai Practice** as a fictional Hindi-speaking vendor 
 | 7 | [Mohan](../public/practice/chai-total.wav) | एक cutting chai के दस रुपये हुए। | **Observed** the ₹10 total. |
 
 I voiced the four linked excerpts separately with Sarvam’s latest TTS model. The simulation supplied the words. One simulated exchange cannot establish accuracy across speakers, accents or background noise.
+
+### Take the customer’s part
+
+After choosing **₹10**, select **Play the exchange**. You hear four passages from the table in order. You can stop at any point, or just read the text.
+
+1. Select **Record my line**. If the browser asks, allow microphone access for this practice.
+2. Say “Ek hi kar dijiye, cheeni kam.” Choose **Finish recording** or let the eight seconds run out.
+3. Select **Play with my voice**. Listen for how your correction fits between Mohan’s question and his answer. Compare it with **Play the exchange**.
+4. Choose **Record again** to replace your line, **Delete recording** to remove it or **Try again** to start the order over.
+
+Only the customer’s correction changes. Mohan’s three replies stay fixed, whatever you say. This is a listening exercise. There is no transcription, pronunciation score or new agent session. The guided microphone coach in the main street scenes is a separate online feature.
+
+The [recorder](../src/local-take.js) opens only after a button press. It keeps one take in browser memory. Switching tabs, leaving the exercise or starting the order again releases it. The [player](../src/components/MohanReplay.tsx) uses a local object URL for that take. The next excerpt starts only when the previous one ends normally. A missing clip leaves the text available.
+
+On a supported browser, open Street practice while online to let the service worker save the four passages and the Hindi and Tamil dubbing pair. Data Saver and browser storage policies can prevent this. Without a microphone you can use every written step and the sample replay.
 
 ### Reproduce the public checks
 
@@ -61,7 +76,9 @@ To compare against the original result, use a [workspace key](https://docs.sarva
 
 ## Open vendor dialogue
 
-The separate **Try your own words** form sends the current conversation to the [Worker](../worker/index.mjs) through `POST /api/agent-turn`. Most replies use Sarvam 105B Conversations. The Worker can also synthesise the spoken response. A new chat starts empty. A saved example never enters its history. Switching vendor or language discards pending replies. Each request includes at most the five latest exchange pairs.
+Choose Mohan or Ravi in [Street practice](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) to try your own words. **Send turn** sends your message and up to five previous exchanges to the [Worker](../worker/index.mjs) through `POST /api/agent-turn`. Sarvam 105B Conversations handles open dialogue. The Worker can also synthesise the reply. Leave out personal details. Changing the vendor or language clears the conversation and discards pending replies.
+
+Open the [lesson example](../src/components/VendorExample.tsx) under any vendor to read the exchange in your chosen language, Roman script and English. The examples use [selected lesson lines](../src/vendor-example.js) and stay out of the chat history.
 
 During production testing, the model initially quoted ₹5 for one cutting chai. The lesson price is ₹10. [The menu check](../src/vendor-dialogue.js) now handles explicit one-to-three-cup totals in the Hindi exercise using the learner’s latest clear quantity. A price from that rule is labelled **Scene price**. If the count is missing, cancelled or unclear, **Scene menu** asks how many cups to count. Other replies can come from the conversation model and can be wrong.
 
@@ -72,7 +89,15 @@ To reproduce the earlier live check, select Mohan with Hindi and enter these two
 1. भैया दो कटिंग चाय, चीनी कम।
 2. रुकिए, एक ही कर दीजिए। अब कुल कितने हुए?
 
-The production recheck returned one cup, ₹10 and a spoken Hindi reply. A separate user asking for two cups should get ₹20. Language practice uses fictional prices and does not provide medical advice.
+The production recheck returned one cup, ₹10 and a spoken Hindi reply. A separate user asking for two cups should get ₹20.
+
+### Ask Meera for a bill
+
+In [Street practice](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi), choose **Meera** from the vendor list. Tap the suggested question or type `बिल दे दीजिए।`, `Bill de dijiye` or `A bill, please.` and choose **Reply**. Meera gives the fictional ₹32 total in the selected language with an English meaning.
+
+The [guided counter](../src/counter-dialogue.js) works in all ten lesson languages. It checks the whole message against short requests for the total or receipt. Other messages, including a bill request mixed with a health question, get a reminder to ask a pharmacist. This text exercise works offline once the app is loaded. Your messages stay on your device.
+
+The [counter tests](../tests/counter-dialogue.test.mjs) check the lesson lines and the local server and Worker responses. The six earlier [105B Conversations measurements](../BENCHMARK.md#4-document-ai-vendor-dialogue-voice-agents-and-content-studio) describe a separate experiment.
 
 ## Sarvam Cowork
 

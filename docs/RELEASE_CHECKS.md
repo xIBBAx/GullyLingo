@@ -2,6 +2,21 @@
 
 On 26 and 27 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## Local browser checks for 4.2
+
+- The [order exercise](STREET_PRACTICE.md#take-the-customers-part) plays four separately voiced excerpts. I tested recording with a synthetic microphone in Chromium. I decoded a tone sequence in the new line and checked that only the second passage used it. The other three passages used Mohan’s saved files.
+- I tested denied permission, a late grant after cancellation, a missing audio file, a hidden tab, page exit and deleting a take during playback. The tests looked for stopped tracks, revoked temporary URLs and no outgoing recording requests. [Recorder tests](../tests/local-take.test.mjs) include the eight-second recording limit and a timeout if the encoder fails to finish.
+- At widths of 320, 390 and 1,280 pixels I checked Meera’s [guided counter](STREET_PRACTICE.md#ask-meera-for-a-bill) in ten languages. All 90 replies to a shortcut, a Roman input or an English input stayed visible. The first reply and the next replies appeared under the same conversation log in Chromium’s accessibility tree. Speech on a physical screen reader remains untested.
+- In isolated browser storage I closed the local server and opened ten offline pages through the installed service worker. Meera’s receipt and referral text worked without a connection. The [server and Worker tests](../tests/counter-dialogue.test.mjs) also check that this route skips dialogue and speech generation.
+
+## Production 4.1
+
+[Source e636af4](https://github.com/xIBBAx/GullyLingo/commit/e636af4118463aac588a848516271c50cdf77320) · [Pages 6d90e2a](https://github.com/xIBBAx/GullyLingo/commit/6d90e2a008ddd883b4b38ee5adc09e669996f72e) · [Deployment](https://github.com/xIBBAx/GullyLingo/actions/runs/52006785241)
+
+- Interrupted the fifth Chennai clip, resumed with eight downloads left and compared all 47 cached files to the published release. The home and Pocket shortcuts both restored Tamil with Kannada hints. All six prompts played offline at each of three widths and four distinct missed or marked items returned for review.
+- Checked the [paired speech explorer](LISTENING_STUDY.md#does-the-mixed-line-score-higher) across 60 language, recogniser and display combinations. The JSON and Markdown downloads matched across 320, 390 and 1,440 pixels.
+- Compared the [film](https://xibbax.github.io/GullyLingo/watch/) download and all 69 caption cues with the release. The three subtitle files, chapters, four exercise destinations and the transcript with JavaScript disabled worked. The browser checks covered ten viewport sizes.
+
 ## Production 4.0
 
 [Source a4402db](https://github.com/xIBBAx/GullyLingo/commit/a4402db8eee5e5f77946170766127c954ffa3117) · [Pages d1c2b23](https://github.com/xIBBAx/GullyLingo/commit/d1c2b23f0798184b0eeb66b591474681204a9303) · [Deployment](https://github.com/xIBBAx/GullyLingo/actions/runs/51998007033)

@@ -1,0 +1,228 @@
+/* The order changes on paper while Mohan speaks from the stall. */
+#chaiRepair {
+  --order-gap: clamp(1rem, 2.2vw, 2rem);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  font: 400 var(--type-body)/1.48 var(--font-sans);
+}
+#chaiRepair p { margin: 0; }
+#chaiRepair .cinema-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  padding-top: clamp(13rem, 26svh, 22rem);
+  min-height: clamp(25rem, 55svh, 47rem);
+  max-height: none;
+  aspect-ratio: auto;
+  height: auto;
+}
+#chaiRepair .stage-video, #chaiRepair .stage-poster-img { object-position: 50% 38%; }
+#chaiRepair .stage-motion-toggle { right: var(--gutter); }
+.order-caption {
+  position: relative;
+  display: flex;
+  gap: 1.1rem;
+  align-items: center;
+  padding: 5rem calc(var(--gutter) + 68px) 1.75rem max(var(--gutter), (100% - 74rem) / 2 - 4.45rem);
+  color: var(--paper);
+  background: linear-gradient(to top, var(--ink), color-mix(in srgb, var(--ink) 81%, transparent) calc(100% - 4.5rem), transparent);
+  z-index: 6;
+  scroll-margin-block: 1rem;
+}
+.order-caption > button {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.order-caption > button:hover { background: var(--paper-subtle); }
+.order-caption > button:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
+.order-caption > div { min-width: 0; max-width: 64rem; }
+.order-caption p:first-child {
+  font: 400 var(--type-display)/1.13 var(--font-serif);
+  letter-spacing: -.018em;
+  text-wrap: balance;
+}
+.order-caption p[lang="hi"] {
+  margin-block: .28rem;
+  font-size: var(--type-body);
+  line-height: 1.5;
+}
+.order-caption p:last-child { font-size: var(--type-small); }
+.order-caption strong { margin-inline-end: .55rem; }
+
+.order-sheet {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  grid-template-rows: auto 1fr;
+  gap: .45rem clamp(2rem, 6vw, 7rem);
+  width: min(calc(100% - 2 * var(--gutter)), 74rem);
+  margin-inline: auto;
+  padding-block: var(--order-gap) 1.5rem;
+}
+.order-brief, .order-work, .repair-compose, .mohan-replay, .record-controls {
+  display: grid;
+  align-items: start;
+  gap: .85rem;
+  grid-template-columns: minmax(0,1fr);
+}
+.order-work { grid-column: 2; grid-row: 1 / 3; }
+.order-brief h1, .mohan-replay h2 {
+  margin: 0;
+  font: 400 var(--type-display)/1.12 var(--font-serif);
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.mohan-replay h2 { font-size: var(--type-title); }
+.order-sheet button, .order-sheet input, .order-sheet summary {
+  cursor: pointer;
+  font-family: var(--font-sans);
+  min-height: 44px;
+  white-space: normal;
+  height: auto;
+  max-width: 100%;
+  line-height: 1.4;
+}
+.order-sheet button:disabled { cursor: default; }
+.order-sheet button.btn-primary-arch:disabled {
+  opacity: 1;
+  color: var(--ink-muted);
+  border-color: transparent;
+  background: var(--paper-subtle);
+}
+.order-sheet button.order-text-button, .order-sheet summary {
+  font-size: var(--type-small);
+  font-weight: 700;
+  color: var(--forest);
+  justify-self: start;
+  padding-block: .6rem;
+}
+.order-text-button {
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.order-sheet strong, .order-sheet a { color: var(--forest); }
+.order-readback, .order-choices, .replay-options, .repair-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem .8rem;
+}
+.order-readback { column-gap: 1.1rem; min-height: 44px; }
+.order-readback strong { font: 700 var(--type-title)/1.24 var(--font-serif); }
+.repair-compose { gap: .5rem; }
+.repair-compose label { font-weight: 700; }
+.repair-entry input {
+  cursor: text;
+  color: var(--ink);
+  border: 1px solid var(--forest);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  font-size: var(--type-body);
+  padding: .7rem .9rem;
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.repair-entry input::placeholder { color: var(--ink-muted); }
+.repair-entry button { min-width: 5rem; }
+.repair-compose p:last-child, .record-controls > p, .repair-details {
+  font-size: var(--type-small);
+  color: var(--ink-muted);
+}
+.repair-details { grid-row: 2; align-self: start; }
+#chaiRepair .repair-details p + p { margin-top: .75rem; }
+.order-choices button, .replay-options button { font-size: var(--type-small); }
+.replay-options[data-ready="true"] button { flex: 1 1 10rem; }
+.order-choices[data-prices="true"] button { min-width: 6rem; min-height: 48px; font-size: var(--type-body); }
+.order-choices strong { color: var(--ink); font-size: var(--type-small); font-weight: 400; }
+.order-work [role="alert"], .order-work [role="status"] {
+  font-size: var(--type-small);
+  color: var(--forest);
+  font-weight: 700;
+  scroll-margin-block: 1rem;
+}
+.order-work [role="status"]:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.change-line, .replay-cue, .cue-measure > div { display: grid; gap: .2rem; }
+.cue-space, .cue-measure { display: grid; grid-template-columns: minmax(0, 1fr); }
+.cue-measure { visibility: hidden; pointer-events: none; user-select: none; }
+.cue-space > *, .cue-measure > div { grid-area: 1 / 1; align-content: start; }
+.change-line p[lang="hi"], .cue-space p[lang="hi"] {
+  font-size: var(--type-title);
+  line-height: 1.48;
+}
+.cue-space {
+  padding: 1rem 1.15rem;
+  background: var(--paper-subtle);
+  align-content: start;
+}
+.mohan-replay { scroll-margin-block: .75rem; }
+.cue-space p[lang="hi-Latn"] { font-weight: 700; }
+.replay-cue > p:last-child { color: var(--ink-muted); }
+.record-controls { gap: .5rem; }
+
+@media (max-width: 1050px) {
+  .order-sheet { column-gap: 2rem; }
+  .order-choices strong { flex-basis: 100%; }
+  .order-choices button { flex: 1 1 auto; }
+  .order-brief h1 { font-size: var(--type-title); }
+  .order-caption p:first-child { font-size: var(--type-title); line-height: 1.2; }
+}
+@media (max-width: 820px) {
+  #chaiRepair .cinema-stage {
+    min-height: clamp(17rem, 38svh, 28rem);
+    padding-top: clamp(6rem, 15svh, 10rem);
+  }
+  #chaiRepair .stage-motion-toggle { top: .75rem; right: .75rem; }
+  .order-caption {
+    display: grid;
+    grid-template-columns: 44px minmax(0,1fr);
+    align-items: center;
+    gap: .24rem .75rem;
+    padding: 3.7rem var(--gutter) 1.1rem;
+    background: linear-gradient(to top, var(--ink), color-mix(in srgb, var(--ink) 81%, transparent) calc(100% - 3.4rem), transparent);
+  }
+  .order-caption > button { width: 44px; height: 44px; }
+  .order-caption > div { display: contents; }
+  .order-caption p[lang="hi"] { font-size: var(--type-small); margin: 0; }
+  .order-caption p:not(:first-child) { grid-column: 1 / -1; }
+  .order-sheet {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: auto;
+    gap: .9rem;
+    padding-block: 1.2rem .7rem;
+    font-size: var(--type-small);
+  }
+  .order-brief, .order-work, .mohan-replay { gap: .7rem; }
+  .order-work, .repair-details { grid-column: 1; grid-row: auto; }
+  .order-readback { min-height: 0; }
+  .order-choices button { padding-inline: .9rem; }
+  .repair-entry { gap: .6rem; }
+  .repair-entry input { font-size: var(--type-small); padding-inline: .65rem; }
+  .repair-entry button { padding-inline: .75rem; min-width: 4.25rem; }
+}
+@media (max-width: 480px) {
+  .order-choices .btn-secondary-arch { flex: 1 1 7rem; min-height: 46px; padding: .52rem .65rem; text-wrap: balance; }
+  .order-choices { align-items: stretch; }
+  .replay-options[data-ready="true"] { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .55rem; align-items: stretch; }
+  .replay-options[data-ready="true"] button { padding-inline: .55rem; text-wrap: balance; }
+  .order-sheet[data-step="1"] .order-brief p[lang="hi"] { margin-bottom: -.6rem; }
+  .order-sheet[data-step="1"] .order-work { gap: .55rem; }
+  .order-caption p:first-child { text-wrap: pretty; }
+}
+@media (max-width: 355px) {
+  .order-caption { gap: .55rem; }
+  .repair-entry input { flex-basis: 7.5rem; }
+  .order-choices .btn-secondary-arch { padding-inline: .45rem; }
+}
