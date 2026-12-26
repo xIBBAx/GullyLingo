@@ -12,7 +12,7 @@ const SHELL_FILES = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png'
-  , './assets/index-B6QwabqC.js', './assets/index-CgcMdJZJ.css', './assets/pixiSceneEngine-DQN-fxGe.js', './assets/PocketPanel-LMYHeIo_.js', './assets/rolldown-runtime-BLXQ4ufn.js', './assets/vendor-gsap-B-kaMygS.js', './assets/vendor-react-CU1MWjoB.js', './assets/VoiceLabPanel-DF5YUABa.js'
+  , './assets/index-C8M6TULu.css', './assets/index-DQzafl23.js', './assets/pixiSceneEngine-Cj7wq0Yx.js', './assets/PocketPanel-0QC8oXTJ.js', './assets/rolldown-runtime-BLXQ4ufn.js', './assets/vendor-gsap-B-kaMygS.js', './assets/vendor-react-CU1MWjoB.js', './assets/VoiceLabPanel-B9SAeSfQ.js', './assets/VoiceLabPanel-mdHkzj0z.css'
 ]
 
 self.addEventListener('install', event => {
