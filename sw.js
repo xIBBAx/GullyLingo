@@ -1,7 +1,7 @@
 // Each release installs as a unit. An interrupted update leaves the previous
 // HTML and its matching bundles intact. City recordings survive all upgrades.
 const SHELL_PREFIX = 'gullylingo-shell-'
-const SHELL_CACHE = SHELL_PREFIX + '95971903d1c79f13'
+const SHELL_CACHE = SHELL_PREFIX + '8cb6aad0c8cf5030'
 const POCKET_CACHE = 'gullylingo-pocket-v1'
 const SHELL_FILES = [
   './index.html',
@@ -9,22 +9,52 @@ const SHELL_FILES = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  "./assets/index-Bln3XC8-.js",
-  "./assets/index-BfqZBEqE.css",
+  "./assets/index-by01pyhR.js",
+  "./assets/index-BOfmsVBe.css",
   "./assets/modulepreload-polyfill-BnyTyFZV.js",
-  "./assets/PocketPanel-D-GQ275J.js",
+  "./assets/PocketPanel-p3VxpFFw.js",
   "./assets/PocketPanel-EQ217u0Y.css",
   "./assets/study-audio-7YiLD-Wn.js",
-  "./assets/VoiceLabPanel-Dgzaf8I3.js",
-  "./assets/VoiceLabPanel-DGoGmbDV.css",
+  "./assets/VoiceLabPanel-CgBku88_.js",
+  "./assets/VoiceLabPanel-CWTT_PkG.css",
   "./assets/atkinson-hyperlegible-next-latin-400-normal-FfmJh7DR.woff2",
   "./assets/atkinson-hyperlegible-next-latin-700-normal-Dpiyiu63.woff2",
   "./assets/newsreader-latin-400-italic-CEihAR-f.woff2",
   "./assets/newsreader-latin-400-normal-BFBkh4jY.woff2",
-  "./assets/newsreader-latin-700-normal-rIgV_oaK.woff2"
+  "./assets/newsreader-latin-700-normal-rIgV_oaK.woff2",
+  "./assets/noto-sans-bengali-bengali-wght-normal-ClmTIVcr.woff2",
+  "./assets/noto-sans-devanagari-devanagari-wght-normal-DLJbwLm2.woff2",
+  "./assets/noto-sans-gujarati-gujarati-wght-normal-C1ZCR2dR.woff2",
+  "./assets/noto-sans-gurmukhi-gurmukhi-wght-normal-S8tIJcbK.woff2",
+  "./assets/noto-sans-kannada-kannada-wght-normal-CdFj8rrf.woff2",
+  "./assets/noto-sans-malayalam-malayalam-wght-normal-qcynNhUc.woff2",
+  "./assets/noto-sans-oriya-oriya-wght-normal-BMXemEtO.woff2",
+  "./assets/noto-sans-tamil-tamil-wght-normal-D1EP2TUl.woff2",
+  "./assets/noto-sans-telugu-telugu-wght-normal-TRb9oAe1.woff2"
 ]
 const root = new URL('./', self.location.href)
 const appShell = new Set(SHELL_FILES.map(file => new URL(file, root).href))
+
+// The recorded order and the dub are only wanted in Street practice and Dubbing.
+// Keep them out of the initial download and replace them with the matching release.
+const practiceFiles = new Set(['ask', 'change', 'confirm', 'total', 'source-hi', 'dub-ta']
+  .map(key => new URL('./practice/chai-' + key + '.wav', root).href))
+let savingPractice
+async function savePractice() {
+  const cache = await caches.open(SHELL_CACHE)
+  const missing = []
+  for (const url of practiceFiles) {
+    if (!(await cache.match(url, { ignoreVary: true }))) missing.push(new Request(url, { cache: 'reload' }))
+  }
+  if (missing.length) await cache.addAll(missing)
+}
+
+self.addEventListener('message', event => {
+  if (event.data !== 'save-practice') return
+  // A failed download is optional and can be retried when the device reconnects.
+  savingPractice ??= savePractice().catch(() => {}).finally(() => { savingPractice = null })
+  event.waitUntil(savingPractice)
+})
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -81,7 +111,7 @@ self.addEventListener('fetch', event => {
 
   if (req.mode === 'navigate') {
     if (path && path !== 'index.html') return
-  } else if (!appShell.has(url.href) && !/^scenes\/[a-z]+\/poster-(mobile|desktop)\.(avif|webp|jpg)$/.test(path)) {
+  } else if (!appShell.has(url.href) && !practiceFiles.has(url.href) && !/^scenes\/[a-z]+\/poster-(mobile|desktop)\.(avif|webp|jpg)$/.test(path)) {
     return
   }
   event.respondWith(serveShell(req, url))
