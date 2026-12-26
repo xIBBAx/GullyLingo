@@ -48,7 +48,7 @@ h1, h2, h3, h4, p {
   margin: 0;
 }
 
-button, a, input, select {
+button, a, input, select, textarea, code {
   font: inherit;
   color: inherit;
 }
@@ -63,6 +63,7 @@ button {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
+textarea:focus-visible,
 select:focus-visible,
 summary:focus-visible,
 [tabindex]:focus-visible {
@@ -347,7 +348,7 @@ button:disabled {
   align-items: center;
   justify-content: center;
   border-radius: 2px;
-  font-family: var(--font-sans), ui-monospace, monospace;
+  font-family: var(--font-sans);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.03em;
@@ -3352,4 +3353,17 @@ dialog::backdrop {
   .wave-play-btn {
     transition: none;
   }
+}
+
+
+.mobile-scene-suffix { white-space: pre; }
+/* Keep all five tools visible on narrow devices. */
+@media (max-width: 374px) {
+  .mobile-nav-strip { padding-inline: 8px; }
+  .mobile-nav-strip .nav-tablist { gap: 5px; }
+  .mobile-nav-strip .nav-tab { font-size: .875rem; }
+  .mobile-scene-suffix { display: none; }
+}
+@media (max-width: 820px) {
+  .lab-drawer-panel { scroll-margin-block-start: 6rem; }
 }

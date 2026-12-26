@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { lesson, getLesson, settings, speeds, sampleAnswer } from '../src/lesson.js'
+import { recentDialogue, vendorPrompt, priceTurn } from '../src/vendor-dialogue.js'
 import { languages } from '../src/languages.js'
 import { SCENES, SCENE_IDS, getScene, getSceneRows } from '../src/scenes.js'
 
@@ -35,8 +36,8 @@ export const PRODUCT_CATALOG = [
   { id: 'dictate', name: 'Dictate', endpoint: '/v2/dictate', role: 'Vocabulary-assisted street dictation that fixes script/code-mix errors' },
   { id: 'token-factory', name: 'Token Factory', endpoint: '/v2/chat/completions (gemma4), /v2/embeddings (embeddinggemma-2)', role: 'Regional street etiquette notes & 768-dim semantic phrase similarity' },
   { id: 'document-ai', name: 'Document AI', endpoint: '/doc-ai/v1/job/parse', role: 'Street menu, auto fare-card, and pharmacy slip scanner -> playable round' },
-  { id: 'voice-agents', name: 'Voice Agents (Samvaad)', endpoint: '/v2/chat/completions (sarvam-105b-conversations) + Samvaad agent', role: 'Multi-turn colloquial street vendor voice agent conversation loop' },
-  { id: 'content-studio', name: 'Content Studio', endpoint: '/dubbing/jobs', role: 'Voice-preserved cross-language dubbing for street dialogue clips' },
+  { id: 'voice-agents', name: 'Voice Agents (Samvaad)', endpoint: 'Samvaad automated tests', role: 'Hindi order correction from a simulated Voice Agents conversation. Open chat uses a separate 105B Conversations route.' },
+  { id: 'content-studio', name: 'Content Studio', endpoint: '/dubbing/jobs', role: 'Compare a Hindi greeting with the completed Tamil audio export.' },
   { id: 'cowork', name: 'Cowork (Managed Agents)', endpoint: 'https://chat.sarvamclaw.sarvam.ai/v1/responses', role: 'Deployed street-coach managed agent generating 3-step custom city survival drills' }
 ]
 
@@ -540,15 +541,10 @@ export async function agentTurn(sceneId = 'chai', lang = 'hi', history = [], utt
   if (!Array.isArray(history) || history.length > 10) throw fault(400)
   const scene = getScene(sceneId)
   const langName = languages[lang][0]
-  const safeHistory = history
-    .filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string')
-    .slice(-6)
-    .map(m => ({ role: m.role, content: m.content.trim().slice(0, 200) }))
-  const system = [
-    `You are ${scene.vendor} at ${scene.venue} (${scene.city}), speaking natural colloquial ${langName}.`,
-    'Reply in character in 1 short sentence (max 16 words) in native script followed by " || " and a brief English gloss (max 12 words).',
-    'Stay strictly in the street scene. No markdown, links, or meta commentary.'
-  ].join(' ')
+  const safeHistory = recentDialogue(history)
+  const price = priceTurn(sceneId, lang, safeHistory, utterance)
+  if (price) return { ...price, vendor: scene.vendor }
+  const system = vendorPrompt(scene, langName)
   const data = await call('/v2/chat/completions', {
     model: agentModel,
     temperature: 0.4,
@@ -575,7 +571,7 @@ export async function createDubJob(sourceLang = 'hi', targetLangs = ['ta'], wavB
   }, 'dub')
   const jobId = created.data?.job_id
   const uploadUrl = created.data?.upload_url
-  if (!jobId) throw fault()
+  if (!jobId || (wavBytes && !uploadUrl)) throw fault(502)
   if (wavBytes && uploadUrl) {
     const putRes = await fetch(uploadUrl, { method: 'PUT', body: wavBytes, headers: { 'content-type': 'audio/wav' }, signal: AbortSignal.timeout(45000) })
     if (!putRes.ok) throw fault(502)
@@ -610,7 +606,7 @@ export function parseCoworkSse(sseText) {
     .map(s => s.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim())
     .filter(Boolean)
     .slice(0, 3)
-  if (!steps.length) throw fault(502)
+  if (steps.length !== 3) throw fault(502)
   return { text: clean, steps }
 }
 
@@ -662,8 +658,7 @@ export async function coworkPlan({ city = 'Bengaluru', lang = 'kn', goal = '' })
     if (!respRes.ok) throw fault(respRes.status === 429 ? 429 : 502)
     const parsed = parseCoworkSse(await respRes.text())
     const result = {
-      agentId: coworkAgentId,
-      conversationId: sessionId,
+      agent: 'gullylingo-street-coach',
       city: cleanCity,
       lang,
       langName: languages[lang][0],

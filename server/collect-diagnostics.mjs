@@ -133,13 +133,16 @@ const paceExpPath = path.resolve('.private/pace-only-experiment.json')
 const paceExperiment = fs.existsSync(paceExpPath) ? JSON.parse(fs.readFileSync(paceExpPath, 'utf8')) : null
 
 // Write NDA-safe public diagnostics JSON (strictly verified zero secrets/URLs)
+// Preserve the audited Voice Agents, managed-agent and completed export evidence.
+const prior = fs.existsSync('src/diagnostics.json') ? JSON.parse(fs.readFileSync('src/diagnostics.json', 'utf8')) : {}
 const publicDiag = {
+  ...prior,
   generatedAt: '2026-12-25',
   languages: matrix,
   edgeCases,
   sceneNotes,
   agentDemos,
-  contentStudioDub: {
+  contentStudioDub: prior.contentStudioDub?.status === 'completed' ? prior.contentStudioDub : {
     sourceLang: dubSample.sourceLang,
     targetLangs: dubSample.targetLangs,
     samplePrompt: dubSample.samplePrompt,
@@ -147,7 +150,7 @@ const publicDiag = {
     voiceCloning: true,
     pipelineStage: dubSample.statusSnapshot?.status || dubSample.statusSnapshot?.data?.status || 'queued'
   },
-  paceExperiment
+  paceExperiment: paceExperiment || prior.paceExperiment
 }
 
 fs.writeFileSync('src/diagnostics.json', JSON.stringify(publicDiag, null, 2) + '\n')

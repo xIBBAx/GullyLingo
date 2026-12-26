@@ -9,7 +9,8 @@ export function resolveApiBase(mode = (typeof import.meta !== 'undefined' ? impo
     const q = new URLSearchParams(search).get('api')
     if (q) {
       const u = new URL(q)
-      const okHost = u.hostname.endsWith('.workers.dev') || u.hostname === '127.0.0.1' || u.hostname === 'localhost'
+      const localPage = typeof location === 'undefined' || ['127.0.0.1', 'localhost'].includes(location.hostname)
+      const okHost = u.origin === new URL(DEFAULT_WORKER_ORIGIN).origin || (localPage && ['127.0.0.1', 'localhost'].includes(u.hostname))
       if ((u.protocol === 'https:' || u.hostname === '127.0.0.1' || u.hostname === 'localhost') && okHost) {
         return u.origin
       }

@@ -253,6 +253,8 @@ test('Cloudflare Worker /api/cowork-plan streams Managed Agent SSE, caches in KV
   assert.equal(r1.status, 200)
   const b1 = await r1.json()
   assert.equal(b1.steps.length, 3)
+  assert.equal(b1.conversationId, undefined)
+  assert.equal(b1.agentId, undefined)
   assert.match(b1.steps[0], /Namaskara/)
   assert.equal(b1.cached, false)
   assert.equal(coworkCalls, 1)

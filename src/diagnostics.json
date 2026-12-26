@@ -485,22 +485,71 @@
       "ta-IN"
     ],
     "samplePrompt": "बताइए, क्या लेंगे?",
-    "status": "started",
+    "status": "completed",
     "voiceCloning": true,
-    "pipelineStage": "success"
+    "pipelineStage": "exported",
+    "verifiedOn": "2026-12-26",
+    "sourceSha256": "42946d40513462f0acdf1264058033ee970ebfc871608463f3de66755e9020f4",
+    "exportSha256": "d803faf6c2dbf5dce10447d7e38eeecc9fe97dbb47eff0356b8522a692bd936d",
+    "durationMs": 1691,
+    "targetTranscript": "சொல்லுங்க. என்ன வேணும்?"
   },
   "samvaadVoiceAgent": {
-    "agentName": "GullyLingo Mumbai Chai Stall",
-    "agentId": "GullyLingo--d8ff1234-0d88",
+    "agentName": "GullyLingo Mohan Chai Practice",
     "language": "hi-IN",
-    "verifiedOutcome": "Tested multi-turn Hindi voice-agent dialogue including live order correction (2 -> 1 cutting chai, less sugar, ₹10 total)."
+    "source": "Sarvam Voice Agents (Samvaad) automated tests",
+    "mode": "simulated",
+    "verifiedOn": "2026-12-26",
+    "test": "Chai stall | Change two to one, keep sugar low",
+    "verdicts": [
+      {
+        "check": "Asked how much sugar to add",
+        "status": "pass"
+      }
+    ],
+    "savedChecks": 3,
+    "observations": [
+      "Changed two teas to one with less sugar",
+      "Quoted ten rupees for a single tea"
+    ],
+    "transcriptExcerpts": [
+      {
+        "key": "ask",
+        "text": "ठीक है जी, दो cutting chai. चीनी कितनी डालूँ?",
+        "english": "Two cutting chais. How much sugar should I add?",
+        "roman": "Theek hai ji, do cutting chai. Cheeni kitni daaloon?",
+        "ms": 3287,
+        "sha256": "260494bf82ff781ad413174d97971ece1ac315bd247fd2f6b2e036f119786fe4"
+      },
+      {
+        "key": "change",
+        "text": "अरे हाँ एक ही कर दीजिए चीनी कम",
+        "english": "Actually, just one. Less sugar.",
+        "roman": "Arey haan, ek hi kar dijiye, cheeni kam.",
+        "ms": 3287,
+        "sha256": "a2623b076676dfb6b87e071ba63b0d81dbe302577b02c9b86b134a58bf2bd22e"
+      },
+      {
+        "key": "confirm",
+        "text": "अच्छा, मतलब एक cutting chai और चीनी कम। ठीक है जी।",
+        "english": "Got it. One cutting chai with less sugar.",
+        "roman": "Achchha, matlab ek cutting chai aur cheeni kam. Theek hai ji.",
+        "ms": 4056,
+        "sha256": "d7bfead03c1258a17ab068efe75306773e8ffc95be767e78baf2cf5f975306a4"
+      },
+      {
+        "key": "total",
+        "text": "एक cutting chai के दस रुपये हुए।",
+        "english": "One cutting chai comes to ten rupees.",
+        "roman": "Ek cutting chai ke das rupaye hue.",
+        "ms": 2440,
+        "sha256": "b0c228f090aad2252cb67ca760b0fadf3faec6f0649d022222f20a9608228b76"
+      }
+    ]
   },
   "coworkCoach": {
     "agentName": "gullylingo-street-coach",
-    "agentId": "01MAQ7XMSB6XNZ4FTSMHEPM176",
     "version": 1,
-    "verifiedConversationId": "01MAQ7XN9W6S9500JH33H2QP6K",
-    "studyReviewConversationId": "01MAQ31QWK79FKKRZQ62N2JFX9",
     "sampleCity": "Bengaluru",
     "sampleLang": "kn",
     "sampleGoal": "Ask auto driver politely to run the meter near Indiranagar metro and check fare.",
@@ -508,7 +557,20 @@
       "Greet the driver and confirm the route: \"Namaskara, Indiranagar metro ge hogthira?\"",
       "Ask politely for the meter before he starts: \"Dayavittu meter haaki hogona, sir.\"",
       "At the drop, ask the fare and pay by meter: \"Eshtu aaytu? Meter prakaara kodthini.\""
-    ]
+    ],
+    "chennai": {
+      "city": "Chennai",
+      "language": "ta",
+      "goal": "Ask a chai seller for one tea instead of two, keep the sugar low and confirm the total.",
+      "steps": [
+        "Hold up one finger and say \"Oru chai podunga, rendu vendaam\" to ask for one tea instead of two.",
+        "Add the sugar line \"Sarkarai konjam kammiya podunga\" so he makes it low-sugar.",
+        "Then ask \"Motham evlo aagum?\" and repeat the amount back to confirm the total."
+      ],
+      "verifiedOn": "2026-12-26",
+      "latencyMs": 3610,
+      "cache": "miss"
+    }
   },
   "paceExperiment": {
     "prompt": "चीनी कितनी डालूँ?",

@@ -3,6 +3,7 @@
 // Enforces strict CORS allowlist, per-IP rate limiting, daily global credit-unit cap, deterministic KV caching,
 // and strict NDA output sanitization so public visitors & judges experience real-time Sarvam inference safely.
 
+import { recentDialogue, vendorPrompt, priceTurn } from '../src/vendor-dialogue.js'
 import { languages } from '../src/languages.js'
 import { SCENE_IDS, getScene, getSceneRows } from '../src/scenes.js'
 import { getLesson, settings, speeds, sampleAnswer } from '../src/lesson.js'
@@ -16,8 +17,8 @@ const PRODUCT_CATALOG = [
   { id: 'dictate', name: 'Dictate', endpoint: '/v2/dictate', role: 'Vocabulary-assisted street dictation that fixes script/code-mix errors' },
   { id: 'token-factory', name: 'Token Factory', endpoint: '/v2/chat/completions (gemma4), /v2/embeddings (embeddinggemma-2)', role: 'Regional street etiquette notes & 768-dim semantic phrase similarity' },
   { id: 'document-ai', name: 'Document AI', endpoint: '/doc-ai/v1/job/parse', role: 'Street menu, auto fare-card, and pharmacy slip scanner -> playable round' },
-  { id: 'voice-agents', name: 'Voice Agents (Samvaad)', endpoint: '/v2/chat/completions (sarvam-105b-conversations) + Samvaad agent', role: 'Multi-turn colloquial street vendor voice agent conversation loop' },
-  { id: 'content-studio', name: 'Content Studio', endpoint: '/dubbing/jobs', role: 'Voice-preserved cross-language dubbing for street dialogue clips' },
+  { id: 'voice-agents', name: 'Voice Agents (Samvaad)', endpoint: 'Samvaad automated tests', role: 'Hindi order correction from a simulated Voice Agents conversation. Open chat uses a separate 105B Conversations route.' },
+  { id: 'content-studio', name: 'Content Studio', endpoint: '/dubbing/jobs', role: 'Compare a Hindi greeting with the completed Tamil audio export.' },
   { id: 'cowork', name: 'Cowork (Managed Agents)', endpoint: 'https://chat.sarvamclaw.sarvam.ai/v1/responses', role: 'Deployed street-coach managed agent generating 3-step custom city survival drills' }
 ]
 
@@ -524,15 +525,10 @@ async function runAgentTurn(env, sceneId, lang, history = [], utterance = '') {
   if (!Array.isArray(history) || history.length > 10) throw new HttpError(400)
   const scene = getScene(sceneId)
   const langName = languages[lang][0]
-  const safeHistory = history
-    .filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string')
-    .slice(-6)
-    .map(m => ({ role: m.role, content: m.content.trim().slice(0, 200) }))
-  const system = [
-    `You are ${scene.vendor} at ${scene.venue} (${scene.city}), speaking natural colloquial ${langName}.`,
-    'Reply in character in 1 short sentence (max 14 words) in native script followed by " || " and a brief English gloss (max 12 words).',
-    'Stay strictly in the street scene. No markdown, links, or meta commentary.'
-  ].join(' ')
+  const safeHistory = recentDialogue(history)
+  const price = priceTurn(sceneId, lang, safeHistory, utterance)
+  if (price) return { ...price, vendor: scene.vendor }
+  const system = vendorPrompt(scene, langName)
   const { data, latencyMs } = await sarvamCall(env, '/v2/chat/completions', {
     model: env.SARVAM_AGENT_MODEL || 'sarvam-105b-conversations',
     temperature: 0.4,
@@ -613,7 +609,7 @@ export function parseCoworkSse(sseText, env = {}) {
     .map(s => s.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim())
     .filter(Boolean)
     .slice(0, 3)
-  if (!steps.length) throw new HttpError(502)
+  if (steps.length !== 3) throw new HttpError(502)
   return { text: clean, steps }
 }
 
@@ -625,7 +621,7 @@ async function runCoworkPlan(env, ctx, { city = 'Bengaluru', lang = 'kn', goal =
     throw new HttpError(400, 'Provide a valid city and short plain-text street goal.')
   }
   const agentId = env.SARVAM_COWORK_AGENT_ID || '01MAQ7XMSB6XNZ4FTSMHEPM176'
-  const ck = 'cowork:' + (await sha256Hex([agentId, cleanCity.toLowerCase(), lang, cleanGoal.toLowerCase()])).slice(0, 24)
+  const ck = 'cowork-v2:' + (await sha256Hex([agentId, cleanCity.toLowerCase(), lang, cleanGoal.toLowerCase()])).slice(0, 24)
   return cachedJson(env, ctx, ck, 86400 * 7, async () => {
     const t0 = Date.now()
     const headers = {
@@ -664,8 +660,7 @@ async function runCoworkPlan(env, ctx, { city = 'Bengaluru', lang = 'kn', goal =
     const parsed = parseCoworkSse(await respRes.text(), env)
     return {
       value: {
-        agentId,
-        conversationId: conv.id,
+        agent: 'gullylingo-street-coach',
         city: cleanCity,
         lang,
         langName: languages[lang][0],
@@ -705,13 +700,6 @@ export default {
       if (origin && !allowedOrigins(env).includes(origin)) throw new HttpError(403, 'Origin not allowed.')
       if (request.headers.get('X-GullyLingo') !== '1') throw new HttpError(403, 'Missing app header.')
       if (!isReady) throw new HttpError(503, 'Live worker awaiting encrypted Sarvam secrets.')
-
-      if (url.pathname.startsWith('/api/dub/') && request.method === 'GET') {
-        const jobId = url.pathname.slice('/api/dub/'.length)
-        if (!/^[A-Za-z0-9_-]{6,80}$/.test(jobId)) throw new HttpError(400)
-        const { data, latencyMs } = await sarvamCall(env, '/dubbing/jobs/' + encodeURIComponent(jobId) + '/live-status', undefined, 'GET')
-        return respondJson(200, { jobId, live: data, latencyMs }, { 'X-Sarvam-Latency-Ms': String(latencyMs) })
-      }
 
       if (request.method !== 'POST') throw new HttpError(405)
 
@@ -943,22 +931,8 @@ export default {
         }
         return respondJson(200, { ...res, audioBase64, ttsLatencyMs }, { 'X-Sarvam-Latency-Ms': String(res.latencyMs + ttsLatencyMs), 'X-Budget-Remaining-Pct': String(budget.remainingPct) })
       }
-      if (url.pathname === '/api/dub') {
-        const src = validateLang(body.source || 'hi')
-        const targets = Array.isArray(body.targets) ? body.targets : ['ta']
-        if (!targets.length || targets.length > 3) throw new HttpError(400)
-        targets.forEach(validateLang)
-        const budget = await checkAndConsumeBudget(request, env, ctx, 'dub', UNIT_WEIGHTS.dub)
-        const { data, latencyMs } = await sarvamCall(env, '/dubbing/jobs', {
-          src_lang: src + '-IN',
-          target_langs: targets.map(c => c + '-IN'),
-          export_options: ['audio'],
-          voice_cloning: true,
-          num_speakers: 1,
-          job_name: `gullylingo-${src}-to-${targets.join('-')}`
-        })
-        return respondJson(200, { jobId: data.data?.job_id, status: 'created', sourceLang: src + '-IN', targetLangs: targets.map(c => c + '-IN'), latencyMs }, { 'X-Sarvam-Latency-Ms': String(latencyMs), 'X-Budget-Remaining-Pct': String(budget.remainingPct) })
-      }
+      // Content Studio exports are produced by the private build workflow.
+      // Public visitors play the finished pair without creating billable job shells.
       if (url.pathname === '/api/cowork-plan') {
         const budget = await checkAndConsumeBudget(request, env, ctx, 'cowork', UNIT_WEIGHTS.cowork)
         const r = await runCoworkPlan(env, ctx, { city: body.city || 'Bengaluru', lang: body.lang || 'kn', goal: body.goal || '' })

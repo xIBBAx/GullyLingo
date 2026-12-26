@@ -1,4 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import '../styles/practice.css'
+import { RepairRound, DubComparison } from './PracticeDesk'
+import { CityPractice } from './CityPractice'
+import { recentDialogue } from '../vendor-dialogue.js'
 import { CinematicStage } from '../stage/CinematicStage'
 import { BetaFieldReport } from './BetaFieldReport'
 import { languages } from '../languages.js'
@@ -24,7 +28,7 @@ interface PrecomputedWave {
 const PRECOMPUTED = waveformsData as Record<string, PrecomputedWave>
 
 const PRODUCTS = [
-  { name: 'Sarvam Latest TTS', ep: '/text-to-speech', desc: 'Textbook vs. Street prosody synthesis across 10 languages & 3 scenes.' },
+  { name: "Sarvam’s latest TTS model", ep: '/text-to-speech', desc: 'Textbook vs. Street prosody synthesis across 10 languages & 3 scenes.' },
   { name: 'Saaras', ep: '/speech-to-text', desc: 'Raw multilingual ASR & transcript-vs-intent diagnostic bench.' },
   { name: 'Sarvam 105B', ep: '/v2/chat/completions', desc: 'Pragmatic street coach that scores meaning without accent penalties.' },
   { name: 'Mayura / Sarvam Translate', ep: '/translate · /transliterate · /text-lid', desc: 'Cross-language hints, spoken Romanization, and script-mismatch LID.' },
@@ -32,7 +36,7 @@ const PRODUCTS = [
   { name: 'Dictate', ep: '/v2/dictate', desc: 'Vocabulary-assisted street dictation rescuing script & code-mix drift.' },
   { name: 'Token Factory', ep: 'gemma4 · embeddinggemma-2', desc: 'Regional street etiquette tips & 768-dim semantic phrase similarity.' },
   { name: 'Document AI', ep: '/doc-ai/v1/job/parse', desc: 'Street menu & auto fare-card scanner turning boards into playable orders.' },
-  { name: 'Voice Agents (Samvaad)', ep: 'sarvam-105b-conversations · Samvaad', desc: 'Multi-turn colloquial street vendor dialogue & tested Samvaad chai agent.' },
+  { name: 'Voice Agents (Samvaad)', ep: 'Samvaad automated tests', desc: 'Practise correcting a tea order from a simulated Hindi conversation.' },
   { name: 'Content Studio', ep: '/dubbing/jobs', desc: 'Voice-preserved cross-language dubbing for street dialogue clips.' },
   { name: 'Cowork (Managed Agents)', ep: 'sarvamclaw /v1/responses', desc: 'Deployed street-coach managed agent building 3-step city survival drills.' }
 ]
@@ -205,11 +209,8 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   const [agentHistory, setAgentHistory] = useState<Array<{ role: string; content: string }>>([])
   const [agentInput, setAgentInput] = useState('')
   const [agentStatus, setAgentStatus] = useState('')
-  const [coworkCity, setCoworkCity] = useState(diagnostics.coworkCoach?.sampleCity || 'Bengaluru')
-  const [coworkGoal, setCoworkGoal] = useState(diagnostics.coworkCoach?.sampleGoal || 'Ask auto driver politely to run the meter near Indiranagar metro and check fare.')
-  const [coworkSteps, setCoworkSteps] = useState<string[]>(diagnostics.coworkCoach?.sampleSteps || [])
-  const [coworkBusy, setCoworkBusy] = useState(false)
-  const [coworkStatus, setCoworkStatus] = useState('Verified live output from deployed Sarvam Cowork Managed Agent (gullylingo-street-coach).')
+  const [agentBusy, setAgentBusy] = useState(false)
+  const agentToken = useRef(0)
 
   useEffect(() => {
     setLabLang(defaultLang)
@@ -226,22 +227,29 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     }
   }, [])
 
+  const resetVendor = () => {
+    agentToken.current++
+    setAgentMessages([])
+    setAgentHistory([])
+    setAgentInput('')
+    setAgentStatus('')
+    setAgentBusy(false)
+  }
+
   useEffect(() => {
-    const demo = (diagnostics.agentDemos as Record<string, { vendor: string; model: string; exchanges: Array<{ user: string; reply: string; gloss: string; latencyMs: number }> }>)[agentScene]
-    if (!demo) return
-    const msgs: Array<{ role: string; text: string; gloss?: string; kind: 'user' | 'vendor' }> = []
-    const hist: Array<{ role: string; content: string }> = []
-    for (const ex of demo.exchanges) {
-      msgs.push({ role: 'You', text: ex.user, kind: 'user' })
-      msgs.push({ role: `${demo.vendor} (${demo.model} · ${ex.latencyMs} ms)`, text: ex.reply, gloss: ex.gloss, kind: 'vendor' })
-      hist.push({ role: 'user', content: ex.user }, { role: 'assistant', content: ex.reply })
-    }
-    setAgentMessages(msgs)
-    setAgentHistory(hist)
-    setAgentStatus(isLive
-      ? 'Live Sarvam Voice Agent ready — replies play out loud via Sarvam’s latest TTS model.'
-      : 'Showing verified sarvam-105b-conversations turns. Connect Live API for open-ended dialogue.')
-  }, [agentScene, isLive])
+    resetVendor()
+    return () => { agentToken.current++ }
+  }, [agentScene, labLang, activeSubTab])
+
+  useEffect(() => {
+    if (!drawerOpen || activeSubTab !== 'agent') return
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById('subtab-agent')
+      target?.focus({ preventScroll: true })
+      drawerRef.current?.scrollIntoView({ block: 'start' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [drawerOpen, activeSubTab])
 
   const clearKey = `${labScene}/${labLang}/${labStep}/clear`
   const streetKey = `${labScene}/${labLang}/${labStep}/street`
@@ -396,55 +404,34 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   const handleAgentSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const text = agentInput.trim()
-    if (!text) return
-    setAgentInput('')
-    setAgentMessages(prev => [...prev, { role: 'You', text, kind: 'user' }])
-    if (!isLive) {
-      const meta = SCENES[agentScene]
-      const row = getLesson(labLang, agentScene)[0]
-      setAgentMessages(prev => [...prev, { role: `${meta.vendor} (verified preview)`, text: row.response, gloss: `${row.english} — Live API paused.`, kind: 'vendor' }])
-      return
-    }
-    setAgentStatus('Vendor replying live via sarvam-105b-conversations + Sarvam TTS…')
+    if (!text || !isLive || agentBusy) return
+    const token = ++agentToken.current
+    setAgentBusy(true)
+    setAgentStatus('Waiting for ' + SCENES[agentScene].vendor + '…')
     try {
-      const { data } = await api.postJson('agent-turn', { scene: agentScene, lang: labLang, history: agentHistory, utterance: text, speak: true }, 45000)
-      const reply = String(data.reply || '')
+      const { data } = await api.postJson('agent-turn', {
+        scene: agentScene, lang: labLang, history: recentDialogue(agentHistory), utterance: text, speak: true
+      }, 45000)
+      if (token !== agentToken.current) return
+      const reply = String(data.reply || '').trim()
+      if (!reply) throw Error('Missing vendor reply')
       const gloss = String(data.gloss || '')
-      const latNote = `${data.latencyMs || 0} ms${data.ttsLatencyMs ? ` + ${data.ttsLatencyMs} ms TTS` : ''}`
-      setAgentMessages(prev => [...prev, { role: `${data.vendor} (${data.model} · ${latNote})`, text: reply, gloss, kind: 'vendor' }])
-      setAgentHistory(prev => [...prev, { role: 'user', content: text }, { role: 'assistant', content: reply }])
+      const role = String(data.vendor) + (data.receipt ? ' · Scene price' : ' · 105B Conversations')
+      setAgentMessages(prev => [...prev.slice(-8), { role: 'You', text, kind: 'user' }, { role, text: reply, gloss, kind: 'vendor' }])
+      setAgentHistory(prev => [...prev.slice(-8), { role: 'user', content: text }, { role: 'assistant', content: reply }])
+      setAgentInput('')
+      setAgentStatus('Spoken reply unavailable. You can still read the response.')
       if (typeof data.audioBase64 === 'string' && data.audioBase64) {
         const u = URL.createObjectURL(base64WavToBlob(data.audioBase64))
         onPlayBlobUrl(u)
         setTimeout(() => URL.revokeObjectURL(u), 30000)
+        setAgentStatus('')
       }
-      setAgentStatus('')
     } catch (err) {
-      setAgentStatus((err as { status?: number }).status === 429 ? 'Rate limit reached.' : 'Agent reply unavailable right now.')
-    }
-  }
-
-  const handleCoworkSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const goal = coworkGoal.trim()
-    if (!goal || coworkBusy) return
-    if (!isLive) {
-      setCoworkStatus('Live Cowork planning requires the Live Sarvam API—showing verified Bengaluru Kannada drill from deployed agent gullylingo-street-coach.')
-      return
-    }
-    setCoworkBusy(true)
-    setCoworkStatus(`Planning a 3-step ${coworkCity} (${languages[labLang][0]}) drill via Sarvam Cowork Managed Agent…`)
-    try {
-      const { data, latencyMs, cache } = await api.postJson('cowork-plan', { city: coworkCity, lang: labLang, goal }, 50000)
-      const steps = Array.isArray(data.steps) ? (data.steps as string[]) : []
-      if (steps.length) setCoworkSteps(steps)
-      setCoworkStatus(`Planned live by Sarvam Cowork Managed Agent (${Number(data.latencyMs || latencyMs)} ms${cache === 'hit' ? ' · cached' : ''}).`)
-    } catch (err) {
-      setCoworkStatus((err as { status?: number }).status === 429
-        ? 'Hourly Cowork quota reached—showing verified Bengaluru Kannada drill.'
-        : 'Could not reach Sarvam Cowork right now—verified drill remains available below.')
+      if (token !== agentToken.current) return
+      setAgentStatus((err as { status?: number }).status === 429 ? 'Practice limit reached. Try the saved Hindi round.' : 'No reply arrived. Your message is ready to retry.')
     } finally {
-      setCoworkBusy(false)
+      if (token === agentToken.current) setAgentBusy(false)
     }
   }
 
@@ -463,7 +450,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     }
     setDrawerOpen(true)
     onChangeSubTab(sub)
-    requestAnimationFrame(() => drawerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    requestAnimationFrame(() => drawerRef.current?.scrollIntoView({ block: 'start' }))
   }
 
   // Dedicated Voice Lab / Beta Field Report view matching definitive desktop & mobile references
@@ -633,6 +620,9 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
               >
                 View report
               </button>
+              <button type="button" className="lab-view-report-btn" onClick={() => openReportSection('agent')}>
+                Street practice
+              </button>
             </div>
 
             <div className="lab-verdict-group" role="group" aria-label="Listener verdict">
@@ -662,29 +652,35 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       {drawerOpen && (
         <section ref={drawerRef} className="editorial-panel lab-drawer-panel" aria-label="Sarvam AI Field Instruments">
           <div className="panel-container">
-            <div className="subnav-tabs" role="tablist" aria-label="Field instruments">
+            <div className="subnav-tabs" role="group" aria-label="Practice tools">
               {([
-                ['report', 'Beta Field Report (44 Clips)'],
-                ['prosody', '10-Language Diagnostics & Products'],
-                ['scanner', 'Menu Scanner (Doc AI)'],
-                ['agent', 'Vendor Agent (Live)']
+                ['agent', 'Street practice'],
+                ['prosody', 'Dubbing'],
+                ['report', 'Field report'],
+                ['scanner', 'Scan a menu']
               ] as Array<[LabSubTabId, string]>).map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
-                  role="tab"
                   id={`subtab-${id}`}
-                  aria-selected={activeSubTab === id}
+                  aria-pressed={activeSubTab === id}
                   className={`subnav-btn ${activeSubTab === id ? 'is-active' : ''}`}
-                  onClick={() => onChangeSubTab(id)}
+                  onClick={() => openReportSection(id)}
                 >
                   {label}
                 </button>
               ))}
+              <button type="button" className="subnav-btn lab-return" onClick={() => {
+                setDrawerOpen(false)
+                onChangeSubTab('prosody')
+                window.scrollTo({ top: 0, behavior: 'instant' })
+                document.getElementById('customPhraseInput')?.focus({ preventScroll: true })
+              }}>Back to Voice Lab</button>
             </div>
 
             {activeSubTab === 'prosody' && (
               <div className="lab-stack">
+                <DubComparison play={onPlayBlobUrl} />
                 <section className="editorial-band">
                   <h2>10-Language Transcript vs. Intent Diagnostic Bench</h2>
                   <p className="band-sub">Verified Sarvam outputs showing Gujarati script drift in Saaras rescued by vocabulary-assisted Dictate.</p>
@@ -717,29 +713,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
                 </section>
 
                 <section className="editorial-band">
-                  <h2>11 Integrated Sarvam AI Products &amp; Content Studio Dubbing</h2>
-                  <div className="dub-strip">
-                    <p>
-                      <strong>Content Studio (/dubbing/jobs):</strong> Verified cross-language dubbing job{' '}
-                      <code>{diagnostics.contentStudioDub.sourceLang}</code> → <code>{diagnostics.contentStudioDub.targetLangs.join(', ')}</code>{' '}
-                      · Status: <strong>{diagnostics.contentStudioDub.status}</strong>.
-                    </p>
-                    <button
-                      type="button"
-                      className="btn-secondary-arch btn-xs"
-                      onClick={async () => {
-                        if (!isLive) { setStatusMsg('Live Content Studio dubbing requires the Live Sarvam API.'); return }
-                        try {
-                          const r = await api.postJson('dub', { source: 'hi', targets: ['ta'] })
-                          setStatusMsg(`Content Studio job created: ${r.data.jobId} (${r.data.status})`)
-                        } catch (err) {
-                          setStatusMsg((err as { status?: number }).status === 429 ? 'Daily Content Studio dub quota reached.' : 'Could not create dub job right now.')
-                        }
-                      }}
-                    >
-                      Test live dub job
-                    </button>
-                  </div>
+                  <h2>How GullyLingo uses Sarvam</h2>
                   <div className="products-grid">
                     {PRODUCTS.map((p, i) => (
                       <article key={p.name} className="product-cell">
@@ -825,78 +799,54 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
             )}
 
             {activeSubTab === 'agent' && (
-              <div id="agentView" className="lab-stack">
-                <div className="band-head">
-                  <div>
-                    <h2>Live Street Vendor Voice Agent (sarvam-105b-conversations)</h2>
-                    <p className="band-sub">Talk openly with Mohan, Ravi, or Meera in colloquial Indian speech.</p>
+              <div id="agentView" className="lab-stack practice-desk">
+                <RepairRound play={onPlayBlobUrl} />
+                <CityPractice lang={labLang} isLive={isLive}
+                  plan={(city, language, goal) => api.postJson('cowork-plan', { city, lang: language, goal }, 50000)} />
+                <section className="practice-section" aria-labelledby="openVendorTitle">
+                  <header>
+                    <strong>105B Conversations · {languages[labLang][0]}</strong>
+                    <h2 id="openVendorTitle">Try your own words with {SCENES[agentScene].vendor}</h2>
+                    <p>This fictional conversation uses Sarvam for live replies and speech. Keep personal details out of your message.</p>
+                    {agentScene === 'pharmacy' && <p>For language practice only. Ask a qualified professional about medicines.</p>}
+                  </header>
+                  <div className="practice-actions">
+                    <select aria-label="Choose street vendor" value={agentScene} onChange={e => setAgentScene(e.target.value as SceneId)}>
+                      <option value="chai">Mohan · Mumbai Chai Stall</option>
+                      <option value="auto">Ravi · Bengaluru Auto Stand</option>
+                      <option value="pharmacy">Meera · Neighborhood Medicals</option>
+                    </select>
+                    <button type="button" className="practice-listen" onClick={resetVendor}>Start over</button>
                   </div>
-                  <select aria-label="Choose street vendor" value={agentScene} onChange={e => setAgentScene(e.target.value as SceneId)}>
-                    <option value="chai">Mohan · Mumbai Chai Stall</option>
-                    <option value="auto">Ravi · Bengaluru Auto Stand</option>
-                    <option value="pharmacy">Meera · Neighborhood Medicals</option>
-                  </select>
-                </div>
                 <div id="agentFeed" className="agent-transcript" aria-live="polite">
                   {agentMessages.map((m, idx) => (
                     <div key={idx} className={`agent-turn ${m.kind}`}>
                       <span className="agent-role">{m.role}</span>
-                      <p className="agent-text">{m.text}</p>
+                      <p className="agent-text" lang={tag(labLang)}>{m.text}</p>
                       {m.gloss && <p className="agent-gloss">{m.gloss}</p>}
                     </div>
                   ))}
                 </div>
                 <form id="agentForm" className="inline-type-form" onSubmit={handleAgentSubmit}>
-                  <label htmlFor="agentInput" className="visually-hidden">Say or type anything to the vendor</label>
-                  <input id="agentInput" maxLength={200} autoComplete="off" value={agentInput} onChange={e => setAgentInput(e.target.value)} placeholder="Try: Ek cutting chai, adrak zyada aur cheeni kam..." />
-                  <button type="submit" className="btn-primary-arch btn-compact">Send turn</button>
+                  <label htmlFor="agentInput" className="visually-hidden">Your message to {SCENES[agentScene].vendor}</label>
+                  <input id="agentInput" maxLength={200} disabled={agentBusy || !isLive} autoComplete="off"
+                    value={agentInput} onChange={e => setAgentInput(e.target.value)} placeholder={isLive ? 'Write a reply in ' + languages[labLang][0] : 'Live practice offline'} />
+                  <button type="submit" className="btn-primary-arch" disabled={!isLive || agentBusy || !agentInput.trim()}>
+                    {agentBusy ? 'Waiting…' : 'Send turn'}
+                  </button>
                 </form>
-                {agentStatus && <p id="agentStatus" className="panel-status" role="status">{agentStatus}</p>}
-
-                <section className="editorial-band" aria-labelledby="coworkCoachHeading">
-                  <div className="band-head">
-                    <div>
-                      <h2 id="coworkCoachHeading">Personalize City Street Drill (Sarvam Cowork Managed Agent)</h2>
-                      <p className="band-sub">
-                        Live deployed Managed Agent (<code>gullylingo-street-coach</code>) builds a 3-step local survival drill in {languages[labLang][0]} for any Indian city errand.
-                      </p>
+                <p id="agentStatus" role="status">{agentStatus}</p>
+                <details>
+                  <summary>Read a saved example</summary>
+                  {diagnostics.agentDemos[agentScene].exchanges.map(({ user, reply }, index) => (
+                    <div className="practice-example" key={index}>
+                      <p>You · {user}</p>
+                      <p>{SCENES[agentScene].vendor} · {reply}</p>
                     </div>
-                  </div>
-                  <form id="coworkPlanForm" className="custom-bench-form" onSubmit={handleCoworkSubmit}>
-                    <div className="bench-select">
-                      <label htmlFor="coworkCitySelect">Indian city</label>
-                      <select id="coworkCitySelect" value={coworkCity} onChange={e => setCoworkCity(e.target.value)}>
-                        {['Bengaluru', 'Mumbai', 'Chennai', 'Hyderabad', 'Kolkata', 'Ahmedabad', 'Kochi', 'Pune'].map(c => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="bench-grow">
-                      <label htmlFor="coworkGoalInput">Street situation</label>
-                      <input
-                        id="coworkGoalInput"
-                        maxLength={160}
-                        value={coworkGoal}
-                        onChange={e => setCoworkGoal(e.target.value)}
-                        placeholder="e.g. Negotiate an auto meter near Indiranagar metro"
-                      />
-                    </div>
-                    <button type="submit" id="coworkPlanBtn" className="btn-primary-arch btn-compact" disabled={coworkBusy}>
-                      {coworkBusy ? 'Planning…' : 'Plan 3-step drill'}
-                    </button>
-                  </form>
-                  {coworkSteps.length > 0 && (
-                    <ol className="cowork-steps-list">
-                      {coworkSteps.map((st, idx) => (
-                        <li key={idx} className="cowork-step-item">
-                          <span className="col-num">0{idx + 1}</span>
-                          <span>{st}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                  {coworkStatus && <p id="coworkStatus" className="panel-status" role="status">{coworkStatus}</p>}
+                  ))}
+                </details>
                 </section>
+                <DubComparison play={onPlayBlobUrl} />
               </div>
             )}
           </div>

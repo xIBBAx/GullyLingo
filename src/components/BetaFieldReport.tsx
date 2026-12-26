@@ -36,7 +36,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
   const [exportStatus, setExportStatus] = useState('')
   const [hoveredSweep, setHoveredSweep] = useState<string | null>(null)
 
-  // Compute trailing silence min-max range strictly from empirical field-study.json prosodySweep!
+  // Measure both quiet edges outside the active speech span.
   const silenceRanges = useMemo(() => {
     return fieldStudy.prosodySweep.map(sw => {
       const pads = sw.runs.map(r => Number(r.paddingPct))
@@ -189,8 +189,8 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
             <div className={`report-charts-grid ${showTimingChart && showCodemixChart ? 'is-two-col' : 'is-single-col'}`}>
               {showTimingChart && (
                 <section className="report-chart-col" aria-labelledby="timingChartTitle">
-                  <h2 id="timingChartTitle" className="chart-heading"><em>Trailing silence in short prompts</em></h2>
-                  <div className="range-chart" role="list" aria-label="Trailing silence percentage range across 4 languages">
+                  <h2 id="timingChartTitle" className="chart-heading"><em>Quiet edges in short prompts</em></h2>
+                  <div className="range-chart" role="list" aria-label="Leading and trailing padding range across 4 languages">
                     {silenceRanges.map(item => {
                       const leftPct = Math.max(0, Math.min(100, (item.minPct / 60) * 100))
                       const widthPct = Math.max(4, Math.min(100 - leftPct, ((item.maxPct - item.minPct) / 60) * 100))
@@ -205,7 +205,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                           onMouseLeave={() => setHoveredSweep(null)}
                           onFocus={() => setHoveredSweep(item.code)}
                           onBlur={() => setHoveredSweep(null)}
-                          aria-label={`${item.language}: ${item.minPct.toFixed(1)}% to ${item.maxPct.toFixed(1)}% trailing silence padding`}
+                          aria-label={`${item.language}: ${item.minPct.toFixed(1)}% to ${item.maxPct.toFixed(1)}% combined edge padding`}
                         >
                           <span className="range-lang">{item.language}</span>
                           <span className="range-val">{item.minPct.toFixed(1)}% – {item.maxPct.toFixed(1)}%</span>
@@ -375,7 +375,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                 </span>
                 <div className="outcome-actions">
                   <button type="button" className="btn-secondary-arch btn-xs" onClick={onOpenScanner}>Open Live Menu Scanner</button>
-                  <button type="button" className="btn-secondary-arch btn-xs" onClick={onOpenAgent}>Open Vendor Voice Agent</button>
+                  <button type="button" className="btn-secondary-arch btn-xs" onClick={onOpenAgent}>Try street practice</button>
                 </div>
               </div>
             </div>

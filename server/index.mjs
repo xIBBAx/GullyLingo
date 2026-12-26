@@ -6,7 +6,7 @@ import {
   ready, PRODUCT_CATALOG, talk, talkCustom, listen, judge, fault,
   translateHint, transliterateLine, detectLanguageScript,
   decideIntent, dictate, culturalNote, semanticSimilarity,
-  scanStreetCard, agentTurn, createDubJob, getDubStatus, liveTurn, coworkPlan
+  scanStreetCard, agentTurn, liveTurn, coworkPlan
 } from './sarvam.mjs'
 
 export function pageWithOrigin(html, base) {
@@ -68,10 +68,6 @@ export function createServer() {
         if (req.headers['sec-fetch-site'] === 'cross-site') throw fault(403)
         if (url.pathname === '/api/status' && req.method === 'GET') return json(200, { ready })
         if (url.pathname === '/api/capabilities' && req.method === 'GET') return json(200, { ready, productCount: PRODUCT_CATALOG.length, products: PRODUCT_CATALOG })
-        if (url.pathname.startsWith('/api/dub/') && req.method === 'GET') {
-          if (req.headers['x-gullylingo'] !== '1') throw fault(403)
-          return json(200, await getDubStatus(url.pathname.slice('/api/dub/'.length)))
-        }
         if (req.method !== 'POST') throw fault(405)
         if (req.headers['x-gullylingo'] !== '1') throw fault(403)
         const from = req.socket.remoteAddress, now = Date.now()
@@ -135,14 +131,14 @@ export function createServer() {
           }
           return json(200, r)
         }
-        if (url.pathname === '/api/dub') return json(200, await createDubJob(body.source || 'hi', body.targets || ['ta']))
+        if (url.pathname === '/api/dub') throw fault(ready ? 404 : 503)
         if (url.pathname === '/api/cowork-plan') return json(200, await coworkPlan({ city: body.city || 'Bengaluru', lang: body.lang || 'kn', goal: body.goal || '' }))
         throw fault(404)
       }
 
       if (!['GET', 'HEAD'].includes(req.method)) throw fault(405)
       const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1)
-      if (!/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|scenes\/[\w/-]+\.(?:avif|webp|png|jpg|webm|mp4)|index\.html|share\.png|icon\.svg|icon-192\.png|icon-512\.png|manifest\.webmanifest|sw\.js|robots\.txt|sitemap\.xml|llms\.txt)$/.test(rel)) throw fault(404)
+      if (!/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|practice\/chai-[\w-]+\.wav|scenes\/[\w/-]+\.(?:avif|webp|png|jpg|webm|mp4)|index\.html|share\.png|icon\.svg|icon-192\.png|icon-512\.png|manifest\.webmanifest|sw\.js|robots\.txt|sitemap\.xml|llms\.txt)$/.test(rel)) throw fault(404)
       const file = path.resolve(root, rel)
       if (!file.startsWith(root) || !types[path.extname(file)] || !fs.existsSync(file)) throw fault(404)
       const buffer = rel === 'index.html' ? Buffer.from(pageWithOrigin(fs.readFileSync(file, 'utf8'), process.env.PUBLIC_ORIGIN)) : fs.readFileSync(file)

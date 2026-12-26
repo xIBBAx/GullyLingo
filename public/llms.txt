@@ -11,6 +11,7 @@
 - **X (Twitter):** https://x.com/Ibrahimsultan__
 
 ## Live App & Key Routes
+- Street practice, Voice Agents, Cowork and dubbing: https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi
 - Mumbai Chai Stall (default): https://xibbax.github.io/GullyLingo/
 - Bengaluru Auto Stand (Kannada): https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en
 - Neighborhood Medicals Pharmacy: https://xibbax.github.io/GullyLingo/?scene=pharmacy&speak=hi&hints=en
@@ -28,6 +29,6 @@
 6. **Dictate** (`/v2/dictate`, `dictate-v1`): Vocabulary-assisted street dictation rescuing live script and code-mix drift (including Gujarati `Gujr`, Marathi, and Bengali).
 7. **Token Factory** (`gemma4`, `embeddinggemma-2`): Grounded regional Indian street etiquette tips and 768-dim semantic phrase similarity.
 8. **Document AI** (`/doc-ai/v1/job/parse`): Live street menu, auto tariff card, and pharmacy slip OCR turning photos into playable ordering rounds.
-9. **Voice Agents (Samvaad)** (`sarvam-105b-conversations` + Samvaad Hindi Chai Agent `GullyLingo--d8ff1234-0d88`): Multi-turn colloquial street vendor voice dialogue.
-10. **Content Studio** (`/dubbing/jobs`): Voice-cloned cross-language dubbing for street dialogue clips (`hi-IN` to `ta-IN`).
+9. **Voice Agents** (Samvaad) provided a simulated Hindi conversation for the quantity-correction exercise. Open dialogue uses 105B Conversations separately.
+10. **Content Studio** dubbed the saved Hindi tea-stall greeting into Tamil. Both the original and completed export are playable.
 11. **Cowork (Managed Agents)** (`https://chat.sarvamclaw.sarvam.ai/v1/responses`, deployed agent `gullylingo-street-coach`): Personalized 3-step city survival drill planner + Beta Field Study QA audit.

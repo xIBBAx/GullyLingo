@@ -1,48 +1,49 @@
 # GullyLingo
 
-**[Play GullyLingo in your browser](https://xibbax.github.io/GullyLingo/)** · [Offline Pocket Survival Kit](https://xibbax.github.io/GullyLingo/?scene=pocket) · [Try Bengaluru Auto Fare](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en) · [Open the Live Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab) · [Read the 44-Clip Beta Field Report](https://xibbax.github.io/GullyLingo/?scene=report)
+[Play in your browser](https://xibbax.github.io/GullyLingo/) · [Watch the captioned 28-second demo](https://x.com/Ibrahimsultan__/status/2136692497296613812) · [Read the study](https://xibbax.github.io/GullyLingo/?scene=report)
 
-I’m **[Ibrahim Sultan](https://ibrahimsultan.com/)**, an AI/ML systems engineer and full-stack WebGL developer. I built **GullyLingo** solo for the **Sarvam Year-End Hackathon 2026** (Beta Testers track) to solve a simple, everyday problem across India: surviving the 30 seconds *after* you say hello—asking for less sugar at a Mumbai chai tapri, politely insisting on the meter at a Bengaluru auto stand, or double-checking whether a fever tablet goes after food at a local chemist.
+You know how to ask for tea. Can you change two cups to one, keep the sugar low and catch the price when the vendor answers?
 
-![Mohan at his Mumbai stall and a Hindi phrase card](public/share.png)
+I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo for the Beta Testers track of the Sarvam Year-End Hackathon 2026. It lets people rehearse the next thirty seconds of a conversation before they need it. Hear a line slowly and at street speed, try a reply, then see what the other person understood. No account or microphone is required for the guided rounds.
 
-## Three living cinematic Indian street scenes × 10 languages
+![Mohan at the Mumbai chai stall with a Hindi practice line](public/share.png)
 
-Play directly on your phone or laptop—no account, no login, no microphone required, with living painterly 2.5D cinema artwork (seamless **Mode A** video plates + **Mode B** GPU-accelerated PixiJS v8 / Canvas 2D depth layers) and **automatic offline fallback**:
+## Try it in one minute
 
-1. **Mumbai Chai Stall (`chai`)** — Mohan pouring steaming cutting chai behind his weathered teal stall (`idle`, attentive `listening`/`speaking`, and warm approving `success` cinema loops). Order a ₹10 cutting chai, dial back the sugar, and ask for the total.
-2. **Bengaluru Auto Stand (`auto`)** — Ravi inside his sunlit Indiranagar auto-rickshaw with a live synchronized digital fare meter LCD (`₹ 00.00` → `₹ 30.00` green meter ON, or `₹ 150?` alert on flat-rate traps). Politely insist on the meter and confirm the Indiranagar Metro drop.
-3. **Neighborhood Medicals (`pharmacy`)** — Pharmacist Meera behind a sunlit glass apothecary counter with progressive visual confirmation: Paracetamol 500mg prompt, `DOSAGE VERIFIED · 1-0-1 After food` slip, and `MEERA MEDICALS · Paid · GST Bill ₹32` receipt card.
+1. [Correct a tea order in Hindi](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi). Listen to Mohan, change two teas to one and check the bill. The exercise comes from an actual **Sarvam Voice Agents** simulation.
+2. On the same screen, choose **Chennai**. Rehearse the correction in Tamil, then use **Sarvam Cowork** to plan your own errand. Listen to the original Hindi line and the completed Tamil **Content Studio** dub.
+3. [Ask for the meter in Kannada](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en). Decline ₹150 and confirm the destination. Try a wrong reply and recover.
+4. [Open Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab) to compare speech delivery, or [save a Pocket pack](https://xibbax.github.io/GullyLingo/?scene=pocket) before losing signal.
 
-Every scene speaks all **10 Indian languages**: **Hindi, Marathi, Tamil, Kannada, Telugu, Malayalam, Bengali, Gujarati, Punjabi, and Odia**, backed by **360 verified Sarvam TTS WAV clips** (`3 scenes × 10 languages × 3 turns × 4 takes`), plus independent home-language hints.
+[How I tested the correction](docs/STREET_PRACTICE.md) · [44-clip study data](src/field-study.json) · [Speech measurements](BENCHMARK.md) · [Cinematic plates](docs/VIDEO_PLATES_WORKFLOW.md)
 
-## Architecture, live Cloudflare Worker proxy & all 11 Sarvam AI integrations
+## What works where
 
-Every official Sarvam Year-End Hackathon product listed below (**11 / 11**) powers a real, tested route in both the local Node server (`server/sarvam.mjs`, `server/index.mjs`) and the **zero-dependency Cloudflare Workers live proxy** (`worker/index.mjs`, with encrypted Worker secrets, deterministic KV caching, per-IP rate limits, daily global credit-unit cap, and seamless automatic fallback to 360 verified offline WAVs so public demos never break):
+- **Three scenes** cover a [Mumbai chai stall](https://xibbax.github.io/GullyLingo/), [Bengaluru auto stand](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn) and [fictional pharmacy](https://xibbax.github.io/GullyLingo/?scene=pharmacy). They are speaking exercises. Prices and prescriptions are fictional. Ask a qualified professional for medical advice.
+- **Ten spoken languages** are Hindi, Marathi, Tamil, Kannada, Telugu, Malayalam, Bengali, Gujarati, Punjabi and Odia. Choose hints independently. Native script, Romanized lines and English meanings support different reading levels.
+- **Online** features include microphone feedback, open-ended vendor dialogue, custom speech, uploaded menus and new city drills. Audio, text or an uploaded board is sent to the Worker and relevant Sarvam services. Avoid personal or sensitive information. Limits apply.
+- **Offline** use starts with saving a city in Pocket while connected. Each saved pack includes six phrases with twelve audio clips. The public build has 360 scene clips on demand. Saving one pack does not download the entire library or every video.
 
-- **Live Mic Mode across all 3 scenes (`/api/live-turn`):** Hold-to-speak runs **Saaras** + **Dictate** in parallel (highlighting live script diffs via **Text-LID**), scores intent & politeness via **Sarvam Prism** + **Sarvam 105B**, and speaks back live via **Voice Agents** + **Sarvam's latest TTS model** with measured per-stage latency telemetry.
-- **Live Street Menu / Auto Fare-Card / Medicine Strip Scanner (`/api/scan-menu`):** Upload or snap any real street photo -> **Document AI** extracts items & prices -> **Mayura Translate & Transliterate** builds the ordering line & spoken guide -> hear it live via Sarvam TTS and complete an interactive in-modal ordering round.
-- **Live Custom Phrase A/B Bench (`/api/say-custom`):** Type any custom Hinglish/Tanglish/Kanglish/native line (up to 120 chars) in Voice Lab to synthesize Textbook vs. Street live and inspect real decoded PCM waveforms and silence-padding ratios.
-- **Personalize City Street Drill via Sarvam Cowork Managed Agent (`/api/cowork-plan`):** Pick any Indian city, language, and errand inside Voice Lab → Vendor Agent & Cowork to generate a 3-step custom street survival drill from our deployed **Sarvam Cowork Managed Agent** (`gullylingo-street-coach`).
-- **“Just Moved Here” Offline Pocket Survival Kit & Installable PWA (`?scene=pocket`):** Pick Bengaluru, Mumbai, Chennai, Hyderabad, Kolkata, or Ahmedabad, save a compact ~1.1 MB offline audio pack (12 verified Sarvam street WAVs) to your phone via Service Worker + Cache Storage, and play phrases aloud or flash a high-contrast **"Show Big" counter card** with zero cellular signal.
-- **Interactive Beta Field Report (`?scene=report`):** Explores our reproducible 44-clip, 10-language study (`npm run field-study` -> `src/field-study.json`) with downloadable JSON/Markdown findings.
+## How the eleven Sarvam products fit together
 
-```mermaid
-flowchart LR
-  User["Learner (Voice / Tap / Type / Menu Photo / City Goal)"] --> UI["GullyLingo Cinema Web App (3 Living Scenes + Voice Lab + Pocket PWA)"]
-  UI -->|"/api/say & /api/say-custom"| TTS["1. Bulbul / Sarvam's latest TTS model (Textbook vs Street WAVs)"]
-  UI -->|"/api/listen"| STT["2. Saaras (Raw Multilingual ASR)"]
-  UI -->|"/api/dictate"| Dictate["6. Dictate (Custom Street Vocab ASR Rescue)"]
-  STT --> Coach["3. Sarvam 105B (Pragmatic Street Coach)"]
-  Dictate --> Coach
-  UI -->|"/api/decide"| Prism["5. Sarvam Prism (Calibrated Intent + Politeness + Repair)"]
-  UI -->|"/api/translate /transliterate /detect-language"| Mayura["4. Mayura / Sarvam Translate (Hints, Spoken Romanization, Text-LID)"]
-  UI -->|"/api/culture /similarity"| TF["7. Token Factory (gemma4 Etiquette + embeddinggemma-2 Similarity)"]
-  UI -->|"/api/scan-menu"| DocAI["8. Document AI (Street Menu & Fare-Card OCR -> Playable Round)"]
-  UI -->|"/api/agent-turn"| Agent["9. Voice Agents / Samvaad (sarvam-105b-conversations + Samvaad Agent)"]
-  UI -->|"/api/dub"| Studio["10. Content Studio (Voice-Preserved Cross-Language Dubbing)"]
-  UI -->|"/api/cowork-plan"| Cowork["11. Cowork / Managed Agents (gullylingo-street-coach City Drill Planner)"]
-```
+React and TypeScript render five environments from 18 desktop and mobile video plates. Static artwork and a depth-rendered fallback cover missing media. The public site uses a [Cloudflare Worker](worker/README.md) with server-side credentials, rate limits and a cache. The [local Node server](server/index.mjs) provides a development alternative.
+
+~~~mermaid
+flowchart TD
+  Learner["Listen, tap, type or speak"] --> Scene["Guided scene or Voice Lab"]
+  Scene -->|speech| Input["Saaras and Dictate"]
+  Input --> Language["Mayura and script detection"]
+  Language --> Coach["105B and Prism"]
+  Coach --> Reply["105B Conversations or a scene receipt"]
+  Reply --> Speech["Sarvam speech synthesis"]
+  Scene -->|menu| Scan["Document AI and Mayura"]
+  Scene -->|errand| Drill["Cowork managed agent"]
+  Scene -->|study| Study["Token Factory notes and embeddings"]
+  Test["Voice Agents simulation"] -->|saved dialogue| Repair["Order correction exercise"]
+  Studio["Content Studio export"] -->|Hindi and Tamil| Repair
+  Scene --> Repair
+  Scene --> Saved["Pocket audio in browser storage"]
+~~~
 
 | # | Sarvam Product | Real Endpoint / Model | What it powers in GullyLingo | Code |
 |---:|---|---|---|---|
@@ -50,23 +51,21 @@ flowchart LR
 | 2 | **Saaras** | `POST /speech-to-text` (`saaras:v4`) | Live learner speech transcription + 30-example Transcript-vs-Intent diagnostic | [server/sarvam.mjs](server/sarvam.mjs), [server/check-examples.mjs](server/check-examples.mjs) |
 | 3 | **Sarvam 105B** | `POST /v2/chat/completions` (`sarvam-105b`) | Pragmatic street coach judging meaning without penalizing accent or script | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
 | 4 | **Mayura / Sarvam Translate** | `POST /translate`, `/transliterate`, `/text-lid` | Independent home-language hints (`mayura:v1`), spoken Romanization guides, and automated script-mismatch detection (`Text-LID`) | [server/sarvam.mjs](server/sarvam.mjs), [server/translate.mjs](server/translate.mjs) |
-| 5 | **Sarvam Prism** | `POST /v2/systemone` (`sarvam-prism`) | Calibrated intent probabilities (`choice`), 5-level street politeness (`score`), comprehension check (`noul`), and disagreement repair cues | [server/sarvam.mjs](server/sarvam.mjs), [src/diagnostics.json](src/diagnostics.json) |
-| 6 | **Dictate** | `POST /v2/dictate` (`dictate-v1`) | Clean street dictation with scene custom vocabularies—directly rescues Gujarati, Marathi, and Bengali script corruption | [server/sarvam.mjs](server/sarvam.mjs), [src/scenes.js](src/scenes.js) |
+| 5 | **Sarvam Prism** | `POST /v2/systemone` (`sarvam-prism`) | Model-estimated intent probabilities (`choice`), 5-level street politeness (`score`), comprehension check (`noul`), and disagreement repair cues | [server/sarvam.mjs](server/sarvam.mjs), [src/diagnostics.json](src/diagnostics.json) |
+| 6 | **Dictate** | `POST /v2/dictate` (`dictate-v1`) | Scene-specific vocabulary supplies a second transcription for comparison | [server/sarvam.mjs](server/sarvam.mjs), [src/scenes.js](src/scenes.js) |
 | 7 | **Token Factory** | `POST /v2/chat/completions` (`gemma4`), `/v2/embeddings` (`embeddinggemma-2`) | Grounded regional street etiquette notes (`gemma4`) + 768-dim cosine phrase similarity (`embeddinggemma-2`) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
 | 8 | **Document AI** | `POST /doc-ai/v1/job/parse` | Scans street menus, Bengaluru auto tariff cards, and pharmacy slips (plain blocks & HTML tables) into instant playable ordering rounds | [server/sarvam.mjs](server/sarvam.mjs), [src/components/MenuScannerModal.tsx](src/components/MenuScannerModal.tsx) |
-| 9 | **Voice Agents (Samvaad)** | `POST /v2/chat/completions` (`sarvam-105b-conversations`) + Samvaad agent (`GullyLingo--d8ff1234-0d88`) | Live colloquial multi-turn vendor conversation loop with Mohan, Ravi, and Meera + verified Hindi chai order-correction voice agent | [server/sarvam.mjs](server/sarvam.mjs), [src/components/VoiceLabPanel.tsx](src/components/VoiceLabPanel.tsx) |
-| 10 | **Content Studio** | `POST /dubbing/jobs` | Creates and tracks voice-cloned cross-language dubbing jobs (`hi-IN → ta-IN`) for street dialogue clips | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
-| 11 | **Cowork (Managed Agents)** | `POST https://chat.sarvamclaw.sarvam.ai/v1/conversations` & `/v1/responses` (`gullylingo-street-coach`) | Deployed Managed Agent generating 3-step custom city street survival drills + Cowork Beta Field Study QA audit | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs), [src/components/VoiceLabPanel.tsx](src/components/VoiceLabPanel.tsx) |
+| 9 | **Voice Agents** | Samvaad automated tests | The Hindi role-play uses a simulated conversation with Mohan. Open vendor chat uses 105B Conversations separately. | [Exercise](src/components/PracticeDesk.tsx), [test evidence](docs/STREET_PRACTICE.md) |
+| 10 | **Content Studio** | Dubbing jobs, audio export | Play the original Hindi invitation and the completed Tamil audio side by side. | [Dubbing client](server/sarvam.mjs), [export](public/practice/chai-dub-ta.wav) |
+| 11 | **Cowork** | Managed Agents conversations and streamed responses | A deployed agent turns a city, language and errand into three spoken steps. Chennai and Bengaluru examples are included. | [Live route](worker/index.mjs), [practice](src/components/CityPractice.tsx) |
 
-## Five real findings from our Beta Testers Voice Lab & Field Study
+## What the speech study changed
 
-Everything below is reproducible, inspectable live inside the **Voice Lab** (`?scene=lab`) and **Field Report** (`?scene=report`) tabs, and documented in full in [BENCHMARK.md](BENCHMARK.md):
-
-1. **Length-dependent silence padding (`4.0%` vs. up to `58.3%`):** Across 20 two-clause street sentences (~3–4 s) in all 10 languages, silence padding averaged just **4.0%**. In our 4-language 2×3 factorial sweep on short 3-word prompts, however, Hindi spiked to **38.6–58.3%** (`1,386 ms` silence in `2,378 ms`) and Malayalam hit **28.0–45.3%**, while Gujarati (`8.6–11.0%`) and Tamil (`8.7–10.5%`) stayed compact—explaining why 20 of 90 fast Street clips ran longer than Textbook clips.
-2. **Sarvam's latest TTS model thrives on real Indian street code-switching:** All 10 Hinglish/Kanglish/Tanglish/Gujlish/Marathi-Eng/Manglish/Tenglish/Benglish/Punglish/Odia-Eng sentences passed 10/10 round-trip intent verification with **82.7%** average Prism `understood` probability (vs. **81.1%** pure native script; Malayalam Manglish jumped `+17.9` pts).
-3. **Dual-pass Saaras + Dictate rescues live script drift:** On Gujarati Turn 1, Saaras output merged Devanagari (`"एक कटिंग चापो।"` -> Prism `understood` fell from `94.7% → 32.4%`) while Dictate restored `"એક કટિંગ ચા આપો."` (`Gujr`). In our 10-language code-switch study, Saaras also drifted Marathi-Eng to `hi-IN` (`जवल`, `Text-LID: null`) and Bengali-Eng to `en-IN` `"Sugar Comb"` (`62.9%`)—both rescued to native scripts by Dictate with street vocabulary.
-4. **Mayura literal homonym & idiom flips:** Back-translating Marathi and Telugu auto-meter requests flipped `"meter"` into `"take/stop the metro"`, Tamil `"Anna"` became `"Beta"`, and Gujarati/Bengali/Punjabi `"cutting chai"` lost `"tea"`. Pairing Mayura with reviewed street glosses + Prism intent scoring prevents real-world confusion.
-5. **Cross-API Odia language-code split (`od-IN` vs. `or-IN`):** `/text-to-speech`, `/translate`, and `/transliterate` accept `od-IN`, whereas `/v2/dictate` returns `HTTP 400` on `od-IN` and requires `or-IN`. Both `server/sarvam.mjs` and `worker/index.mjs` normalize this cleanly.
+- **Timing.** Twenty longer prompts averaged 4.0% padding around the active speech span. The six short Hindi takes ranged from 10.9% to 58.3%. One 2,378 ms clip contained only 992 ms between the first and last active windows. The app separates duration from this speech span.
+- **Code-switching.** In ten paired examples, average Prism understanding scores after Saaras were 82.7% for mixed-language phrases and 81.1% for native script. These are model scores on synthetic samples. They do not measure human comprehension.
+- **Repair.** A Gujarati tea request came back in Devanagari through Saaras. Vocabulary-assisted Dictate returned Gujarati. Comparing scripts and intent provides more useful feedback than a transcript match alone.
+- **Translation.** Some meter requests came back as references to the metro. The lesson keeps its own English meaning beside the translation.
+- **Odia.** Speech and translation use the language code `od-IN`. Dictate uses `or-IN`.
 
 ### Measured API latencies (local Windows development machine, Dec 25–26, 2026)
 
@@ -93,7 +92,9 @@ npm run build
 npm start
 ~~~
 
-Open **[http://127.0.0.1:4173/](http://127.0.0.1:4173/)**. Without credentials, practice mode stays playable via phrase taps and all pre-verified diagnostic panels work offline. To enable live APIs for all 11 Sarvam products, add an ignored `.private/.env.local` file (or set `SARVAM_ENV_FILE` to its absolute path) and restart `npm start`:
+Open **[http://127.0.0.1:4173/](http://127.0.0.1:4173/)**. Without credentials you can tap through guided practice, read the study, play the included Hindi and Tamil exercise and use both saved drills. The full scene library is hosted in the [public release](https://xibbax.github.io/GullyLingo/).
+
+For live calls, add the appropriate credentials to the ignored file `.private/.env.local` or set `SARVAM_ENV_FILE` to its absolute path. Restart `npm start`. Use your own deployed Cowork agent ID if you want custom drills. The included Voice Agents test and Content Studio export require no live key.
 
 | Server environment variable | Value / notes |
 |---|---|
@@ -105,25 +106,25 @@ Open **[http://127.0.0.1:4173/](http://127.0.0.1:4173/)**. Without credentials, 
 | `SARVAM_PRISM_MODEL` | Optional override (defaults to `sarvam-prism`) |
 | `SARVAM_DICTATE_MODEL` | Optional override (defaults to `dictate-v1`) |
 | `SARVAM_OPEN_MODEL` | Optional Token Factory override (defaults to `gemma4`) |
-| `SARVAM_AGENT_MODEL` | Optional Voice Agents override (defaults to `sarvam-105b-conversations`) |
-| `SARVAM_COWORK_AGENT_ID` | Optional Cowork Managed Agent ID (defaults to deployed `gullylingo-street-coach`) |
+| `SARVAM_AGENT_MODEL` | Optional conversation model override (defaults to `sarvam-105b-conversations`) |
+| `SARVAM_COWORK_AGENT_ID` | ID of a Cowork managed agent accessible to your key |
 | `PUBLIC_ORIGIN` | Optional HTTPS origin for canonical/OG URLs |
 
-## Verification & static build
+## Verification and release
+
+For local development, `npm test`, `npm run typecheck` and `npm run build` need no paid calls. The release commands below have different prerequisites. The site packager expects the 360 render files in `.private/release-audio/`. Generating missing audio or study material with `npm run voices` or `npm run field-study` uses your Sarvam account and may consume credits.
 
 ~~~sh
 npm test            # Runs all local automated unit, server & Cloudflare Worker tests (0 paid calls)
 npm run benchmark   # Prints PCM clip duration & -40 dBFS active span for local Hindi clips
 npm run field-study # Re-runs the 44-clip 10-language empirical Beta Field Study
 npm run build       # Builds the Node server frontend bundle (dist/)
-npm run build:worker# Bundles the zero-dependency Cloudflare Worker proxy (dist-worker/worker.mjs)
+npm run build:worker # Bundles the zero-dependency Cloudflare Worker proxy (dist-worker/worker.mjs)
 npm run site        # Builds the zero-key GitHub Pages release (dist-site/) with all 360 verified WAVs
 ~~~
 
-## Craft, accessibility & licenses
+## Craft and accessibility
 
-- **Cinema Editorial visual craft:** Warm Indian parchment (`#F6F1E7`), forest emerald (`#244634`), sage wash (`#E8EBDD`), and warm terracotta (`#9E3A1B`), paired with self-hosted **Newsreader** and **Atkinson Hyperlegible Next** fonts (zero third-party font CDNs).
-- **Accessible by default:** Semantic landmarks, skip link, keyboard-navigable `tablist` scenes, native `<dialog closedby="any">` with press-and-release outside light-dismiss and scroll-chaining containment, `min-block-size: 44px` phone touch targets, WCAG 2.2.2 motion pause toggle, `prefers-reduced-motion` support, and automatic PixiJS v8 / Canvas 2D fallback.
-- **Licenses:** Newsreader ([SIL OFL](licenses/Newsreader-OFL.txt)), Atkinson Hyperlegible Next ([SIL OFL](licenses/AtkinsonHyperlegibleNext-OFL.txt)), PixiJS ([MIT](licenses/PixiJS-MIT.txt)), React ([MIT](licenses/React-MIT.txt)), and GSAP ([Standard License](licenses/GSAP-LICENSE.txt)).
+The cinema views use Newsreader and Atkinson Hyperlegible Next. Keyboard controls, text alternatives, native dialogs, motion controls and microphone-free practice support different ways to play. Artwork and videos use the [documented production workflow](docs/VIDEO_PLATES_WORKFLOW.md). Third-party notices cover [Newsreader](licenses/Newsreader-OFL.txt), [Atkinson Hyperlegible Next](licenses/AtkinsonHyperlegibleNext-OFL.txt), [PixiJS](licenses/PixiJS-MIT.txt), [React](licenses/React-MIT.txt) and [GSAP](https://gsap.com/standard-license/).
 
 Built solo with AI coding assistance by **[Ibrahim Sultan](https://ibrahimsultan.com/)** · [GitHub](https://github.com/xIBBAx) · [LinkedIn](https://www.linkedin.com/in/-ibrahim-sultan/) · [X](https://x.com/Ibrahimsultan__)

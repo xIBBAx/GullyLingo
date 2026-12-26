@@ -768,11 +768,14 @@ export const App: React.FC = () => {
                 key={`m-${t.id}`}
                 type="button"
                 role="tab"
+                aria-label={t.label}
                 aria-selected={topTab === t.id}
                 className={`nav-tab ${topTab === t.id ? 'is-active' : ''}`}
                 onClick={() => selectTopTab(t.id)}
               >
-                {t.label}
+                {t.id === 'chai' || t.id === 'auto' ? (
+                  <>{t.id === 'chai' ? 'Chai' : 'Auto'}<span className="mobile-scene-suffix">{t.id === 'chai' ? ' Stall' : ' Stand'}</span></>
+                ) : t.label}
               </button>
             ))}
           </div>

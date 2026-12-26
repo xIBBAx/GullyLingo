@@ -1,9 +1,9 @@
 {
   "name": "gullylingo",
-  "version": "0.2.0",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
-  "description": "Practice real Indian street conversations across 3 scenes and 10 languages with 10 Sarvam AI products. Built by Ibrahim Sultan.",
+  "description": "Practise a tea order, a metered ride and a pharmacy visit in ten Indian languages. A voice-first learning app by Ibrahim Sultan.",
   "author": "Ibrahim Sultan <https://ibrahimsultan.com/>",
   "engines": {
     "node": ">=22.12"
