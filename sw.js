@@ -1,7 +1,7 @@
 // Each release installs as a unit. An interrupted update leaves the previous
 // HTML and its matching bundles intact. City recordings survive all upgrades.
 const SHELL_PREFIX = 'gullylingo-shell-'
-const SHELL_CACHE = SHELL_PREFIX + '8cb6aad0c8cf5030'
+const SHELL_CACHE = SHELL_PREFIX + '74ed7c6dbedd7f35'
 const POCKET_CACHE = 'gullylingo-pocket-v1'
 const SHELL_FILES = [
   './index.html',
@@ -9,14 +9,14 @@ const SHELL_FILES = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  "./assets/index-by01pyhR.js",
-  "./assets/index-BOfmsVBe.css",
+  "./assets/index-QhjGs6R9.js",
+  "./assets/index-B36PBuAs.css",
   "./assets/modulepreload-polyfill-BnyTyFZV.js",
-  "./assets/PocketPanel-p3VxpFFw.js",
-  "./assets/PocketPanel-EQ217u0Y.css",
+  "./assets/PocketPanel-3TECZARW.js",
+  "./assets/PocketPanel-CMwN8Fhu.css",
   "./assets/study-audio-7YiLD-Wn.js",
-  "./assets/VoiceLabPanel-CgBku88_.js",
-  "./assets/VoiceLabPanel-CWTT_PkG.css",
+  "./assets/VoiceLabPanel-CMzrPopg.js",
+  "./assets/VoiceLabPanel-OptJGw-e.css",
   "./assets/atkinson-hyperlegible-next-latin-400-normal-FfmJh7DR.woff2",
   "./assets/atkinson-hyperlegible-next-latin-700-normal-Dpiyiu63.woff2",
   "./assets/newsreader-latin-400-italic-CEihAR-f.woff2",
