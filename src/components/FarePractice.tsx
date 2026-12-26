@@ -39,6 +39,9 @@ export function FarePractice({ lang, hints, watch }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   const prevStep = useRef(0)
   const feedback = useRef<HTMLParagraphElement>(null)
+  const meaningToggle = useRef<HTMLButtonElement>(null)
+  const practiceCue = useRef<HTMLParagraphElement>(null)
+  const playbackError = useRef<HTMLParagraphElement>(null)
   const audio = useStudyPlayback<Track>(watch, 'Audio unavailable. Reconnect or continue with the written lines.')
   const question = fareQuestions[step]
   const prompt = step === 0 ? 'opening' : 'full'
@@ -93,6 +96,16 @@ export function FarePractice({ lang, hints, watch }: Props) {
     if (hint) feedback.current?.scrollIntoView({ block: 'nearest' })
   }, [hint])
 
+  useLayoutEffect(() => {
+    const toggle = meaningToggle.current
+    if (toggle?.matches(':focus')) toggle.scrollIntoView({ block: 'nearest' })
+  }, [showMeaning])
+
+  useLayoutEffect(() => {
+    if (dialogue) practiceCue.current?.scrollIntoView({ block: 'nearest' })
+    if (audio.failed) playbackError.current?.scrollIntoView({ block: 'nearest' })
+  }, [dialogue, audio.failed])
+
   function control(kind: Track, text: string, primary = false) {
     return <button type="button" className={primary ? 'btn-primary-arch' : 'order-text-button'}
       onClick={() => say(kind)}>{audio.active === kind ? 'Stop audio' : text}</button>
@@ -115,6 +128,7 @@ export function FarePractice({ lang, hints, watch }: Props) {
               <p id="fareMeaning" aria-live="polite"><strong>Ravi</strong>{showMeaning || complete
                 ? <span lang={familiar ? tag(hints) : 'en'}>{familiar ? familiar[prompt].text : meaning[prompt]}</span>
                 : step === 0 ? 'Before the pause' : 'The full request'}</p>
+              {audio.failed === prompt && <p ref={playbackError} role="alert">{audio.message}</p>}
             </div>
           </div>
         } />
@@ -137,7 +151,7 @@ export function FarePractice({ lang, hints, watch }: Props) {
             </div>
             <p ref={feedback} className="fare-hint" role="status">{hint}</p>
             <div className="order-actions">
-              <button type="button" className="order-text-button" aria-controls="fareMeaning" aria-pressed={showMeaning}
+              <button ref={meaningToggle} type="button" className="order-text-button" aria-controls="fareMeaning" aria-pressed={showMeaning}
                 onClick={() => setShowMeaning(!showMeaning)}>{showMeaning ? 'Hide meaning' : 'Show meaning'}</button>
               {step === 1 && control('clause', 'Replay the last part')}
             </div>
@@ -149,12 +163,12 @@ export function FarePractice({ lang, hints, watch }: Props) {
               <p lang={familiar ? tag(hints) : 'en'}>{familiar ? familiar.reply.text : meaning.reply}</p>
             </div>
             {control('exchange', rehearsed ? 'Practise again' : 'Practise with Ravi', true)}
-            <p className="fare-cue" role="status">{dialogue ? cue === 'turn' ? 'Your turn. Say the line.' : cue === 'example'
+            <p ref={practiceCue} className="fare-cue" role="status">{dialogue ? cue === 'turn' ? 'Your turn. Say the line.' : cue === 'example'
               ? 'Listen to one way to reply.' : 'Listen until Ravi finishes.'
               : rehearsed ? 'Did you start after the price?' : 'Start speaking in the two-second pause.'}</p>
             <div className="order-actions">{control('clause', 'Replay the last part')}{control('reply', 'Hear the reply')}</div>
           </>}
-          {audio.failed && <p role="alert">{audio.message}</p>}
+          {audio.failed && audio.failed !== prompt && <p ref={playbackError} role="alert">{audio.message}</p>}
           {!audio.failed && !dialogue && <span role="status" className="visually-hidden">{audio.message}</span>}
         </div>
         <div className="order-more">

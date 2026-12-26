@@ -282,6 +282,7 @@
 #farePractice .repair-details a { display: inline-block; margin-block: .7rem; }
 #farePractice .order-sheet .btn-primary-arch { width: 100%; min-height: 50px; }
 #farePractice .order-caption { scroll-margin-block-start: 1.25rem; }
+#farePractice :is([aria-controls="fareMeaning"], .fare-cue, [role="alert"]) { scroll-margin-block: .6rem; }
 @container lesson (min-width: 62em) {
   #farePractice .order-caption p:first-child { font-size: var(--type-display); }
 }
