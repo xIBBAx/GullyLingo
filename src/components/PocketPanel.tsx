@@ -198,11 +198,10 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
   const CityHeading = exerciseFirst ? 'h2' : 'h1'
   const cityControls = (
     <div key="city" className="dock-left pocket-dock-left">
-      <span className="dock-kicker">POCKET</span>
       <CityHeading className="dock-heading pocket-heading">
-        Pocket <em className="heading-italic">survival kit.</em>
+        Take {pack.langName} offline.
       </CityHeading>
-      <p className="pocket-sub">Save six exchanges for the next time you lose signal.</p>
+      <p className="pocket-sub">Save six exchanges before you lose signal.</p>
 
       <div className="pocket-city-field">
         <label htmlFor="pocketCitySelect" className="lab-field-label">Choose a city</label>
@@ -220,7 +219,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
             <option key={c.id} value={c.id}>{c.city}</option>
           ))}
         </select>
-        <span className="pocket-meta-count">{pack.phrases.length} phrases · {pack.clipUrls.length} audio clips</span>
+        <span className="pocket-meta-count">{pack.phrases.length} exchanges · {pack.clipUrls.length} audio clips</span>
       </div>
 
       <p className={`pocket-save-state ${fullySaved ? 'is-saved' : ''}`} role="status">
@@ -307,7 +306,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
           ) : (
             <>
               <div className="pocket-list-header">
-                <h2 className="pocket-list-title">{pack.city} survival phrases</h2>
+                <h2 className="pocket-list-title">{pack.city} phrases</h2>
                 <span className="pocket-list-lang">{pack.langName}</span>
                 <button type="button" className="btn-ghost-link recall-open" ref={recallButton}
                   onClick={() => changeRecall(true)}>Practise from memory</button>
@@ -402,7 +401,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
                 type="button"
                 id="pocketPracticeBtn"
                 className="colophon-link"
-                onClick={() => onPracticeScene(pack.city === 'Mumbai' ? 'chai' : 'auto', pack.lang as LangCode)}
+                onClick={() => onPracticeScene(pack.phrases[0].scene as SceneId, pack.lang as LangCode)}
               >
                 Practice {pack.langName} scene →
               </button>

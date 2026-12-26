@@ -12,18 +12,18 @@ function load(file) {
 const q = load('practice/study/hi-p100-t65.wav')
 const a = load('voices/hi-1-model-clear.wav')
 
-test('the timing report describes the same 36 offline exchanges and no other source', () => {
+test('the timing report describes the same 60 offline exchanges and no other source', () => {
   const expected = POCKET_CITIES.flatMap(c => getPocketPack(c.id).phrases.map(p =>
     [c.id, p.vendorClip, p.modelClip]))
   assert.deepEqual(report.pairs.map(p => [p.city, p.prompt, p.reply]), expected)
   const gaps = report.pairs.map(p => p.recordedMs)
-  assert.equal(gaps.length, 36)
-  assert.equal(new Set(expected.flatMap(p => p.slice(1))).size, 72)
+  assert.equal(gaps.length, 60)
+  assert.equal(new Set(expected.flatMap(p => p.slice(1))).size, 120)
   assert.equal(Math.min(...gaps), 84)
   assert.equal(Math.max(...gaps), 1412)
-  assert.equal(gaps.filter(g => g > 350).length, 7)
+  assert.equal(gaps.filter(g => g > 350).length, 12)
   assert.equal(report.edges.length, 27)
-  assert.equal(report.summary.verifiedReplays, 108)
+  assert.equal(report.summary.verifiedReplays, 180)
 })
 
 test('each selectable time separates the source speech spans to the nearest sample', () => {

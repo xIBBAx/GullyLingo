@@ -1,7 +1,9 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CinematicStage } from './stage/CinematicStage'
+import { EditorialWaveform } from './components/EditorialWaveform'
+import { guidesFor } from './scene-hints'
 import { SceneDock } from './components/SceneDock'
-import { countCachedUrls, preferredCity, saveCityPackOffline, type BeforeInstallPromptEvent } from './components/pocketOffline'
+import { countCachedUrls, preferredCity, refreshSavedArtwork, rememberHints, saveCityPackOffline, saveOfflinePosters, type BeforeInstallPromptEvent } from './components/pocketOffline'
 import { HelpDialog, LanguageDialog } from './components/Dialogs'
 import { MenuScannerModal } from './components/MenuScannerModal'
 
@@ -12,8 +14,7 @@ import { getLesson, sampleAnswer } from './lesson.js'
 import { languages } from './languages.js'
 import { SCENES, SCENE_IDS, getScene } from './scenes.js'
 import { createApiClient, base64WavToBlob } from './api.js'
-import { getPocketPack } from './pocket-packs.js'
-import { getSceneMedia } from './media/sceneMediaManifest'
+import { getPocketPack, pocketCityForLanguage } from './pocket-packs.js'
 import checks from './examples.json'
 import type {
   DeepViewId,
@@ -43,11 +44,7 @@ const TOP_TABS: Array<{ id: TopTabId; label: string }> = [
   { id: 'pocket', label: 'Pocket' }
 ]
 
-const SCENE_CITY_FOR_PACK: Record<SceneId, string> = {
-  chai: 'mumbai',
-  auto: 'bengaluru',
-  pharmacy: 'mumbai'
-}
+const packFor = (language: LangCode) => pocketCityForLanguage(language) ?? 'mumbai'
 
 function parseInitialParams(): {
   topTab: TopTabId
@@ -56,6 +53,7 @@ function parseInitialParams(): {
   lang: LangCode
   hints: HintLangCode
   openScanner: boolean
+  explicitLanguage: boolean
 } {
   const url = new URL(location.href)
   const rawScene = url.searchParams.get('scene') as DeepViewId | null
@@ -90,7 +88,7 @@ function parseInitialParams(): {
   const validLang = rawSpeak && Object.hasOwn(languages, rawSpeak) ? (rawSpeak as LangCode) : SCENES[sceneId].defaultLang as LangCode
   const validHints = rawHints && (rawHints === 'en' || Object.hasOwn(languages, rawHints)) ? (rawHints as HintLangCode) : 'en'
 
-  return { topTab, sceneId, labSubTab, lang: validLang, hints: validHints, openScanner }
+  return { topTab, sceneId, labSubTab, lang: validLang, hints: validHints, openScanner, explicitLanguage: rawSpeak === validLang }
 }
 
 function voiceFilename(sId: SceneId, lCode: LangCode, idx: number, part: string, style: DeliveryMode): string {
@@ -111,7 +109,9 @@ export const App: React.FC = () => {
 
   const [topTab, setTopTab] = useState<TopTabId>(init.topTab)
   const [sceneId, setSceneId] = useState<SceneId>(init.sceneId)
+  const [focusPractice, setFocusPractice] = useState(false)
   const [labSubTab, setLabSubTab] = useState<LabSubTabId>(init.labSubTab)
+  const chosenLanguage = useRef<LangCode | null>(init.explicitLanguage ? init.lang : null)
   const [lang, setLang] = useState<LangCode>(init.lang)
   const [hints, setHints] = useState<HintLangCode>(init.hints)
   const [step, setStep] = useState(0)
@@ -120,6 +120,7 @@ export const App: React.FC = () => {
   const [busy, setBusy] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
   const [isPlayingAudio, setIsPlayingAudio] = useState(false)
+  const [isComparing, setIsComparing] = useState(false)
   const [audioProgress, setAudioProgress] = useState(0)
   const [notice, setNotice] = useState('')
   const [isLiveApi, setIsLiveApi] = useState(false)
@@ -131,7 +132,7 @@ export const App: React.FC = () => {
   const [scannerModalOpen, setScannerModalOpen] = useState(init.openScanner)
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [packSavedMap, setPackSavedMap] = useState<Record<string, boolean>>({})
-  const [pocketCity, setPocketCity] = useState(() => preferredCity(SCENE_CITY_FOR_PACK[init.sceneId]))
+  const [pocketCity, setPocketCity] = useState(() => preferredCity(packFor(init.lang), init.explicitLanguage))
   const [packSavingDock, setPackSavingDock] = useState(false)
   const [hasLocalRecording, setHasLocalRecording] = useState(false)
   const [outcome, setOutcome] = useState<{
@@ -155,10 +156,9 @@ export const App: React.FC = () => {
 
   const lesson = useMemo(() => getLesson(lang, sceneId) as LessonRow[], [lang, sceneId])
   const sceneMeta = useMemo(() => getScene(sceneId), [sceneId])
-  const sceneMedia = useMemo(() => getSceneMedia(sceneId), [sceneId])
   const activeRow = lesson[step] || lesson[0]
 
-  // Build 3 clean editorial dialogue columns for the active scene/language
+  // Keep each model answer paired with its audio, script and meaning.
   const dialogueOptions = useMemo<DialogueOption[]>(() => {
     return lesson.map((r, idx) => ({
       index: idx,
@@ -171,12 +171,14 @@ export const App: React.FC = () => {
     }))
   }, [lesson, sceneMeta, step])
 
-  const syncUrl = useCallback((nextView: string, nextLang: LangCode, nextHints: HintLangCode) => {
+  const syncUrl = useCallback((nextView: string, nextLang: LangCode, nextHints: HintLangCode, city?: string) => {
     const u = new URL(location.href)
     u.searchParams.set('scene', nextView)
     if (nextView !== 'pocket') {
       u.searchParams.delete('city')
       u.searchParams.delete('practice')
+    } else if (city) {
+      u.searchParams.set('city', city)
     }
     if (nextView !== 'report') u.searchParams.delete('listen')
     u.searchParams.set('speak', nextLang)
@@ -218,8 +220,18 @@ export const App: React.FC = () => {
 
   // Register Service Worker & install prompt without eager WAV caching
   useEffect(() => {
-    const reg = () => navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {})
+    const warmPacks = () => { void refreshSavedArtwork().catch(() => {}) }
+    const reg = () => {
+      void navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {})
+      warmPacks()
+    }
+    // The poster on a first visit can finish before the service worker takes control.
+    // Store the browser's chosen format without downloading other scene artwork.
+    const keepCurrentPoster = () => { void saveOfflinePosters([]).catch(() => {}) }
     if (guided && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', keepCurrentPoster)
+      navigator.serviceWorker.addEventListener('controllerchange', warmPacks)
+      window.addEventListener('online', warmPacks)
       if (document.readyState === 'complete') reg()
       else window.addEventListener('load', reg)
     }
@@ -231,6 +243,11 @@ export const App: React.FC = () => {
     window.addEventListener('beforeinstallprompt', onBeforeInstall)
     window.addEventListener('appinstalled', onInstalled)
     return () => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('controllerchange', keepCurrentPoster)
+        navigator.serviceWorker.removeEventListener('controllerchange', warmPacks)
+      }
+      window.removeEventListener('online', warmPacks)
       window.removeEventListener('load', reg)
       window.removeEventListener('beforeinstallprompt', onBeforeInstall)
       window.removeEventListener('appinstalled', onInstalled)
@@ -239,11 +256,11 @@ export const App: React.FC = () => {
 
   // Check cached city pack status for dock button label
   const refreshPackStatus = useCallback(async () => {
-    const cityId = SCENE_CITY_FOR_PACK[sceneId]
+    const cityId = packFor(lang)
     const pack = getPocketPack(cityId)
     const count = await countCachedUrls(pack.clipUrls)
     setPackSavedMap(prev => ({ ...prev, [cityId]: count === pack.clipUrls.length }))
-  }, [sceneId])
+  }, [lang])
 
   useEffect(() => {
     refreshPackStatus()
@@ -260,6 +277,7 @@ export const App: React.FC = () => {
     }
     activeClipKeyRef.current = null
     setIsPlayingAudio(false)
+    setIsComparing(false)
     setAudioProgress(0)
     setAnimState(prev => (prev === 'speaking' ? 'idle' : prev))
   }, [])
@@ -334,7 +352,8 @@ export const App: React.FC = () => {
     return blob
   }, [])
 
-  const playBlobUrl = useCallback(async (blobUrl: string, preserveAnim = false) => {
+  const playBlobUrl = useCallback(async (blobUrl: string, preserveAnim = false, onError?: (message: string) => void) => {
+    if (document.hidden) return
     stopAudio()
     const ticket = audioSeqRef.current
     const p = ensurePlayer()
@@ -342,7 +361,14 @@ export const App: React.FC = () => {
     p.src = blobUrl
     p.playbackRate = 1
     p.onended = () => { if (ticket === audioSeqRef.current) stopAudio() }
-    p.onerror = () => { if (ticket === audioSeqRef.current) stopAudio() }
+    const fail = (message: string) => {
+      if (ticket !== audioSeqRef.current) return
+      stopAudio()
+      if (onError) onError(message)
+      else setNotice(message)
+    }
+    const missing = 'Audio unavailable. Reconnect and try again, or keep reading.'
+    p.onerror = () => fail(missing)
     try {
       await p.play()
       if (ticket === audioSeqRef.current) {
@@ -350,10 +376,8 @@ export const App: React.FC = () => {
         if (!preserveAnim) setAnimState('speaking')
         startProgressTicker()
       }
-    } catch {
-      if (ticket !== audioSeqRef.current) return
-      stopAudio()
-      setNotice('Tap play to hear it.')
+    } catch (error) {
+      fail(error instanceof Error && error.name === 'NotAllowedError' ? 'Tap play to hear it.' : missing)
     }
   }, [stopAudio, startProgressTicker])
 
@@ -363,11 +387,15 @@ export const App: React.FC = () => {
     style: DeliveryMode = mode,
     overrideScene: SceneId = sceneId,
     overrideLang: LangCode = lang,
-    after?: () => void,
-    preserveAnim = false,
-    playbackNote = ''
+    { after, preserveAnim, comparing, playbackNote = '' }: {
+      after?: () => void
+      preserveAnim?: boolean
+      comparing?: boolean
+      playbackNote?: string
+    } = {}
   ): Promise<ArrayBuffer | undefined> => {
-    if (isRecording || busy || micPending) return undefined
+    if (isRecording || busy || micPending || document.hidden) return undefined
+    if (part === 'mine' && !localReplyUrlRef.current) return undefined
     const key = `${overrideScene}/${overrideLang}/${index}/${part}/${style}`
     if (activeClipKeyRef.current === key) {
       stopAudio()
@@ -377,6 +405,7 @@ export const App: React.FC = () => {
     stopAudio()
     const ticket = audioSeqRef.current
     activeClipKeyRef.current = key
+    setIsComparing(Boolean(comparing))
     setNotice('')
 
     try {
@@ -419,14 +448,27 @@ export const App: React.FC = () => {
       if (ticket !== audioSeqRef.current) return undefined
       stopAudio()
       const err = e as Error
-      setNotice(err.name === 'NotAllowedError' ? 'Tap play to hear it.' : 'Voice unavailable. Keep playing with text.')
+      setNotice(err.name === 'NotAllowedError'
+        ? comparing ? 'Tap Compare my voice to listen.' : 'Tap play to hear it.'
+        : comparing && part === 'model'
+          ? 'The example is unavailable. Your recording is still on this device.'
+          : 'Voice unavailable. Keep playing with text.')
       return undefined
     }
   }, [step, mode, sceneId, lang, isRecording, busy, micPending, stopAudio, fetchAudioBlob, startProgressTicker])
 
+  const compareRecording = useCallback((playbackNote = '') => {
+    playClip('mine', step, mode, sceneId, lang, {
+      comparing: true,
+      playbackNote,
+      after: () => playClip('model', step, 'clear', sceneId, lang, { comparing: true, playbackNote })
+    })
+  }, [playClip, step, mode, sceneId, lang])
+
   const presentOutcome = useCallback((
     verdict: VerdictResult,
     text: string,
+    playbackTicket: number,
     livePrism: PrismSummary | null = null,
     liveData: LiveTurnResponse | null = null,
     simpleLatencyMs: number | null = null
@@ -434,7 +476,8 @@ export const App: React.FC = () => {
     setNotice('')
     const exampleCheck = (checks as Record<string, Array<{ cue: string }>>)?.[lang]?.[step]
     const feedback = sceneId === 'chai' && verdict.style === 'example' && verdict.pass && exampleCheck
-      ? exampleCheck.cue
+      // Research notes on other recordings are not feedback on this learner.
+      ? exampleCheck.cue.split(' The transcript')[0]
       : verdict.feedback
     setOutcome({
       verdict: { ...verdict, feedback },
@@ -450,8 +493,8 @@ export const App: React.FC = () => {
       setAnimState('idle')
     }, verdict.pass ? 4200 : 2200)
 
-    if (verdict.pass && !liveData?.replyAudioBase64) {
-      playClip('response', step, 'street', sceneId, lang, undefined, true)
+    if (navigator.onLine && playbackTicket === audioSeqRef.current && verdict.pass && !liveData?.replyAudioBase64) {
+      playClip('response', step, 'street', sceneId, lang, { preserveAnim: true })
     }
   }, [step, lang, sceneId, playClip])
 
@@ -464,8 +507,9 @@ export const App: React.FC = () => {
       return
     }
     stopAudio()
+    const playbackTicket = audioSeqRef.current
     setBusy(true)
-    setNotice(isLiveApi ? 'Checking live via Sarvam 105B + Prism…' : 'Checking your reply…')
+    setNotice(isLiveApi ? 'Checking what the vendor heard…' : 'Checking your reply…')
 
     let verdict: VerdictResult | null = null
     let livePrism: PrismSummary | null = null
@@ -491,23 +535,23 @@ export const App: React.FC = () => {
     }
     if (version !== turnVersion.current) return
 
-    // If an offline user submitted one of the other turn columns (wrong for current step), give helpful coaching!
+    // A known phrase from another turn can still receive specific offline guidance.
     if (!verdict && optMeta) {
       verdict = {
         pass: optMeta.isCorrect,
         feedback: optMeta.isCorrect
           ? activeRow.tip
-          : `That phrase fits turn 0${optMeta.stepOrigin + 1}. For this turn, try “${activeRow.phonetic}”.`,
+          : `That line fits turn ${optMeta.stepOrigin + 1}. Try “${activeRow.phonetic}”`,
         style: 'example'
       }
     }
 
     if (!verdict) {
-      setNotice(`Live coach paused. Try “${activeRow.phonetic}” or pick a dialogue column.`)
+      setNotice(`Live coach paused. Try “${activeRow.phonetic}” or choose a reply.`)
       return
     }
 
-    presentOutcome(verdict, text, livePrism, null, liveMs)
+    presentOutcome(verdict, text, playbackTicket, livePrism, null, liveMs)
   }, [busy, isRecording, micPending, stopAudio, isLiveApi, step, lang, sceneId, activeRow, presentOutcome])
 
   const startLiveRecording = useCallback(async () => {
@@ -533,6 +577,8 @@ export const App: React.FC = () => {
       }
       setMicPending(false)
       stopAudio()
+      // A hidden tab or an opened dialog cancels autoplay, even if the check finishes later.
+      const playbackTicket = audioSeqRef.current
       if (animResetTimerRef.current) clearTimeout(animResetTimerRef.current)
       setOutcome(null)
       const mimeType = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t))
@@ -563,7 +609,7 @@ export const App: React.FC = () => {
           let playbackNote = 'Offline. Listen to your recording, then the example.'
 
           if (isLiveApi) {
-            setNotice('Running live Saaras + Dictate + Prism + Sarvam 105B…')
+            setNotice('Listening for your words and meaning…')
             try {
               const { data } = await apiRef.current.postBlob(
                 'live-turn',
@@ -574,8 +620,8 @@ export const App: React.FC = () => {
               if (version !== turnVersion.current) return
               const liveRes = data as unknown as LiveTurnResponse
               setBusy(false)
-              presentOutcome(liveRes.verdict, liveRes.transcript, liveRes.prism || null, liveRes)
-              if (liveRes.replyAudioBase64) {
+              presentOutcome(liveRes.verdict, liveRes.transcript, playbackTicket, liveRes.prism || null, liveRes)
+              if (playbackTicket === audioSeqRef.current && liveRes.replyAudioBase64) {
                 const wavBlob = base64WavToBlob(liveRes.replyAudioBase64)
                 const liveUrl = URL.createObjectURL(wavBlob)
                 playBlobUrl(liveUrl, true)
@@ -592,12 +638,11 @@ export const App: React.FC = () => {
           }
 
           setBusy(false)
-          playClip('mine', step, mode, sceneId, lang, () => {
-            playClip('model', step, 'clear', sceneId, lang, undefined, false, playbackNote)
-          }, false, playbackNote)
+          if (playbackTicket === audioSeqRef.current) compareRecording(playbackNote)
+          else setNotice(playbackNote)
         } catch {
           setBusy(false)
-          setNotice('Couldn’t hear that clearly. Try again or pick a dialogue option.')
+          setNotice('Couldn’t hear that clearly. Try again or choose a reply.')
         }
       }
 
@@ -618,18 +663,24 @@ export const App: React.FC = () => {
       setAnimState('idle')
       setNotice('Microphone unavailable. Select a dialogue option or tap Type.')
     }
-  }, [isRecording, busy, micPending, stopAudio, isLiveApi, sceneId, lang, step, mode, presentOutcome, playBlobUrl, playClip, stopRecording])
+  }, [isRecording, busy, micPending, stopAudio, isLiveApi, sceneId, lang, step, presentOutcome, playBlobUrl, compareRecording, stopRecording])
 
   const selectTopTab = useCallback((nextTab: TopTabId, opts?: { focusTab?: boolean; overrideLang?: LangCode; subTab?: LabSubTabId }) => {
     resetTurn()
     tabToFocus.current = opts?.focusTab ? nextTab : null
     window.scrollTo(0, 0)
-    if (nextTab === 'pocket') setPocketCity(preferredCity(SCENE_CITY_FOR_PACK[sceneId]))
+    const city = nextTab === 'pocket'
+      ? preferredCity(packFor(lang), Boolean(chosenLanguage.current))
+      : undefined
+    if (city) setPocketCity(city)
     setTopTab(nextTab)
-    if (opts?.subTab) setLabSubTab(opts.subTab)
+    if (nextTab === 'lab') {
+      setFocusPractice(opts?.subTab === 'agent')
+      setLabSubTab(opts?.subTab ?? 'prosody')
+    }
 
     if (nextTab === 'chai' || nextTab === 'auto' || nextTab === 'pharmacy') {
-      const nextLang = opts?.overrideLang || (nextTab !== sceneId ? SCENES[nextTab].defaultLang as LangCode : lang)
+      const nextLang = opts?.overrideLang || chosenLanguage.current || (nextTab !== sceneId ? SCENES[nextTab].defaultLang as LangCode : lang)
       setSceneId(nextTab)
       setLang(nextLang)
       setStep(0)
@@ -637,13 +688,14 @@ export const App: React.FC = () => {
       setFinished(false)
       syncUrl(nextTab, nextLang, hints)
     } else {
-      syncUrl(nextTab === 'lab' && opts?.subTab && opts.subTab !== 'prosody' ? opts.subTab : nextTab, lang, hints)
+      syncUrl(nextTab === 'lab' && opts?.subTab && opts.subTab !== 'prosody' ? opts.subTab : nextTab, lang, hints, city)
     }
 
   }, [resetTurn, sceneId, lang, hints, syncUrl])
 
   const handleSaveOfflineFromDock = useCallback(async () => {
-    const cityId = SCENE_CITY_FOR_PACK[sceneId]
+    if (packSavingDock) return
+    const cityId = packFor(lang)
     if (packSavedMap[cityId] || !guided) {
       selectTopTab('pocket')
       setPocketCity(cityId)
@@ -663,11 +715,12 @@ export const App: React.FC = () => {
       if (version === turnVersion.current) {
         selectTopTab('pocket')
         setPocketCity(cityId)
+        syncUrl('pocket', lang, hints, cityId)
       }
     } finally {
       setPackSavingDock(false)
     }
-  }, [sceneId, packSavedMap, selectTopTab])
+  }, [lang, hints, packSavingDock, packSavedMap, selectTopTab, syncUrl])
 
   const handleDownloadShareCard = useCallback(() => {
     stopAudio()
@@ -713,17 +766,45 @@ export const App: React.FC = () => {
   }
 
   const isPlayableScene = topTab === 'chai' || topTab === 'auto' || topTab === 'pharmacy'
-  const currentCityId = SCENE_CITY_FOR_PACK[sceneId]
+  const currentCityId = packFor(lang)
   const packSavedLabel = packSavingDock
     ? 'Saving offline…'
     : packSavedMap[currentCityId]
-      ? 'Offline pack saved ✓'
-      : 'Save offline pack'
+      ? 'Open ' + languages[lang][0] + ' pack'
+      : 'Save ' + languages[lang][0] + ' offline'
 
-  // Dynamic subtitle text reflects active scene, language, character, and conversation outcome!
-  const subtitleSpeaker = sceneMedia.characterName
-  const subtitleQuote = outcome?.liveData?.vendorReply?.reply
-    || (outcome?.verdict.pass ? activeRow.response : activeRow.latin)
+  const subtitleSpeaker = sceneMeta.vendor
+  const guide = guidesFor(sceneId, hints, step)
+  const isConfirmation = Boolean(finished || outcome?.verdict.pass)
+  const confirmed = outcome?.liveData?.vendorReply
+  // Live and recorded acknowledgements use the same reviewed line and gloss.
+  const subtitleQuote = isConfirmation ? confirmed?.reply || activeRow.response : activeRow.latin
+  const subtitleMeaning = isConfirmation
+    ? subtitleQuote === activeRow.response ? activeRow.english : confirmed?.gloss || ''
+    : guide.meaning
+  const locked = busy || micPending || isRecording
+  const playQuestion = () => playClip('line', step, mode, sceneId, lang)
+  // Only the vendor's question has a measured waveform in both deliveries.
+  const playingPrompt = isPlayingAudio && activeClipKeyRef.current === `${sceneId}/${lang}/${step}/line/${mode}`
+  const delivery = isConfirmation ? null : (
+    <div className="delivery-player" role="group" aria-label="Voice delivery style">
+      {(['clear', 'street'] as const).map(deliveryMode => (
+        <button
+          type="button" key={deliveryMode} data-mode={deliveryMode}
+          aria-pressed={mode === deliveryMode} className="delivery-choice"
+          disabled={locked}
+          onClick={() => {
+            setMode(deliveryMode)
+            playClip('line', step, deliveryMode, sceneId, lang)
+          }}
+        >{deliveryMode === 'street' ? 'Street' : 'Textbook'}</button>
+      ))}
+      <EditorialWaveform sceneId={sceneId} lang={lang} step={step} mode={mode}
+        progress={audioProgress} isPlaying={playingPrompt} onTogglePlay={playingPrompt ? stopAudio : playQuestion}
+        disabled={locked && !isPlayingAudio}
+        playLabel={`Hear ${sceneMeta.vendor} in ${mode === 'street' ? 'Street' : 'Textbook'} delivery`} />
+    </div>
+  )
 
   const connectionText = isLiveApi ? 'Live' : apiModeLabel === 'checking' ? 'Checking' : 'Offline'
   const connectionHint = isLiveApi ? 'Live Sarvam connection. Open Voice Lab.'
@@ -879,22 +960,25 @@ export const App: React.FC = () => {
         </nav>
       </div>
 
-      {/* ALL FIVE PRIMARY VIEWS SHARE THE INTEGRATED FLOATING CINEMA HEADER ON DESKTOP */}
       <main id="main-content" className="app-main" tabIndex={-1}>
         {isPlayableScene && (
           <div id="playView" className="cinema-experience" role="tabpanel" aria-labelledby={`tab-${sceneId}`}>
             <CinematicStage
               sceneId={sceneId}
               animState={animState}
-              step={outcome?.verdict.pass ? step + 1 : step}
+              step={isConfirmation ? step + 1 : step}
               subtitleSpeaker={subtitleSpeaker}
               subtitleText={subtitleQuote}
-              subtitleLang={tag(lang)}
+              subtitleLang={isConfirmation ? tag(lang) : tag(lang) + '-Latn'}
+              subtitleMeaning={subtitleMeaning}
+              meaningLang={isConfirmation ? 'en' : tag(hints)}
+              subtitleControls={delivery}
+              voiceDisabled={locked && !isPlayingAudio}
               isPlayingAudio={isPlayingAudio}
               onToggleAudio={() => {
                 if (isPlayingAudio) stopAudio()
-                else if (outcome?.verdict.pass) playClip('response', step, 'street', sceneId, lang)
-                else playClip('line', step, mode, sceneId, lang)
+                else if (isConfirmation) playClip('response', step, 'street', sceneId, lang)
+                else playQuestion()
               }}
               onStageHandle={h => { stageHandleRef.current = h }}
               headerOverlay={
@@ -910,13 +994,11 @@ export const App: React.FC = () => {
               hints={hints}
               lesson={lesson}
               step={step}
-              mode={mode}
-              speed={1}
+              hintGoal={guide.goal}
               busy={busy}
               isRecording={isRecording}
               micPending={micPending}
-              isPlayingAudio={isPlayingAudio}
-              audioProgress={audioProgress}
+              isComparing={isComparing}
               isLiveApi={isLiveApi}
               notice={notice}
               options={dialogueOptions}
@@ -924,13 +1006,10 @@ export const App: React.FC = () => {
               outcome={outcome}
               finished={finished}
               hasLocalRecording={hasLocalRecording}
+              packSaving={packSavingDock}
               packSavedLabel={packSavedLabel}
               durationsMap={durationsMapRef.current}
-              onSelectMode={m => {
-                setMode(m)
-                playClip('line', step, m, sceneId, lang)
-              }}
-              onTogglePlayLine={() => playClip('line', step, mode, sceneId, lang)}
+              onOpenPractice={() => selectTopTab('lab', { subTab: 'agent' })}
               onSelectOption={idx => setSelectedOptIdx(idx)}
               onSubmitPhrase={submitReply}
               onMicPointerDown={startLiveRecording}
@@ -947,6 +1026,7 @@ export const App: React.FC = () => {
               }}
               onSaveOfflinePack={handleSaveOfflineFromDock}
               onRetryTurn={() => {
+                setSelectedOptIdx(step)
                 stopAudio()
                 if (animResetTimerRef.current) clearTimeout(animResetTimerRef.current)
                 setOutcome(null)
@@ -966,10 +1046,15 @@ export const App: React.FC = () => {
                 setSelectedOptIdx(next)
                 setOutcome(null)
                 setAnimState('idle')
-                playClip('line', next, mode, sceneId, lang)
+                // Saved packs include Street prompts and model replies for their six turns.
+                // Don't request a missing example automatically while disconnected.
+                if (navigator.onLine || (mode === 'street' && packSavedMap[packFor(lang)] &&
+                  getPocketPack(packFor(lang)).phrases.some(item => item.scene === sceneId && item.step === next))) {
+                  playClip('line', next, mode, sceneId, lang)
+                }
               }}
               onPlayExample={(idx = step) => playClip('model', idx, 'clear', sceneId, lang)}
-              onShadowCompare={() => playClip('mine', step, mode, sceneId, lang, () => playClip('model', step, 'clear', sceneId, lang))}
+              onShadowCompare={() => isComparing ? stopAudio() : compareRecording()}
               onNextScene={() => {
                 const nextIdx = (SCENE_IDS.indexOf(sceneId) + 1) % SCENE_IDS.length
                 selectTopTab(SCENE_IDS[nextIdx] as SceneId)
@@ -1001,6 +1086,7 @@ export const App: React.FC = () => {
               api={apiRef.current}
               isLive={isLiveApi}
               activeSubTab={labSubTab}
+              focusPractice={focusPractice}
               onChangeSubTab={sub => {
                 stopAudio()
                 if (sub === 'report' || labSubTab === 'report') window.scrollTo(0, 0)
@@ -1018,7 +1104,6 @@ export const App: React.FC = () => {
               onPlaySceneClip={(sId, lCode, idx, delivery) => playClip('line', idx, delivery, sId, lCode)}
               onPlayBlobUrl={playBlobUrl}
               onStopAudio={stopAudio}
-              onJumpToScene={sId => selectTopTab(sId)}
               onOpenScannerModal={() => { stopAudio(); setScannerModalOpen(true) }}
             />
           </Suspense>
@@ -1037,7 +1122,10 @@ export const App: React.FC = () => {
                 </div>
               }
               onClearInstallPrompt={() => setInstallPrompt(null)}
-              onPracticeScene={(targetScene, targetLang) => selectTopTab(targetScene, { overrideLang: targetLang })}
+              onPracticeScene={(targetScene, targetLang) => {
+                chosenLanguage.current = targetLang
+                selectTopTab(targetScene, { overrideLang: targetLang })
+              }}
               onPackSavedChange={refreshPackStatus}
             />
           </Suspense>
@@ -1050,9 +1138,11 @@ export const App: React.FC = () => {
         hintLang={hints}
         onClose={() => setLangDialogOpen(false)}
         onApply={(nextLang, nextHints) => {
+          chosenLanguage.current = nextLang
           const reset = nextLang !== lang
           setLang(nextLang)
           setHints(nextHints)
+          rememberHints(nextHints)
           setLangDialogOpen(false)
           if (reset) {
             resetTurn()
@@ -1081,6 +1171,7 @@ export const App: React.FC = () => {
         onPlayBlobUrl={playBlobUrl}
         onContinue={(targetScene, targetLang) => {
           setScannerModalOpen(false)
+          chosenLanguage.current = targetLang
           selectTopTab(targetScene, { overrideLang: targetLang })
         }}
       />

@@ -61,8 +61,16 @@ for (const file of fs.readdirSync(path.join(root, 'assets'))) {
 if (![...files].some(f => f.includes('PocketPanel')) || [...files].some(f => /(?:SceneEngine|\.(mp4|webm|wav)$)/.test(f))) {
   throw Error('Check offline asset graph')
 }
-const revision = createHash('sha256').update(html).update([...files].join('|')).digest('hex').slice(0, 16)
-const swSrc = fs.readFileSync(swPath, 'utf8')
+// The six opt-in practice recordings have stable URLs. A changed recording or
+// cache policy must get its own shell, even if the front-end bundle is unchanged.
+const worker = fs.readFileSync(swPath, 'utf8')
+const fingerprint = createHash('sha256').update(worker).update(html).update([...files].join('|'))
+const practiceDir = path.join(root, 'practice')
+const exercises = fs.readdirSync(practiceDir).filter(name => /^chai-[a-z-]+\.wav$/.test(name)).sort()
+if (exercises.length !== 6) throw Error('Expected four conversation clips and two dubbing clips')
+for (const name of exercises) fingerprint.update(name).update(fs.readFileSync(path.join(practiceDir, name)))
+const revision = fingerprint.digest('hex').slice(0, 16)
+const swSrc = worker
   .replace('__SHELL_VERSION__', revision)
   .replace('/*__PRECACHE_ASSETS__*/', [...files].map(f => JSON.stringify('./' + f)).join(',\n  '))
 fs.writeFileSync(swPath, swSrc)
@@ -72,5 +80,12 @@ fs.mkdirSync(path.join(root, 'licenses'), { recursive: true })
 for (const f of ['Newsreader-OFL.txt', 'AtkinsonHyperlegibleNext-OFL.txt', 'PixiJS-MIT.txt', 'React-MIT.txt', 'GSAP-LICENSE.txt']) {
   const src = path.join('licenses', f)
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(root, 'licenses', f))
+}
+// Ship the upstream notice alongside each Indic script subset.
+for (const name of fs.readdirSync(path.join(root, 'assets'))) {
+  const family = name.match(/^noto-sans-([a-z]+)-\1-wght-normal-.*\.woff2$/)?.[1]
+  if (!family) continue
+  const pkg = path.join('node_modules', '@fontsource-variable', 'noto-sans-' + family)
+  fs.copyFileSync(path.join(pkg, 'LICENSE'), path.join(root, 'licenses', 'noto-sans-' + family + '-OFL.txt'))
 }
 console.log('Static release ready with', count, 'verified clips across', SCENE_IDS.length, 'scenes.')

@@ -19,6 +19,17 @@ export function resolveApiBase(mode = (typeof import.meta !== 'undefined' ? impo
   return DEFAULT_WORKER_ORIGIN
 }
 
+// The server needs a file extension, never the photo or document's original name.
+export function menuUploadName(mime) {
+  switch (mime) {
+    case 'image/jpeg': return 'menu.jpg'
+    case 'image/png': return 'menu.png'
+    case 'image/webp': return 'menu.webp'
+    case 'application/pdf': return 'menu.pdf'
+    default: return null
+  }
+}
+
 export function createApiClient(apiBase = resolveApiBase()) {
   let liveReady = false
   let modeLabel = 'offline'

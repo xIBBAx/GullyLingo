@@ -14,6 +14,27 @@ const SHELL_FILES = [
 const root = new URL('./', self.location.href)
 const appShell = new Set(SHELL_FILES.map(file => new URL(file, root).href))
 
+// The recorded order and the dub are only wanted in Street practice and Dubbing.
+// Keep them out of the initial download and replace them with the matching release.
+const practiceFiles = new Set(['ask', 'change', 'confirm', 'total', 'source-hi', 'dub-ta']
+  .map(key => new URL('./practice/chai-' + key + '.wav', root).href))
+let savingPractice
+async function savePractice() {
+  const cache = await caches.open(SHELL_CACHE)
+  const missing = []
+  for (const url of practiceFiles) {
+    if (!(await cache.match(url, { ignoreVary: true }))) missing.push(new Request(url, { cache: 'reload' }))
+  }
+  if (missing.length) await cache.addAll(missing)
+}
+
+self.addEventListener('message', event => {
+  if (event.data !== 'save-practice') return
+  // A failed download is optional and can be retried when the device reconnects.
+  savingPractice ??= savePractice().catch(() => {}).finally(() => { savingPractice = null })
+  event.waitUntil(savingPractice)
+})
+
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL_CACHE)
@@ -69,7 +90,7 @@ self.addEventListener('fetch', event => {
 
   if (req.mode === 'navigate') {
     if (path && path !== 'index.html') return
-  } else if (!appShell.has(url.href) && !/^scenes\/[a-z]+\/poster-(mobile|desktop)\.(avif|webp|jpg)$/.test(path)) {
+  } else if (!appShell.has(url.href) && !practiceFiles.has(url.href) && !/^scenes\/[a-z]+\/poster-(mobile|desktop)\.(avif|webp|jpg)$/.test(path)) {
     return
   }
   event.respondWith(serveShell(req, url))

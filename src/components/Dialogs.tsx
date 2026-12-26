@@ -147,7 +147,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ open, isLive, onClose })
         </p>
         <p>
           Play <strong>Textbook</strong> and <strong>Street</strong> to hear the same line two ways.
-          Select a phrase, then select it again to reply. You can also type, hold the microphone or tap it to start and stop.
+          Choose Reply to use the line on screen. Open Other replies to try a different line. You can also type, hold the microphone or tap it to start and stop.
         </p>
         <p>
           {isLive

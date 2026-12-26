@@ -59,7 +59,7 @@ for (const { id } of POCKET_CITIES) {
     pairs.push(result)
   }
 }
-assert.equal(pairs.length, 36)
+assert.equal(pairs.length, POCKET_CITIES.length * 6)
 const values = pairs.map(p => p.recordedMs)
 const summary = {
   samplesPerSecond: 22050,

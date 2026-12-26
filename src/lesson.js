@@ -37,18 +37,17 @@ export const settings = ['clear','street']
 export const speeds = [0.85,1,1.15]
 
 export function sampleAnswer(step, text, code = 'hi', sceneId = 'chai') {
-  if (sceneId !== 'chai') return matchSceneSample(sceneId, step, text, code)
-  const row = getLesson(code)[step]
-  const s = text.normalize('NFC').trim().toLowerCase().replace(/[.,!?।]/gu,'').replace(/\s+/g,' ')
-  const compare = a => a.normalize('NFC').trim().toLowerCase().replace(/[.,!?।]/gu,'')
-  const choices=[
-    ['a cutting chai','a small tea','one cutting chai','one small tea','one small tea please','ek cutting','ek cutting chai','ek chai','एक कटिंग चाय','एक कटिंग'],
-    ['less sugar','less sugar please','a little less sugar','cheeni kam','kam cheeni','cheeni thodi kam','chini kam','कम चीनी','चीनी कम'],
-    ['kitne hue','how much','how much is it','how much do i owe','kitne paise','कितने हुए','कितने पैसे']
-  ]
-  const match = [row.model,row.phonetic,...choices[step]].some(v=>compare(v)===s)
-  if (!match && !row.helps.some(v=>compare(v)===s)) return null
-  return {pass:match, feedback:match?row.tip:'That changes the order. Try “'+row.phonetic+'”', style:'example'}
+  return matchSceneSample(sceneId, step, text, code)
+}
+
+// Use the written script of the reply, even if the practice language differs.
+// Devanagari is shared by Hindi and Marathi, so avoid guessing between them.
+export function replyLanguage(text, language, meaningOnly = false) {
+  const characters = text.match(/[\u0900-\u0d7f]/u)
+  if (!characters) return meaningOnly ? 'und-Latn' : (language === 'od' ? 'or' : language) + '-Latn'
+  const block = Math.floor((characters[0].charCodeAt(0) - 0x900) / 128)
+  if (block === 0) return ['hi', 'mr'].includes(language) && !meaningOnly ? language : 'und-Deva'
+  return ['und-Deva', 'bn', 'pa', 'gu', 'or', 'ta', 'te', 'kn', 'ml'][block]
 }
 
 export function getLesson(code='hi', sceneId='chai') {

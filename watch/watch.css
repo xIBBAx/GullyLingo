@@ -3,18 +3,20 @@
 @import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
 @import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
 
+@import '../src/styles/indic-fonts.css';
+
 :root {
-  --paper: #f6f1e7;
-  --forest: #244634;
-  --ink: #18231d;
+  --paper: #fbf6eb;
+  --forest: #194d39;
+  --ink: #132e24;
   --body: 1rem;
-  --lead: 1.1875rem;
+  --lead: 1.125rem;
   --title: 2.125rem;
   --display: clamp(2.5rem, 4.9vw, 4.25rem);
   --serif: 'Newsreader', Georgia, serif;
   background: var(--paper);
   color: var(--ink);
-  font: 400 var(--body)/1.52 'Atkinson Hyperlegible Next', sans-serif;
+  font: 400 var(--body)/1.52 'Atkinson Hyperlegible Next', 'Nirmala UI', 'Noto Sans', sans-serif;
   font-synthesis: none;
 }
 * { box-sizing: border-box; }

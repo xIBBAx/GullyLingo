@@ -1,3 +1,4 @@
+import { replyLanguage } from '../src/lesson.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -359,15 +360,28 @@ test('local server validates new v2.5 /api/say-custom and /api/live-turn routes 
 })
 
 // === NEW DAY 2 TESTS: POCKET SURVIVAL PACKS & OFFLINE PWA MANIFEST ===
-test('Just Moved Here Pocket Survival Packs cover 6 Indian cities with 12 verified WAVs each', async () => {
-  const { POCKET_CITIES, getPocketPack } = await import('../src/pocket-packs.js')
-  assert.equal(POCKET_CITIES.length, 6)
-  const expectedCities = ['bengaluru', 'mumbai', 'chennai', 'hyderabad', 'kolkata', 'ahmedabad']
+test('Pocket retains the original cities and covers every spoken language with 12 WAVs each', async () => {
+  const { POCKET_CITIES, getPocketPack, pocketCityForLanguage } = await import('../src/pocket-packs.js')
+  const expectedCities = ['bengaluru', 'mumbai', 'chennai', 'hyderabad', 'kolkata', 'ahmedabad',
+    'pune', 'kochi', 'amritsar', 'bhubaneswar']
   assert.deepEqual(POCKET_CITIES.map(c => c.id), expectedCities)
+  assert.deepEqual(POCKET_CITIES.map(c => c.lang).sort(), Object.keys(languages).sort())
+  assert.equal(pocketCityForLanguage('mr'), 'pune')
+  assert.equal(pocketCityForLanguage('hi'), 'mumbai')
+  assert.equal(pocketCityForLanguage('od'), 'bhubaneswar')
+  assert.equal(pocketCityForLanguage('en'), null)
   for (const id of expectedCities) {
     const pack = getPocketPack(id)
+    assert.equal(pocketCityForLanguage(pack.lang), id)
     assert.equal(pack.phrases.length, 6)
     assert.equal(pack.clipUrls.length, 12)
+    if (['mr', 'ml', 'pa', 'od'].includes(pack.lang)) {
+      assert.deepEqual(pack.phrases.map(p => [p.scene, p.step]), [
+        ['chai', 0], ['chai', 1], ['chai', 2], ['auto', 1], ['pharmacy', 0], ['pharmacy', 2]
+      ])
+      assert.doesNotMatch(pack.phrases.map(p => p.vendorLatin).join(' '), /Indiranagar|road/i)
+      assert.doesNotMatch(pack.fareTip, /₹|\d/)
+    }
     for (const u of pack.clipUrls) {
       assert.match(u, /^\.\/voices\/[\w-]+\.wav$/)
     }
@@ -406,4 +420,20 @@ test('Prism never invents confidence, politeness or comprehension for an incompl
   assert.equal(zero.confidence, 0)
   assert.equal(zero.politenessScore, 1)
   assert.equal(zero.understoodProb, 0)
+})
+
+test('a valid meaning does not imply that the learner spoke the model phrase', () => {
+  for (const [i, line] of ['एक कटिंग', 'चीनी कम', 'कितने हुए'].entries()) {
+    const result = sampleAnswer(i, line, 'ta', 'chai')
+    assert.equal(result.pass, true)
+    assert.equal(result.style, 'meaning')
+    assert.match(result.feedback, /Tamil example/)
+    assert.equal(replyLanguage(line, 'ta', true), 'und-Deva')
+  }
+  assert.equal(sampleAnswer(0, 'meter please', 'kn', 'auto').style, 'meaning')
+  assert.equal(sampleAnswer(0, 'paracetamol', 'te', 'pharmacy').style, 'meaning')
+  assert.equal(replyLanguage('ஒரு டீ', 'hi'), 'ta')
+  assert.equal(replyLanguage('ಎಷ್ಟು', 'hi'), 'kn')
+  assert.equal(replyLanguage('Gote cha', 'od'), 'or-Latn')
+  assert.equal(replyLanguage('One small tea', 'ta', true), 'und-Latn')
 })

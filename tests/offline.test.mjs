@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { createApiClient } from '../src/api.js'
 import { getScene } from '../src/scenes.js'
-import { getPocketPack, POCKET_CITIES } from '../src/pocket-packs.js'
+import { firstCompletePack, getPocketPack, POCKET_CITIES } from '../src/pocket-packs.js'
 
 test('a delayed status response cannot bring back Live after going offline', async t => {
   const api = createApiClient('https://example.org')
@@ -50,19 +50,45 @@ test('each saved reply has its own vendor prompt, matching translation and disti
       all.add(item.modelClip)
     }
   }
-  assert.equal(all.size, 72)
+  assert.equal(all.size, 120)
+})
+
+test('saved pharmacy exchanges use the same indirect timing cue as the main lesson', () => {
+  const guides = JSON.parse(readFileSync('src/scene-guides.json', 'utf8'))
+  const timing = POCKET_CITIES.flatMap(city => getPocketPack(city.id).phrases)
+    .filter(item => item.scene === 'pharmacy' && item.step === 1)
+  assert.ok(timing.length)
+  for (const item of timing) {
+    assert.equal(item.vendorMeaning, guides.pharmacy.en[3])
+    assert.doesNotMatch(item.vendorMeaning, /tablet|twice|daily|dose|\d/i)
+  }
+})
+
+test('a cold offline start chooses the preferred complete city, then a working fallback', async () => {
+  const saved = new Set([...getPocketPack('chennai').clipUrls, ...getPocketPack('pune').clipUrls])
+  const count = async urls => urls.filter(url => saved.has(url)).length
+  assert.equal((await firstCompletePack('pune', count)).id, 'pune')
+  saved.delete(getPocketPack('pune').clipUrls[0])
+  for (const id of ['pune', 'mumbai', 'bad-link', '']) {
+    assert.equal((await firstCompletePack(id, count)).id, 'chennai')
+  }
+  saved.clear()
+  assert.equal(await firstCompletePack('chennai', count), null)
 })
 
 function setupWorker({ broken = false } = {}) {
   const events = {}
   const log = { skipped: false, claimed: false, removed: [], precached: [] }
   const root = 'https://example.org/GullyLingo/'
+  const present = new Set()
   const cache = {
     async addAll(requests) {
       log.precached = requests.map(req => req.url)
       if (broken) throw new Error('interrupted')
+      for (const request of requests) present.add(request.url)
     },
     async match(key) {
+      if (present.has(key)) return new Response('cached ' + key)
       if (key === './index.html') return new Response('working release')
       if (key?.url?.endsWith('saved.wav')) return new Response('saved clip')
     }
@@ -84,7 +110,7 @@ function setupWorker({ broken = false } = {}) {
   runInNewContext(code, { self, caches, URL, Request, Response, fetch: async () => { throw new Error('offline') } })
   const dispatch = (name, request) => {
     let result
-    events[name]({ request, waitUntil: task => { result = task }, respondWith: task => { result = task } })
+    events[name]({ request, data: request, waitUntil: task => { result = task }, respondWith: task => { result = task } })
     return result
   }
   const get = (path, mode = 'cors') => dispatch('fetch', { method: 'GET', mode, url: new URL(path, root).href })
@@ -119,4 +145,24 @@ test('offline navigation and saved audio work without intercepting reviews, medi
     assert.equal(get(path), undefined)
   }
   assert.equal(get('missing-page', 'navigate'), undefined)
+})
+
+test('opening an exercise saves only its six recordings and preserves the matched release', async () => {
+  const { dispatch, log, get } = setupWorker()
+  await dispatch('install')
+  assert.equal(dispatch('message', 'irrelevant'), undefined)
+  assert.equal(log.precached.some(path => path.includes('/practice/')), false)
+  await Promise.all([dispatch('message', 'save-practice'), dispatch('message', 'save-practice')])
+  const clips = ['ask', 'change', 'confirm', 'total', 'source-hi', 'dub-ta'].map(name => 'practice/chai-' + name + '.wav')
+  assert.equal(log.precached.length, clips.length)
+  for (const path of clips) {
+    assert.ok(log.precached.some(url => url.endsWith('/' + path)))
+    assert.ok((await (await get(path)).text()).endsWith(path))
+    assert.equal(readFileSync('public/' + path).toString('ascii', 0, 4), 'RIFF')
+  }
+  assert.equal(get('practice/chai-unknown.wav'), undefined)
+  assert.equal(get('practice/study/hi.wav'), undefined)
+  const saved = log.precached
+  await dispatch('message', 'save-practice')
+  assert.equal(log.precached, saved)
 })

@@ -1,9 +1,8 @@
+import { replyLanguage } from '../lesson.js'
 import React, { useLayoutEffect, useRef, useState } from 'react'
-import { EditorialWaveform } from './EditorialWaveform'
 import { SCENES, SCENE_IDS } from '../scenes.js'
 import { languages } from '../languages.js'
 import diagnostics from '../diagnostics.json'
-import guides from '../guides.json'
 import type {
   DeliveryMode,
   DialogueOption,
@@ -18,22 +17,10 @@ import type {
 
 const tag = (code: string) => (code === 'od' ? 'or' : code)
 
-const EDITORIAL_HEADINGS: Record<SceneId, Array<[string, string]>> = {
-  chai: [
-    ['Order one cutting chai,', 'less sugar.'],
-    ['Go easy on the sugar,', 'polite and local.'],
-    ['Ask for the total,', 'wrap up warmly.']
-  ],
-  auto: [
-    ['Ask the driver to go', 'by the meter.'],
-    ['Hold firm on the meter,', 'politely and calmly.'],
-    ['Confirm your drop', 'near the metro.']
-  ],
-  pharmacy: [
-    ['Ask for the medicine', 'and fever relief.'],
-    ['Check what you heard', 'about food.'],
-    ['Ask for the total', 'and printed bill.']
-  ]
+const TURN_HEADINGS: Record<SceneId, string[]> = {
+  chai: ['Order a cutting chai.', 'Ask for less sugar.', 'Ask for the price.'],
+  auto: ['Ask to go by meter.', 'Decline the extra fare.', 'Stop near the metro.'],
+  pharmacy: ['Ask for medicine.', 'Check what you heard.', 'Ask for a bill.']
 }
 
 interface SceneDockProps {
@@ -42,13 +29,11 @@ interface SceneDockProps {
   hints: HintLangCode
   lesson: LessonRow[]
   step: number
-  mode: DeliveryMode
-  speed: number
+  hintGoal: string
   busy: boolean
   isRecording: boolean
   micPending: boolean
-  isPlayingAudio: boolean
-  audioProgress: number
+  isComparing: boolean
   isLiveApi: boolean
   notice: string
   options: DialogueOption[]
@@ -62,10 +47,10 @@ interface SceneDockProps {
   } | null
   finished: boolean
   hasLocalRecording: boolean
+  packSaving: boolean
   packSavedLabel: string
   durationsMap: Map<string, number>
-  onSelectMode: (mode: DeliveryMode) => void
-  onTogglePlayLine: () => void
+  onOpenPractice: () => void
   onSelectOption: (idx: number) => void
   onSubmitPhrase: (text: string, optionMeta?: DialogueOption) => void
   onMicPointerDown: () => void
@@ -92,12 +77,11 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   hints,
   lesson,
   step,
-  mode,
+  hintGoal,
   busy,
   isRecording,
   micPending,
-  isPlayingAudio,
-  audioProgress,
+  isComparing,
   isLiveApi,
   notice,
   options,
@@ -105,10 +89,10 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   outcome,
   finished,
   hasLocalRecording,
+  packSaving,
   packSavedLabel,
   durationsMap,
-  onSelectMode,
-  onTogglePlayLine,
+  onOpenPractice,
   onSelectOption,
   onSubmitPhrase,
   onMicPointerDown,
@@ -128,11 +112,13 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   onOpenHelp,
   onOpenScanner
 }) => {
+  const [showChoices, setShowChoices] = useState(false)
   const [typingOpen, setTypingOpen] = useState(false)
   const [typedReply, setTypedReply] = useState('')
   const [abOpen, setAbOpen] = useState(false)
   const [abStep, setAbStep] = useState(0)
   const [abVote, setAbVote] = useState<string | null>(null)
+  const focusChoice = useRef(false)
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([])
   const holdTimerRef = useRef<number | null>(null)
   const heldLongRef = useRef(false)
@@ -140,13 +126,10 @@ export const SceneDock: React.FC<SceneDockProps> = ({
 
   const meta = SCENES[sceneId]
   const row = lesson[step] || lesson[0]
-  const [headMain, headEm] = EDITORIAL_HEADINGS[sceneId][step] || [row.title, '']
-  const kickerMap: Record<SceneId, string> = {
-    chai: 'MUMBAI · SCENE 01',
-    auto: 'BENGALURU · SCENE 02',
-    pharmacy: 'PHARMACY · SCENE 03'
-  }
-  const activeBarIdx = sceneId === 'chai' ? 0 : sceneId === 'auto' ? 1 : 2
+  const selected = options[selectedOptIdx] ?? options[0]
+  const practiceTag = tag(lang) + '-Latn'
+  const questionTitle = TURN_HEADINGS[sceneId][step] ?? row.title
+  const replyLocked = busy || isRecording || micPending
 
   const focusNext = useRef(false)
   const wasShowingResult = useRef(false)
@@ -154,6 +137,10 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   const outcomeRef = useRef<HTMLHeadingElement>(null)
 
   useLayoutEffect(() => {
+    setShowChoices(false)
+    setAbOpen(false)
+    setAbVote(null)
+    setAbStep(0)
     setTypingOpen(false)
     setTypedReply('')
     return () => {
@@ -173,29 +160,51 @@ export const SceneDock: React.FC<SceneDockProps> = ({
     wasShowingResult.current = Boolean(outcome)
   }, [outcome, finished, step])
 
+  useLayoutEffect(() => {
+    if (notice && (isRecording || micPending || hasLocalRecording || document.activeElement?.matches('#mic, #shadow'))) {
+      document.getElementById('notice')?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [notice, hasLocalRecording, isRecording, micPending])
+
+  // The previous selection may disappear when the list closes. Wait for the
+  // current option to be mounted and visible before returning keyboard focus.
+  useLayoutEffect(() => {
+    if (!focusChoice.current) return
+    focusChoice.current = false
+    optionRefs.current[selectedOptIdx]?.focus({ preventScroll: true })
+  }, [selectedOptIdx, showChoices])
+
+  const pick = (idx: number) => {
+    if (idx === selectedOptIdx) return
+    focusChoice.current = true
+    onSelectOption(idx)
+  }
+
   const handleOptionKeyDown = (e: React.KeyboardEvent, idx: number) => {
     if (busy || isRecording || micPending) return
+    if (e.key === 'Escape' && showChoices) {
+      e.preventDefault()
+      setShowChoices(false)
+      return
+    }
     if (e.key === 'Home' || e.key === 'End') {
       e.preventDefault()
       const next = e.key === 'Home' ? 0 : options.length - 1
-      onSelectOption(next)
-      optionRefs.current[next]?.focus()
+      pick(next)
     } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault()
       const next = (idx + 1) % options.length
-      onSelectOption(next)
-      optionRefs.current[next]?.focus()
+      pick(next)
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       e.preventDefault()
       const prev = (idx - 1 + options.length) % options.length
-      onSelectOption(prev)
-      optionRefs.current[prev]?.focus()
+      pick(prev)
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
       if (idx === selectedOptIdx) {
         onSubmitPhrase(options[idx].phrase, options[idx])
       } else {
-        onSelectOption(idx)
+        pick(idx)
       }
     }
   }
@@ -205,7 +214,8 @@ export const SceneDock: React.FC<SceneDockProps> = ({
     if (idx === selectedOptIdx) {
       onSubmitPhrase(options[idx].phrase, options[idx])
     } else {
-      onSelectOption(idx)
+      pick(idx)
+      setShowChoices(false)
     }
   }
 
@@ -255,162 +265,111 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   const intent = (prismData?.topIntent || prismData?.intent)?.replaceAll('_', ' ')
   const recognise = outcome?.liveData
   const canEdit = Boolean(recognise && outcome?.text)
+  const meaningOnly = outcome?.verdict.style === 'meaning'
   const editTranscript = (text: string) => {
     onRetryTurn()
     setTypedReply(text)
     setTypingOpen(true)
   }
 
+  const replayActions = (
+    <>
+      <button type="button" id="example" className="btn-ghost-link" disabled={replyLocked} onClick={() => onPlayExample(step)}>
+        Hear phrase
+      </button>
+      {hasLocalRecording && (
+        <button type="button" id="shadow" className="btn-ghost-link" disabled={replyLocked} onClick={onShadowCompare}>
+          {isComparing ? 'Stop comparison' : 'Compare my voice'}
+        </button>
+      )}
+    </>
+  )
+
   const cultureTip = sceneId === 'chai'
     ? (diagLang?.culturalNote as string | undefined)
     : (diagnostics.sceneNotes as unknown as Record<string, Record<string, string>>)?.[sceneId]?.[String(step)]
 
-  const nonEnglishGoal = sceneId === 'chai' && hints !== 'en'
-    ? (guides as Record<string, string[]>)[hints]?.[step * 2]
-    : null
-
   const nextSceneIdx = (SCENE_IDS.indexOf(sceneId) + 1) % SCENE_IDS.length
   const nextSceneMeta = SCENES[SCENE_IDS[nextSceneIdx] as SceneId]
-
-  const stampLabel = (() => {
-    if (!outcome) return ''
-    const passMap: Record<SceneId, string[]> = {
-      chai: ['CUTTING ORDERED', 'LESS SUGAR · ✓', 'SERVED · ₹10'],
-      auto: ['METER ASKED', 'METER ON · ₹30', 'METRO DROP · ✓'],
-      pharmacy: ['REQUEST HEARD', 'TIMING REPEATED', 'GST BILL · ₹32']
-    }
-    const wrongMap: Record<SceneId, string[]> = {
-      chai: ['CHECK ORDER', 'LESS SUGAR?', 'ASK THE PRICE'],
-      auto: ['HOLD FIRM · METER', 'METER ONLY', 'CONFIRM METRO'],
-      pharmacy: ['ASK AGAIN', 'LISTEN AGAIN', 'ASK FOR BILL']
-    }
-    return (outcome.verdict.pass ? passMap : wrongMap)[sceneId]?.[step] || (outcome.verdict.pass ? 'VERIFIED' : 'TRY AGAIN')
-  })()
 
   const clearMs = durationsMap.get(`${sceneId}/${lang}/${abStep}/clear`)
   const streetMs = durationsMap.get(`${sceneId}/${lang}/${abStep}/street`)
 
   return (
-    <section className="editorial-dock" aria-label="Lesson console">
-      {/* LEFT SECTION (~32%): Scene Kicker, Progress, Editorial Heading, Delivery & Real PCM Waveform */}
-      <div className="dock-left">
-        <div className="dock-kicker-row">
-          <span className="dock-kicker">{kickerMap[sceneId]}</span>
-          <div className="scene-progress" role="img" aria-label={`Scene ${activeBarIdx + 1} of 3, turn ${step + 1} of 3`}>
-            {[0, 1, 2].map(i => (
-              <span
-                key={i}
-                className={`progress-bar ${i === activeBarIdx ? 'is-scene' : ''} ${i <= step && finished ? 'is-done' : ''}`}
-                data-active={String(step > 0 ? i <= step : i === activeBarIdx)}
-              />
-            ))}
-          </div>
-        </div>
-
-        <h1 ref={titleRef} id="title" className="dock-heading" tabIndex={-1}>
-          {finished ? (
-            <>
-              {meta.finishTitle}
-              <em> {languages[lang][0]} · 3/3</em>
-            </>
-          ) : (
-            <>
-              <span className="heading-line">{headMain}</span>{' '}
-              <em className="heading-italic">{headEm}</em>
-            </>
-          )}
+    <section className="lesson-console" aria-label="Lesson console">
+      <div className="lesson-instruction">
+        <h1 ref={titleRef} id="title" className="lesson-title" tabIndex={-1}>
+          {finished ? meta.finishTitle : questionTitle}
         </h1>
-
-        {sceneId === 'pharmacy' && (
-          <p className="dock-hint-sub">Language practice only. Ask a pharmacist about your medicine.</p>
-        )}
-        {nonEnglishGoal && !finished && (
-          <p className="dock-hint-sub" lang={tag(hints)}>{nonEnglishGoal}</p>
-        )}
-
-        <div className="dock-audio-strip">
-          <div className="delivery-toggle" role="group" aria-label="Voice delivery style">
-            <button
-              type="button"
-              data-mode="clear"
-              aria-pressed={mode === 'clear'}
-              className={`delivery-btn ${mode === 'clear' ? 'is-active' : ''}`}
-              onClick={() => onSelectMode('clear')}
-              disabled={busy}
-            >
-              Textbook
-            </button>
-            <span className="hairline-v-mini" aria-hidden="true" />
-            <button
-              type="button"
-              data-mode="street"
-              aria-pressed={mode === 'street'}
-              className={`delivery-btn ${mode === 'street' ? 'is-active' : ''}`}
-              onClick={() => onSelectMode('street')}
-              disabled={busy}
-            >
-              Street
-            </button>
-          </div>
-
-          <EditorialWaveform
-            sceneId={sceneId}
-            lang={lang}
-            step={step}
-            mode={mode}
-            progress={audioProgress}
-            isPlaying={isPlayingAudio}
-            onTogglePlay={onTogglePlayLine}
-            playLabel={`Hear ${meta.vendor} in ${mode === 'street' ? 'Street' : 'Textbook'} delivery`}
-          />
-        </div>
-
-        {notice && (
-          <p
-            id="notice"
-            className={`dock-notice ${/^(Loading|Saving|Saved|Listening|Checking|Copied|Ordering|Running)/i.test(notice) ? 'is-calm' : ''}`}
-            role="status"
-          >
-            {notice}
+        {hints !== 'en' && !finished && <p className="hint-goal" lang={tag(hints)}>{hintGoal}</p>}
+        <p className="lesson-place">
+          <span>{meta.city}</span>
+          <span className="lesson-progress">{finished ? '3 of 3 complete' : `Turn ${step + 1} of 3`}</span>
+        </p>
+        {sceneId === 'auto' && (
+          <p className="fare-readback">
+            {finished || step === 2 || (step === 1 && outcome?.verdict.pass)
+              ? 'Meter agreed. No extra fare.'
+              : step === 1 ? 'Ravi asks for ₹20 above the meter.'
+                : outcome?.verdict.pass ? 'Flat fare declined.'
+                  : 'Ravi’s offer · ₹150 flat'}
           </p>
         )}
+        {sceneId === 'pharmacy' && <p>For language practice only. Ask a pharmacist about real medicines.</p>}
       </div>
 
-      {/* CENTER-RIGHT SECTION (~68%): 3 Equal-Width Editorial Columns (or Turn Outcome / Finish) + Action Bar */}
-      <div className="dock-right">
+      <div className={`lesson-response${finished ? ' is-finished' : ''}`}>
         {!outcome && !finished && (
           <>
-            <div
-              className="dialogue-columns"
-              role="listbox"
-              aria-label="Choose a phrase to practise or press Enter to reply"
-            >
-              {options.map((opt, idx) => {
-                const isSelected = idx === selectedOptIdx
-                return (
-                  <button
-                    key={`${sceneId}-${lang}-${step}-${idx}`}
-                    ref={el => { optionRefs.current[idx] = el }}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    className={`dialogue-col ${isSelected ? 'is-selected' : ''}`}
-                    title={isSelected ? 'Tap again or press Enter to send this reply' : 'Select this phrase'}
-                    onClick={() => handleOptionClick(idx)}
-                    onKeyDown={e => handleOptionKeyDown(e, idx)}
-                    tabIndex={isSelected ? 0 : -1}
-                    disabled={busy}
-                  >
-                    <span className="col-num">{opt.numberLabel}</span>
-                    <span className="col-content">
-                      <span className="col-phrase">{opt.phrase}</span>
-                      <span className="col-meaning">{opt.meaning}</span>
-                    </span>
+            {!typingOpen && (
+              <div className="response-picker">
+                <div className={`dialogue-columns${showChoices ? ' with-choices' : ''}`}
+                  role="listbox" aria-label="Choose a phrase to practise or press Enter to reply">
+                  {options.map((opt, idx) => {
+                    const isSelected = idx === selectedOptIdx
+                    return (
+                      <button
+                        key={`${sceneId}-${lang}-${step}-${idx}`}
+                        ref={el => { optionRefs.current[idx] = el }}
+                        type="button" role="option"
+                        aria-selected={isSelected}
+                        className={`dialogue-col${isSelected ? ' is-selected' : ''}`}
+                        title={isSelected ? 'Reply with this line' : 'Select this phrase'}
+                        onClick={() => handleOptionClick(idx)}
+                        onKeyDown={e => handleOptionKeyDown(e, idx)}
+                        tabIndex={isSelected ? 0 : -1}
+                        disabled={replyLocked}
+                      >
+                        <span className="col-phrase" lang={practiceTag}>{opt.phrase}</span>
+                        <span className="col-native" lang={tag(lang)}>{opt.nativeText}</span>
+                        <span className="col-meaning">{opt.meaning}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <div className="response-tools">
+                  <button type="button" className="text-tool" id="hearChoice"
+                    onClick={() => onPlayExample(selected.index)} disabled={replyLocked}>
+                    <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="currentColor">
+                      <path d="M5 3.4 16.5 10 5 16.6Z" />
+                    </svg>
+                    Hear reply
                   </button>
-                )
-              })}
-            </div>
+                  <button type="button" className="text-tool choice-toggle" id="chooseReply"
+                    aria-expanded={showChoices} disabled={replyLocked}
+                    onClick={() => setShowChoices(v => !v)}>
+                    {showChoices ? 'Hide other replies' : 'Other replies'}
+                    <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
+                      <path d="m3 6 5 5 5-5" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            )}
 
+            {hasLocalRecording && !replyLocked && (
+              <div className="outcome-actions">{replayActions}</div>
+            )}
             {typingOpen && (
               <form id="answer" className="inline-type-form" onSubmit={handleFormSubmit}>
                 <label htmlFor="input" className="visually-hidden">Type your reply</label>
@@ -420,16 +379,19 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   maxLength={200}
                   dir="auto"
                   autoComplete="off"
-                  placeholder={`Type in ${languages[lang][0]} or Romanized (e.g. ${row.phonetic})`}
+                  placeholder={`Your reply in ${languages[lang][0]} or Roman script`}
                   value={typedReply}
                   onChange={e => setTypedReply(e.target.value)}
-                  disabled={busy}
+                  disabled={replyLocked}
                   autoFocus
                 />
-                <button type="submit" id="send" className="btn-primary-arch btn-compact" disabled={busy}>
+                <button type="submit" id="send" className="btn-primary-arch btn-compact" disabled={replyLocked}>
                   Send
                 </button>
-                <button type="button" className="btn-ghost-link" onClick={() => setTypingOpen(false)}>
+                <button type="button" className="btn-ghost-link" onClick={() => {
+                  setTypingOpen(false)
+                  document.getElementById('type')?.focus()
+                }}>
                   Cancel
                 </button>
               </form>
@@ -440,14 +402,11 @@ export const SceneDock: React.FC<SceneDockProps> = ({
         {outcome && !finished && (
           <div id="result" className="outcome-panel" aria-live="polite">
             <div className="outcome-header">
-              <span className={`editorial-stamp ${outcome.verdict.pass ? 'is-pass' : 'is-wrong'}`}>
-                {stampLabel}
-              </span>
               <h2 ref={outcomeRef} id="outcome" className="outcome-title" tabIndex={-1}>
                 {outcome.verdict.pass ? row.english : 'Try it another way'}
               </h2>
               <span className="outcome-model" lang={tag(lang)}>
-                {row.model} · <em>{row.phonetic}</em>
+                {row.model} · <em lang={practiceTag}>{row.phonetic}</em>
               </span>
             </div>
 
@@ -455,8 +414,8 @@ export const SceneDock: React.FC<SceneDockProps> = ({
 
             <p className="reply-source">
               <strong>{recognise ? 'Heard' : 'Your reply'}</strong>{' '}
-              <bdi lang={tag(lang)}>{outcome.text}</bdi>
-              {outcome.verdict.style === 'example' && ' · Checked against saved phrases'}
+              <bdi lang={replyLanguage(outcome.text, lang, meaningOnly)}>{outcome.text}</bdi>
+              {meaningOnly ? ' · Meaning matched' : outcome.verdict.style === 'example' && ' · Checked against saved phrases'}
             </p>
             {recognise?.transcriptsDiffer && (
               <p className="outcome-feedback">The two transcripts differ. Check the words above or edit them before trying again.</p>
@@ -513,7 +472,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   setTypedReply('')
                   onNextTurn()
                 }}>
-                  {step === 2 ? meta.finishAction : 'Next step →'}
+                  {step === 2 ? meta.finishAction : 'Next step'}
                 </button>
               )}
               {canEdit && (
@@ -527,16 +486,9 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                 setTypedReply('')
                 onRetryTurn()
               }}>
-                Try again
+                {meaningOnly ? 'Try in ' + languages[lang][0] : 'Try again'}
               </button>
-              <button type="button" id="example" className="btn-ghost-link" onClick={() => onPlayExample(step)}>
-                Hear phrase
-              </button>
-              {hasLocalRecording && (
-                <button type="button" id="shadow" className="btn-ghost-link" onClick={onShadowCompare}>
-                  Compare my voice
-                </button>
-              )}
+              {replayActions}
             </div>
           </div>
         )}
@@ -552,9 +504,9 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   className="finish-phrase-row"
                   onClick={() => onPlayExample(i)}
                 >
-                  <span className="col-num">0{i + 1}</span>
+                  <span className="col-num">{i + 1}</span>
                   <span>
-                    <strong>{r.phonetic}</strong>
+                    <strong lang={practiceTag}>{r.phonetic}</strong>
                     <span className="finish-native" lang={tag(lang)}>{r.model}</span>
                   </span>
                   <span className="finish-play-cue">Listen</span>
@@ -567,7 +519,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                 Save phrase card
               </button>
               <button type="button" id="nextScene" className="btn-secondary-arch btn-compact" onClick={onNextScene}>
-                Next: {nextSceneMeta.shortName} →
+                Next · {nextSceneMeta.shortName}
               </button>
               <button type="button" id="restart" className="btn-ghost-link" onClick={() => {
                 focusNext.current = true
@@ -626,14 +578,24 @@ export const SceneDock: React.FC<SceneDockProps> = ({
           </div>
         )}
 
-        {/* ACTION BAR: Hold to speak | Save offline pack | 10 Indian languages · By Ibrahim Sultan */}
-        <div className="dock-action-bar">
-          <div className="action-buttons">
-            {!finished && (
-              <button
+      </div>
+
+      {!finished && (
+        <div className="reply-controls">
+          {!outcome && !typingOpen && (
+            <button id="reply" type="button" className="btn-primary-arch"
+              onClick={() => onSubmitPhrase(selected.phrase, selected)} disabled={replyLocked}>
+              Reply to {meta.vendor}
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" />
+              </svg>
+            </button>
+          )}
+          <div className="record-or-type">
+            <button
                 type="button"
                 id="mic"
-                className={`btn-primary-arch ${isRecording ? 'is-recording' : ''}`}
+                className={`text-tool ${isRecording ? 'is-recording' : ''}`}
                 data-live={String(isRecording)}
                 onPointerDown={handleMicDown}
                 onPointerUp={handleMicUp}
@@ -657,13 +619,27 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   </svg>
                 )}
                 <span>{isRecording ? 'Stop listening' : micPending ? 'Cancel microphone' : 'Hold to speak'}</span>
-              </button>
-            )}
+            </button>
+            <button type="button" id="type" className="text-tool" disabled={replyLocked}
+              aria-expanded={!outcome && typingOpen}
+              onClick={() => outcome ? editTranscript(outcome.text) : setTypingOpen(v => !v)}>
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8" />
+              </svg>
+              Type
+            </button>
+          </div>
+        </div>
+      )}
 
+      {notice && <p id="notice" className="lesson-notice" role="status">{notice}</p>}
+      <div className="lesson-utilities" role="group" aria-label="Practice tools">
             <button
               type="button"
               id="saveOfflineAction"
-              className="btn-secondary-arch"
+              disabled={packSaving}
+              className="text-tool"
               onClick={onSaveOfflinePack}
             >
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -673,44 +649,11 @@ export const SceneDock: React.FC<SceneDockProps> = ({
               </svg>
               <span>{packSavedLabel}</span>
             </button>
-          </div>
-
-          <div className="dock-colophon">
-            <button
-              type="button"
-              id="openScannerBtn"
-              className="colophon-link"
-              onClick={onOpenScanner}
-              title="Scan a street menu photo with Sarvam Document AI"
-            >
-              Scan menu
-            </button>
-            <span className="colophon-dot" aria-hidden="true">·</span>
-            <button
-              type="button"
-              id="type"
-              className="colophon-link"
-              onClick={() => setTypingOpen(v => !v)}
-              title="Type a custom reply"
-            >
-              Type
-            </button>
-            <span className="colophon-dot" aria-hidden="true">·</span>
-            <button
-              type="button"
-              id="help"
-              className="colophon-link"
-              onClick={onOpenHelp}
-            >
-              Help
-            </button>
-            <span className="colophon-dot" aria-hidden="true">·</span>
-            <span className="colophon-credit">
-              10 Indian languages · By{' '}
-              <a href="https://ibrahimsultan.com/" target="_blank" rel="noopener">Ibrahim Sultan</a>
-            </span>
-          </div>
-        </div>
+        <button type="button" id="openScannerBtn" className="text-tool" onClick={onOpenScanner}>Scan menu</button>
+        <button type="button" id="openPractice" className="text-tool" onClick={onOpenPractice}>Street practice</button>
+        <a href="./watch/" className="text-tool" target="_blank" rel="noopener">Watch the film</a>
+        <button type="button" id="help" className="text-tool" onClick={onOpenHelp}>Help</button>
+        <span className="author-line">By <a href="https://ibrahimsultan.com/" target="_blank" rel="noopener">Ibrahim Sultan</a></span>
       </div>
     </section>
   )

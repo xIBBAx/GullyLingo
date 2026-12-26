@@ -2,7 +2,7 @@ export type SceneId = 'chai' | 'auto' | 'pharmacy'
 export type StageWorldId = SceneId | 'lab' | 'pocket'
 export type TopTabId = StageWorldId
 export type DeepViewId = TopTabId | 'scanner' | 'agent' | 'report'
-export type LabSubTabId = 'prosody' | 'report' | 'scanner' | 'agent'
+export type LabSubTabId = 'prosody' | 'report' | 'agent'
 export type LangCode = 'hi' | 'mr' | 'ta' | 'kn' | 'te' | 'ml' | 'bn' | 'gu' | 'pa' | 'od'
 export type HintLangCode = 'en' | LangCode
 export type DeliveryMode = 'clear' | 'street'
@@ -114,8 +114,6 @@ export interface SceneMediaEntry {
     sunbeam: { x: number; y: number; angleDeg: number; width: number; color: string }
     characterPivot: { x: number; y: number }
     reactionAnchor: { x: number; y: number }
-    meterAnchor?: { x: number; y: number; width: number; height: number }
-    meterAnchorMobile?: { x: number; y: number; width: number; height: number }
   }
   framing: {
     desktop: SceneFraming
@@ -142,7 +140,7 @@ export interface PrismSummary {
 export interface VerdictResult {
   pass: boolean
   feedback: string
-  style?: 'live' | 'example'
+  style?: 'live' | 'example' | 'meaning'
 }
 
 export interface LiveTurnResponse {

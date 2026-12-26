@@ -77,7 +77,7 @@ export const SCENES = {
   auto: {
     id: 'auto',
     name: 'Bengaluru Auto Stand',
-    shortName: 'Auto Fare',
+    shortName: 'Auto Stand',
     city: 'Bengaluru',
     vendor: 'Ravi',
     venue: 'Indiranagar Auto Stand',
@@ -123,7 +123,7 @@ export const SCENES = {
         title: 'Confirm the drop point',
         goal: 'Confirm stopping right near the metro station.',
         meaning: 'Should I drop you at 100 Feet Road?',
-        english: 'Done! Indiranagar Metro, right away.',
+        english: 'Sure, I’ll stop by the metro station.',
         tip: 'Naming a clear landmark like the metro station prevents confusion at busy junctions.',
         criterion: 'Confirms stopping near the metro station or 100 Feet Road landmark. Reject changing destination to the airport.',
         intents: {
@@ -150,8 +150,8 @@ export const SCENES = {
     venue: 'Meera Medicals',
     defaultLang: 'hi',
     badge: 'Rx quick-ask',
-    finishTitle: 'Sorted & safe!',
-    finishSummary: 'You asked for fever medicine, confirmed taking it after food, and asked for the bill.',
+    finishTitle: 'You got the bill.',
+    finishSummary: 'You asked for medicine, checked what you heard and requested a bill.',
     finishAction: 'Take my bill',
     cardSubtitle: 'at the pharmacy',
     englishMeaning: ['I have a fever and headache. Do you have paracetamol?', 'Yes, after food, not on an empty stomach, right?', 'Just this, how much is it? Please give a bill.'],
@@ -160,7 +160,7 @@ export const SCENES = {
         title: 'Ask for fever relief',
         goal: 'Say you have a fever and ask for paracetamol.',
         meaning: 'Yes, what do you need today?',
-        english: 'Sure, here is a strip of paracetamol.',
+        english: 'Here’s the paracetamol.',
         tip: 'Naming your symptom briefly helps the pharmacist confirm the right strength.',
         criterion: 'Mentions fever or headache and asks for paracetamol or fever medicine. Reject asking only for water.',
         intents: {
@@ -173,9 +173,9 @@ export const SCENES = {
       },
       {
         title: 'Confirm after food',
-        goal: 'Confirm taking it after food, not on an empty stomach.',
-        meaning: 'Take one tablet twice a day after food. Clear?',
-        english: 'Exactly. Always after a meal, never empty stomach.',
+        goal: 'Repeat the timing you heard and ask for confirmation.',
+        meaning: 'Meera asks if “after food” is clear.',
+        english: 'Meera confirms you heard “after a meal”.',
         tip: 'Repeat the timing you heard in this conversation and ask for confirmation.',
         criterion: 'Confirms taking the tablet after food and not on an empty stomach. Reject taking four tablets on an empty stomach.',
         intents: {
@@ -372,7 +372,16 @@ export function matchSceneSample(sceneId = 'chai', step = 0, text = '', code = '
       ['how much', 'bill please', 'give me a bill', 'kitne paise hue', 'total and bill', 'receipt please']
     ]
   }
-  const match = [row.model, row.phonetic, ...(extras[sceneId]?.[step] || [])].some(v => clean(v) === s)
+  const match = [row.model, row.phonetic].some(v => clean(v) === s)
+  // The lesson accepts a useful meaning in another language. That alone
+  // cannot establish that the learner used the target phrase or pronunciation.
+  if (!match && extras[sceneId]?.[step]?.some(v => clean(v) === s)) {
+    return {
+      pass: true,
+      style: 'meaning',
+      feedback: 'The meaning is clear. Listen to the ' + languages[code][0] + ' example and try it yourself.'
+    }
+  }
   if (!match && !row.helps.some(v => clean(v) === s)) return null
   return {pass: match, feedback: match ? row.tip : 'That changes the outcome. Try “' + row.phonetic + '”', style: 'example'}
 }

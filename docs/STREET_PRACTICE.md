@@ -2,41 +2,58 @@
 
 [Try the conversation](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) · [Compare the two voice deliveries](https://xibbax.github.io/GullyLingo/?scene=lab) · [Browse the underlying data](../src/diagnostics.json)
 
-A memorized phrase helps when you walk up to a counter. What happens when you order two teas and a friend changes their mind? This exercise asks the learner to change the quantity while keeping the request for less sugar. Then it checks whether the learner has understood the price.
-
 ## Sarvam Voice Agents
 
-I built **GullyLingo Mohan Chai Practice** in Samvaad. Its role is a fictional Hindi-speaking chai seller. It should clarify missing preferences, accept corrections and calculate the total at ₹10 per cup. It has no tools for placing orders, calling people or collecting money.
+You ordered two teas. Your friend changes their mind. Can you ask Mohan for just one, keep the sugar low and catch the new price?
 
-On 26 December 2026 I used the [Voice Agents test simulator](https://docs.sarvam.ai/voice-agents/build/tests) to run the scenario once. A simulated customer asked for two cutting chais, corrected the order to one with less sugar and asked how much to pay.
+1. [Open the Hindi exercise](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) and select **Hear Mohan**.
+2. Type `cheeni kam` and select **Reply**. The order still shows **2 cups**, now with **Less sugar**.
+3. Reply `ek hi`. Listen for **one** in Mohan’s confirmation. Try **₹20** to see why the original total no longer applies, then choose **₹10**.
 
-| What the learner needs to hear | Excerpt from the test transcript | Evidence |
-|---|---|---|
-| A question about sweetness | ठीक है जी, दो cutting chai. चीनी कितनी डालूँ? | The automated report graded this check as passed. |
-| A correction | अरे हाँ एक ही कर दीजिए चीनी कम | The simulated customer changed their mind. |
-| Confirmation of the new count and sweetness | अच्छा, मतलब एक cutting chai और चीनी कम। ठीक है जी। | Both details are in the returned transcript. |
-| A matching price | एक cutting chai के दस रुपये हुए। | The transcript gives the correct total. |
+Try the two replies in reverse order. The [local checker](../src/order-repair.js) remembers each detail, so either order works. It checks short written phrases on your device, leaves uncertain replies open for correction and makes no network requests. [The exercise](../src/components/PracticeDesk.tsx) plays saved clips. The separate live chat below uses Sarvam 105B.
 
-The editor retained three expected behaviors. Both the results panel and the [Tests API](https://docs.sarvam.ai/api-reference/tests/overview) returned one grade. I reported the mismatch and counted only the sugar question as a pass. This is a single simulated conversation. It gives no estimate of accuracy across people, accents or background noise.
+### What Samvaad reported
 
-### The test is part of the build
+I built **GullyLingo Mohan Chai Practice** as a fictional Hindi-speaking vendor in Samvaad. On 26 December 2026 I ran [one simulation](https://docs.sarvam.ai/voice-agents/build/tests) against version 1. The editor saved three checks. The results panel and the [Tests API](https://docs.sarvam.ai/api-reference/tests/overview) returned **one grade**. Mohan passed the sugar question. I reported the gap and checked the other two outcomes against the transcript.
 
-The private [import step](../server/voice-agent.mjs) makes three read-only requests to the Voice Agents Tests API. It checks the suite, then the completed run and its per-case results. It pins the three references to this agent so a different conversation cannot be substituted. It never starts a call. The resulting [lesson data](../src/diagnostics.json) ships with the site.
+| Turn | Speaker | Reviewed excerpt | Evidence |
+|---|---|---|---|
+| 2 | Customer | भैया दो कटिंग चाय देना | Starts with two teas. |
+| 3 | [Mohan](../public/practice/chai-ask.wav) | ठीक है जी, दो cutting chai. चीनी कितनी डालूँ? | **Graded pass** for asking about sugar. |
+| 4 | [Customer](../public/practice/chai-change.wav) | अरे हाँ एक ही कर दीजिए चीनी कम | Changes the order. |
+| 5 | [Mohan](../public/practice/chai-confirm.wav) | अच्छा, मतलब एक cutting chai और चीनी कम। ठीक है जी। | **Observed** one tea with less sugar. |
+| 6 | Customer | हाँ बिल्कुल सही कुल कितने रुपये हुए | Asks for the bill. |
+| 7 | [Mohan](../public/practice/chai-total.wav) | एक cutting chai के दस रुपये हुए। | **Observed** the ₹10 total. |
 
-The recorded dialogue has a useful property. You can put the customer's real opening line and later correction through the same [receipt logic](../src/vendor-dialogue.js) as the open chat and check that the amount changes. The first question below is a counterfactual check. The customer asked for the total only after the correction.
+I voiced the four linked excerpts separately with Sarvam’s latest TTS model. The simulation supplied the words. One simulated exchange cannot establish accuracy across speakers, accents or background noise.
 
-| Source in the simulated conversation | What the app checks |
-|---|---|
-| Turn 2, भैया दो कटिंग चाय देना | Two cutting chais would cost ₹20. |
-| Turn 4, अरे हाँ एक ही कर दीजिए चीनी कम | The correction replaces the count with one. |
-| Turn 6, हाँ बिल्कुल सही कुल कितने रुपये हुए | A price question triggers the receipt rule. |
-| Turn 7, एक cutting chai के दस रुपये हुए। | The calculated ₹10 matches Mohan's reply. |
+### Reproduce the public checks
 
-The importer accepts only six reviewed excerpts in the expected speaker order. It keeps the first sentence of the price answer and excludes other dialogue, private run IDs, workspace details and evaluator reasoning. If a speaker, excerpt, grade or amount changes, import stops for review. The [test suite](../tests/voice-agent.test.mjs) exercises those failure paths without spending credits.
+From the repository root with Node.js 22.12 or newer, run this offline using only the public files.
 
-To recheck the original run with workspace access, set `SAMVAAD_API_KEY`, `SAMVAAD_ORG_ID`, `SAMVAAD_WORKSPACE_ID`, `SAMVAAD_TEST_SUITE_ID`, `SAMVAAD_RUN_ID` and `SAMVAAD_TEST_CASE_ID` in a private process. Use a [Voice Agents workspace key](https://docs.sarvam.ai/voice-agents/settings/api-key). For a single-test execution, list runs with `scope=test_case`. Use `npm run voice-agent` to check the local exercise. The optional `-- --write` flag refreshes reviewed lesson data. Neither command runs during a visitor session. No credential is needed to play or run `npm test`.
+```sh
+node --test tests/voice-agent.test.mjs tests/order-repair.test.mjs tests/practice.test.mjs
+```
 
-The [interactive exercise](../src/components/PracticeDesk.tsx) uses those transcript excerpts. I separately synthesized [the question](../public/practice/chai-ask.wav), [correction](../public/practice/chai-change.wav), [confirmation](../public/practice/chai-confirm.wav) and [price](../public/practice/chai-total.wav) with Sarvam’s latest TTS model. The learner hears the same examples on every attempt and can try both wrong answers without starting a live call.
+- [Import tests](../tests/voice-agent.test.mjs) reconstruct a fixture from `samvaadVoiceAgent` in [diagnostics.json](../src/diagnostics.json). Four excerpts live in `transcriptExcerpts`. The opening order and bill question live in `testsApi.order` and `testsApi.bill`. The tests check the three request paths, reject mismatched speakers or grades and verify that private fields stay out.
+- [Reply tests](../tests/order-repair.test.mjs) exercise both scripts, partial answers, negations and ambiguous counts. [Practice tests](../tests/practice.test.mjs) verify the audio digests and the [receipt rule](../src/vendor-dialogue.js). Applying the bill question to turn 2 alone gives ₹20. Including turn 4 gives ₹10. The customer asked only after the correction.
+
+<details>
+<summary>How the release importer reads the private result</summary>
+
+The [importer](../server/voice-agent.mjs) reads one completed case from `https://apps.sarvam.ai` using three requests.
+
+```http
+GET /api/evals/v1/{org}/{workspace}/test-suites/{suite}
+GET /api/evals/v1/{org}/{workspace}/test-suites/{suite}/runs/{run}
+GET /api/evals/v1/{org}/{workspace}/test-suites/{suite}/runs/{run}/test-cases/{case}
+```
+
+It checks the agent, suite, run, case and speaker order. It keeps only the six reviewed excerpts, ending with the first sentence of turn 7. Workspace identifiers, evaluator reasoning and the remaining dialogue stay private.
+
+To compare against the original result, use a [workspace key](https://docs.sarvam.ai/voice-agents/settings/api-key) and the six environment variables in `settings()`. Find the run with `scope=test_case`. Run `npm run voice-agent` to compare or `npm run voice-agent -- --write` to refresh the reviewed data. Neither command starts a call.
+
+</details>
 
 ## Open vendor dialogue
 

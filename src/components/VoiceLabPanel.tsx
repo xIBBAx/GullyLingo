@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import '../styles/practice.css'
 import { RepairRound, DubComparison } from './PracticeDesk'
 import { CityPractice } from './CityPractice'
+import { saveOfflinePosters } from './pocketOffline'
 import { recentDialogue } from '../vendor-dialogue.js'
 import { CinematicStage } from '../stage/CinematicStage'
 import { BetaFieldReport } from './BetaFieldReport'
@@ -12,13 +13,9 @@ import { analyzeWavBuffer } from '../waveform.js'
 import { base64WavToBlob } from '../api.js'
 import waveformsData from '../media/waveforms.json'
 import diagnostics from '../diagnostics.json'
-import scannedCardsData from '../scanned-cards.json'
-import fieldStudy from '../field-study.json'
-import { buildFieldReportMarkdown } from '../field-report.js'
 import type { DeliveryMode, LabSubTabId, LangCode, SceneAnimState, SceneId, WavAnalysis } from '../types/gullylingo'
 
 const tag = (code: string) => (code === 'od' ? 'or' : code)
-const pct = (v: number) => `${Math.round(Number(v || 0) * 100)}%`
 
 interface PrecomputedWave {
   c: number
@@ -35,44 +32,30 @@ const PRODUCTS = [
   { name: 'Sarvam Prism', ep: '/v2/systemone', desc: 'Estimates what the words mean and how polite they sound.' },
   { name: 'Dictate', ep: '/v2/dictate', desc: 'Produces a second transcript using vocabulary from the scene.' },
   { name: 'Token Factory', ep: 'gemma4 · embeddinggemma-2', desc: 'Regional street etiquette tips & 768-dim semantic phrase similarity.' },
-  { name: 'Document AI', ep: '/doc-ai/v1/job/parse', desc: 'Street menu & auto fare-card scanner turning boards into playable orders.' },
+  { name: 'Document AI', ep: '/doc-ai/v1/job/parse', desc: 'Order food from a saved menu, ask about a fare or check a price on a scanned board.' },
   { name: 'Voice Agents (Samvaad)', ep: 'Samvaad automated tests', desc: 'Practise correcting a tea order from a simulated Hindi conversation.' },
   { name: 'Content Studio', ep: '/dubbing/jobs', desc: 'Compare an original Hindi greeting with its Tamil dub.' },
   { name: 'Cowork (Managed Agents)', ep: 'sarvamclaw /v1/responses', desc: 'Deployed street-coach managed agent building 3-step city survival drills.' }
 ]
 
 interface ApiClientLike {
-  isLive: () => boolean
   postJson: (route: string, payload: unknown, timeoutMs?: number) => Promise<{ data: Record<string, unknown>; latencyMs: number; cache: string }>
-  postBlob: (route: string, blob: Blob, qs?: string, timeoutMs?: number) => Promise<{ data: Record<string, unknown>; latencyMs: number }>
   fetchWav: (route: string, payload: unknown, timeoutMs?: number) => Promise<{ blob: Blob; latencyMs: number; cache: string }>
-}
-
-interface ScannedCard {
-  id: string
-  sceneId?: SceneId
-  city?: string
-  label?: string
-  title: string
-  items: Array<{ name: string; price: number; orderLine?: string; romanGuide?: string }>
-  blockCount?: number
-  latencyMs?: number
-  pipeline?: string
 }
 
 interface VoiceLabPanelProps {
   api: ApiClientLike
   isLive: boolean
   activeSubTab: LabSubTabId
+  focusPractice: boolean
   onChangeSubTab: (sub: LabSubTabId) => void
   defaultScene: SceneId
   defaultLang: LangCode
   headerOverlay?: React.ReactNode
   isPlayingAudio: boolean
   onPlaySceneClip: (sceneId: SceneId, lang: LangCode, step: number, mode: DeliveryMode) => Promise<ArrayBuffer | undefined>
-  onPlayBlobUrl: (url: string) => void
+  onPlayBlobUrl: (url: string, preserve?: boolean, onError?: (message: string) => void) => void
   onStopAudio: () => void
-  onJumpToScene: (sceneId: SceneId) => void
   onOpenScannerModal: () => void
 }
 
@@ -164,6 +147,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   api,
   isLive,
   activeSubTab,
+  focusPractice,
   onChangeSubTab,
   defaultScene,
   defaultLang,
@@ -172,13 +156,14 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   onPlaySceneClip,
   onPlayBlobUrl,
   onStopAudio,
-  onJumpToScene,
   onOpenScannerModal
 }) => {
   const [labScene, setLabScene] = useState<SceneId>(defaultScene)
   const labLang = defaultLang
   const [labStep, setLabStep] = useState(0)
   const [showScenePicker, setShowScenePicker] = useState(false)
+  const openDubbing = useRef(false)
+  const initialSection = useRef(activeSubTab)
   const [drawerOpen, setDrawerOpen] = useState(activeSubTab !== 'prosody')
 
   const labRows = useMemo(() => getLesson(labLang, labScene) as Array<{ title: string; line: string; latin: string; phonetic: string }>, [labLang, labScene])
@@ -195,20 +180,6 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   const customClipsRef = useRef<{ clear: string | null; street: string | null }>({ clear: null, street: null })
   const drawerRef = useRef<HTMLDivElement | null>(null)
 
-  // Field report / Scanner / Agent state (100% preserved)
-  const [familyFilter, setFamilyFilter] = useState<'all' | 'indo-aryan' | 'dravidian'>('all')
-  const [exportStatus, setExportStatus] = useState('')
-  const [extraCards, setExtraCards] = useState<ScannedCard[]>([])
-  const [scanStatus, setScanStatus] = useState('')
-  const [activeScannedItem, setActiveScannedItem] = useState<{
-    card: ScannedCard
-    item: { name: string; price: number }
-    line: string
-    roman: string
-    english: string
-    hearStatus: string
-    hearing: boolean
-  } | null>(null)
   const [agentScene, setAgentScene] = useState<SceneId>(defaultScene)
   const [agentMessages, setAgentMessages] = useState<Array<{ role: string; text: string; gloss?: string; kind: 'user' | 'vendor' }>>([])
   const [agentHistory, setAgentHistory] = useState<Array<{ role: string; content: string }>>([])
@@ -241,15 +212,37 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   }, [labLang, labScene, labStep])
 
   useEffect(() => {
-    if (activeSubTab !== 'prosody') setDrawerOpen(true)
+    // A top-level visit to Voice Lab should return to its comparison tools.
+    if (activeSubTab === 'prosody' && !openDubbing.current) setDrawerOpen(false)
+    else if (activeSubTab !== 'prosody') setDrawerOpen(true)
+    openDubbing.current = false
     if (activeSubTab === 'report') {
       window.scrollTo(0, 0)
-      document.querySelector<HTMLElement>('.report-title')?.focus({ preventScroll: true })
+      if (initialSection.current !== 'report') document.querySelector<HTMLElement>('.report-title')?.focus({ preventScroll: true })
     }
     setCustomBusy(false)
     setActiveDelivery(null)
     return () => { ++comparisonId.current }
   }, [activeSubTab])
+
+  useEffect(() => {
+    if (!drawerOpen || !['prosody', 'agent'].includes(activeSubTab) || !('serviceWorker' in navigator)) return
+    const saveAudio = () => {
+      const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
+      if (navigator.onLine && !connection?.saveData && navigator.serviceWorker.controller) {
+        void saveOfflinePosters(['chai', 'lab']).catch(() => {})
+        navigator.serviceWorker.controller.postMessage('save-practice')
+      }
+    }
+    // A deep link can render before the worker has claimed its first page.
+    navigator.serviceWorker.addEventListener('controllerchange', saveAudio)
+    window.addEventListener('online', saveAudio)
+    saveAudio()
+    return () => {
+      navigator.serviceWorker.removeEventListener('controllerchange', saveAudio)
+      window.removeEventListener('online', saveAudio)
+    }
+  }, [activeSubTab, drawerOpen])
 
   const resetVendor = () => {
     agentToken.current++
@@ -266,14 +259,16 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   }, [agentScene, labLang, activeSubTab])
 
   useEffect(() => {
-    if (!drawerOpen || activeSubTab !== 'agent') return
+    const directVisit = initialSection.current === activeSubTab
+    initialSection.current = activeSubTab
+    if (!drawerOpen || activeSubTab !== 'agent' || (directVisit && !focusPractice)) return
     const frame = requestAnimationFrame(() => {
       const target = document.getElementById('subtab-agent')
       target?.focus({ preventScroll: true })
-      drawerRef.current?.scrollIntoView({ block: 'start' })
+      window.scrollTo(0, 0)
     })
     return () => cancelAnimationFrame(frame)
-  }, [drawerOpen, activeSubTab])
+  }, [drawerOpen, activeSubTab, focusPractice])
 
   const clearKey = `${labScene}/${labLang}/${labStep}/clear`
   const streetKey = `${labScene}/${labLang}/${labStep}/street`
@@ -324,7 +319,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       return
     }
     if (!isLive) {
-      setStatusMsg('Reconnect to synthesize this phrase, or use a recorded scene prompt.')
+      setStatusMsg('Reconnect to hear your own phrase.')
       return
     }
 
@@ -374,72 +369,6 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     setStatusMsg(`Loaded ${SCENES[labScene].shortName} (${languages[labLang][0]}) Turn ${labStep + 1}.`)
   }
 
-  const launchScannedItem = async (card: ScannedCard, item: { name: string; price: number; orderLine?: string; romanGuide?: string }) => {
-    const basePrompt = `One ${item.name} please. Is it ₹${item.price}?`
-    const templates: Record<string, string> = {
-      hi: `भैया, एक ${item.name} दीजिए, ₹${item.price} है ना?`,
-      kn: `ಅಣ್ಣಾ, ಒಂದು ${item.name} ಕೊಡಿ, ₹${item.price} ತಾನೇ?`,
-      ta: `அண்ணா, ஒரு ${item.name} கொடுங்க, ₹${item.price} தானே?`,
-      mr: `दादा, एक ${item.name} द्या, ₹${item.price} आहे ना?`,
-      te: `అన్నా, ఒక ${item.name} ఇవ్వండి, ₹${item.price} కదా?`,
-      ml: `ചേട്ടാ, ഒരു ${item.name} തരൂ, ₹${item.price} അല്ലേ?`,
-      bn: `দাদা, একটা ${item.name} দিন, ₹${item.price} তো?`,
-      gu: `ભાઈ, એક ${item.name} આપો, ₹${item.price} ને?`,
-      pa: `ਵੀਰੇ, ਇੱਕ ${item.name} ਦਿਓ, ₹${item.price} ਹੈ ਨਾ?`,
-      od: `ଭାଇ, ଗୋଟେ ${item.name} ଦିଅନ୍ତୁ, ₹${item.price} ତ?`
-    }
-    const initialLine = item.orderLine || templates[labLang] || templates.hi
-    setActiveScannedItem({ card, item, line: initialLine, roman: item.romanGuide || '', english: basePrompt, hearStatus: '', hearing: false })
-    if (!item.orderLine && isLive) {
-      try {
-        const tr = await api.postJson('translate', { text: basePrompt, target: labLang, source: 'en' })
-        const translated = String(tr.data?.translated || '')
-        if (translated) {
-          let roman = ''
-          try {
-            const tl = await api.postJson('transliterate', { text: translated, source: labLang, target: 'en', spoken: true })
-            roman = String(tl.data?.romanized || '')
-          } catch {}
-          setActiveScannedItem(prev => prev ? { ...prev, line: translated, roman } : prev)
-        }
-      } catch {}
-    }
-  }
-
-  const handleUploadMenu = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    if (!isLive) {
-      setScanStatus('Live photo upload requires the Live Sarvam API. Tap any pre-scanned Document AI board below!')
-      return
-    }
-    setScanStatus('Uploading to live Sarvam Document AI (/doc-ai/v1/job/parse) + Mayura…')
-    try {
-      const { data, latencyMs } = await api.postBlob('scan-menu', file, `?name=${encodeURIComponent(file.name)}&lang=en-IN&targetLang=${encodeURIComponent(labLang)}`, 90000)
-      const items = Array.isArray(data.items) && data.items.length
-        ? (data.items as Array<{ name: string; price: number }>)
-        : [{ name: 'Extracted street item', price: 20 }]
-      const newCard: ScannedCard = {
-        id: String(data.jobId || Date.now()),
-        sceneId: 'chai',
-        city: 'Your Photo',
-        label: String(data.title || file.name),
-        title: String(data.title || file.name),
-        items,
-        blockCount: Number(data.blockCount || items.length),
-        latencyMs: Number(data.latencyMs || latencyMs),
-        pipeline: 'Live Sarvam Document AI + Mayura'
-      }
-      setExtraCards(prev => [newCard, ...prev])
-      setScanStatus(`Document AI extracted ${items.length} priced item(s) in ${newCard.latencyMs} ms!`)
-      launchScannedItem(newCard, items[0])
-    } catch (err) {
-      setScanStatus((err as { status?: number }).status === 429
-        ? 'Hourly photo scan limit reached. Try any pre-scanned board below.'
-        : 'Could not parse that photo right now. Upload a clear PNG, JPG, WebP, or PDF up to 4 MB.')
-    }
-  }
-
   const handleAgentSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const text = agentInput.trim()
@@ -474,11 +403,9 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     }
   }
 
-  const filteredPairs = fieldStudy.pairs.filter(p => familyFilter === 'all' || p.family.toLowerCase() === familyFilter)
-  const allScannedCards: ScannedCard[] = [...extraCards, ...(scannedCardsData as ScannedCard[])]
   const stageAnim: SceneAnimState = isPlayingAudio ? 'speaking' : customBusy ? 'listening' : 'idle'
 
-  const openReportSection = (sub: LabSubTabId) => {
+  const openReportSection = (sub: LabSubTabId | 'scanner') => {
     if (sub === 'report') {
       onChangeSubTab('report')
       return
@@ -487,12 +414,15 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       onOpenScannerModal()
       return
     }
+    openDubbing.current = sub === 'prosody' && activeSubTab !== 'prosody'
     setDrawerOpen(true)
     onChangeSubTab(sub)
-    requestAnimationFrame(() => drawerRef.current?.scrollIntoView({ block: 'start' }))
+    if (sub === 'prosody') requestAnimationFrame(() => {
+      document.getElementById('subtab-prosody')?.focus({ preventScroll: true })
+      drawerRef.current?.querySelector('.subnav-tabs')?.scrollIntoView({ block: 'start' })
+    })
   }
 
-  // Dedicated Voice Lab / Beta Field Report view matching definitive desktop & mobile references
   if (activeSubTab === 'report') {
     return (
       <BetaFieldReport
@@ -514,10 +444,10 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   }
 
   return (
-    <div id="labView" className="cinema-experience" role="tabpanel" aria-labelledby="tab-lab">
+    <div id="labView" className={activeSubTab === 'agent' ? 'cinema-experience is-practising' : 'cinema-experience'} role="tabpanel" aria-labelledby="tab-lab">
       {/* CINEMATIC STUDIO DESK STAGE */}
       <CinematicStage
-        sceneId="lab"
+        sceneId={activeSubTab === 'agent' ? 'chai' : 'lab'}
         stageVariant="lab"
         showSubtitle={false}
         animState={stageAnim}
@@ -526,25 +456,20 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
         headerOverlay={headerOverlay}
       />
 
-      {/* FULL-WIDTH WARM-PAPER VOICE LAB EDITORIAL DOCK (MATCHING DEFINITIVE DESKTOP & MOBILE MOCKUPS) */}
-      <section className="editorial-dock lab-dock" aria-label="Voice Lab console">
-        {/* LEFT SECTION (~32%) */}
-        <div className="dock-left lab-dock-left">
-          <div className="dock-kicker-row">
-            <span className="dock-kicker">VOICE LAB</span>
-            <div className="scene-progress" aria-hidden="true">
-              <span className="progress-bar" data-active="true" />
-              <span className="progress-bar" data-active="false" />
-              <span className="progress-bar" data-active="false" />
+      {activeSubTab !== 'agent' && (
+        <section className="editorial-dock lab-dock" aria-label="Voice Lab console">
+          <div className="dock-left lab-dock-left">
+            <h1 className="dock-heading lab-heading">Hear the difference.</h1>
+            <div className="lab-shortcuts">
+              <button type="button" className="text-tool" onClick={() => openReportSection('agent')}>Street practice</button>
+              <button type="button" className="text-tool" id="viewReportBtn" onClick={() => openReportSection('report')}>View report</button>
+              <button type="button" className="text-tool" onClick={() => openReportSection('prosody')}>Dubbing</button>
             </div>
-          </div>
-
-          <h1 className="dock-heading lab-heading">
-            <em className="heading-italic">Hear the difference.</em>
-          </h1>
 
           <form id="customVoiceForm" className="lab-phrase-form" onSubmit={handleCompareVoices}>
-            <label htmlFor="customPhraseInput" className="lab-field-label">Custom phrase</label>
+            <label htmlFor="customPhraseInput" className="lab-field-label">
+              Custom phrase <span>{languages[labLang][0]} · Up to 120 characters</span>
+            </label>
             <textarea
               id="customPhraseInput"
               className="lab-textarea"
@@ -555,7 +480,6 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
               onChange={e => resetComparison(e.target.value)}
               placeholder="Ek cutting chai, please."
             />
-            <span className="lab-field-hint">{languages[labLang][0]} · 120 characters max</span>
 
             <div className="lab-compare-row">
               <button type="submit" id="synthCustomBtn" className="btn-primary-arch" disabled={customBusy || !customPhrase.trim()}>
@@ -591,15 +515,16 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
           {statusMsg && <p id="customBenchStatus" className="dock-notice" role="status">{statusMsg}</p>}
         </div>
 
-        {/* CENTER-RIGHT SECTION (~68%) */}
         <div className="dock-right lab-dock-right">
           {!hasPair && (
             <p className="lab-source-note" role="status">{customBusy
-              ? 'Preparing your comparison. The waveforms below still show the scene prompt.'
-              : 'These are the scene waveforms. Choose Compare voices to hear the words you entered.'}</p>
+              ? 'Preparing your comparison. The waveforms show the scene prompt.'
+              : !isLive || statusMsg
+                ? 'The waveforms show the recorded scene. Select Use scene phrase to hear it.'
+                : 'The waveforms show the recorded scene. Select Compare voices to hear your own words.'}</p>
           )}
           <div className="lab-compare-grid">
-            {/* TEXTBOOK DELIVERY */}
+
             <article className="lab-delivery-col">
               <h2 className="delivery-title"><em>Textbook</em></h2>
               <p className="delivery-sub">Clear, neutral delivery</p>
@@ -623,7 +548,6 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
               </div>
             </article>
 
-            {/* STREET DELIVERY */}
             <article className="lab-delivery-col">
               <h2 className="delivery-title"><em>Street</em></h2>
               <p className="delivery-sub">Conversational delivery</p>
@@ -658,25 +582,9 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
 
           {/* Bottom Bar: Beta Field Report | 44 clips · 10 Indian languages | View report || Listener verdict [Textbook] [Street] */}
           <div className="lab-footer-bar">
-            <div className="lab-report-meta">
-              <em className="lab-meta-serif">Beta Field Report</em>
-              <span className="hairline-v-mini" aria-hidden="true" />
-              <span className="lab-meta-count">44 clips · 10 Indian languages</span>
-              <button
-                type="button"
-                id="viewReportBtn"
-                className="lab-view-report-btn"
-                onClick={() => openReportSection('report')}
-              >
-                View report
-              </button>
-              <button type="button" className="lab-view-report-btn" onClick={() => openReportSection('agent')}>
-                Street practice
-              </button>
-            </div>
-
+            <p className="lab-source-count">Field report · 44 clips in 10 languages</p>
             <div className="lab-verdict-group" role="group" aria-label="Listener verdict">
-              <em className="lab-meta-serif">Listener verdict</em>
+              <span>Which is clearer?</span>
               <button
                 type="button"
                 className={`verdict-choice-btn ${verdict === 'clear' ? 'is-selected' : ''}`}
@@ -699,10 +607,10 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
           </div>
         </div>
       </section>
+      )}
 
-      {/* EXPANDABLE FULL EDITORIAL BENCH (Beta Field Report, 10-Language Diagnostics, Document AI Scanner, Live Vendor Agent) */}
       {drawerOpen && (
-        <section ref={drawerRef} className="editorial-panel lab-drawer-panel" aria-label="Sarvam AI Field Instruments">
+        <section ref={drawerRef} className="editorial-panel lab-drawer-panel" aria-label="Practice and listening tools">
           <div className="panel-container">
             <div className="subnav-tabs" role="group" aria-label="Practice tools">
               {([
@@ -710,7 +618,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
                 ['prosody', 'Dubbing'],
                 ['report', 'Field report'],
                 ['scanner', 'Scan a menu']
-              ] as Array<[LabSubTabId, string]>).map(([id, label]) => (
+              ] as Array<[LabSubTabId | 'scanner', string]>).map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
@@ -726,7 +634,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
                 setDrawerOpen(false)
                 onChangeSubTab('prosody')
                 window.scrollTo({ top: 0, behavior: 'instant' })
-                document.getElementById('customPhraseInput')?.focus({ preventScroll: true })
+                requestAnimationFrame(() => document.getElementById('customPhraseInput')?.focus({ preventScroll: true }))
               }}>Back to Voice Lab</button>
             </div>
 
@@ -734,8 +642,8 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
               <div className="lab-stack">
                 <DubComparison play={onPlayBlobUrl} />
                 <section className="editorial-band">
-                  <h2>10-Language Transcript vs. Intent Diagnostic Bench</h2>
-                  <p className="band-sub">Verified Sarvam outputs showing Gujarati script drift in Saaras rescued by vocabulary-assisted Dictate.</p>
+                  <h2>What did the listener hear?</h2>
+                  <p className="band-sub">Compare the two transcripts. In the Gujarati example, Dictate kept the script when Saaras changed it.</p>
                   <div className="editorial-table-wrap" tabIndex={0} role="region" aria-label="10-language diagnostic table">
                     <table className="editorial-table">
                       <thead>
@@ -779,80 +687,9 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
               </div>
             )}
 
-            {activeSubTab === 'scanner' && (
-              <div id="scannerView" className="lab-stack">
-                <div className="band-head">
-                  <div>
-                    <h2>Street Menu &amp; Fare-Card Scanner (Document AI)</h2>
-                    <p className="band-sub">Choose a sample or upload a menu or fare card. Leave out personal or medical information.</p>
-                  </div>
-                  <label className="btn-primary-arch btn-compact upload-label">
-                    <input type="file" id="menuFile" accept="image/png,image/jpeg,image/webp,application/pdf" className="visually-hidden" onChange={handleUploadMenu} />
-                    <span>{isLive ? 'Upload / snap street photo (Live)' : 'Upload / snap street photo'}</span>
-                  </label>
-                </div>
-                {scanStatus && <p id="scanStatus" className="panel-status" role="status">{scanStatus}</p>}
-                <div className="scanner-grid">
-                  {allScannedCards.map(card => (
-                    <article key={card.id} className="scanner-card">
-                      <div className="scanner-card-head">
-                        <h3>{card.label || card.title}</h3>
-                        <span className="kicker-chip">{card.city || 'Your Scan'}</span>
-                      </div>
-                      <p className="band-sub">{card.pipeline || 'Sarvam Document AI'} · {card.blockCount || card.items.length} layout blocks</p>
-                      <div className="scanner-items">
-                        {card.items.map((item, idx) => (
-                          <button key={idx} type="button" className="scanner-item-btn" onClick={() => launchScannedItem(card, item)}>
-                            <span>{item.name}</span>
-                            <strong>₹{item.price} · Order →</strong>
-                          </button>
-                        ))}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-                {activeScannedItem && (
-                  <div id="customOrderStage" className="editorial-band active-scan-stage">
-                    <p className="dock-kicker">GENERATED FROM DOCUMENT AI + MAYURA</p>
-                    <h3>Order “{activeScannedItem.item.name}” (₹{activeScannedItem.item.price}) in {languages[labLang][0]}</h3>
-                    <p className="scan-phrase" lang={tag(labLang)}>{activeScannedItem.line}</p>
-                    {activeScannedItem.roman && <p><strong>Spoken cue:</strong> {activeScannedItem.roman}</p>}
-                    <p className="band-sub"><strong>Meaning:</strong> {activeScannedItem.english}</p>
-                    <div className="outcome-actions">
-                      {isLive && (
-                        <button
-                          type="button"
-                          className="btn-primary-arch btn-compact"
-                          disabled={activeScannedItem.hearing}
-                          onClick={async () => {
-                            setActiveScannedItem(prev => prev ? { ...prev, hearing: true, hearStatus: 'Synthesizing live street voice…' } : prev)
-                            try {
-                              const { blob, latencyMs, cache } = await api.fetchWav('say-custom', { text: activeScannedItem.line.slice(0, 120), lang: labLang, mode: 'street' })
-                              const u = URL.createObjectURL(blob)
-                              onPlayBlobUrl(u)
-                              setTimeout(() => URL.revokeObjectURL(u), 30000)
-                              setActiveScannedItem(prev => prev ? { ...prev, hearing: false, hearStatus: `Played live via Sarvam's latest TTS model (${latencyMs} ms${cache === 'hit' ? ' · edge cache hit' : ''}).` } : prev)
-                            } catch (err) {
-                              setActiveScannedItem(prev => prev ? { ...prev, hearing: false, hearStatus: (err as { status?: number }).status === 429 ? 'Hourly quota reached.' : 'Voice unavailable.' } : prev)
-                            }
-                          }}
-                        >
-                          Hear live via Sarvam TTS
-                        </button>
-                      )}
-                      <button type="button" className="btn-secondary-arch btn-compact" onClick={() => onJumpToScene(activeScannedItem.card.sceneId || 'chai')}>
-                        Practise full {SCENES[activeScannedItem.card.sceneId || 'chai'].name} →
-                      </button>
-                    </div>
-                    {activeScannedItem.hearStatus && <p className="panel-status" role="status">{activeScannedItem.hearStatus}</p>}
-                  </div>
-                )}
-              </div>
-            )}
-
             {activeSubTab === 'agent' && (
               <div id="agentView" className="lab-stack practice-desk">
-                <RepairRound play={onPlayBlobUrl} />
+                <RepairRound play={onPlayBlobUrl} stop={onStopAudio} />
                 <CityPractice lang={labLang} isLive={isLive}
                   plan={(city, language, goal) => api.postJson('cowork-plan', { city, lang: language, goal }, 50000)} />
                 <section className="practice-section" aria-labelledby="openVendorTitle">
@@ -889,11 +726,13 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
                 </form>
                 <p id="agentStatus" role="status">{agentStatus}</p>
                 <details>
-                  <summary>Read a saved example</summary>
-                  {diagnostics.agentDemos[agentScene].exchanges.map(({ user, reply }, index) => (
+                  <summary>Read a saved {languages[diagnostics.agentDemos[agentScene].lang as LangCode][0]} example</summary>
+                  {agentScene === 'pharmacy' && <p>This fictional exchange is for language practice. Ask a pharmacist about real medicines.</p>}
+                  {diagnostics.agentDemos[agentScene].exchanges.map(({ user, reply, gloss }, index) => (
                     <div className="practice-example" key={index}>
-                      <p>You · {user}</p>
-                      <p>{SCENES[agentScene].vendor} · {reply}</p>
+                      <p>You · <bdi lang={diagnostics.agentDemos[agentScene].lang + '-Latn'}>{user}</bdi></p>
+                      <p>{SCENES[agentScene].vendor} · <bdi lang={diagnostics.agentDemos[agentScene].lang}>{reply}</bdi></p>
+                      <p>{gloss}</p>
                     </div>
                   ))}
                 </details>

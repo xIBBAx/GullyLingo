@@ -18,6 +18,7 @@ interface EditorialWaveformProps {
   progress: number // 0..1 while playing, 0 when idle
   isPlaying: boolean
   onTogglePlay: () => void
+  disabled?: boolean
   playLabel: string
 }
 
@@ -29,6 +30,7 @@ export const EditorialWaveform: React.FC<EditorialWaveformProps> = ({
   progress,
   isPlaying,
   onTogglePlay,
+  disabled,
   playLabel
 }) => {
   const key = `${sceneId}/${lang}/${step}/${mode}`
@@ -36,7 +38,6 @@ export const EditorialWaveform: React.FC<EditorialWaveformProps> = ({
   const peaks = entry.p
   const barCount = peaks.length
 
-  // Fine-line vertical hairlines matching the authoritative editorial mockup
   const svgW = 148
   const svgH = 26
   const gap = svgW / barCount
@@ -64,8 +65,8 @@ export const EditorialWaveform: React.FC<EditorialWaveformProps> = ({
               x2={x}
               y1={y}
               y2={y + h}
-              stroke={active ? 'var(--forest)' : 'var(--ink-muted)'}
-              strokeOpacity={active ? 1 : 0.78}
+              stroke="currentColor"
+              strokeOpacity={active ? 1 : 0.62}
               strokeWidth="1.5"
               strokeLinecap="round"
             />
@@ -76,6 +77,7 @@ export const EditorialWaveform: React.FC<EditorialWaveformProps> = ({
       <button
         type="button"
         id="play"
+        disabled={disabled}
         className={`wave-play-btn ${isPlaying ? 'is-playing' : ''}`}
         onClick={onTogglePlay}
         aria-label={isPlaying ? 'Stop listening' : playLabel}

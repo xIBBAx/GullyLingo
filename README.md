@@ -4,7 +4,7 @@
 
 You know how to ask for tea. Can you change two cups to one, keep the sugar low and catch the price when the vendor answers?
 
-I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo for the Beta Testers track of the Sarvam Year-End Hackathon 2026. It lets people rehearse the next thirty seconds of a conversation before they need it. Hear a line slowly and at street speed, try a reply, then see what the other person understood. No account or microphone is required for the guided rounds.
+I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo for the Beta Testers track of the Sarvam Year-End Hackathon 2026. It lets people rehearse the next thirty seconds of a conversation before they need it. Hear a line slowly and at street speed, try a reply, then see what the other person understood. No account or microphone is required for the guided rounds. A useful answer in another language can move the conversation forward. An offline meaning match invites you to try the local line and makes no claim about pronunciation.
 
 ![Mohan at the Mumbai chai stall with a Hindi practice line](public/share.png)
 
@@ -14,20 +14,21 @@ The [one-minute film](https://xibbax.github.io/GullyLingo/watch/) has English, H
 
 [Start a two-second challenge](https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall). Press **Play exchange**. Ask for one cutting chai before the example appears. Want more time? Pick **5 seconds** or **Until I’m ready**. Mark the lines you want to revisit. The round works without a microphone.
 
-1. [Correct a tea order in Hindi](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi). Listen to Mohan, change two teas to one and check the bill. The exercise comes from an actual **Sarvam Voice Agents** simulation.
+1. [Correct a tea order in Hindi](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi). Listen to Mohan. Reply `ek hi`, then `cheeni kam`. Check how many teas he counts, how much sugar he adds and what he charges. The exercise comes from an actual **Sarvam Voice Agents** simulation.
 2. On the same screen, choose **Chennai**. Rehearse the correction in Tamil, then use **Sarvam Cowork** to plan your own errand. Listen to the original Hindi line and the completed Tamil **Content Studio** dub.
 3. [Ask for the meter in Kannada](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en). Decline ₹150 and confirm the destination. Try a wrong reply and recover.
 4. [Open Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab) to compare speech delivery, or [save a Pocket pack](https://xibbax.github.io/GullyLingo/?scene=pocket) before losing signal.
 
-[How I tested the correction](docs/STREET_PRACTICE.md) · [Listen to the study](docs/LISTENING_STUDY.md) · [44-clip study data](src/field-study.json) · [Speech measurements](BENCHMARK.md) · [Cinematic plates](docs/VIDEO_PLATES_WORKFLOW.md)
+[Check Mohan’s simulation](docs/STREET_PRACTICE.md#sarvam-voice-agents) · [Listen to the study](docs/LISTENING_STUDY.md) · [44-clip study data](src/field-study.json) · [Speech measurements](BENCHMARK.md) · [Cinematic plates](docs/VIDEO_PLATES_WORKFLOW.md)
 
 ## What works where
 
 - **Three scenes** cover a [Mumbai chai stall](https://xibbax.github.io/GullyLingo/), [Bengaluru auto stand](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn) and [fictional pharmacy](https://xibbax.github.io/GullyLingo/?scene=pharmacy). They are speaking exercises. Prices and prescriptions are fictional. Ask a qualified professional for medical advice.
 - **Ten spoken languages** are Hindi, Marathi, Tamil, Kannada, Telugu, Malayalam, Bengali, Gujarati, Punjabi and Odia. Choose hints independently. Native script, Romanized lines and English meanings support different reading levels.
-- **Online** features include microphone feedback, open-ended vendor dialogue, custom speech, uploaded menus and new city drills. Audio, text or an uploaded board is sent to the Worker and relevant Sarvam services. Avoid personal or sensitive information. Limits apply.
-- **Offline** use starts with saving a city in [Pocket](https://xibbax.github.io/GullyLingo/?scene=pocket) while connected. Turn on **Hear both sides** to play the local question, then the reply. Each of six packs contains six exchanges and 12 clips. The full 360-clip scene library streams on demand. Videos stay out of the offline cache.
-- **Recall** lets you practise from memory in all six saved city packs. Your self-checks last for the current round. The app can repeat just the replies you marked for review. [How the timing works](docs/PRACTICE_TIMING.md).
+- **Online** features include microphone feedback, open-ended vendor dialogue, custom speech, uploaded menus and new city drills. Audio, text or an uploaded board is sent to the Worker and relevant Sarvam services. Photos are re-encoded on the device before upload. PDF files retain their metadata. Keep private information out of both. Limits apply.
+- **Offline** practice covers [ten city packs](docs/PRACTICE_TIMING.md#save-a-city-for-offline-practice), one per language. Save a city in [Pocket](https://xibbax.github.io/GullyLingo/?scene=pocket) while connected. Each pack contains six exchanges and 12 clips. Turn on **Hear both sides** to hear the prompt and reply. Open the installed app without a connection and it will look for a complete saved pack. Links to specific scenes and cities still take priority. The full 360-clip library streams on demand. Videos stay out of the offline cache.
+- **Street practice** saves six audio clips (1.1 MB) when you open it or Dubbing while online, if a service worker is active and Data Saver is off. The typed order works offline once the app is installed. The free-form vendor chat needs a connection.
+- **Recall** works in every saved pack. Your self-checks last for the current round. Repeat just the replies you marked for review. [How the timing works](docs/PRACTICE_TIMING.md#how-the-pause-works).
 - **Speech repair** lets the learner see the exact words the coach received. If the transcriptions differ, choose one or edit it before submitting the correction. Saved-phrase checks display no invented transcript or confidence score.
 
 [Watch a 15-second Hindi voice comparison](https://xibbax.github.io/GullyLingo/practice/voice-lab-hindi.mp4) · [Read the transcript and method](docs/VOICE_LAB_DEMO.md)
@@ -64,7 +65,7 @@ flowchart TD
 | 5 | **Sarvam Prism** | `POST /v2/systemone` (`sarvam-prism`) | Model-estimated intent probabilities (`choice`), 5-level street politeness (`score`), comprehension check (`noul`), and confidence for the submitted reply | [server/sarvam.mjs](server/sarvam.mjs), [src/diagnostics.json](src/diagnostics.json) |
 | 6 | **Dictate** | `POST /v2/dictate` (`dictate-v1`) | Scene-specific vocabulary supplies a second transcription for comparison | [server/sarvam.mjs](server/sarvam.mjs), [src/scenes.js](src/scenes.js) |
 | 7 | **Token Factory** | `POST /v2/chat/completions` (`gemma4`), `/v2/embeddings` (`embeddinggemma-2`) | Grounded regional street etiquette notes (`gemma4`) + 768-dim cosine phrase similarity (`embeddinggemma-2`) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
-| 8 | **Document AI** | `POST /doc-ai/v1/job/parse` | Scans street menus, Bengaluru auto tariff cards, and pharmacy slips (plain blocks & HTML tables) into instant playable ordering rounds | [server/sarvam.mjs](server/sarvam.mjs), [src/components/MenuScannerModal.tsx](src/components/MenuScannerModal.tsx) |
+| 8 | **Document AI** | `POST /doc-ai/v1/job/parse` | Order from a saved menu, check a fare or practise reading prices from an uploaded board. Only the saved food menu supplies names for spoken orders. | [server/sarvam.mjs](server/sarvam.mjs), [src/components/MenuScannerModal.tsx](src/components/MenuScannerModal.tsx) |
 | 9 | **Voice Agents** | Samvaad Tests API · `GET /api/evals/v1/…/test-suites/…/runs/…/test-cases/…` | Imports a completed Hindi simulation and checks the corrected bill against the actual turns before release. The browser replays reviewed excerpts. | [API client](server/voice-agent.mjs), [exercise](src/components/PracticeDesk.tsx), [evidence](docs/STREET_PRACTICE.md) |
 | 10 | **Content Studio** | Dubbing jobs, audio export | Play the original Hindi invitation and the completed Tamil audio side by side. | [Dubbing client](server/sarvam.mjs), [export](public/practice/chai-dub-ta.wav) |
 | 11 | **Cowork** | Managed Agents conversations and streamed responses | A deployed agent turns a city, language and errand into three spoken steps. Chennai and Bengaluru examples are included. | [Live route](worker/index.mjs), [practice](src/components/CityPractice.tsx) |
@@ -76,7 +77,7 @@ flowchart TD
 [Listen to the Bengali recording](https://xibbax.github.io/GullyLingo/?scene=report&listen=bn-codemix) before reading what the recognisers returned. All 44 synthetic recordings are available on demand. You can [verify the original WAVs](docs/LISTENING_STUDY.md#reproduce-the-check) without a key.
 
 - **Timing.** Twenty longer prompts averaged 4.0% padding around the active speech span. The six short Hindi takes ranged from 10.9% to 58.3%. One 2,378 ms clip contained only 992 ms between the first and last active windows. The app separates duration from this speech span.
-- **In the app.** I checked another 360 lesson recordings. For the 36 Pocket pairs, the gap between the recorded voices ranged from 84 to 1,412 ms. The [new exercise](https://xibbax.github.io/GullyLingo/?scene=pocket&city=hyderabad&practice=recall) lets learners set the pause. [108 replay checks](docs/lesson-timing.json) verify that the speech stays intact.
+- **In the app.** I checked another 360 lesson recordings. Across the 60 Pocket exchanges, the gap between voices ranged from 84 to 1,412 ms. The [recall exercise](https://xibbax.github.io/GullyLingo/?scene=pocket&city=hyderabad&practice=recall) lets learners set the pause. [180 replay checks](docs/lesson-timing.json) verify that the speech stays intact.
 - **Code-switching.** In ten paired examples, average Prism understanding scores after Saaras were 82.7% for mixed-language phrases and 81.1% for native script. These are model scores on synthetic samples. They do not measure human comprehension.
 - **Repair.** In the mixed Bengali sample, Saaras returned a Latin-script transcript containing “Sugar Comb”. Dictate used Bengali script, but still needed review. The app shows both versions and lets the learner fix either one.
 - **Translation.** Some meter requests came back as references to the metro. The lesson keeps its own English meaning beside the translation.
@@ -152,7 +153,7 @@ For local development, `npm test`, `npm run typecheck` and `npm run build` need 
 ~~~sh
 npm test            # Runs all local automated unit, server & Cloudflare Worker tests (0 paid calls)
 npm run check:study # Checks the 44 synthetic study clips and four saved replies offline
-npm run check:pocket # Checks 360 files and 108 timed exchanges in a built dist-site directory
+npm run check:pocket # Checks 360 files and 180 timed replays in a built dist-site directory
 npm run benchmark   # Prints PCM clip duration & -40 dBFS active span for local Hindi clips
 npm run field-study # Private collection with your own keys. May use credits.
 npm run build       # Builds the Node server frontend bundle (dist/)

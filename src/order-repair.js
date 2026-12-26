@@ -1,0 +1,131 @@
+// The two details in Mohan's saved exercise. This checks short written replies,
+// not pronunciation or open conversation. Never send a learner's text away.
+/** @typedef {{ cups: number, lessSugar: boolean }} Order */
+/** @type {Readonly<Order>} */
+export const INITIAL_ORDER = Object.freeze({ cups: 2, lessSugar: false })
+
+// Map individual words only. Unrecognised words stay in the sentence and
+// prevent a match, including negations, extra items and units like "spoon".
+const variants = {
+  one: 'एक १ 1 ek',
+  two: '२ 2',
+  do: 'दो',
+  both: 'दोनों दोनो dono donon',
+  just: 'सिर्फ सिर्फ़ बस sirf bas only',
+  hi: 'ही hee',
+  cup: 'कप cups',
+  cutting: 'कटिंग kating',
+  tea: 'चाय chai chaay teas',
+  sugar: 'चीनी शक्कर chini cheeni shakkar sakkar',
+  less: 'कम kam kum low',
+  thoda: 'थोड़ी थोडी थोड़ा थोडा ज़रा जरा thodi thora thori zara',
+  kar: 'कर kr',
+  karna: 'करना करो karo',
+  dena: 'देना',
+  de: 'दे',
+  dijiye: 'दीजिए दीजिये दीजिएगा दीजियेगा दें deejiye dijie deejiyega dijiyega dein',
+  chahiye: 'चाहिए चाहिये chahie',
+  dal: 'डाल daal',
+  dalna: 'डालना daalna',
+  daaliye: 'डालिए डालिये डालें daliye',
+  rakhiye: 'रखिए रखिये रखना रखें rakhna',
+  wali: 'वाली waali',
+  ke: 'के',
+  saath: 'साथ sath',
+  mein: 'में मे me',
+  and: 'और aur',
+  nahi: 'नहीं नही nahin',
+  ki: 'की',
+  jagah: 'जगह',
+  bhaiya: 'भैया bhaiyya bhai',
+  arey: 'अरे arre',
+  haan: 'हाँ हां han ha',
+  rukiye: 'रुकिए रुकिये',
+  please: 'कृपया pls plz',
+  ji: 'जी'
+}
+/** @type {Map<string, string>} */
+const words = new Map()
+for (const [word, forms] of Object.entries(variants)) {
+  for (const form of forms.split(' ')) words.set(form.normalize('NFC'), word)
+}
+
+/** @param {string} text */
+function normalise(text) {
+  const parts = text.normalize('NFC').toLowerCase()
+    .replace(/[,।॥.!，…]+/gu, ' , ')
+    .trim().split(/\s+/u).map(part => words.get(part) ?? part)
+  while ([',', 'bhaiya', 'arey', 'haan', 'rukiye', 'actually', 'please', 'ji'].includes(parts[0])) parts.shift()
+  while ([',', 'bhaiya', 'please', 'ji'].includes(parts[parts.length - 1])) parts.pop()
+  const line = parts.join(' ')
+  // "One less sugar" might count sugar, not cups. "One, less sugar" separates them.
+  if (/^(?:just )?(?:one|two|do) (?:less|sugar) /.test(line)) return ''
+  return line.replace(/(?: ,)+ /g, ' ').replace(/\bcup of tea\b/g, 'cup tea')
+}
+
+/** @param {string} phrase */
+function cupsIn(phrase) {
+  // "do" at the beginning means two. In "ek hi kar do" it is a verb.
+  const count = phrase.replace(/ please$/, '')
+    .replace(/ (?:kar (?:dijiye|dena|do)|kardo|karna|de (?:do|dijiye)|dena|dijiye|chahiye)$/, '')
+  const match = /^(?:make (?:it|that) )?(?:just )?(one|two|both|do)(?: hi)?(?: cup)?(?: cutting)?(?: tea)?(?: hi| just)?$/.exec(count)
+  if (!match) return null
+  return match[1] === 'one' ? 1 : 2
+}
+
+/** @param {string} phrase */
+function lowSugar(phrase) {
+  const preference = phrase.replace(/^tea mein /, '')
+    .replace(/ (?:dalna|dal (?:dijiye|do|dena)|daaliye|rakhiye|kar (?:dijiye|do|dena)|karna|chahiye|ke saath)$/, '')
+  return /^(?:(?:thoda |a little )?less sugar|sugar (?:thoda )?less)$/.test(preference)
+}
+
+/** @param {string} text */
+function understand(text) {
+  const phrase = normalise(text)
+    .replace(/^(?:(?:do|two) (?:nahi|ki jagah)|not two) (?=(?:just )?one(?: |$))/, '')
+    .replace(/^((?:just )?one(?: cup)?(?: tea)?) instead of two(?= |$)/, '$1')
+  const cups = cupsIn(phrase)
+  if (cups) return { cups }
+  if (lowSugar(phrase)) return { lessSugar: true }
+
+  // Accept a count and sweetness in either order, but require the entire reply
+  // to match. A lone "one" buried inside a longer request proves nothing.
+  const parts = phrase.split(' ')
+  for (let i = 1; i < parts.length; i++) {
+    const left = parts.slice(0, i).join(' ')
+    const right = parts.slice(i).join(' ')
+    const quantity = cupsIn(left)
+    if (quantity && lowSugar(right.replace(/^(?:with|mein|and) /, ''))) {
+      return { cups: quantity, lessSugar: true }
+    }
+    if (lowSugar(left)) {
+      const amount = cupsIn(right.replace(/^(?:and|wali) /, ''))
+      if (amount) return { cups: amount, lessSugar: true }
+    }
+  }
+  return null
+}
+
+/**
+ * Apply one turn without mutating the previous order. A partial answer can
+ * complete either detail first. An unsupported turn never advances the scene.
+ * @param {string} text
+ * @param {Readonly<Order>} [previous]
+ * @returns {{ order: Order, ready: boolean, feedback: string }}
+ */
+export function checkOrderReply(text, previous = INITIAL_ORDER) {
+  const change = typeof text === 'string' && text.length <= 200 && understand(text)
+  if (!change) return {
+    order: previous,
+    ready: false,
+    feedback: 'I couldn’t check that reply. Try one detail at a time, like “ek hi” for just one.'
+  }
+  const order = { ...previous, ...change }
+  const ready = order.cups === 1 && order.lessSugar
+  const feedback = ready ? 'One chai with less sugar. Listen for both details in Mohan’s reply.'
+    : order.cups === 1 ? 'One cup. How much sugar? Try “cheeni kam” for less sugar.'
+    : order.lessSugar ? 'Less sugar, still two cups. Try “ek hi” for just one.'
+    : 'Two cups. Change the count with “ek hi”, then ask for less sugar.'
+  return { order, ready, feedback }
+}

@@ -91,9 +91,7 @@ export const SCENE_MEDIA_MANIFEST: Record<StageWorldId, SceneMediaEntry> = {
       dustRegion: { x0: 0.04, y0: 0.10, x1: 0.56, y1: 0.72, count: 22, color: '#FFF0C2' },
       sunbeam: { x: 0.26, y: 0.20, angleDeg: 28, width: 0.38, color: '#FFE7AE' },
       characterPivot: { x: 0.73, y: 0.66 },
-      reactionAnchor: { x: 0.491, y: 0.3975 },
-      meterAnchor: { x: 0.491, y: 0.3975, width: 0.046, height: 0.031 },
-      meterAnchorMobile: { x: 0.420, y: 0.3975, width: 0.064, height: 0.031 }
+      reactionAnchor: { x: 0.72, y: 0.20 }
     },
     framing: {
       desktop: { focusX: 0.50, focusY: 0.22, zoom: 1.055, driftX: 0.24, driftY: 0.14 },

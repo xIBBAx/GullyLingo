@@ -6,16 +6,16 @@
     "sortedSha256ListDigest": "e3c159fff4f5c95dc23bc27a91bc21e26f941cb18ef259cf909bfa0f1ee9a3fb",
     "eligibleClips": 27,
     "eligibleFrames": 564992,
-    "pocketPairs": 36,
+    "pocketPairs": 60,
     "shortestMs": 84,
     "longestMs": 1412,
-    "over350ms": 7,
+    "over350ms": 12,
     "verifiedPausesMs": [
       350,
       2000,
       5000
     ],
-    "verifiedReplays": 108
+    "verifiedReplays": 180
   },
   "edges": [
     {
@@ -451,6 +451,150 @@
       "prompt": "./voices/pharmacy-gu-1-line-street.wav",
       "reply": "./voices/pharmacy-gu-1-model-clear.wav",
       "recordedMs": 141
+    },
+    {
+      "city": "pune",
+      "prompt": "./voices/mr-0-line-street.wav",
+      "reply": "./voices/mr-0-model-clear.wav",
+      "recordedMs": 1388
+    },
+    {
+      "city": "pune",
+      "prompt": "./voices/mr-1-line-street.wav",
+      "reply": "./voices/mr-1-model-clear.wav",
+      "recordedMs": 990
+    },
+    {
+      "city": "pune",
+      "prompt": "./voices/mr-2-line-street.wav",
+      "reply": "./voices/mr-2-model-clear.wav",
+      "recordedMs": 108
+    },
+    {
+      "city": "pune",
+      "prompt": "./voices/auto-mr-1-line-street.wav",
+      "reply": "./voices/auto-mr-1-model-clear.wav",
+      "recordedMs": 180
+    },
+    {
+      "city": "pune",
+      "prompt": "./voices/pharmacy-mr-0-line-street.wav",
+      "reply": "./voices/pharmacy-mr-0-model-clear.wav",
+      "recordedMs": 198
+    },
+    {
+      "city": "pune",
+      "prompt": "./voices/pharmacy-mr-2-line-street.wav",
+      "reply": "./voices/pharmacy-mr-2-model-clear.wav",
+      "recordedMs": 125
+    },
+    {
+      "city": "kochi",
+      "prompt": "./voices/ml-0-line-street.wav",
+      "reply": "./voices/ml-0-model-clear.wav",
+      "recordedMs": 1372
+    },
+    {
+      "city": "kochi",
+      "prompt": "./voices/ml-1-line-street.wav",
+      "reply": "./voices/ml-1-model-clear.wav",
+      "recordedMs": 141
+    },
+    {
+      "city": "kochi",
+      "prompt": "./voices/ml-2-line-street.wav",
+      "reply": "./voices/ml-2-model-clear.wav",
+      "recordedMs": 162
+    },
+    {
+      "city": "kochi",
+      "prompt": "./voices/auto-ml-1-line-street.wav",
+      "reply": "./voices/auto-ml-1-model-clear.wav",
+      "recordedMs": 157
+    },
+    {
+      "city": "kochi",
+      "prompt": "./voices/pharmacy-ml-0-line-street.wav",
+      "reply": "./voices/pharmacy-ml-0-model-clear.wav",
+      "recordedMs": 138
+    },
+    {
+      "city": "kochi",
+      "prompt": "./voices/pharmacy-ml-2-line-street.wav",
+      "reply": "./voices/pharmacy-ml-2-model-clear.wav",
+      "recordedMs": 130
+    },
+    {
+      "city": "amritsar",
+      "prompt": "./voices/pa-0-line-street.wav",
+      "reply": "./voices/pa-0-model-clear.wav",
+      "recordedMs": 120
+    },
+    {
+      "city": "amritsar",
+      "prompt": "./voices/pa-1-line-street.wav",
+      "reply": "./voices/pa-1-model-clear.wav",
+      "recordedMs": 122
+    },
+    {
+      "city": "amritsar",
+      "prompt": "./voices/pa-2-line-street.wav",
+      "reply": "./voices/pa-2-model-clear.wav",
+      "recordedMs": 145
+    },
+    {
+      "city": "amritsar",
+      "prompt": "./voices/auto-pa-1-line-street.wav",
+      "reply": "./voices/auto-pa-1-model-clear.wav",
+      "recordedMs": 161
+    },
+    {
+      "city": "amritsar",
+      "prompt": "./voices/pharmacy-pa-0-line-street.wav",
+      "reply": "./voices/pharmacy-pa-0-model-clear.wav",
+      "recordedMs": 108
+    },
+    {
+      "city": "amritsar",
+      "prompt": "./voices/pharmacy-pa-2-line-street.wav",
+      "reply": "./voices/pharmacy-pa-2-model-clear.wav",
+      "recordedMs": 122
+    },
+    {
+      "city": "bhubaneswar",
+      "prompt": "./voices/od-0-line-street.wav",
+      "reply": "./voices/od-0-model-clear.wav",
+      "recordedMs": 1110
+    },
+    {
+      "city": "bhubaneswar",
+      "prompt": "./voices/od-1-line-street.wav",
+      "reply": "./voices/od-1-model-clear.wav",
+      "recordedMs": 1194
+    },
+    {
+      "city": "bhubaneswar",
+      "prompt": "./voices/od-2-line-street.wav",
+      "reply": "./voices/od-2-model-clear.wav",
+      "recordedMs": 165
+    },
+    {
+      "city": "bhubaneswar",
+      "prompt": "./voices/auto-od-1-line-street.wav",
+      "reply": "./voices/auto-od-1-model-clear.wav",
+      "recordedMs": 173
+    },
+    {
+      "city": "bhubaneswar",
+      "prompt": "./voices/pharmacy-od-0-line-street.wav",
+      "reply": "./voices/pharmacy-od-0-model-clear.wav",
+      "recordedMs": 118
+    },
+    {
+      "city": "bhubaneswar",
+      "prompt": "./voices/pharmacy-od-2-line-street.wav",
+      "reply": "./voices/pharmacy-od-2-model-clear.wav",
+      "recordedMs": 142
     }
   ]
 }

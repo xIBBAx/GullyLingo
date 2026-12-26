@@ -1,8 +1,24 @@
-// "Just Moved Here" Offline Pocket Survival Packs for 6 major Indian relocation cities.
-// Every phrase maps directly to verified Sarvam TTS WAV clips in ./voices/ (zero extra API cost,
-// instant 1-tap offline caching for dead-zone autos, metro basements, and crowded bazaars).
+// Each Pocket pack pairs six street prompts with six learner replies from the released WAVs.
 import { getScene, getSceneRows } from './scenes.js'
 import { languages } from './languages.js'
+
+// These packs use the complete tea exchange, a negotiation with no named route
+// and two counter questions. The fare in the recording is part of the exercise.
+function teaAndTravelPack({ id, city, lang, greeting, upiTip }) {
+  return {
+    id, city, lang, greeting, upiTip,
+    area: 'Tea stall · Auto · Pharmacy',
+    fareTip: 'The driver asks for extra in this example. Practise asking to pay only the meter fare.',
+    picks: [
+      { scene: 'chai', step: 0, tag: 'Order Tea' },
+      { scene: 'chai', step: 1, tag: 'Less Sugar' },
+      { scene: 'chai', step: 2, tag: 'Ask Price' },
+      { scene: 'auto', step: 1, tag: 'Meter Fare' },
+      { scene: 'pharmacy', step: 0, tag: 'Ask at the Pharmacy' },
+      { scene: 'pharmacy', step: 2, tag: 'Bill & Total' }
+    ]
+  }
+}
 
 export const POCKET_CITIES = [
   {
@@ -107,8 +123,33 @@ export const POCKET_CITIES = [
       { scene: 'pharmacy', step: 0, tag: 'Chemist Fever' },
       { scene: 'pharmacy', step: 1, tag: 'After Food' }
     ]
-  }
+  },
+  teaAndTravelPack({
+    id: 'pune', city: 'Pune', lang: 'mr',
+    greeting: 'Listen for “Dada” when the customer addresses the tea seller.',
+    upiTip: '“Kiti zhaale?” asks for the total. Try it at both counters.'
+  }),
+  teaAndTravelPack({
+    id: 'kochi', city: 'Kochi', lang: 'ml',
+    greeting: 'Listen for “Chetta” when the customer addresses the tea seller.',
+    upiTip: 'Try “Ethrayaayi?” at the tea stall, then listen for it again at the pharmacy.'
+  }),
+  teaAndTravelPack({
+    id: 'amritsar', city: 'Amritsar', lang: 'pa',
+    greeting: 'Listen for “Veere” when the customer addresses the tea seller.',
+    upiTip: '“Thodi ghatt” means a little less. Try saying it when the seller asks about sugar.'
+  }),
+  teaAndTravelPack({
+    id: 'bhubaneswar', city: 'Bhubaneswar', lang: 'od',
+    greeting: 'Listen for “Bhai” when the customer addresses the tea seller.',
+    upiTip: '“Kete hela?” asks for the total. Try it at both counters.'
+  })
 ]
+
+// Match the recorded language, never an alternative language mentioned by a city.
+export function pocketCityForLanguage(lang) {
+  return POCKET_CITIES.find(city => city.lang === lang)?.id ?? null
+}
 
 export function clipFileFor(sceneId, lang, step, kind) {
   return sceneId === 'chai'
@@ -137,4 +178,15 @@ export function getPocketPack(cityId = 'bengaluru') {
   })
   const clipUrls = [...new Set(phrases.flatMap(p => [p.modelClip, p.vendorClip]))]
   return { ...city, langName, langNative, phrases, clipUrls }
+}
+
+// An incomplete download must never displace a working pack at offline launch.
+export async function firstCompletePack(preferred, countClips) {
+  const choices = new Set([preferred, ...POCKET_CITIES.map(c => c.id)])
+  for (const id of choices) {
+    if (!POCKET_CITIES.some(city => city.id === id)) continue
+    const pack = getPocketPack(id)
+    if (await countClips(pack.clipUrls) === pack.clipUrls.length) return pack
+  }
+  return null
 }

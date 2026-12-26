@@ -1,3 +1,5 @@
+import { menuUploadName } from '../api.js'
+import { matchesRupees, prepareMenuUpload, scannedRows, scannerPhrase } from '../menu-scanner.js'
 import React, { useEffect, useRef, useState } from 'react'
 import { languages } from '../languages.js'
 import scannedCardsData from '../scanned-cards.json'
@@ -5,11 +7,24 @@ import type { LangCode, SceneId } from '../types/gullylingo'
 
 const tag = (code: string) => (code === 'od' ? 'or' : code)
 
+// Keep the compact preview legible. The selectable list retains every full
+// label exactly as it appears on the sample, including units and pack sizes.
+const shortLabels = new Map([
+  ['Minimum Fare 2 km', 'First 2 km'],
+  ['Every Extra km', 'Each extra km'],
+  ['Waiting 15 mins', '15 min wait'],
+  ['Luggage Per Bag', 'Per bag'],
+  ['Night Meter Base', 'Night base fare'],
+  ['Paracetamol 500mg', 'Paracetamol'],
+  ['ORS Rehydration Pack', 'ORS pack'],
+  ['Thermometer Digital', 'Thermometer'],
+  ['Cough Lozenges Strip', 'Lozenges'],
+  ['Antiseptic Bandage', 'Bandage']
+])
+
 export interface ScannedMenuItem {
   name: string
   price: number
-  orderLine?: string
-  romanGuide?: string
 }
 
 export interface ScannedMenuCard {
@@ -41,40 +56,6 @@ interface MenuScannerModalProps {
   onContinue: (sceneId: SceneId, lang: LangCode) => void
 }
 
-function buildLocalPhrase(item: ScannedMenuItem, lang: LangCode): { spoken: string; native: string; english: string } {
-  const name = item.name
-  const english = `One ${name.toLowerCase()}, please.`
-  const phoneticByLang: Record<LangCode, string> = {
-    kn: `Ondu ${name.toLowerCase()} kodi.`,
-    hi: `Ek ${name.toLowerCase()} dijiye.`,
-    mr: `Ek ${name.toLowerCase()} dya.`,
-    ta: `Oru ${name.toLowerCase()} kodunga.`,
-    te: `Oka ${name.toLowerCase()} ivvandi.`,
-    ml: `Oru ${name.toLowerCase()} tharoo.`,
-    bn: `Ekta ${name.toLowerCase()} din.`,
-    gu: `Ek ${name.toLowerCase()} aapo.`,
-    pa: `Ikk ${name.toLowerCase()} dio ji.`,
-    od: `Gote ${name.toLowerCase()} diantu.`
-  }
-  const nativeByLang: Record<LangCode, string> = {
-    kn: `ಒಂದು ${name} ಕೊಡಿ.`,
-    hi: `एक ${name} दीजिए।`,
-    mr: `एक ${name} द्या.`,
-    ta: `ஒரு ${name} கொடுங்க.`,
-    te: `ఒక ${name} ఇవ్వండి.`,
-    ml: `ഒരു ${name} തരൂ.`,
-    bn: `একটা ${name} দিন।`,
-    gu: `એક ${name} આપો.`,
-    pa: `ਇੱਕ ${name} ਦਿਓ ਜੀ।`,
-    od: `ଗୋଟେ ${name} ଦିଅନ୍ତୁ।`
-  }
-  return {
-    spoken: item.romanGuide || phoneticByLang[lang] || phoneticByLang.hi,
-    native: item.orderLine || nativeByLang[lang] || nativeByLang.hi,
-    english
-  }
-}
-
 export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
   open,
   api,
@@ -93,7 +74,6 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
   const scanSeq = useRef(0)
   const cameraSeq = useRef(0)
   const speechSeq = useRef(0)
-  const [scanLang, setScanLang] = useState<LangCode | null>(null)
   const [round, setRound] = useState<'browse' | 'choose' | 'price' | 'done'>('browse')
   const [attempt, setAttempt] = useState('')
   const [price, setPrice] = useState('')
@@ -109,7 +89,7 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
   const [scanState, setScanState] = useState<'ready' | 'loading' | 'empty' | 'error'>('ready')
   const [statusMessage, setStatusMessage] = useState('')
   const [hearing, setHearing] = useState(false)
-  const [liveTranslation, setLiveTranslation] = useState<{ spoken: string; native: string; english: string } | null>(null)
+  const [liveTranslation, setLiveTranslation] = useState<{ item: ScannedMenuItem; lang: LangCode; spoken: string; native: string; english: string } | null>(null)
 
   const stopCamera = () => {
     cameraSeq.current++
@@ -136,7 +116,6 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
       setScanState('ready')
       setActiveCard(sampleCards[sampleIdx])
       setSelectedItemIdx(0)
-      setScanLang(null)
       setPreviewUrl(null)
       dlg.close()
     }
@@ -187,38 +166,39 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
   }, [round, open])
 
   const selectedItem = activeCard.items[selectedItemIdx] || activeCard.items[0]
-  const localItem = (it: ScannedMenuItem) => scanLang === targetLang ? it : { name: it.name, price: it.price }
-  const fallbackPhrase = selectedItem ? buildLocalPhrase(localItem(selectedItem), targetLang) : { spoken: '', native: '', english: '' }
-  const displayPhrase = liveTranslation || fallbackPhrase
+  // Only bundled cards can enable ordering. Ignore any board or scene ID
+  // supplied by a scan, even when the label matches a saved menu exactly.
+  const board = sampleCards.includes(activeCard) ? activeCard.id : ''
+  const fallbackPhrase = scannerPhrase(board, selectedItem?.name, targetLang)
+  const isOrder = fallbackPhrase.kind === 'order'
+  const isFare = fallbackPhrase.kind === 'fare'
+  const displayPhrase = liveTranslation?.item === selectedItem && liveTranslation?.lang === targetLang
+    ? liveTranslation : fallbackPhrase
 
-  // Live Mayura translate + spoken Romanization when switching item or language while Live API is active
   useEffect(() => {
     setLiveTranslation(null)
     speechSeq.current++
     setHearing(false)
-    if (!open || !selectedItem || !isLive || scanState !== 'ready') return
-    if (scanLang === targetLang && selectedItem.orderLine && selectedItem.romanGuide) return
+    if (!open || !selectedItem || !isLive || scanState !== 'ready' || !isOrder) return
     let cancelled = false
-    const english = `One ${selectedItem.name}, please.`
+    const english = fallbackPhrase.english
     api.postJson('translate', { text: english, target: targetLang, source: 'en' })
       .then(async tr => {
-        if (cancelled) return
-        const native = String(tr.data?.translated || '')
-        if (!native) return
-        let spoken = fallbackPhrase.spoken
-        try {
-          const tl = await api.postJson('transliterate', { text: native, source: targetLang, target: 'en', spoken: true })
-          if (!cancelled && tl.data?.romanized) spoken = String(tl.data.romanized)
-        } catch {}
-        if (!cancelled) setLiveTranslation({ spoken, native, english })
+        const native = tr.data?.translated
+        if (cancelled || typeof native !== 'string' || !native.trim() || native.length > 120) return
+        const tl = await api.postJson('transliterate', { text: native, source: targetLang, target: 'en', spoken: true })
+        const spoken = tl.data?.romanized
+        if (!cancelled && typeof spoken === 'string' && spoken.trim() && spoken.length <= 160) {
+          setLiveTranslation({ item: selectedItem, lang: targetLang, spoken, native, english })
+        }
       })
       .catch(() => {})
     return () => { cancelled = true }
-  }, [open, selectedItem, targetLang, isLive, scanLang, scanState])
+  }, [open, selectedItem, targetLang, isLive, isOrder, scanState])
 
-  const runLiveScan = async (blob: Blob, filename: string) => {
+  const runLiveScan = async (blob: Blob) => {
     const ticket = ++scanSeq.current
-    if (!blob.size || blob.size > 4_000_000 || !['image/png','image/jpeg','image/webp','application/pdf'].includes(blob.type)) {
+    if (!blob.size || blob.size > 4_000_000 || !menuUploadName(blob.type)) {
       setScanState('error')
       setStatusMessage('Choose a PNG, JPEG, WebP or PDF up to 4 MB.')
       return
@@ -230,42 +210,32 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
 
     if (!isLive) {
       setScanState('error')
-      setStatusMessage('Live Document AI photo parsing requires the Live Sarvam API. Tap “Try sample” to explore verified Document AI boards right now!')
+      setStatusMessage('Go online to read a photo. Choose “Try sample” to practise with a saved menu.')
       return
     }
 
     try {
-      const { data, latencyMs } = await api.postBlob(
-        'scan-menu',
-        blob,
-        `?name=${encodeURIComponent(filename)}&lang=en-IN&targetLang=${encodeURIComponent(targetLang)}`,
-        90000
+      const upload = await prepareMenuUpload(blob)
+      if (ticket !== scanSeq.current || !dialogRef.current?.open) return
+      const filename = menuUploadName(upload.type)
+      if (!filename) throw new Error('Unsupported scan')
+      // Request plain extraction. The legacy enrichment path invents an
+      // order for each row, even when scanning a price list or fare table.
+      const { data } = await api.postBlob(
+        'scan-menu', upload, '?name=' + encodeURIComponent(filename) + '&lang=en-IN&targetLang=en', 90000
       )
       if (ticket !== scanSeq.current) return
-      setScanLang(targetLang)
-      const items = Array.isArray(data.items) ? (data.items as ScannedMenuItem[]).filter(
-        it => typeof it?.name === 'string' && it.name.trim() && Number.isFinite(it.price) && it.price >= 0
-      ) : []
+      const items = scannedRows(data.items)
       if (!items.length) {
-        setActiveCard({ id: String(data.jobId || Date.now()), title: String(data.title || filename), items: [] })
+        setActiveCard({ id: 'upload', title: 'Your scan', items: [] })
         setScanState('empty')
         setStatusMessage('Document AI did not detect priced menu lines in this image. Try a clearer menu photo or tap “Try sample”.')
         return
       }
-      setActiveCard({
-        id: String(data.jobId || Date.now()),
-        sceneId: 'chai',
-        city: 'Your Photo',
-        label: String(data.title || filename),
-        title: String(data.title || filename),
-        items,
-        blockCount: Number(data.blockCount || items.length),
-        latencyMs: Number(data.latencyMs || latencyMs),
-        pipeline: 'Live Sarvam Document AI'
-      })
+      setActiveCard({ id: 'upload', title: 'Your scan', items })
       setSelectedItemIdx(0)
       setScanState('ready')
-      setStatusMessage(`Extracted ${items.length} items in ${Number(data.latencyMs || latencyMs)} ms.`)
+      setStatusMessage('Check the prices against your original before practising.')
     } catch (err) {
       if (ticket !== scanSeq.current) return
       setScanState('error')
@@ -279,7 +249,7 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
     const file = e.target.files?.[0]
     if (!file) return
     stopCamera()
-    runLiveScan(file, file.name)
+    runLiveScan(file)
     e.target.value = ''
   }
 
@@ -320,15 +290,14 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
     stopCamera()
     const ticket = cameraSeq.current
     c.toBlob(blob => {
-      if (blob && ticket === cameraSeq.current && dialogRef.current?.open) runLiveScan(blob, 'camera-menu.jpg')
+      if (blob && ticket === cameraSeq.current && dialogRef.current?.open) runLiveScan(blob)
     }, 'image/jpeg', 0.88)
   }
 
   const handleTrySample = () => {
     scanSeq.current++
-    setScanLang(null)
     stopCamera()
-    if (previewUrl) { URL.revokeObjectURL(previewUrl); setPreviewUrl(null) }
+    setPreviewUrl(null)
     const nextIdx = (sampleIdx + 1) % sampleCards.length
     setSampleIdx(nextIdx)
     setActiveCard(sampleCards[nextIdx])
@@ -371,20 +340,30 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
   const alternatives = visibleItems.filter(item => item.name !== selectedItem?.name).slice(0, 2)
   const choices = [...alternatives]
   if (selectedItem) choices.splice((selectedItemIdx + 1) % (choices.length + 1), 0, selectedItem)
+  const retry = (message: string) => {
+    setAttempt(message)
+    // A short viewport or on-screen keyboard can hide the feedback below
+    // the price box. Keep focus in the current field or answer button.
+    requestAnimationFrame(() => dialogRef.current?.querySelector('.order-round [role="status"]')
+      ?.scrollIntoView({ block: 'nearest' }))
+  }
   const startRound = () => {
     stopCamera()
     setAttempt('')
     setStatusMessage('')
     setPrice('')
-    setRound(choices.length > 1 ? 'choose' : 'price')
+    setRound(isOrder && choices.length > 1 ? 'choose' : 'price')
   }
 
   return (
     <dialog ref={dialogRef} id="menuScannerDialog" className="editorial-dialog scanner-modal" aria-labelledby="scannerModalTitle">
       <div className="scanner-modal-head">
         <div>
-          <h2 id="scannerModalTitle">{round === 'browse' ? 'Scan a street menu' : 'Practise your order'}</h2>
-          <p className="scanner-modal-sub">{round === 'browse' ? 'Turn a menu photo into an ordering round.' : languages[targetLang][0]}</p>
+          <h2 id="scannerModalTitle">{round === 'browse' ? 'Scan a street menu' :
+            isOrder ? 'Practise your order' : isFare ? 'Check a fare' : 'Check a price'}</h2>
+          <p className="scanner-modal-sub">{round === 'browse'
+            ? 'Try a saved board or scan a price list. Live scans send the image or PDF to Sarvam. PDFs keep embedded details.'
+            : languages[targetLang][0]}</p>
         </div>
         <button type="button" className="modal-x-btn" onClick={() => { stopCamera(); onClose() }} aria-label="Close menu scanner">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
@@ -397,33 +376,32 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
         <section className="order-round">
           <h3 ref={roundHeading} tabIndex={-1}>
             {round === 'choose' ? 'Which line asks for ' + selectedItem.name + '?' :
-             round === 'price' ? 'How many rupees for ' + selectedItem.name + '?' : 'Order complete'}
+             round === 'price' ? <>What price is listed for <bdi>{selectedItem.name}</bdi>?</> :
+             isOrder ? 'Order complete' : isFare ? 'Fare correct' : 'Price correct'}
           </h3>
           {round === 'choose' ? (
             <div className="extracted-list">
               {choices.map((it, i) => {
                 const correct = it === selectedItem
-                const line = correct ? displayPhrase : buildLocalPhrase(localItem(it), targetLang)
+                const line = correct ? displayPhrase : scannerPhrase(board, it.name, targetLang)
                 return <button className="extracted-row" type="button" key={i} onClick={() => {
-                  if (!correct) { setAttempt('That asks for ' + it.name + '. Try again.'); return }
+                  if (!correct) { retry('That asks for ' + it.name + '. Try again.'); return }
                   setAttempt('')
                   setRound('price')
                 }}>
-                  <span lang={tag(targetLang)}>{line.native}</span><span>{line.spoken}</span>
+                  <span lang={tag(targetLang)}>{line.native}</span><span lang={tag(targetLang) + '-Latn'}>{line.spoken}</span>
                 </button>
               })}
             </div>
           ) : (
             <>
               <p lang={tag(targetLang)}>{displayPhrase.native}</p>
-              <p>{displayPhrase.spoken}</p>
+              <p lang={tag(targetLang) + '-Latn'}>{displayPhrase.spoken}</p>
               {round === 'price' ? (
                 <form className="order-price" onSubmit={e => {
                   e.preventDefault()
-                  const amount = price.trim().replace(/^₹\s*/, '').replace(/[०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯]/g,
-                    digit => String((digit.charCodeAt(0) - 0x0966) % 128))
-                  if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || Number(amount) !== selectedItem.price) {
-                    setAttempt('Check the price on the menu and try again.')
+                  if (!matchesRupees(price, selectedItem.price)) {
+                    retry('Check the listed price and try again.')
                     return
                   }
                   setAttempt('')
@@ -433,18 +411,18 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
                     placeholder="₹" onChange={e => setPrice(e.target.value)} />
                   <button type="submit" className="btn-primary-arch">Check price</button>
                 </form>
-              ) : <p className="ordering-phrase-box">{selectedItem.name} · ₹{selectedItem.price}</p>}
+              ) : <p className="ordering-phrase-box"><bdi>{selectedItem.name}</bdi> · ₹{selectedItem.price}</p>}
             </>
           )}
           <p role="status">{attempt || statusMessage}</p>
           <div className="order-price">
             {isLive && <button type="button" className="btn-secondary-arch" disabled={hearing}
-              onClick={handleHearLive}>Hear the order</button>}
+              onClick={handleHearLive}>{isOrder ? 'Hear the order' : 'Hear the question'}</button>}
             <button type="button" className="lab-view-report-btn" onClick={() => {
               setRound('browse')
               setStatusMessage('')
               requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLButtonElement>('.extracted-row.is-selected')?.focus())
-            }}>Back to menu</button>
+            }}>{isOrder ? 'Back to menu' : 'Back to prices'}</button>
             {round === 'done' && <button type="button" className="btn-primary-arch"
               onClick={() => onContinue(activeCard.sceneId || 'chai', targetLang)}>Practise a scene</button>}
           </div>
@@ -452,7 +430,8 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
       ) : <div className="scanner-modal-grid">
         {/* LEFT COLUMN: Menu Photo Preview + Upload / Use camera / Try sample */}
         <div className="scanner-left">
-          <h3 className="scanner-col-title">Menu photo</h3>
+          <h3 className="scanner-col-title">{cameraActive || previewUrl ? 'Your scan' :
+            isFare ? 'Sample fares' : isOrder ? 'Sample menu' : 'Sample prices'}</h3>
 
           <div className="menu-photo-frame">
             {cameraActive ? (
@@ -470,9 +449,9 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
               /* Authentic warm weathered paper board visual for verified pre-scanned Document AI samples */
               <div className="sample-menu-board" aria-label={`Sample board: ${activeCard.title}`}>
                 <div className="sample-paper-slip">
-                  {visibleItems.slice(0, 4).map((it, idx) => (
+                  {visibleItems.map((it, idx) => (
                     <div key={idx} className="sample-slip-row">
-                      <span>{it.name}</span>
+                      <span>{shortLabels.get(it.name) ?? it.name}</span>
                       <span>₹{it.price}</span>
                     </div>
                   ))}
@@ -514,20 +493,23 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
                 {scanState === 'ready' && (
                   <>
                     <span className="status-check-dot" aria-hidden="true">✓</span>
-                    Document AI · {activeCard.items.length} items found
+                    Document AI · {activeCard.items.length} {activeCard.items.length === 1 ? 'item' : 'items'} found
                   </>
                 )}
                 {scanState === 'empty' && 'No priced items found'}
                 {scanState === 'error' && 'Scan could not complete'}
               </p>
             </div>
-            <label htmlFor="scannerTargetLang" className="visually-hidden">Target ordering language</label>
+            <label htmlFor="scannerTargetLang" className="visually-hidden">Practice language</label>
             <select
               id="scannerTargetLang"
               className="scanner-lang-select"
               disabled={scanState === 'loading'}
               value={targetLang}
-              onChange={e => setTargetLang(e.target.value as LangCode)}
+              onChange={e => {
+                setTargetLang(e.target.value as LangCode)
+                if (scanState === 'ready') setStatusMessage('')
+              }}
             >
               {Object.entries(languages).map(([code, [name]]) => (
                 <option key={code} value={code}>{name}</option>
@@ -559,9 +541,9 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
                       type="button"
                       aria-pressed={selected}
                       className={`extracted-row ${selected ? 'is-selected' : ''}`}
-                      onClick={() => setSelectedItemIdx(idx)}
+                      onClick={() => { setSelectedItemIdx(idx); setStatusMessage('') }}
                     >
-                      <span>{item.name}</span>
+                      <bdi>{item.name}</bdi>
                       <span className="extracted-price">₹{item.price}</span>
                     </button>
                   )
@@ -569,9 +551,10 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
               </div>
 
               <div className="ordering-phrase-section">
-                <h4 className="scanner-col-title">Your ordering phrase</h4>
+                <h4 className="scanner-col-title">{isOrder ? 'Your ordering phrase' :
+                  isFare ? 'Ask about the fare' : 'Ask about the price'}</h4>
                 <div className="ordering-phrase-box">
-                  <p className="ordering-phrase-spoken"><em>{displayPhrase.spoken}</em></p>
+                  <p className="ordering-phrase-spoken" lang={tag(targetLang) + '-Latn'}><em>{displayPhrase.spoken}</em></p>
                   <p className="ordering-phrase-native" lang={tag(targetLang)}>{displayPhrase.native}</p>
                   <p className="ordering-phrase-eng">{displayPhrase.english}</p>
                 </div>
@@ -592,7 +575,7 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
                   className="btn-primary-arch"
                   onClick={startRound}
                 >
-                  Start ordering round
+                  {isOrder ? 'Start ordering round' : isFare ? 'Start fare round' : 'Start price round'}
                 </button>
               </div>
             </>

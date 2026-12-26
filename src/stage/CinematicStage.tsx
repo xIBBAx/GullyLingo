@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import type { SceneAnimState, SceneRendererKind, StageControllerHandle, StageWorldId } from '../types/gullylingo'
 import { getSceneMedia, resolveVideoPlate } from '../media/sceneMediaManifest'
 import type { LivingSceneEngine } from './pixiSceneEngine'
@@ -10,6 +10,10 @@ interface CinematicStageProps {
   subtitleSpeaker?: string
   subtitleText?: string
   subtitleLang?: string
+  subtitleMeaning?: string
+  meaningLang?: string
+  subtitleControls?: React.ReactNode
+  voiceDisabled?: boolean
   showSubtitle?: boolean
   stageVariant?: 'scene' | 'lab' | 'pocket'
   isPlayingAudio: boolean
@@ -50,6 +54,10 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   subtitleSpeaker = '',
   subtitleText = '',
   subtitleLang = 'hi',
+  subtitleMeaning,
+  meaningLang = 'en',
+  subtitleControls,
+  voiceDisabled,
   showSubtitle = true,
   stageVariant = 'scene',
   isPlayingAudio,
@@ -68,7 +76,6 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth <= 820 : false
   )
-  const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 1280, h: 580 })
   const [systemReduced, setSystemReduced] = useState<boolean>(prefersReducedMotionNow)
   const [userPaused, setUserPaused] = useState<boolean>(false)
   const [baseVideoReady, setBaseVideoReady] = useState<boolean>(false)
@@ -108,7 +115,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     setReactionVideoReady(false)
   }, [targetSrcKey])
 
-  // Track viewport breakpoint, stage box size, and reduced-motion live changes
+  // Track viewport breakpoint and reduced-motion preferences
   useEffect(() => {
     const onNetwork = () => {
       setOnline(navigator.onLine)
@@ -123,27 +130,11 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     const onResize = () => setIsMobile(window.innerWidth <= 820)
     window.addEventListener('resize', onResize, { passive: true })
 
-    const el = stageRef.current
-    let ro: ResizeObserver | null = null
-    if (el) {
-      const updateBox = (w: number, h: number) => {
-        if (w > 0 && h > 0) setStageSize({ w, h })
-      }
-      const r = el.getBoundingClientRect()
-      updateBox(r.width, r.height)
-      ro = new ResizeObserver(entries => {
-        const cr = entries[0]?.contentRect
-        if (cr) updateBox(cr.width, cr.height)
-      })
-      ro.observe(el)
-    }
-
     return () => {
       window.removeEventListener('online', onNetwork)
       window.removeEventListener('offline', onNetwork)
       mqMotion.removeEventListener('change', onMotionChange)
       window.removeEventListener('resize', onResize)
-      ro?.disconnect()
     }
   }, [sceneId])
 
@@ -295,6 +286,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
 
   // Expose stage handle for Share Card rendering & performance telemetry
   useEffect(() => {
+    const [ox, oy] = isMobile ? entry.videoObjectPos.mobile : entry.videoObjectPos.desktop
     const handle: StageControllerHandle = {
       rendererKind,
       paintToCanvas: (ctx, destW, destH) => {
@@ -302,7 +294,6 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
           ? reactionVideoRef.current
           : (usingVideo && baseVideoRef.current && baseVideoRef.current.readyState >= 2 ? baseVideoRef.current : null)
         if (activeVid && activeVid.videoWidth > 0 && activeVid.videoHeight > 0) {
-          const [ox, oy] = entry.videoObjectPos.desktop
           const scale = Math.max(destW / activeVid.videoWidth, destH / activeVid.videoHeight)
           const w = activeVid.videoWidth * scale
           const h = activeVid.videoHeight * scale
@@ -311,7 +302,6 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
           engineRef.current.paintToCanvas(ctx, destW, destH)
         } else if (posterImgRef.current?.complete && posterImgRef.current.naturalWidth > 0) {
           const img = posterImgRef.current
-          const [ox, oy] = entry.videoObjectPos.desktop
           const scale = Math.max(destW / img.naturalWidth, destH / img.naturalHeight)
           const w = img.naturalWidth * scale
           const h = img.naturalHeight * scale
@@ -336,65 +326,16 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     return () => {
       onStageHandle?.(null)
     }
-  }, [rendererKind, usingVideo, reactionVideoReady, effectiveReduced, entry, onStageHandle])
+  }, [rendererKind, usingVideo, reactionVideoReady, effectiveReduced, entry, isMobile, onStageHandle])
 
   const posterAsset = isMobile ? entry.posters.mobile : entry.posters.desktop
 
-  // Exact cover-fit geometry for the Bengaluru Auto Fare Meter LCD overlay (works in BOTH Mode A & Mode B)
-  const meterBox = useMemo(() => {
-    if (sceneId !== 'auto' || !entry.anchors.meterAnchor) return null
-    const { w: sw, h: sh } = stageSize
-    if (sw <= 0 || sh <= 0) return null
-
-    let natW = 1344
-    let natH = 756
-    let ox = entry.videoObjectPos.desktop[0]
-    let oy = entry.videoObjectPos.desktop[1]
-    let zoom = 1
-    let anchor = entry.anchors.meterAnchor
-
-    if (usingVideo && basePlate) {
-      natW = basePlate.width
-      natH = basePlate.height
-      ;[ox, oy] = isMobile ? entry.videoObjectPos.mobile : entry.videoObjectPos.desktop
-      if (isMobile && basePlate.width < 1000 && entry.anchors.meterAnchorMobile) {
-        anchor = entry.anchors.meterAnchorMobile
-      }
-    } else if (rendererKind === 'pixi' || rendererKind === 'canvas2d') {
-      const fr = isMobile ? entry.framing.mobile : entry.framing.desktop
-      ox = fr.focusX
-      oy = fr.focusY
-      zoom = fr.zoom
-    } else {
-      natW = posterAsset.width
-      natH = posterAsset.height
-      ;[ox, oy] = isMobile ? entry.videoObjectPos.mobile : entry.videoObjectPos.desktop
-      if (isMobile && entry.anchors.meterAnchorMobile) {
-        anchor = entry.anchors.meterAnchorMobile
-      }
-    }
-
-    const scale = Math.max(sw / natW, sh / natH) * zoom
-    const dispW = natW * scale
-    const dispH = natH * scale
-    const left = (sw - dispW) * ox
-    const top = (sh - dispH) * oy
-
-    const mw = Math.max(58, anchor.width * dispW)
-    const mh = Math.max(21, anchor.height * dispH)
-    const cx = left + anchor.x * dispW
-    const cy = top + anchor.y * dispH
-    return {
-      left: Math.round(cx - mw * 0.5),
-      top: Math.round(cy - mh * 0.5),
-      width: Math.round(mw),
-      height: Math.round(mh)
-    }
-  }, [sceneId, entry, stageSize, usingVideo, basePlate, isMobile, rendererKind, posterAsset])
-
-  const autoIsWrong = sceneId === 'auto' && animState === 'wrong'
-  const autoIsHired = sceneId === 'auto' && (step >= 1 || animState === 'success')
-  const autoMeterValue = autoIsWrong ? '₹ 150?' : autoIsHired ? '₹ 30.00' : '₹ 00.00'
+  // The artwork already shows the LCD. The first reply requests the meter,
+  // the second secures it. Retrying the destination leaves the fare agreed.
+  const meterState = sceneId !== 'auto' ? undefined
+    : step >= 2 ? 'agreed'
+    : animState === 'wrong' ? 'retry'
+    : step === 1 ? 'negotiating' : 'request'
   const showPharmacySlip = sceneId === 'pharmacy' && step >= 2
   const pharmacyBillReady = sceneId === 'pharmacy' && step >= 3
 
@@ -404,6 +345,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
       className={`cinema-stage stage-${sceneId} stage-variant-${stageVariant}`}
       data-renderer={rendererKind}
       data-anim-state={animState}
+      data-meter-state={meterState}
       aria-label={entry.ariaLabel}
     >
       {/* Instant LCP poster layer (prevents any black flash before PixiJS / video first frame) */}
@@ -413,6 +355,8 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
         <img
           ref={posterImgRef}
           className="stage-poster-img"
+          onError={event => { event.currentTarget.style.visibility = 'hidden' }}
+          onLoad={event => { event.currentTarget.style.removeProperty('visibility') }}
           src={posterAsset.fallback}
           width={posterAsset.width}
           height={posterAsset.height}
@@ -488,22 +432,6 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
         />
       )}
 
-      {/* Mode-A & Mode-B Synchronized Diegetic Overlay: Bengaluru Auto Digital Fare Meter LCD */}
-      {meterBox && (
-        <div
-          className={`stage-meter-overlay ${autoIsWrong ? 'is-wrong' : autoIsHired ? 'is-hired' : 'is-idle'}`}
-          style={{
-            left: `${meterBox.left}px`,
-            top: `${meterBox.top}px`,
-            width: `${meterBox.width}px`,
-            height: `${meterBox.height}px`
-          }}
-          aria-hidden="true"
-        >
-          <span className="meter-digits">{autoMeterValue}</span>
-        </div>
-      )}
-
       {/* Mode-A & Mode-B Synchronized Diegetic Overlay: Pharmacy Dosage Verified & Paid GST Bill Slip */}
       {showPharmacySlip && (
         <div
@@ -522,30 +450,35 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
       {/* Integrated floating desktop header */}
       {headerOverlay}
 
-      {/* Restrained translucent warm-ink cinematic subtitle pill (lower-left, playable scenes) */}
       {showSubtitle && subtitleText && (
-        <button
-          type="button"
-          className={`cinema-subtitle ${isPlayingAudio ? 'is-speaking' : ''}`}
-          onClick={onToggleAudio}
-          aria-label={`${subtitleSpeaker}: “${subtitleText}” · ${isPlayingAudio ? 'Stop' : 'Play'} voice`}
-        >
-          <span className="subtitle-icon" aria-hidden="true">
-            {isPlayingAudio ? (
-              <svg viewBox="0 0 24 24" width="18" height="18"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" /></svg>
-            ) : (
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
-                <path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4" />
-                <path d="M18.2 6.2a8.2 8.2 0 0 1 0 11.6" />
-              </svg>
-            )}
-          </span>
-          <span className="subtitle-text">
-            <span className="subtitle-speaker">{subtitleSpeaker}: </span>
-            <span className="subtitle-quote" lang={subtitleLang}>“{subtitleText}”</span>
-          </span>
-        </button>
+        <div className="caption-track">
+          <button
+            type="button" disabled={voiceDisabled}
+            className={`cinema-subtitle ${isPlayingAudio ? 'is-speaking' : ''}`}
+            onClick={onToggleAudio}
+          >
+            <span className="subtitle-icon" aria-hidden="true">
+              {isPlayingAudio ? (
+                <svg viewBox="0 0 24 24" width="18" height="18"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" /></svg>
+              ) : (
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+                  <path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4" />
+                  <path d="M18.2 6.2a8.2 8.2 0 0 1 0 11.6" />
+                </svg>
+              )}
+            </span>
+            <span className="subtitle-text">
+              <span className="subtitle-quote" lang={subtitleLang}>{subtitleText}</span>
+              <span className="subtitle-credit">
+                <strong>{subtitleSpeaker}</strong>
+                {subtitleMeaning && <span lang={meaningLang}>{subtitleMeaning}</span>}
+              </span>
+            </span>
+            <span className="visually-hidden">{isPlayingAudio ? 'Stop voice' : 'Play voice'}</span>
+          </button>
+          {subtitleControls}
+        </div>
       )}
 
       {/* WCAG 2.2.2 subtle pause/play scene motion button (unobtrusive, keyboard-reachable) */}

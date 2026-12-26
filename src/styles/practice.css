@@ -141,3 +141,28 @@
   .lab-drawer-panel .subnav-btn { white-space: normal; text-align: left; line-height: 1.15; }
   .lab-drawer-panel .lab-return { display: none; }
 }
+
+.repair-compose {
+  display: grid;
+  gap: .55rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.repair-compose label { font-weight: 700; }
+.repair-entry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .625rem;
+}
+.repair-entry input { flex: 1 1 10rem; }
+.repair-entry button { min-inline-size: 5rem; padding-inline: .95rem; }
+.order-readback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem 1.5rem;
+  font-size: var(--type-title);
+  font-family: var(--font-serif);
+  line-height: 1.3;
+}
+.order-readback .practice-listen { font-family: var(--font-sans); }
+.repair-compose + .order-readback { margin-block: .25rem; }

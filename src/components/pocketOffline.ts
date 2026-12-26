@@ -1,18 +1,44 @@
-import { POCKET_CITIES, getPocketPack } from '../pocket-packs.js'
+import { POCKET_CITIES, firstCompletePack, getPocketPack } from '../pocket-packs.js'
 
 export const POCKET_CACHE = 'gullylingo-pocket-v1'
 const SAVED_CITY = 'gullylingo-pocket-city'
+const SAVED_HINTS = 'gullylingo-pocket-hints'
+
+export function rememberHints(hints: string) {
+  try { localStorage.setItem(SAVED_HINTS, hints) } catch { /* Storage is optional. */ }
+}
+
+// Only a new, address-free offline launch should restore a pack. A shared
+// scene, saved exercise or language link always takes precedence.
+export async function restoreOfflinePack() {
+  if (navigator.onLine || location.search || location.hash || !('caches' in window)) return
+  const pack = await firstCompletePack(preferredCity(''), countCachedUrls)
+  if (!pack || navigator.onLine || location.search || location.hash) return
+  const url = new URL(location.href)
+  url.searchParams.set('scene', 'pocket')
+  url.searchParams.set('city', pack.id)
+  url.searchParams.set('speak', pack.lang)
+  try {
+    const hints = localStorage.getItem(SAVED_HINTS)
+    if (hints && /^[a-z]{2}$/.test(hints)) url.searchParams.set('hints', hints)
+  } catch { /* The city still works if storage is disabled. */ }
+  history.replaceState(null, '', url)
+}
 
 export interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-export function preferredCity(fallback: string): string {
-  let saved: string | null = null
-  try { saved = localStorage.getItem(SAVED_CITY) } catch { /* Private browsing. */ }
-  const selected = new URLSearchParams(location.search).get('city') || saved
-  return POCKET_CITIES.find(city => city.id === selected)?.id || fallback
+export function preferredCity(fallback: string, explicitLanguage = false): string {
+  const requested = new URLSearchParams(location.search).get('city')
+  if (requested && POCKET_CITIES.some(city => city.id === requested)) return requested
+  if (explicitLanguage) return fallback
+  try {
+    const saved = localStorage.getItem(SAVED_CITY)
+    if (saved && POCKET_CITIES.some(city => city.id === saved)) return saved
+  } catch { /* Private browsing. */ }
+  return fallback
 }
 
 export function rememberCity(cityId: string) {
@@ -42,13 +68,13 @@ async function ensureOfflineShell(): Promise<void> {
 // On a first visit the hero may finish before the service worker takes control.
 // Warm the installed shell with the actual image format this browser selected.
 // Art is optional and must never prevent learners from saving their recordings.
-async function saveOfflinePosters() {
+export async function saveOfflinePosters(scenes: string[]) {
   if (!navigator.serviceWorker.controller) return
   const current = document.querySelector<HTMLImageElement>('.stage-poster-img')?.currentSrc
   const format = current?.match(/poster-(?:mobile|desktop)\.(avif|webp|jpg)$/)?.[1]
   if (!format || !current) return
   const posters = new Set([current])
-  for (const scene of ['pocket', 'chai']) {
+  for (const scene of scenes) {
     for (const size of ['mobile', 'desktop']) {
       posters.add(new URL(`./scenes/${scene}/poster-${size}.${format}`, location.href).href)
     }
@@ -58,6 +84,26 @@ async function saveOfflinePosters() {
     const res = await fetch(url, { cache: 'force-cache', signal, priority: 'low' })
     if (res.ok) await res.arrayBuffer()
   }))
+}
+
+// Updating the shell discards its posters, but saved audio lives in a separate
+// cache. Warm only artwork used by the packs the learner already has.
+export async function refreshSavedArtwork() {
+  if (!navigator.onLine || !navigator.serviceWorker?.controller || !('caches' in window)) return
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
+  if (connection?.saveData || !(await caches.has(POCKET_CACHE))) return
+  const cache = await caches.open(POCKET_CACHE)
+  const urls = new Set((await cache.keys()).map(request => request.url))
+  if (!urls.size) return
+  const scenes = new Set<string>()
+  for (const city of POCKET_CITIES) {
+    const pack = getPocketPack(city.id)
+    if (pack.clipUrls.every(path => urls.has(new URL(path, location.href).href))) {
+      scenes.add('pocket')
+      for (const item of pack.phrases) scenes.add(item.scene)
+    }
+  }
+  if (scenes.size) await saveOfflinePosters([...scenes])
 }
 
 async function validClip(res?: Response): Promise<boolean> {
@@ -92,7 +138,8 @@ export async function saveCityPackOffline(
   const pack = getPocketPack(cityId)
   await ensureOfflineShell()
   const cache = await caches.open(POCKET_CACHE)
-  const posters = saveOfflinePosters().catch(() => {})
+  const scenes = new Set(['pocket', ...pack.phrases.map(item => item.scene)])
+  const posters = saveOfflinePosters([...scenes]).catch(() => {})
   let saved = 0
   for (const url of pack.clipUrls) {
     const existing = await cache.match(url, { ignoreSearch: true })
@@ -107,5 +154,7 @@ export async function saveCityPackOffline(
   }
   await posters
   rememberCity(pack.id)
+  const hints = new URLSearchParams(location.search).get('hints')
+  if (hints && /^[a-z]{2}$/.test(hints)) rememberHints(hints)
   return saved
 }
