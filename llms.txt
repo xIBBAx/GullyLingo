@@ -15,6 +15,8 @@
 ## Live App & Key Routes
 - One-minute walkthrough with English, Hindi and Kannada captions, transcript and links to each exercise: https://xibbax.github.io/GullyLingo/watch/
 - [Tea in Pune](https://xibbax.github.io/GullyLingo/watch/pune/) follows a learner from Hindi into Marathi in 39 seconds. English, Hindi and Marathi captions, five chapters and an offline practice link.
+- [One Small Tea](https://xibbax.github.io/GullyLingo/watch/order/) demonstrates four playback orders and timings with English, Punjabi and Odia captions.
+- [One tea or one of two?](https://xibbax.github.io/GullyLingo/mohan/) is a bilingual listening and arithmetic worksheet. Compare the expected bill with the quote in each of three Hindi simulations. [The two-cup exercise](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both) keeps the actual ₹10 quote and teaches a suggested reply.
 - [Test your ear](https://xibbax.github.io/GullyLingo/?scene=pause) compares the same three lines with two different pauses or an unchanged pair. Read the timings or listen. Choices stay in this page.
 - [Swap Punjabi and Odia](https://xibbax.github.io/GullyLingo/?scene=report&study=order) to hear how the pause between recordings depends on playback order. [Reproduce the measurements](https://github.com/xIBBAx/GullyLingo/blob/main/docs/VOICE_ORDER.md).
 - Practise from memory in Mumbai with an adjustable pause and no microphone: https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall
@@ -44,6 +46,6 @@
 6. **Dictate** (`/v2/dictate`, `dictate-v1`): A second transcription with street vocabulary helps the learner see and correct mistakes.
 7. **Token Factory** (`gemma4`, `embeddinggemma-2`): Grounded regional Indian street etiquette tips and 768-dim semantic phrase similarity.
 8. **Document AI** (`/doc-ai/v1/job/parse`): Reads labels and prices on uploaded boards. Saved food menus support ordering rounds. Other boards support price questions.
-9. **Voice Agents** (Samvaad) supplied a simulated Hindi conversation for the quantity-correction exercise. The Tests API graded the sugar question. The importer checks the corrected quantity and ₹10 bill against the conversation. The learner can correct one detail at a time offline. See https://github.com/xIBBAx/GullyLingo/blob/main/server/voice-agent.mjs. Mohan and Ravi also offer separate live dialogue through 105B Conversations.
+9. **Voice Agents** (Samvaad) supplied three simulated Hindi conversations. The two-cup test for sweetness passed even though the spoken amount was ₹10 short. An independent menu check flags that mismatch. [Source and limitations](https://github.com/xIBBAx/GullyLingo/blob/main/docs/STREET_PRACTICE.md). Open chat with Mohan or Ravi uses 105B Conversations.
 10. **Content Studio** dubbed the saved Hindi tea-stall greeting into Tamil. Both the original and completed export are playable.
 11. **Cowork (Managed Agents)** plans a three-step errand in a chosen city and language. Chennai and Bengaluru examples are saved for replay.

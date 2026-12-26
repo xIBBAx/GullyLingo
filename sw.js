@@ -1,22 +1,25 @@
 // Each release installs as a unit. An interrupted update leaves the previous
 // HTML and its matching bundles intact. City recordings survive all upgrades.
 const SHELL_PREFIX = 'gullylingo-shell-'
-const SHELL_CACHE = SHELL_PREFIX + '8d9c4b3df66a23e7'
+const SHELL_CACHE = SHELL_PREFIX + 'e0ccd67e0dee6fe3'
 const POCKET_CACHE = 'gullylingo-pocket-v1'
 const SHELL_FILES = [
   './index.html',
+  './mohan/index.html',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  "./assets/index-DxOxxlCS.js",
-  "./assets/index-BI4zU3OA.css",
+  "./assets/index-DpwzluWG.js",
+  "./assets/index-DtcqsWPI.css",
   "./assets/modulepreload-polyfill-BnyTyFZV.js",
-  "./assets/PocketPanel-Snx4jx3n.js",
-  "./assets/PocketPanel-B3RWueHq.css",
+  "./assets/PocketPanel-Cg9nyQ55.js",
+  "./assets/PocketPanel-CLy3KOhm.css",
   "./assets/study-audio-7YiLD-Wn.js",
-  "./assets/VoiceLabPanel-CI11jm0g.js",
-  "./assets/VoiceLabPanel-BPFs3yqr.css",
+  "./assets/VoiceLabPanel-CI2ndule.js",
+  "./assets/VoiceLabPanel-CfjipeDB.css",
+  "./assets/index-CqB1i0gi.js",
+  "./assets/index-BRCxVFNf.css",
   "./assets/atkinson-hyperlegible-next-latin-400-normal-FfmJh7DR.woff2",
   "./assets/atkinson-hyperlegible-next-latin-700-normal-Dpiyiu63.woff2",
   "./assets/newsreader-latin-400-italic-CEihAR-f.woff2",
@@ -35,12 +38,12 @@ const SHELL_FILES = [
 const root = new URL('./', self.location.href)
 const appShell = new Set(SHELL_FILES.map(file => new URL(file, root).href))
 
-// The recorded order and the dub are only wanted in Street practice and Dubbing.
+// The recorded orders and the dub are only wanted in Street practice and Dubbing.
 // Stable URLs can outlive the recording. Migrate only exact matches and never
 // let an unavailable dub prevent the Hindi conversation from working offline.
-const practiceHashes = { "chai-ask.wav":"260494bf82ff781ad413174d97971ece1ac315bd247fd2f6b2e036f119786fe4","chai-change.wav":"a2623b076676dfb6b87e071ba63b0d81dbe302577b02c9b86b134a58bf2bd22e","chai-confirm.wav":"d7bfead03c1258a17ab068efe75306773e8ffc95be767e78baf2cf5f975306a4","chai-dub-ta.wav":"d803faf6c2dbf5dce10447d7e38eeecc9fe97dbb47eff0356b8522a692bd936d","chai-source-hi.wav":"42946d40513462f0acdf1264058033ee970ebfc871608463f3de66755e9020f4","chai-total.wav":"b0c228f090aad2252cb67ca760b0fadf3faec6f0649d022222f20a9608228b76" }
-const practiceFiles = new Set(['ask', 'change', 'confirm', 'total', 'source-hi', 'dub-ta']
-  .map(key => new URL('./practice/chai-' + key + '.wav', root).href))
+const practiceHashes = { "chai-ask.wav":"260494bf82ff781ad413174d97971ece1ac315bd247fd2f6b2e036f119786fe4","chai-change.wav":"a2623b076676dfb6b87e071ba63b0d81dbe302577b02c9b86b134a58bf2bd22e","chai-confirm.wav":"d7bfead03c1258a17ab068efe75306773e8ffc95be767e78baf2cf5f975306a4","chai-total.wav":"b0c228f090aad2252cb67ca760b0fadf3faec6f0649d022222f20a9608228b76","chai-source-hi.wav":"42946d40513462f0acdf1264058033ee970ebfc871608463f3de66755e9020f4","chai-dub-ta.wav":"d803faf6c2dbf5dce10447d7e38eeecc9fe97dbb47eff0356b8522a692bd936d","chai-split-ask.wav":"fd99e94c2e5cb52a6de48a87b7fe916397c199a7a8244f0b01ed3a62920750f5","chai-split-change.wav":"2649b2e31aae7dae8c4e7cc33ab7b05630c0434bb030db50b6b9ceb2dad98c66","chai-split-confirm.wav":"af5baaad05b8aa96af4f9ee734fd5d951ca4e61966bc1a730b59be907d42e61f","chai-both-ask.wav":"12c93feb7f082ce8fb2d93f08436718803b31579d20f3d4ac802c9e5b872cd03","chai-both-change.wav":"5345b5bd9eefb2815d1ca9d89d4576b5ef96310c3295a040ef9ed0bd47ee9cd1","chai-both-confirm.wav":"a1abcb2fb482f4608ac5153fe5403e5be921d9c86753fb4875f87ca631a32dbe","chai-check-bill.wav":"8c2496052e4af88eedbc0b08f545f753c6b52b5f420f96639d4352aecc5263c6" }
+const practiceFiles = new Set(Object.keys(practiceHashes)
+  .map(name => new URL('./practice/' + name, root).href))
 
 async function matchesRecording(url, response) {
   const expected = practiceHashes[url.split('/').pop()]
@@ -77,8 +80,26 @@ async function copyDeferredAssets(previous, current) {
 }
 
 let activating
-let savingPractice
-async function savePractice() {
+const worksheetFiles = ['change', 'total', 'split-change', 'split-confirm', 'both-change', 'both-confirm', 'check-bill']
+  .map(key => new URL('./practice/chai-' + key + '.wav', root).href)
+const orderFiles = [...practiceFiles].filter(url => !/chai-(?:source-hi|dub-ta)\.wav$/.test(url))
+const pending = new Map()
+
+function cacheVoice(cache, url) {
+  // A learner can open the worksheet while the exercise is still saving.
+  // Share the overlapping requests while letting either page add missing files.
+  if (!pending.has(url)) {
+    const promise = (async () => {
+      if (await matchesRecording(url, await cache.match(url, { ignoreVary: true }))) return
+      const response = await fetch(new Request(url, { cache: 'reload' }))
+      if (await matchesRecording(url, response)) await cache.put(url, response)
+    })().finally(() => pending.delete(url))
+    pending.set(url, promise)
+  }
+  return pending.get(url)
+}
+
+async function savePractice(paths, requested = false) {
   // Chromium may send a message before the activate event even starts.
   // Wait for the new controller to finish copying the saved recordings.
   const controller = self.registration?.active
@@ -88,18 +109,25 @@ async function savePractice() {
   }
   await activating
   const cache = await caches.open(SHELL_CACHE)
-  await Promise.allSettled([...practiceFiles].map(async url => {
-    if (await cache.match(url, { ignoreVary: true })) return
-    const response = await fetch(new Request(url, { cache: 'reload' }))
-    if (await matchesRecording(url, response)) await cache.put(url, response)
-  }))
+  if (requested || !self.navigator?.connection?.saveData) {
+    await Promise.allSettled(Array.from(paths, url => cacheVoice(cache, url)))
+  }
+  return cache
 }
 
 self.addEventListener('message', event => {
-  if (event.data !== 'save-practice') return
-  // A failed download is optional and can be retried when the device reconnects.
-  savingPractice ??= savePractice().catch(() => {}).finally(() => { savingPractice = null })
-  event.waitUntil(savingPractice)
+  const requested = event.data === 'save-orders'
+  if (!requested && event.data !== 'save-practice' && event.data !== 'save-worksheet') return
+  // The worksheet normally needs seven clips. Its explicit download adds
+  // the four missing turns from the linked exercises and leaves out dubbing.
+  const files = requested ? orderFiles : event.data === 'save-worksheet' ? worksheetFiles : practiceFiles
+  const reply = event.ports?.[0]
+  event.waitUntil(savePractice(files, requested).then(async cache => {
+    if (!reply) return
+    const present = await Promise.all(orderFiles.map(async url =>
+      matchesRecording(url, await cache.match(url, { ignoreVary: true }))))
+    reply.postMessage({ saved: present.filter(Boolean).length, total: orderFiles.length })
+  }).catch(() => reply?.postMessage(null)))
 })
 
 self.addEventListener('install', event => {
@@ -136,8 +164,13 @@ async function serveShell(req, url) {
       const res = await fetch(req)
       if (res.ok || res.status < 500) return res
     } catch { /* The installed release is available below. */ }
-    return (await cache.match('./index.html')) || Response.error()
+    const worksheet = url.pathname === root.pathname + 'mohan/' || url.pathname === root.pathname + 'mohan/index.html'
+    return (await cache.match(worksheet ? './mohan/index.html' : './index.html', { ignoreVary: true })) || Response.error()
   }
+  // A tap can arrive while this same recording is still downloading.
+  // If saving fails, the normal playback request gets another chance.
+  const saving = pending.get(url.href)
+  if (saving) await saving.catch(() => {})
   const cached = await cache.match(url.href, { ignoreVary: true })
   if (cached) return cached
   const res = await fetch(req)
@@ -174,7 +207,13 @@ self.addEventListener('fetch', event => {
   }
 
   if (req.mode === 'navigate') {
-    if (path && path !== 'index.html') return
+    if (path === 'mohan') {
+      const target = new URL('./mohan/', root)
+      target.search = url.search
+      event.respondWith(Response.redirect(target.href, 308))
+      return
+    }
+    if (path && !['index.html', 'mohan/', 'mohan/index.html'].includes(path)) return
   } else if (!appShell.has(url.href) && !practiceFiles.has(url.href) && !/^scenes\/[a-z]+\/poster-(mobile|desktop)\.(avif|webp|jpg)$/.test(path)) {
     return
   }
