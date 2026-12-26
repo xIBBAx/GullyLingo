@@ -17,7 +17,7 @@ const {
   parseGrade, phrase, judge, ready, listen, dictate,
   summarizePrism, cosineSimilarity, extractMenuItems,
   PRODUCT_CATALOG, decideIntent, translateHint, transliterateLine,
-  detectLanguageScript, culturalNote, semanticSimilarity, agentTurn, createDubJob
+  detectLanguageScript, culturalNote, semanticSimilarity, agentTurn, createDubJob, coworkPlan
 } = await import('../server/sarvam.mjs')
 
 // === ORIGINAL 27 BASELINE TESTS (PRESERVED INTACT) ===
@@ -260,8 +260,8 @@ test('WAV waveform analyzer measures total duration, active span, and padding ac
   assert.equal(a.peaks.length, 64)
 })
 
-test('server exposes 10-product capabilities catalog and validates new API routes', async t => {
-  assert.equal(PRODUCT_CATALOG.length, 10)
+test('server exposes 11-product capabilities catalog and validates new API routes', async t => {
+  assert.equal(PRODUCT_CATALOG.length, 11)
   const server = createServer().listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => server.close())
@@ -274,8 +274,8 @@ test('server exposes 10-product capabilities catalog and validates new API route
 
   const cap = await (await fetch(base + '/api/capabilities')).json()
   assert.equal(cap.ready, false)
-  assert.equal(cap.productCount, 10)
-  assert.equal(cap.products.length, 10)
+  assert.equal(cap.productCount, 11)
+  assert.equal(cap.products.length, 11)
 
   // Validation before hitting provider (400 on bad input, 503 when ready=false on valid input)
   assert.equal((await post('decide', { step: 0, text: 'ok', lang: 'xx', scene: 'chai' })).status, 400)
@@ -288,6 +288,7 @@ test('server exposes 10-product capabilities catalog and validates new API route
   assert.equal((await post('similarity', { utterance: 'chai', expected: 'tea' })).status, 503)
   assert.equal((await post('agent-turn', { scene: 'auto', lang: 'kn', history: [], utterance: 'meter haaki' })).status, 503)
   assert.equal((await post('dub', { source: 'hi', targets: ['ta'] })).status, 503)
+  assert.equal((await post('cowork-plan', { city: 'Bengaluru', lang: 'kn', goal: 'Negotiate auto meter' })).status, 503)
 
   await assert.rejects(dictate(Buffer.alloc(0), 'audio/wav', 'hi', 'chai'), { status: 400 })
   await assert.rejects(dictate(Buffer.alloc(100), 'audio/wav', 'hi', 'chai', 'badmode'), { status: 400 })
@@ -299,6 +300,7 @@ test('server exposes 10-product capabilities catalog and validates new API route
   await assert.rejects(culturalNote(9, 'hi', 'chai'), { status: 400 })
   await assert.rejects(semanticSimilarity('', 'tea'), { status: 400 })
   await assert.rejects(agentTurn('chai', 'hi', [], ''), { status: 400 })
+  await assert.rejects(coworkPlan({ city: 'Bengaluru', lang: 'xx', goal: 'meter' }), { status: 400 })
 })
 
 test('verified static diagnostics and scanned cards contain all 10 languages and zero secret leaks', () => {
@@ -354,4 +356,31 @@ test('local server validates new v2.5 /api/say-custom and /api/live-turn routes 
     body: Buffer.alloc(64)
   })
   assert.equal(ltBad.status, 400)
+})
+
+// === NEW DAY 2 TESTS: POCKET SURVIVAL PACKS & OFFLINE PWA MANIFEST ===
+test('Just Moved Here Pocket Survival Packs cover 6 Indian cities with 12 verified WAVs each', async () => {
+  const { POCKET_CITIES, getPocketPack } = await import('../src/pocket-packs.js')
+  assert.equal(POCKET_CITIES.length, 6)
+  const expectedCities = ['bengaluru', 'mumbai', 'chennai', 'hyderabad', 'kolkata', 'ahmedabad']
+  assert.deepEqual(POCKET_CITIES.map(c => c.id), expectedCities)
+  for (const id of expectedCities) {
+    const pack = getPocketPack(id)
+    assert.equal(pack.phrases.length, 6)
+    assert.equal(pack.clipUrls.length, 12)
+    for (const u of pack.clipUrls) {
+      assert.match(u, /^\.\/voices\/[\w-]+\.wav$/)
+    }
+  }
+})
+
+test('PWA manifest and smart Service Worker avoid pre-caching all 39 MB of WAV clips', () => {
+  const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))
+  assert.equal(manifest.display, 'standalone')
+  assert.ok(manifest.icons.length >= 2)
+  assert.ok(manifest.shortcuts.some(s => s.url.includes('scene=pocket')))
+  const sw = readFileSync('public/sw.js', 'utf8')
+  assert.match(sw, /gullylingo-shell-v1/)
+  assert.match(sw, /gullylingo-pocket-v1/)
+  assert.doesNotMatch(sw, /auto-kn-0-line-street\.wav/)
 })

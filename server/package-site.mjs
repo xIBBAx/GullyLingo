@@ -41,8 +41,22 @@ if (!html.includes(site.href + 'share.png')) throw Error('Missing preview')
 fs.writeFileSync(index, html)
 fs.writeFileSync(path.join(root, '.nojekyll'), '')
 
+// Inject hashed app-shell JS/CSS (never videos or WAVs) into dist-site/sw.js so first-visit airplane-mode reload works cleanly
+const swPath = path.join(root, 'sw.js')
+if (fs.existsSync(swPath)) {
+  const assetsDir = path.join(root, 'assets')
+  const shellAssets = fs.existsSync(assetsDir)
+    ? fs.readdirSync(assetsDir)
+        .filter(f => /\.(?:js|css)$/.test(f) && !f.startsWith('vendor-pixi'))
+        .map(f => `, './assets/${f}'`)
+        .join('')
+    : ''
+  const swSrc = fs.readFileSync(swPath, 'utf8').replace('/*__PRECACHE_ASSETS__*/', shellAssets)
+  fs.writeFileSync(swPath, swSrc)
+}
+
 fs.mkdirSync(path.join(root, 'licenses'), { recursive: true })
-for (const f of ['Figtree-OFL.txt', 'Newsreader-OFL.txt', 'AtkinsonHyperlegibleNext-OFL.txt', 'Three-LICENSE.txt']) {
+for (const f of ['Newsreader-OFL.txt', 'AtkinsonHyperlegibleNext-OFL.txt', 'PixiJS-MIT.txt', 'React-MIT.txt', 'GSAP-LICENSE.txt']) {
   const src = path.join('licenses', f)
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(root, 'licenses', f))
 }

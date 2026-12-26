@@ -20,7 +20,8 @@ const {
   SARVAM_TRANSLATE_MODEL: translateModel = 'mayura:v1',
   SARVAM_OPEN_MODEL: openModel = 'gemma4',
   SARVAM_EMBED_MODEL: embedModel = 'embeddinggemma-2',
-  SARVAM_AGENT_MODEL: agentModel = 'sarvam-105b-conversations'
+  SARVAM_AGENT_MODEL: agentModel = 'sarvam-105b-conversations',
+  SARVAM_COWORK_AGENT_ID: coworkAgentId = '01MAQ7XMSB6XNZ4FTSMHEPM176'
 } = process.env
 
 export const ready = Boolean(key && voice && speaker && stt && llm)
@@ -34,15 +35,16 @@ export const PRODUCT_CATALOG = [
   { id: 'dictate', name: 'Dictate', endpoint: '/v2/dictate', role: 'Vocabulary-assisted street dictation that fixes script/code-mix errors' },
   { id: 'token-factory', name: 'Token Factory', endpoint: '/v2/chat/completions (gemma4), /v2/embeddings (embeddinggemma-2)', role: 'Regional street etiquette notes & 768-dim semantic phrase similarity' },
   { id: 'document-ai', name: 'Document AI', endpoint: '/doc-ai/v1/job/parse', role: 'Street menu, auto fare-card, and pharmacy slip scanner -> playable round' },
-  { id: 'voice-agents', name: 'Voice Agents', endpoint: '/v2/chat/completions (sarvam-105b-conversations)', role: 'Multi-turn colloquial street vendor voice agent conversation loop' },
-  { id: 'content-studio', name: 'Content Studio', endpoint: '/dubbing/jobs', role: 'Voice-preserved cross-language dubbing for street dialogue clips' }
+  { id: 'voice-agents', name: 'Voice Agents (Samvaad)', endpoint: '/v2/chat/completions (sarvam-105b-conversations) + Samvaad agent', role: 'Multi-turn colloquial street vendor voice agent conversation loop' },
+  { id: 'content-studio', name: 'Content Studio', endpoint: '/dubbing/jobs', role: 'Voice-preserved cross-language dubbing for street dialogue clips' },
+  { id: 'cowork', name: 'Cowork (Managed Agents)', endpoint: 'https://chat.sarvamclaw.sarvam.ai/v1/responses', role: 'Deployed street-coach managed agent generating 3-step custom city survival drills' }
 ]
 
 const cache = path.resolve('.private/audio')
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const jobs = new Map(), memory = new Map(), auxCache = new Map()
-const budgets = { speech: 0, chat: 0, listen: 0, prism: 0, dictate: 0, translate: 0, tokenFactory: 0, docAi: 0, agent: 0, dub: 0 }
-const max = { speech: 60, chat: 120, listen: 90, prism: 120, dictate: 90, translate: 120, tokenFactory: 100, docAi: 25, agent: 90, dub: 15 }
+const budgets = { speech: 0, chat: 0, listen: 0, prism: 0, dictate: 0, translate: 0, tokenFactory: 0, docAi: 0, agent: 0, dub: 0, cowork: 0 }
+const max = { speech: 60, chat: 120, listen: 90, prism: 120, dictate: 90, translate: 120, tokenFactory: 100, docAi: 25, agent: 90, dub: 15, cowork: 30 }
 let inFlight = 0
 
 export function fault(status = 502) {
@@ -586,4 +588,92 @@ export async function getDubStatus(jobId) {
   if (typeof jobId !== 'string' || !/^[A-Za-z0-9_-]{6,80}$/.test(jobId)) throw fault(400)
   const live = await call('/dubbing/jobs/' + encodeURIComponent(jobId) + '/live-status', undefined, 'dub', 'GET')
   return { jobId, live }
+}
+
+// 11. Cowork / Managed Agents (https://chat.sarvamclaw.sarvam.ai) — Custom City Street Drill Planner
+export function parseCoworkSse(sseText) {
+  if (typeof sseText !== 'string' || !sseText.trim()) throw fault(502)
+  let out = ''
+  for (const rawLine of sseText.split(/\r?\n/)) {
+    const line = rawLine.trim()
+    if (!line.startsWith('data:')) continue
+    const payload = line.slice(5).trim()
+    if (!payload || payload === '[DONE]') continue
+    try {
+      const evt = JSON.parse(payload)
+      if (evt.type === 'text-delta' && typeof evt.delta === 'string') out += evt.delta
+    } catch {}
+  }
+  const clean = cleanTextGuard(out)
+  const steps = clean
+    .split(/\r?\n+/)
+    .map(s => s.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim())
+    .filter(Boolean)
+    .slice(0, 3)
+  if (!steps.length) throw fault(502)
+  return { text: clean, steps }
+}
+
+export async function coworkPlan({ city = 'Bengaluru', lang = 'kn', goal = '' }) {
+  validateLang(lang)
+  if (!ready) throw fault(503)
+  const cleanCity = String(city || 'Bengaluru').trim().slice(0, 40)
+  const cleanGoal = String(goal || '').trim().slice(0, 160)
+  if (!cleanCity || !cleanGoal || /https?:|\bsk_[A-Za-z0-9_-]{12,}|[<>{}]/i.test(cleanCity + cleanGoal)) throw fault(400)
+  const id = digest(['cowork', cleanCity.toLowerCase(), lang, cleanGoal.toLowerCase()])
+  if (auxCache.has(id)) return { ...auxCache.get(id), cached: true, latencyMs: 1 }
+  if (inFlight >= 4 || budgets.cowork >= max.cowork) throw fault(429)
+  budgets.cowork++; inFlight++
+  const t0 = Date.now()
+  try {
+    const headers = {
+      Authorization: 'Bearer ' + key,
+      'X-Panja-Origin': 'managed_agents',
+      'Content-Type': 'application/json'
+    }
+    const convRes = await fetch('https://chat.sarvamclaw.sarvam.ai/v1/conversations', {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(20000),
+      headers,
+      body: JSON.stringify({ agentId: coworkAgentId })
+    })
+    if (!convRes.ok) throw fault(convRes.status === 429 ? 429 : 502)
+    const conv = await convRes.json()
+    const sessionId = conv.id
+    if (!sessionId) throw fault(502)
+
+    const prompt = `City: ${cleanCity}. Language: ${languages[lang][0]}. Street goal: ${cleanGoal}. Output exactly 3 numbered concise street practice steps (1 line per step, max 24 words each) with natural romanized ${languages[lang][0]} phrases. No links or markup.`
+    const respRes = await fetch('https://chat.sarvamclaw.sarvam.ai/v1/responses', {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(45000),
+      headers,
+      body: JSON.stringify({
+        id: sessionId,
+        agentId: coworkAgentId,
+        message: {
+          id: crypto.randomUUID(),
+          role: 'user',
+          parts: [{ type: 'text', text: prompt }]
+        }
+      })
+    })
+    if (!respRes.ok) throw fault(respRes.status === 429 ? 429 : 502)
+    const parsed = parseCoworkSse(await respRes.text())
+    const result = {
+      agentId: coworkAgentId,
+      conversationId: sessionId,
+      city: cleanCity,
+      lang,
+      langName: languages[lang][0],
+      goal: cleanGoal,
+      steps: parsed.steps,
+      text: parsed.text
+    }
+    auxCache.set(id, result)
+    return { ...result, cached: false, latencyMs: Date.now() - t0 }
+  } finally {
+    inFlight--
+  }
 }

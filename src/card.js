@@ -7,42 +7,91 @@ export function makeCard(scene, lesson = defaultLesson, name = 'Hindi', sceneId 
   card.width = 1200
   card.height = 630
   const ctx = card.getContext('2d')
-  ctx.fillStyle = '#fbf4e4'
+
+  // Warm paper right editorial column + left 630x630 panoramic anime scene frame
+  ctx.fillStyle = '#F6F1E7'
   ctx.fillRect(0, 0, 1200, 630)
 
-  if (scene?.paintCard) scene.paintCard(ctx)
-  else {
-    ctx.fillStyle = '#123d36'
+  if (scene?.paintCard) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, 0, 630, 630)
+    ctx.clip()
+    scene.paintCard(ctx)
+    ctx.restore()
+  } else {
+    ctx.fillStyle = '#244634'
     ctx.fillRect(0, 0, 630, 630)
-    ctx.fillStyle = '#fbf4e4'
-    ctx.font = '700 36px Newsreader, Georgia, serif'
+    ctx.fillStyle = '#F6F1E7'
+    ctx.font = '400 36px "Newsreader Variable", Newsreader, Georgia, serif'
     ctx.fillText(`My ${meta.city} phrasebook`, 44, 110, 535)
     lesson.forEach((r, i) => ctx.fillText(r.model, 44, 221 + i * 119, 535))
   }
 
-  function write(text, y, size = 25, bold = false, accent = false, serif = false) {
-    ctx.fillStyle = accent ? '#af3b18' : '#123d36'
+  // Fine sepia vertical rule between artwork & editorial dock
+  ctx.strokeStyle = '#DED4C3'
+  ctx.lineWidth = 1.5
+  ctx.beginPath()
+  ctx.moveTo(630, 0)
+  ctx.lineTo(630, 630)
+  ctx.stroke()
+
+  function write(text, x, y, size = 22, { weight = 400, italic = false, color = '#18231D', serif = false, maxW = 486 } = {}) {
+    ctx.fillStyle = color
     const family = serif
-      ? 'Newsreader, Georgia, serif'
-      : '"Atkinson Hyperlegible Next", Figtree, "Nirmala UI", sans-serif'
-    ctx.font = (bold ? '700 ' : '400 ') + size + 'px ' + family
-    ctx.fillText(text, 672, y, 488)
+      ? '"Newsreader Variable", Newsreader, Georgia, serif'
+      : '"Atkinson Hyperlegible Next", "Nirmala UI", system-ui, sans-serif'
+    ctx.font = `${italic ? 'italic ' : ''}${weight} ${size}px ${family}`
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillText(text, x, y, maxW)
   }
 
-  write('GullyLingo', 82, 58, true, false, true)
-  write(`${meta.city}  /  ${name} ${meta.cardSubtitle}`, 128, 24, true, true)
+  // Quiet top kicker + lightweight italic serif wordmark
+  write(`${meta.city.toUpperCase()}  ·  ${name.toUpperCase()}`, 672, 62, 13, { weight: 500, color: '#525E55' })
+  write('GullyLingo', 672, 116, 48, { weight: 400, italic: true, serif: true, color: '#18231D' })
 
+  // Subtle forest accent rule
+  ctx.fillStyle = '#244634'
+  ctx.fillRect(672, 132, 46, 2)
+  ctx.fillStyle = '#DED4C3'
+  ctx.fillRect(726, 132, 430, 1)
+
+  // Three horizontal-style editorial phrase rows
   for (const [i, row] of lesson.entries()) {
-    write(row.phonetic, 206 + i * 116, 30, true)
-    write(row.model, 240 + i * 116, 22, false, false)
-    write(meta.englishMeaning[i] || row.goal, 270 + i * 116, 19, false, true)
+    const baseY = 182 + i * 112
+    if (i === 0) {
+      ctx.fillStyle = '#E8EBDD'
+      ctx.fillRect(672, baseY - 26, 484, 96)
+      ctx.fillStyle = '#244634'
+      ctx.fillRect(672, baseY - 26, 3, 96)
+    }
+    write(`0${i + 1}`, 688, baseY + 2, 14, { weight: 400, color: '#525E55' })
+    write(row.phonetic, 722, baseY + 4, 24, { weight: 500, serif: true, color: '#18231D', maxW: 422 })
+    write(row.model, 722, baseY + 34, 18, { weight: 400, color: '#244634', maxW: 422 })
+    write(meta.englishMeaning[i] || row.goal, 722, baseY + 58, 15, { weight: 400, color: '#525E55', maxW: 422 })
+
+    if (i > 0 && i < 2) {
+      ctx.strokeStyle = '#DED4C3'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(672, baseY + 74)
+      ctx.lineTo(1156, baseY + 74)
+      ctx.stroke()
+    }
   }
+
+  // Bottom hairline + understated architectural footer
+  ctx.strokeStyle = '#DED4C3'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(672, 524)
+  ctx.lineTo(1156, 524)
+  ctx.stroke()
 
   if (badgeText) {
-    ctx.fillStyle = '#efdfc4'
-    ctx.fillRect(672, 526, 484, 34)
-    write(badgeText, 550, 18, true, false)
+    write(badgeText, 672, 554, 13.5, { weight: 500, color: '#244634', maxW: 484 })
   }
-  write('GullyLingo by Ibrahim Sultan  ·  xibbax.github.io/GullyLingo', 598, 20, true, true)
+  write('By Ibrahim Sultan  ·  xibbax.github.io/GullyLingo', 672, 588, 15.5, { weight: 400, serif: true, color: '#525E55', maxW: 484 })
   return card
 }

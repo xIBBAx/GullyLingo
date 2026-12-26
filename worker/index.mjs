@@ -16,8 +16,9 @@ const PRODUCT_CATALOG = [
   { id: 'dictate', name: 'Dictate', endpoint: '/v2/dictate', role: 'Vocabulary-assisted street dictation that fixes script/code-mix errors' },
   { id: 'token-factory', name: 'Token Factory', endpoint: '/v2/chat/completions (gemma4), /v2/embeddings (embeddinggemma-2)', role: 'Regional street etiquette notes & 768-dim semantic phrase similarity' },
   { id: 'document-ai', name: 'Document AI', endpoint: '/doc-ai/v1/job/parse', role: 'Street menu, auto fare-card, and pharmacy slip scanner -> playable round' },
-  { id: 'voice-agents', name: 'Voice Agents', endpoint: '/v2/chat/completions (sarvam-105b-conversations)', role: 'Multi-turn colloquial street vendor voice agent conversation loop' },
-  { id: 'content-studio', name: 'Content Studio', endpoint: '/dubbing/jobs', role: 'Voice-preserved cross-language dubbing for street dialogue clips' }
+  { id: 'voice-agents', name: 'Voice Agents (Samvaad)', endpoint: '/v2/chat/completions (sarvam-105b-conversations) + Samvaad agent', role: 'Multi-turn colloquial street vendor voice agent conversation loop' },
+  { id: 'content-studio', name: 'Content Studio', endpoint: '/dubbing/jobs', role: 'Voice-preserved cross-language dubbing for street dialogue clips' },
+  { id: 'cowork', name: 'Cowork (Managed Agents)', endpoint: 'https://chat.sarvamclaw.sarvam.ai/v1/responses', role: 'Deployed street-coach managed agent generating 3-step custom city survival drills' }
 ]
 
 const UNIT_WEIGHTS = {
@@ -35,7 +36,8 @@ const UNIT_WEIGHTS = {
   agent: 2,
   liveTurn: 8,
   scanMenu: 10,
-  dub: 25
+  dub: 25,
+  cowork: 6
 }
 
 class HttpError extends Error {
@@ -200,6 +202,7 @@ async function checkAndConsumeBudget(request, env, ctx, scope, units) {
   const ipLimit = Number(env.IP_WINDOW_LIMIT || 35)
   const ipScanLimit = Number(env.IP_SCAN_HOURLY_LIMIT || 6)
   const ipCustomTtsLimit = Number(env.IP_CUSTOM_TTS_HOURLY_LIMIT || 25)
+  const ipCoworkLimit = Number(env.IP_COWORK_HOURLY_LIMIT || 6)
   const dailyDubCap = Number(env.DAILY_DUB_CAP || 2)
   const kv = env.BUDGET_KV
   if (!kv) return { dailyUsed: 0, dailyCap, remainingPct: 100 }
@@ -245,6 +248,12 @@ async function checkAndConsumeBudget(request, env, ctx, scope, units) {
     const dubUsed = Number((await kv.get(dk)) || 0)
     if (dubUsed + 1 > dailyDubCap) throw new HttpError(429, 'Daily Content Studio dubbing demo quota reached.')
     writes.push(kv.put(dk, String(dubUsed + 1), { expirationTtl: 172800 }))
+  }
+  if (scope === 'cowork') {
+    const ck = `cowork:${ipHash}:${bucket1h}`
+    const cwUsed = Number((await kv.get(ck)) || 0)
+    if (cwUsed + 1 > ipCoworkLimit) throw new HttpError(429, 'Hourly Cowork planner limit reached. Explore the verified city drills below!')
+    writes.push(kv.put(ck, String(cwUsed + 1), { expirationTtl: 3900 }))
   }
 
   ctx.waitUntil(Promise.all(writes))
@@ -585,6 +594,90 @@ async function runScanMenu(env, ctx, bytes, filename, mimeType, language = 'en-I
   }
 }
 
+export function parseCoworkSse(sseText, env = {}) {
+  if (typeof sseText !== 'string' || !sseText.trim()) throw new HttpError(502)
+  let out = ''
+  for (const rawLine of sseText.split(/\r?\n/)) {
+    const line = rawLine.trim()
+    if (!line.startsWith('data:')) continue
+    const payload = line.slice(5).trim()
+    if (!payload || payload === '[DONE]') continue
+    try {
+      const evt = JSON.parse(payload)
+      if (evt.type === 'text-delta' && typeof evt.delta === 'string') out += evt.delta
+    } catch {}
+  }
+  const clean = cleanTextGuard(out, env)
+  const steps = clean
+    .split(/\r?\n+/)
+    .map(s => s.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim())
+    .filter(Boolean)
+    .slice(0, 3)
+  if (!steps.length) throw new HttpError(502)
+  return { text: clean, steps }
+}
+
+async function runCoworkPlan(env, ctx, { city = 'Bengaluru', lang = 'kn', goal = '' }) {
+  validateLang(lang)
+  const cleanCity = String(city || 'Bengaluru').trim().slice(0, 40)
+  const cleanGoal = String(goal || '').trim().slice(0, 160)
+  if (!cleanCity || !cleanGoal || /https?:|\bsk_[A-Za-z0-9_-]{12,}|[<>{}]/i.test(cleanCity + cleanGoal)) {
+    throw new HttpError(400, 'Provide a valid city and short plain-text street goal.')
+  }
+  const agentId = env.SARVAM_COWORK_AGENT_ID || '01MAQ7XMSB6XNZ4FTSMHEPM176'
+  const ck = 'cowork:' + (await sha256Hex([agentId, cleanCity.toLowerCase(), lang, cleanGoal.toLowerCase()])).slice(0, 24)
+  return cachedJson(env, ctx, ck, 86400 * 7, async () => {
+    const t0 = Date.now()
+    const headers = {
+      Authorization: 'Bearer ' + env.SARVAM_API_KEY,
+      'X-Panja-Origin': 'managed_agents',
+      'Content-Type': 'application/json'
+    }
+    const convRes = await fetch('https://chat.sarvamclaw.sarvam.ai/v1/conversations', {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(20000),
+      headers,
+      body: JSON.stringify({ agentId })
+    })
+    if (!convRes.ok) throw new HttpError(convRes.status === 429 ? 429 : 502)
+    const conv = await convRes.json()
+    if (!conv?.id) throw new HttpError(502)
+
+    const prompt = `City: ${cleanCity}. Language: ${languages[lang][0]}. Street goal: ${cleanGoal}. Output exactly 3 numbered concise street practice steps (1 line per step, max 24 words each) with natural romanized ${languages[lang][0]} phrases. No links or markup.`
+    const respRes = await fetch('https://chat.sarvamclaw.sarvam.ai/v1/responses', {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(45000),
+      headers,
+      body: JSON.stringify({
+        id: conv.id,
+        agentId,
+        message: {
+          id: crypto.randomUUID(),
+          role: 'user',
+          parts: [{ type: 'text', text: prompt }]
+        }
+      })
+    })
+    if (!respRes.ok) throw new HttpError(respRes.status === 429 ? 429 : 502)
+    const parsed = parseCoworkSse(await respRes.text(), env)
+    return {
+      value: {
+        agentId,
+        conversationId: conv.id,
+        city: cleanCity,
+        lang,
+        langName: languages[lang][0],
+        goal: cleanGoal,
+        steps: parsed.steps,
+        text: parsed.text
+      },
+      latencyMs: Date.now() - t0
+    }
+  })
+}
+
 export default {
   async fetch(request, env, ctx) {
     const cors = corsHeaders(request, env)
@@ -865,6 +958,15 @@ export default {
           job_name: `gullylingo-${src}-to-${targets.join('-')}`
         })
         return respondJson(200, { jobId: data.data?.job_id, status: 'created', sourceLang: src + '-IN', targetLangs: targets.map(c => c + '-IN'), latencyMs }, { 'X-Sarvam-Latency-Ms': String(latencyMs), 'X-Budget-Remaining-Pct': String(budget.remainingPct) })
+      }
+      if (url.pathname === '/api/cowork-plan') {
+        const budget = await checkAndConsumeBudget(request, env, ctx, 'cowork', UNIT_WEIGHTS.cowork)
+        const r = await runCoworkPlan(env, ctx, { city: body.city || 'Bengaluru', lang: body.lang || 'kn', goal: body.goal || '' })
+        return respondJson(200, { ...r.value, cached: r.cached, latencyMs: r.latencyMs }, {
+          'X-Sarvam-Latency-Ms': String(r.latencyMs),
+          'X-GullyLingo-Cache': r.cached ? 'hit' : 'miss',
+          'X-Budget-Remaining-Pct': String(budget.remainingPct)
+        })
       }
 
       throw new HttpError(404, 'Unknown endpoint.')

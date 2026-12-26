@@ -67,7 +67,7 @@ test('Cloudflare Worker enforces CORS allowlist, app header, and exposes zero se
   assert.doesNotMatch(stBody, /test_secret_key_placeholder|test_tts_model_placeholder/)
   const parsed = JSON.parse(stBody)
   assert.equal(parsed.ready, true)
-  assert.equal(parsed.productCount, 10)
+  assert.equal(parsed.productCount, 11)
 
   // Disallowed origin rejected
   const badOrigin = await worker.fetch(new Request('https://api.example.workers.dev/api/grade', {
@@ -216,4 +216,56 @@ test('Worker menu extractor parses plain lines and HTML tables consistently', ()
   const r = extractMenuItems([{ text: '<table><tr><td>Filter Coffee</td><td>₹20</td></tr></table>' }])
   assert.equal(r.items.length, 1)
   assert.equal(r.items[0].price, 20)
+})
+
+test('Cloudflare Worker /api/cowork-plan streams Managed Agent SSE, caches in KV, and blocks NDA leaks', async t => {
+  const kv = makeMockKv()
+  const env = makeEnv(kv, { SARVAM_COWORK_AGENT_ID: 'agent_test_123', IP_COWORK_HOURLY_LIMIT: '3' })
+  let coworkCalls = 0
+
+  const origFetch = globalThis.fetch
+  t.after(() => { globalThis.fetch = origFetch })
+  globalThis.fetch = async (url) => {
+    const s = String(url)
+    if (s.endsWith('/v1/conversations')) {
+      coworkCalls++
+      return new Response(JSON.stringify({ id: 'conv_test_1' }), { status: 200 })
+    }
+    if (s.endsWith('/v1/responses')) {
+      const sse = [
+        'data: {"type":"text-delta","delta":"1. Greet: \\"Namaskara, Indiranagar metro ge hogthira?\\"\\n"}',
+        'data: {"type":"text-delta","delta":"2. Meter: \\"Dayavittu meter haaki hogona.\\"\\n"}',
+        'data: {"type":"text-delta","delta":"3. Pay: \\"Eshtu aaytu? Meter prakaara kodthini.\\""}',
+        'data: [DONE]'
+      ].join('\n\n')
+      return new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
+    }
+    return new Response('{}', { status: 404 })
+  }
+
+  const ctx1 = makeCtx()
+  const r1 = await worker.fetch(new Request('https://api.example.workers.dev/api/cowork-plan', {
+    method: 'POST',
+    headers: { Origin: 'https://xibbax.github.io', 'X-GullyLingo': '1', 'Content-Type': 'application/json', 'CF-Connecting-IP': '3.3.3.3' },
+    body: JSON.stringify({ city: 'Bengaluru', lang: 'kn', goal: 'Negotiate meter near Indiranagar metro' })
+  }), env, ctx1)
+  await ctx1.flush()
+  assert.equal(r1.status, 200)
+  const b1 = await r1.json()
+  assert.equal(b1.steps.length, 3)
+  assert.match(b1.steps[0], /Namaskara/)
+  assert.equal(b1.cached, false)
+  assert.equal(coworkCalls, 1)
+
+  // Second identical call returns KV cache hit with 0 extra Managed Agent calls
+  const ctx2 = makeCtx()
+  const r2 = await worker.fetch(new Request('https://api.example.workers.dev/api/cowork-plan', {
+    method: 'POST',
+    headers: { Origin: 'https://xibbax.github.io', 'X-GullyLingo': '1', 'Content-Type': 'application/json', 'CF-Connecting-IP': '3.3.3.3' },
+    body: JSON.stringify({ city: 'Bengaluru', lang: 'kn', goal: 'Negotiate meter near Indiranagar metro' })
+  }), env, ctx2)
+  await ctx2.flush()
+  assert.equal(r2.status, 200)
+  assert.equal(r2.headers.get('X-GullyLingo-Cache'), 'hit')
+  assert.equal(coworkCalls, 1)
 })

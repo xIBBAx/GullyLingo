@@ -489,6 +489,27 @@
     "voiceCloning": true,
     "pipelineStage": "success"
   },
+  "samvaadVoiceAgent": {
+    "agentName": "GullyLingo Mumbai Chai Stall",
+    "agentId": "GullyLingo--d8ff1234-0d88",
+    "language": "hi-IN",
+    "verifiedOutcome": "Tested multi-turn Hindi voice-agent dialogue including live order correction (2 -> 1 cutting chai, less sugar, ₹10 total)."
+  },
+  "coworkCoach": {
+    "agentName": "gullylingo-street-coach",
+    "agentId": "01MAQ7XMSB6XNZ4FTSMHEPM176",
+    "version": 1,
+    "verifiedConversationId": "01MAQ7XN9W6S9500JH33H2QP6K",
+    "studyReviewConversationId": "01MAQ31QWK79FKKRZQ62N2JFX9",
+    "sampleCity": "Bengaluru",
+    "sampleLang": "kn",
+    "sampleGoal": "Ask auto driver politely to run the meter near Indiranagar metro and check fare.",
+    "sampleSteps": [
+      "Greet the driver and confirm the route: \"Namaskara, Indiranagar metro ge hogthira?\"",
+      "Ask politely for the meter before he starts: \"Dayavittu meter haaki hogona, sir.\"",
+      "At the drop, ask the fare and pay by meter: \"Eshtu aaytu? Meter prakaara kodthini.\""
+    ]
+  },
   "paceExperiment": {
     "prompt": "चीनी कितनी डालूँ?",
     "runs": [
