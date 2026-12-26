@@ -1,7 +1,7 @@
 // Each release installs as a unit. An interrupted update leaves the previous
 // HTML and its matching bundles intact. City recordings survive all upgrades.
 const SHELL_PREFIX = 'gullylingo-shell-'
-const SHELL_CACHE = SHELL_PREFIX + 'b80d0d66cdeff69a'
+const SHELL_CACHE = SHELL_PREFIX + '95971903d1c79f13'
 const POCKET_CACHE = 'gullylingo-pocket-v1'
 const SHELL_FILES = [
   './index.html',
@@ -9,12 +9,13 @@ const SHELL_FILES = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  "./assets/index-D24YO2-f.js",
+  "./assets/index-Bln3XC8-.js",
   "./assets/index-BfqZBEqE.css",
-  "./assets/PocketPanel-C-cQGvjl.js",
+  "./assets/modulepreload-polyfill-BnyTyFZV.js",
+  "./assets/PocketPanel-D-GQ275J.js",
   "./assets/PocketPanel-EQ217u0Y.css",
   "./assets/study-audio-7YiLD-Wn.js",
-  "./assets/VoiceLabPanel-CfN3s6KV.js",
+  "./assets/VoiceLabPanel-Dgzaf8I3.js",
   "./assets/VoiceLabPanel-DGoGmbDV.css",
   "./assets/atkinson-hyperlegible-next-latin-400-normal-FfmJh7DR.woff2",
   "./assets/atkinson-hyperlegible-next-latin-700-normal-Dpiyiu63.woff2",
