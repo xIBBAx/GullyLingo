@@ -52,6 +52,34 @@ async function read(req, maxBytes) {
 
 const recent = new Map()
 
+// Native players often seek to a chapter before downloading a whole video.
+// Serve a single byte range and stream it, including short suffix requests.
+// A request with multiple ranges or an unknown validator gets the full file.
+function serveVideo(req, res, file) {
+  const size = fs.statSync(file).size
+  const range = req.method === 'GET' && !req.headers['if-range']
+    ? /^bytes=(\d*)-(\d*)$/i.exec(req.headers.range?.trim() || '')
+    : null
+  const partial = range && (range[1] || range[2])
+  const start = !partial ? 0 : range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))
+  const end = partial && range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1
+  res.setHeader('Accept-Ranges', 'bytes')
+  if (partial && (start > end || start >= size)) {
+    res.writeHead(416, { 'Content-Range': 'bytes */' + size, 'Content-Length': 0 })
+    return res.end()
+  }
+  if (partial) res.setHeader('Content-Range', 'bytes ' + start + '-' + end + '/' + size)
+  res.writeHead(partial ? 206 : 200, {
+    'Content-Type': types[path.extname(file)],
+    'Content-Length': end - start + 1
+  })
+  if (req.method === 'HEAD' || !size) return res.end()
+  const stream = fs.createReadStream(file, { start, end })
+  res.once('close', () => stream.destroy())
+  stream.once('error', () => res.destroy())
+  stream.pipe(res)
+}
+
 export function createServer({ assetRoot = new URL('../dist/', import.meta.url) } = {}) {
   const root = fileURLToPath(new URL('./', assetRoot))
   return http.createServer(async (req, res) => {
@@ -139,10 +167,16 @@ export function createServer({ assetRoot = new URL('../dist/', import.meta.url) 
       }
 
       if (!['GET', 'HEAD'].includes(req.method)) throw fault(405)
-      const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1)
-      if (!/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|practice\/(?:chai-[\w-]+\.wav|study\/[a-z]{2}-(?:native|codemix|p\d+-t\d+)\.wav|voice-lab-hindi\.(?:mp4|vtt))|scenes\/[\w/-]+\.(?:avif|webp|png|jpg|webm|mp4)|index\.html|share\.png|icon\.svg|icon-192\.png|icon-512\.png|manifest\.webmanifest|sw\.js|robots\.txt|sitemap\.xml|llms\.txt)$/.test(rel)) throw fault(404)
+      if (url.pathname === '/watch') {
+        res.writeHead(308, { Location: '/watch/' + url.search })
+        return res.end()
+      }
+      const rel = url.pathname === '/watch/' ? 'watch/index.html'
+        : url.pathname === '/' ? 'index.html' : url.pathname.slice(1)
+      if (!/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|practice\/(?:chai-[\w-]+\.wav|study\/[a-z]{2}-(?:native|codemix|p\d+-t\d+)\.wav|voice-lab-hindi\.(?:mp4|vtt)|two-teas\.(?:mp4|jpg|(?:en|hi|kn)\.vtt))|watch\/index\.html|scenes\/[\w/-]+\.(?:avif|webp|png|jpg|webm|mp4)|index\.html|share\.png|icon\.svg|icon-192\.png|icon-512\.png|manifest\.webmanifest|sw\.js|robots\.txt|sitemap\.xml|llms\.txt)$/.test(rel)) throw fault(404)
       const file = path.resolve(root, rel)
       if (!file.startsWith(root) || !types[path.extname(file)] || !fs.existsSync(file)) throw fault(404)
+      if (file.endsWith('.mp4') || file.endsWith('.webm')) return serveVideo(req, res, file)
       const buffer = rel === 'index.html' ? Buffer.from(pageWithOrigin(fs.readFileSync(file, 'utf8'), process.env.PUBLIC_ORIGIN)) : fs.readFileSync(file)
       if (rel === 'index.html') {
         // Authorise only the shipped poster preload. Browsers normalise CRLF

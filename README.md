@@ -1,12 +1,14 @@
 # GullyLingo
 
-[Play in your browser](https://xibbax.github.io/GullyLingo/) · [Watch the captioned 28-second demo](https://x.com/Ibrahimsultan__/status/2136692497296613812) · [Read the study](https://xibbax.github.io/GullyLingo/?scene=report)
+[Play in your browser](https://xibbax.github.io/GullyLingo/) · [Watch the one-minute film](https://xibbax.github.io/GullyLingo/watch/) · [Read the study](https://xibbax.github.io/GullyLingo/?scene=report)
 
 You know how to ask for tea. Can you change two cups to one, keep the sugar low and catch the price when the vendor answers?
 
 I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo for the Beta Testers track of the Sarvam Year-End Hackathon 2026. It lets people rehearse the next thirty seconds of a conversation before they need it. Hear a line slowly and at street speed, try a reply, then see what the other person understood. No account or microphone is required for the guided rounds.
 
 ![Mohan at the Mumbai chai stall with a Hindi practice line](public/share.png)
+
+The [one-minute film](https://xibbax.github.io/GullyLingo/watch/) has English, Hindi and Kannada captions and a transcript. Jump to [the change of order](https://xibbax.github.io/GullyLingo/watch/?t=0), [two versions of the same exchange](https://xibbax.github.io/GullyLingo/watch/?t=22) or [the offline exercise](https://xibbax.github.io/GullyLingo/watch/?t=38). [Project page](https://ibrahimsultan.com/projects/gullylingo) · [Earlier 28-second game tour](https://x.com/Ibrahimsultan__/status/2136692497296613812)
 
 ## Try it in one minute
 

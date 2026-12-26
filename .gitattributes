@@ -7,3 +7,6 @@ public/**/*.txt text eol=lf
 public/**/*.xml text eol=lf
 public/**/*.webmanifest text eol=lf
 licenses/*.txt text eol=lf
+watch/*.html text eol=lf
+watch/*.css text eol=lf
+watch/*.js text eol=lf

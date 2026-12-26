@@ -159,7 +159,9 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ open, isLive, onClose })
         </p>
         <p className="project-credit">
           GullyLingo was built by <a href="https://ibrahimsultan.com/about" target="_blank" rel="noopener noreferrer">Ibrahim Sultan</a> for the Sarvam Year-End Hackathon.
-          {' '}<a href="https://github.com/xIBBAx/GullyLingo" target="_blank" rel="noopener noreferrer">Source and study notes</a>
+          {' '}<a href="https://ibrahimsultan.com/projects/gullylingo" target="_blank" rel="noopener noreferrer">Project page</a>
+          {' · '}<a href="./watch/" target="_blank" rel="noopener noreferrer">Watch the one-minute film</a>
+          {' · '}<a href="https://github.com/xIBBAx/GullyLingo" target="_blank" rel="noopener noreferrer">Source and study notes</a>
         </p>
         <button type="button" id="gotit" className="btn-primary-arch" onClick={onClose}>
           Continue

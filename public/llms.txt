@@ -10,8 +10,10 @@
 - **GitHub:** https://github.com/xIBBAx
 - **LinkedIn:** https://www.linkedin.com/in/-ibrahim-sultan/
 - **X (Twitter):** https://x.com/Ibrahimsultan__
+- **Project page:** https://ibrahimsultan.com/projects/gullylingo
 
 ## Live App & Key Routes
+- One-minute walkthrough with English, Hindi and Kannada captions, transcript and links to each exercise: https://xibbax.github.io/GullyLingo/watch/
 - Practise from memory in Mumbai with an adjustable pause and no microphone: https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall
 - Offline practice timing, including reproducible audio checks: https://github.com/xIBBAx/GullyLingo/blob/main/docs/PRACTICE_TIMING.md
 - Street practice, Voice Agents, Cowork and dubbing: https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi
@@ -34,6 +36,6 @@
 6. **Dictate** (`/v2/dictate`, `dictate-v1`): A second transcription with street vocabulary helps the learner see and correct mistakes.
 7. **Token Factory** (`gemma4`, `embeddinggemma-2`): Grounded regional Indian street etiquette tips and 768-dim semantic phrase similarity.
 8. **Document AI** (`/doc-ai/v1/job/parse`): Reads menu items and prices from an uploaded photo to create a practice order.
-9. **Voice Agents** (Samvaad) provided a simulated Hindi conversation for the quantity-correction exercise. Open dialogue uses 105B Conversations separately.
+9. **Voice Agents** (Samvaad) supplied a simulated Hindi conversation for the quantity-correction exercise. The Tests API import verifies the count and ₹10 bill before publication. See https://github.com/xIBBAx/GullyLingo/blob/main/server/voice-agent.mjs. Open dialogue uses 105B Conversations separately.
 10. **Content Studio** dubbed the saved Hindi tea-stall greeting into Tamil. Both the original and completed export are playable.
 11. **Cowork (Managed Agents)** plans a three-step errand in a chosen city and language. Chennai and Bengaluru examples are saved for replay.

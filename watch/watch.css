@@ -1,0 +1,130 @@
+@import '@fontsource/newsreader/latin-400.css';
+@import '@fontsource/newsreader/latin-400-italic.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
+
+:root {
+  --paper: #f6f1e7;
+  --forest: #244634;
+  --ink: #18231d;
+  --body: 1rem;
+  --lead: 1.1875rem;
+  --title: 2.125rem;
+  --display: clamp(2.5rem, 4.9vw, 4.25rem);
+  --serif: 'Newsreader', Georgia, serif;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--body)/1.52 'Atkinson Hyperlegible Next', sans-serif;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body {
+  margin: auto;
+  width: min(91%, 88rem);
+  overflow-wrap: anywhere;
+}
+header, footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1.2rem;
+  padding-block: 1.7rem;
+}
+h1, h2, h3, p { margin: 0; }
+a, summary, button {
+  color: var(--forest);
+  text-decoration: underline;
+  text-decoration-thickness: .07em;
+  text-underline-offset: .22em;
+}
+a:hover, summary:hover, button:hover { text-decoration-thickness: .14em; }
+:focus-visible { outline: 3px solid var(--forest); outline-offset: 4px; }
+.wordmark, h2 { font: 400 var(--title)/1.1 var(--serif); letter-spacing: -.025em; }
+.wordmark { font-style: italic; padding-top: .25rem; text-decoration: none; }
+h1 { font: 400 var(--display)/.99 var(--serif); letter-spacing: -.04em; }
+em { color: var(--forest); }
+.time, h3 { font-size: var(--body); font-weight: 700; color: var(--forest); }
+h3, .intro, .script, .credits p, summary { font-size: var(--lead); }
+.screening {
+  display: grid;
+  grid-template-columns: minmax(0, 2.18fr) minmax(18rem, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 4rem);
+}
+.intro { display: grid; gap: 1.15rem; justify-items: start; max-width: 41ch; }
+.primary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  background: var(--forest);
+  color: var(--paper);
+  padding: .65rem 1.4rem;
+  text-decoration: none;
+  font-weight: 700;
+}
+.primary:hover { background: var(--ink); }
+video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: var(--ink);
+}
+video::cue { color: var(--paper); background: var(--ink); }
+#track-note, #status:not(:empty) { margin-top: 1.15rem; }
+#track-note a { display: inline-block; margin-inline-start: .35rem; }
+#status { font-weight: 700; }
+.chapter-block { margin-top: clamp(2.2rem, 5vw, 4.6rem); }
+.chapters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem clamp(1.65rem, 4vw, 5.25rem);
+  margin-top: 1.5rem;
+}
+.chapters section {
+  display: grid;
+  align-content: start;
+  grid-template-rows: auto 1fr auto;
+  gap: .55rem;
+}
+.chapters p { max-width: 44ch; }
+.actions { display: flex; column-gap: 1.3rem; flex-wrap: wrap; align-items: center; }
+.actions a, button, header a, footer a { padding-block: .65rem; min-height: 46px; }
+.actions a { font-weight: 700; }
+button, summary { cursor: pointer; }
+button { border: none; background: none; font: inherit; padding-inline: 0; text-align: left; }
+details { margin-block: 1.75rem 3.5rem; }
+summary { width: fit-content; font-weight: 700; padding-block: .7rem; }
+.script, .credits { max-width: 51rem; }
+.script h3 { margin-top: 1.75rem; }
+.script p, .credits p { margin-top: .95rem; }
+footer { margin-top: 1.75rem; }
+
+@media (max-width: 63rem) {
+  .screening { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .intro { grid-template-columns: minmax(0, 1fr) auto; align-items: center; max-width: none; gap: .8rem 1rem; }
+  .intro p { grid-column: 1 / -1; }
+  .intro .primary { grid-area: 2 / 2; justify-self: end; }
+  h1 br { display: none; }
+  .chapters { gap: 1.45rem; }
+  .actions { flex-direction: column; align-items: start; }
+}
+@media (max-width: 45rem) {
+  body { width: min(100% - 2rem, 36rem); }
+  header, footer { gap: .15rem .65rem; padding-block: 1rem; }
+  .screening { gap: 1.4rem; }
+  .intro, .chapters { grid-template-columns: 100%; }
+  .intro .primary { grid-area: auto; justify-self: start; margin-top: .4rem; }
+  .actions { flex-direction: row; }
+  .intro p:not(.time) { max-width: 40ch; }
+  #track-note { margin-top: .95rem; }
+  #track-note a { display: block; width: fit-content; padding-block: .65rem; margin-inline: 0; }
+  details { margin-block: 1.7rem 2.6rem; }
+}
+@media (max-width: 29rem) {
+  h1 br { display: initial; }
+}
+@media (forced-colors: active) {
+  .primary { border: 2px solid LinkText; }
+}
