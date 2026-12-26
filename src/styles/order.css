@@ -1,12 +1,12 @@
 /* The order changes on paper while Mohan speaks from the stall. */
-#chaiRepair {
+.street-round {
   --order-gap: clamp(1rem, 2.2vw, 2rem);
   color: var(--ink);
   overflow-wrap: anywhere;
   font: 400 var(--type-body)/1.48 var(--font-sans);
 }
-#chaiRepair p { margin: 0; }
-#chaiRepair .cinema-stage {
+.street-round p { margin: 0; }
+.street-round .cinema-stage {
   display: flex;
   flex-direction: column;
   justify-content: end;
@@ -16,8 +16,8 @@
   aspect-ratio: auto;
   height: auto;
 }
-#chaiRepair .stage-video, #chaiRepair .stage-poster-img { object-position: 50% 38%; }
-#chaiRepair .stage-motion-toggle { right: var(--gutter); }
+.street-round .stage-video, .street-round .stage-poster-img { object-position: 50% 38%; }
+.street-round .stage-motion-toggle { right: var(--gutter); }
 .order-caption {
   position: relative;
   display: flex;
@@ -48,7 +48,7 @@
   letter-spacing: -.018em;
   text-wrap: balance;
 }
-.order-caption p[lang="hi"] {
+.order-caption p:nth-child(2) {
   margin-block: .28rem;
   font-size: var(--type-body);
   line-height: 1.5;
@@ -160,7 +160,7 @@
     gap: .45rem;
   }
 }
-#chaiRepair .repair-details p + p { margin-top: .75rem; }
+.street-round .repair-details p + p { margin-top: .75rem; }
 .order-choices button, .replay-options button { font-size: var(--type-small); }
 .replay-options[data-ready="true"] button { flex: 1 1 10rem; }
 .order-choices[data-prices="true"] button { min-width: 6rem; min-height: 48px; font-size: var(--type-body); }
@@ -204,11 +204,11 @@
   .order-caption p:first-child { font-size: var(--type-title); line-height: 1.2; }
 }
 @media (max-width: 820px) {
-  #chaiRepair .cinema-stage {
+  .street-round .cinema-stage {
     min-height: clamp(17rem, 38svh, 28rem);
     padding-top: clamp(6rem, 15svh, 10rem);
   }
-  #chaiRepair .stage-motion-toggle { top: .75rem; right: .75rem; }
+  .street-round .stage-motion-toggle { top: .75rem; right: .75rem; }
   .order-caption {
     display: grid;
     grid-template-columns: 44px minmax(0,1fr);
@@ -219,7 +219,7 @@
   }
   .order-caption > button { width: 44px; height: 44px; }
   .order-caption > div { display: contents; }
-  .order-caption p[lang="hi"] { font-size: var(--type-small); margin: 0; }
+  .order-caption p:nth-child(2) { font-size: var(--type-small); margin: 0; }
   .order-caption p:not(:first-child) { grid-column: 1 / -1; }
   .order-sheet {
     grid-template-columns: minmax(0,1fr);
@@ -250,14 +250,43 @@
   .order-caption p:first-child { text-wrap: pretty; }
 }
 @media (max-width: 420px) {
-  #chaiRepair .cinema-stage { padding-top: 6.3rem; }
+  .street-round .cinema-stage { padding-top: 6.3rem; }
   .order-caption { padding-top: 3rem; }
   .order-caption strong { margin-inline-end: .35rem; }
 }
 @media (max-width: 355px) {
-  #chaiRepair .cinema-stage { padding-top: 5.5rem; }
+  .street-round .cinema-stage { padding-top: 5.5rem; }
   .order-caption { padding-top: 2.8rem; }
   .order-caption { gap: .55rem; }
   .repair-entry input { flex-basis: 7.5rem; }
   .order-choices .btn-secondary-arch { padding-inline: .45rem; }
+}
+
+/* The driver's line keeps its place while the learner checks the fare. */
+.fare-reply { display: grid; gap: .35rem; grid-template-columns: minmax(0,1fr); }
+.fare-reply h2 {
+  font: 700 var(--type-body)/1.35 var(--font-sans);
+  color: var(--forest);
+  margin: 0;
+}
+.fare-reply p:first-of-type {
+  font: italic 400 var(--type-title)/1.24 var(--font-serif);
+  text-wrap: balance;
+}
+.fare-reply p:last-child { font-size: var(--type-small); }
+.fare-reply[data-cue="turn"] p:first-of-type { text-decoration: underline; text-underline-offset: .14em; }
+#farePractice .order-work .fare-cue { min-height: 2lh; font-weight: 400; }
+#farePractice .order-work .fare-reply[data-cue] ~ .fare-cue { font-weight: 700; }
+#farePractice .order-actions .text-tool { min-height: 44px; text-decoration: underline; }
+#farePractice .order-actions { column-gap: 1.4rem; }
+#farePractice .repair-details a { display: inline-block; margin-block: .7rem; }
+#farePractice .order-sheet .btn-primary-arch { width: 100%; min-height: 50px; }
+#farePractice .order-caption { scroll-margin-block-start: 1.25rem; }
+@container lesson (min-width: 62em) {
+  #farePractice .order-caption p:first-child { font-size: var(--type-display); }
+}
+#farePractice .order-brief strong[lang] { color: var(--forest); }
+@media (max-width: 820px) {
+  #farePractice .stage-video, #farePractice .stage-poster-img { object-position: 64% 20%; }
+  #farePractice .order-actions { row-gap: 0; }
 }

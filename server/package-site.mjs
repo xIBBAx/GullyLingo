@@ -34,7 +34,6 @@ let html = fs.readFileSync(index, 'utf8')
   .replace('</head>', '<link rel="canonical" href="' + site.href + '"><meta property="og:url" content="' + site.href + '"></head>')
   .replace('href="/icon.svg"', 'href="./icon.svg"')
 if (!html.includes(site.href + 'share.png')) throw Error('Missing preview')
-fs.writeFileSync(index, html)
 fs.writeFileSync(path.join(root, '.nojekyll'), '')
 
 // Walk the built application graph. Optional drawing engines are large and the
@@ -56,6 +55,24 @@ function include(key) {
 }
 include('index.html')
 include('mohan/index.html')
+// Street practice renders inside Voice Lab. Start its fixed, hashed resources
+// while the main bundle downloads and let Vite apply the style when ready.
+const labAssets = [...files].filter(file => /^assets\/(?:VoiceLabPanel|study-audio)-[\w-]+\.(?:js|css)$/.test(file))
+const warmLab = `<script>
+  if (['agent','fare'].includes(new URLSearchParams(location.search).get('scene'))) {
+    for (const href of ${JSON.stringify(labAssets.map(file => './' + file))}) {
+      const link = document.createElement('link')
+      const style = href.endsWith('.css')
+      link.rel = style ? 'preload' : 'modulepreload'
+      if (style) link.as = 'style'
+      link.crossOrigin = 'anonymous'
+      link.href = href
+      document.head.append(link)
+    }
+  }
+</script>`
+html = html.replace('</head>', warmLab + '</head>')
+fs.writeFileSync(index, html)
 for (const file of fs.readdirSync(path.join(root, 'assets'))) {
   if (file.endsWith('.woff2')) files.add('assets/' + file)
 }

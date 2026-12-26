@@ -1,3 +1,4 @@
+import { SpeakerIcon } from './SpeakerIcon'
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { MohanReplay, type RehearsalAudio } from './MohanReplay'
 import '../styles/order.css'
@@ -140,7 +141,9 @@ export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio 
     action?.focus({ preventScroll: true })
     const target = phase === 1 ? sheet?.querySelector('.order-choices') : phase === 2 ? action : sheet?.querySelector('#repairTitle')
     const top = prompt.current?.closest('.order-caption')
-    top?.scrollIntoView({ block: 'nearest' })
+    if (top && (top.getBoundingClientRect().top < 0 || top.getBoundingClientRect().bottom > window.innerHeight)) {
+      top.scrollIntoView({ block: 'nearest' })
+    }
     // On small screens the quoted bill can be several lines tall. Keep the
     // next decision visible and the focused control within the viewport.
     if (target && target.getBoundingClientRect().bottom > window.innerHeight) {
@@ -228,16 +231,12 @@ export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio 
   </div>
 
   return (
-    <section id="chaiRepair" aria-labelledby="repairTitle" data-tea={tea} data-step={phase}>
+    <section className="street-round" id="chaiRepair" aria-labelledby="repairTitle" data-tea={tea} data-step={phase}>
       {stage(
         <div className="order-caption">
           <button type="button" ref={prompt} onClick={() => say(line.key)}
             aria-label={hearing === line.key ? 'Stop audio' : phase === 2 ? 'Hear the price' : 'Hear Mohan'}>
-            <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true">
-              {hearing === line.key ? <path fill="currentColor" d="M5 5h14v14H5z" /> :
-                <path stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"
-                  d="M3 9h4v6h-4z M7 9l6-5v16l-6-5 M16 8a6 6 0 0 1 0 8 M19 5a10 10 0 0 1 0 14"/>}
-            </svg>
+            <SpeakerIcon playing={hearing === line.key} />
           </button>
           <div aria-live="polite" aria-atomic="true">
             <p lang="hi-Latn">{line.roman}</p>
@@ -292,11 +291,14 @@ export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio 
           {phase === 0 ? <>
             <p className="reply-help">Or choose a reply</p>
             <div className="order-choices" role="group" aria-label="Choose a reply">
-              {(['both', 'one', 'split'] as const).map(key =>
-                <button key={key} type="button" className="btn-secondary-arch" onClick={() => answer(scripts[key].reply, false)}>
-                  <span lang="hi-Latn">{scripts[key].reply}</span>
-                </button>
-              )}
+              {(['both', 'one', 'split'] as const).map(key => {
+                const [first, second, ...rest] = scripts[key].reply.split(' ')
+                return (
+                  <button key={key} type="button" className="btn-secondary-arch" onClick={() => answer(scripts[key].reply, false)}>
+                    <span lang="hi-Latn"><strong>{first} {second}</strong> {rest.join(' ')}</span>
+                  </button>
+                )
+              })}
             </div>
           </> : phase === 1 ? <>
             <div className="order-choices" data-prices="true" role="group" aria-label="Choose the total">

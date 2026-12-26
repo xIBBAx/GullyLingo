@@ -13,6 +13,8 @@
 - **Project page:** https://ibrahimsultan.com/projects/gullylingo
 
 ## Live App & Key Routes
+
+- [Listen for a fare in Marathi](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr) or [Kannada with Hindi hints](https://xibbax.github.io/GullyLingo/?scene=fare&speak=kn&hints=hi). The driver pauses before asking for ₹20 above the meter. Replay the last phrase and try a reply. All ten languages use their own recordings. [Read how the recordings were split](https://github.com/xIBBAx/GullyLingo/blob/main/docs/INTERNAL_PAUSES.md).
 - One-minute walkthrough with English, Hindi and Kannada captions, transcript and links to each exercise: https://xibbax.github.io/GullyLingo/watch/
 - [Tea in Pune](https://xibbax.github.io/GullyLingo/watch/pune/) follows a learner from Hindi into Marathi in 39 seconds. English, Hindi and Marathi captions, five chapters and an offline practice link.
 - [One Small Tea](https://xibbax.github.io/GullyLingo/watch/order/) demonstrates four playback orders and timings with English, Punjabi and Odia captions.

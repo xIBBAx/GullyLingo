@@ -16,7 +16,7 @@ Help someone get through a short exchange. Practise an order, a correction, a fa
 
 ## Positioning
 
-The same line can be heard in textbook and conversational delivery. A learner can practise in a scene, compare a recording and take six questions and answers offline. The listening study makes the differences in timing audible and measurable. Three Hindi orders teach how a small change in wording affects the sugar, the number of cups or both. A bilingual worksheet asks the learner to check the price they heard.
+The same line can be heard in textbook and conversational delivery. A learner can practise in a scene, compare a recording and take six questions and answers offline. The listening study makes the differences in timing audible and measurable. Three Hindi orders teach how a small change in wording affects the sugar, the number of cups or both. A bilingual worksheet asks the learner to check the price they heard. At the auto stand a pause hides a request for ₹20 extra. A learner can hear both parts, then rehearse a reply in any of the ten languages.
 
 ## Operating Context
 
@@ -25,7 +25,7 @@ A phone on the way to an errand or a browser at home. A learner can tap, type or
 ## Capabilities and Constraints
 
 - Ten city packs, ten spoken languages and three guided conversations. Offline access depends on saving a pack and the browser retaining its storage.
-- The optional customer recording in Street practice stays in browser memory. Playback replaces one line in the saved exchange. The other three responses remain fixed.
+- The optional customer recording in Street practice stays in browser memory. Playback replaces one line in the saved exchange. The other recorded lines stay in place.
 - Microphone and menu upload are optional. Live recognition, translation, new speech and generated drills need connectivity. Keep private credentials on the server.
 - The chai correction uses a recorded test conversation. Distinguish transcript observations from automated grades, recorded examples from live responses and self-checks from speech recognition.
 - Keep fictional prices and medical role-play distinct from real advice. Keep study findings tied to the actual recordings.
@@ -40,6 +40,7 @@ Preserve the painterly Indian streets, recurring characters, original film maste
 - [Study recordings and method](docs/LISTENING_STUDY.md)
 - [Saved conversation and city drills](docs/STREET_PRACTICE.md)
 - [Timing method](docs/PRACTICE_TIMING.md)
+- [Fare excerpts and pauses inside a sentence](docs/INTERNAL_PAUSES.md)
 - [Film and transcript](https://xibbax.github.io/GullyLingo/watch/)
 
 ## Product Principles

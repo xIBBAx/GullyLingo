@@ -9,6 +9,7 @@ import { recentDialogue } from '../vendor-dialogue.js'
 import { CinematicStage } from '../stage/CinematicStage'
 import { BetaFieldReport } from './BetaFieldReport'
 import { PausePractice } from './PausePractice'
+import { FarePractice } from './FarePractice'
 import { languages } from '../languages.js'
 import { getLesson } from '../lesson.js'
 import { SCENES } from '../scenes.js'
@@ -16,7 +17,7 @@ import { analyzeWavBuffer } from '../waveform.js'
 import { base64WavToBlob } from '../api.js'
 import waveformsData from '../media/waveforms.json'
 import diagnostics from '../diagnostics.json'
-import type { DeliveryMode, LabSubTabId, LangCode, SceneAnimState, SceneId, WavAnalysis } from '../types/gullylingo'
+import type { DeliveryMode, HintLangCode, LabSubTabId, LangCode, SceneAnimState, SceneId, WavAnalysis } from '../types/gullylingo'
 
 const tag = (code: string) => (code === 'od' ? 'or' : code)
 
@@ -54,6 +55,7 @@ interface VoiceLabPanelProps {
   onChangeSubTab: (sub: LabSubTabId) => void
   defaultScene: SceneId
   defaultLang: LangCode
+  hints: HintLangCode
   headerOverlay?: React.ReactNode
   isPlayingAudio: boolean
   onPlaySceneClip: (sceneId: SceneId, lang: LangCode, step: number, mode: DeliveryMode,
@@ -165,6 +167,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   onChangeSubTab,
   defaultScene,
   defaultLang,
+  hints,
   headerOverlay,
   isPlayingAudio,
   onPlaySceneClip,
@@ -493,6 +496,15 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     })
   }
 
+  if (activeSubTab === 'fare') {
+    return (
+      <div id="labView" className="cinema-experience is-practising" role="tabpanel" aria-labelledby="tab-lab">
+        {headerOverlay}
+        <FarePractice key={labLang} lang={labLang} hints={hints} watch={watchAudioStop} />
+      </div>
+    )
+  }
+
   if (activeSubTab === 'pause') {
     return <PausePractice
       direct={initialSection.current === 'pause' && !focusPractice}
@@ -528,9 +540,12 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   return (
     <div id="labView" className={activeSubTab === 'agent' ? 'cinema-experience is-practising' : 'cinema-experience'} role="tabpanel" aria-labelledby="tab-lab">
       {activeSubTab === 'agent' ? (
-        <RepairRound play={onPlayBlobUrl} stop={onStopAudio} watch={watchAudioStop}
-          stage={cue => <CinematicStage sceneId="chai" stageVariant="lab" showSubtitle={false}
-            animState={stageAnim} step={0} isPlayingAudio={isPlayingAudio} headerOverlay={<>{headerOverlay}{cue}</>} />} />
+        <>
+          {headerOverlay}
+          <RepairRound play={onPlayBlobUrl} stop={onStopAudio} watch={watchAudioStop}
+            stage={cue => <CinematicStage sceneId="chai" stageVariant="lab" showSubtitle={false}
+              animState={stageAnim} step={0} isPlayingAudio={isPlayingAudio} headerOverlay={cue} />} />
+        </>
       ) : <CinematicStage
         sceneId="lab"
         stageVariant="lab"

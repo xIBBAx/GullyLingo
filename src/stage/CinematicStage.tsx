@@ -33,6 +33,9 @@ interface CinematicStageProps {
   subtitleSpeaker?: string
   subtitleText?: string
   subtitleLang?: string
+  subtitleNative?: string
+  nativeLang?: string
+  voiceLabel?: string
   subtitleMeaning?: string
   meaningLang?: string
   subtitleControls?: React.ReactNode
@@ -77,6 +80,9 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   subtitleSpeaker = '',
   subtitleText = '',
   subtitleLang = 'hi',
+  subtitleNative,
+  nativeLang,
+  voiceLabel = 'Play voice',
   subtitleMeaning,
   meaningLang = 'en',
   subtitleControls,
@@ -515,7 +521,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
       {showSubtitle && subtitleText && (
         <div className="caption-track">
           <button
-            type="button" disabled={voiceDisabled}
+            type="button" id="play" disabled={voiceDisabled}
             className={`cinema-subtitle ${isPlayingAudio ? 'is-speaking' : ''}`}
             onClick={onToggleAudio}
           >
@@ -532,12 +538,13 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
             </span>
             <span className="subtitle-text">
               <span className="subtitle-quote" lang={subtitleLang}>{subtitleText}</span>
+              {subtitleNative && <span className="subtitle-native" lang={nativeLang}>{subtitleNative}</span>}
               <span className="subtitle-credit">
                 <strong>{subtitleSpeaker}</strong>
                 {subtitleMeaning && <span lang={meaningLang}>{subtitleMeaning}</span>}
               </span>
             </span>
-            <span className="visually-hidden">{isPlayingAudio ? 'Stop voice' : 'Play voice'}</span>
+            <span className="visually-hidden">{isPlayingAudio ? 'Stop voice' : voiceLabel}</span>
           </button>
           {subtitleControls}
         </div>

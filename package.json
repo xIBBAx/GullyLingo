@@ -1,6 +1,6 @@
 {
   "name": "gullylingo",
-  "version": "4.5.0",
+  "version": "4.6.0",
   "private": true,
   "type": "module",
   "description": "Practise a tea order, a metered ride and a pharmacy visit in ten Indian languages. A voice-first learning app by Ibrahim Sultan.",
@@ -31,8 +31,9 @@
     "build:pages": "vite build --mode pages --base ./ --outDir dist-site",
     "check:integrity": "node scripts/lesson-integrity.mjs",
     "check:pause": "node scripts/check-pause.mjs",
+    "check:inside": "node scripts/check-internal-pauses.mjs",
     "check:order": "node scripts/check-reversed-pair.mjs --mixer src/study-audio.js --expect src/reversed-pair.json",
-    "verify:site": "node scripts/study-recordings.mjs --release && npm run check:pocket && npm run check:pause && npm run check:order && npm run check:integrity",
+    "verify:site": "node scripts/study-recordings.mjs --release && npm run check:pocket && npm run check:pause && npm run check:order && npm run check:inside && npm run check:integrity",
     "site": "npm run build:pages && node server/package-site.mjs && npm run verify:site",
     "site:public": "npm run build:pages && node server/package-site.mjs --public && npm run verify:site",
     "preview:site": "vite preview --outDir dist-site --host 127.0.0.1 --port 4173 --strictPort",

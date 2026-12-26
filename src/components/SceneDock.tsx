@@ -124,6 +124,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   const [abStep, setAbStep] = useState(0)
   const [abVote, setAbVote] = useState<string | null>(null)
   const focusChoice = useRef(false)
+  const pickerScroll = useRef<{ initial: number; adjusted: number } | null>(null)
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([])
   const holdTimerRef = useRef<number | null>(null)
   const heldLongRef = useRef(false)
@@ -138,6 +139,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
 
   const focusNext = useRef(false)
   const wasShowingResult = useRef(false)
+  const previousStep = useRef(step)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const outcomeRef = useRef<HTMLHeadingElement>(null)
 
@@ -156,11 +158,29 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   }, [sceneId, step, lang])
 
   useLayoutEffect(() => {
+    const advancing = step > previousStep.current
+    previousStep.current = step
     if (focusNext.current) {
       focusNext.current = false
-      titleRef.current?.focus()
+      const title = titleRef.current
+      title?.focus()
+      // On a short phone the prior answer can leave the new speaker offscreen.
+      // Reveal their words without losing the focused heading or moving on retry.
+      const prompt = advancing && !finished ? document.getElementById('play') : null
+      if (prompt && title && document.activeElement === title) {
+        const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+        const room = innerHeight - title.getBoundingClientRect().bottom - 8
+        const delta = Math.min(inset - prompt.getBoundingClientRect().top, room)
+        if (delta > 0) window.scrollBy({ top: -delta, behavior: 'instant' })
+      }
     } else if (outcome && !wasShowingResult.current && !document.querySelector('dialog[open]')) {
       outcomeRef.current?.focus()
+      const next = document.getElementById('next')?.getBoundingClientRect()
+      const title = outcomeRef.current?.getBoundingClientRect()
+      const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+      if (next && title && next.bottom > innerHeight && next.bottom - title.top + inset + 12 <= innerHeight) {
+        window.scrollBy({ top: next.bottom - innerHeight + 8, behavior: 'instant' })
+      }
     }
     wasShowingResult.current = Boolean(outcome)
   }, [outcome, finished, step])
@@ -182,6 +202,32 @@ export const SceneDock: React.FC<SceneDockProps> = ({
     // its label and its focus outline clear of the sticky navigation.
     option?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [selectedOptIdx, showChoices, typingOpen])
+
+  // Make room for all the options and their toggle in one gesture.
+  useLayoutEffect(() => {
+    if (!showChoices || typingOpen || outcome || finished) {
+      const saved = pickerScroll.current
+      pickerScroll.current = null
+      if (saved && !typingOpen && !outcome && !finished && Math.abs(saved.adjusted - scrollY) <= 1) {
+        window.scrollTo({ top: saved.initial, behavior: 'instant' })
+      }
+      return
+    }
+    const picker = optionRefs.current[selectedOptIdx]?.closest('.response-picker')
+    if (!picker) return
+    const frame = picker.getBoundingClientRect()
+    const reply = document.getElementById('reply')?.getBoundingClientRect()
+    const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+    const bottom = reply && reply.bottom - frame.top + top + 12 <= innerHeight ? reply.bottom : frame.bottom
+    if (bottom > innerHeight) {
+      const delta = Math.min(bottom - innerHeight + 8, frame.top - top - 4)
+      if (delta > 0) {
+        const initial = scrollY
+        window.scrollBy({ top: delta, behavior: 'instant' })
+        pickerScroll.current = { initial, adjusted: scrollY }
+      }
+    }
+  }, [showChoices, typingOpen, outcome, finished, selectedOptIdx])
 
   // A longer caption changes the height of the stage. Hold the playback
   // button under the finger while it turns into Stop. Let manual scroll win.
@@ -298,6 +344,8 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   const recognise = outcome?.liveData
   const canEdit = Boolean(recognise && outcome?.text)
   const meaningOnly = outcome?.verdict.style === 'meaning'
+  const savedExample = outcome?.verdict.pass && !recognise && outcome.verdict.style === 'example'
+    && !row.questionOnly && outcome.text === row.phonetic
   const matchedHint = outcome?.verdict.matchedHint
   const editTranscript = (text: string) => {
     onRetryTurn()
@@ -338,6 +386,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   const streetMs = durationsMap.get(`${sceneId}/${lang}/${abStep}/street`)
 
   return (
+    <>
     <section className="lesson-console" aria-label="Lesson console">
       <div className="lesson-instruction">
         <h1 ref={titleRef} id="title" className="lesson-title" tabIndex={-1}>
@@ -366,7 +415,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
             {!typingOpen && (
               <div className="response-picker">
                 <div className={`dialogue-columns${showChoices ? ' with-choices' : ''}`}
-                  role="listbox" aria-label="Choose a phrase to practise or press Enter to reply">
+                  id="replyOptions" role="listbox" aria-label="Choose a phrase to practise or press Enter to reply">
                   {options.map((opt, idx) => {
                     const isSelected = idx === selectedOptIdx
                     return (
@@ -398,9 +447,12 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                     {modelPlaying === selected.index ? 'Stop reply' : 'Hear reply'}
                   </button>
                   <button type="button" className="text-tool choice-toggle" id="chooseReply"
-                    aria-expanded={showChoices} disabled={replyLocked}
-                    onClick={() => setShowChoices(v => !v)}>
-                    {showChoices ? 'Hide other replies' : 'Other replies'}
+                    aria-controls="replyOptions" aria-expanded={showChoices} disabled={replyLocked}
+                    onClick={event => {
+                      if (!showChoices && event.detail === 0) focusChoice.current = true
+                      setShowChoices(v => !v)
+                    }}>
+                    {showChoices ? 'Hide choices' : 'Other replies'}
                     <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
                       <path d="m3 6 5 5 5-5" />
                     </svg>
@@ -452,21 +504,26 @@ export const SceneDock: React.FC<SceneDockProps> = ({
         {outcome && !finished && (
           <div id="result" className="outcome-panel" aria-live="polite">
             <div className="outcome-header">
-              <h2 ref={outcomeRef} id="outcome" className="outcome-title" tabIndex={-1}>
-                {outcome.verdict.pass ? row.english : 'Try it another way'}
+              <h2 ref={outcomeRef} id="outcome" className="outcome-title" tabIndex={-1}
+                lang={savedExample ? practiceTag : 'en'}>
+                {savedExample ? row.phonetic : outcome.verdict.pass ? row.english : 'Try it another way'}
               </h2>
               <span className="outcome-model" lang={tag(lang)}>
-                {row.questionOnly && <strong lang="en">Your question · </strong>}{row.model} · <em lang={practiceTag}>{row.phonetic}</em>
+                {row.questionOnly && <strong lang="en">Your question · </strong>}{row.model}{!savedExample && <> · <em lang={practiceTag}>{row.phonetic}</em></>}
               </span>
             </div>
 
             <p id="feedback" className="outcome-feedback">{outcome.verdict.feedback}</p>
 
-            <p className="reply-source">
+            {savedExample ? <details className="diag-details">
+              <summary>Checked against saved phrases</summary>
+              <p>{row.english}</p>
+              {cultureTip && <p className="culture-inline">{cultureTip}</p>}
+            </details> : <p className="reply-source">
               <strong>{recognise ? 'Heard' : 'Your reply'}</strong>{' '}
               <bdi lang={replyLanguage(outcome.text, matchedHint || lang, meaningOnly && !matchedHint)}>{outcome.text}</bdi>
               {meaningOnly ? ' · Meaning matched' : outcome.verdict.style === 'example' && ' · Checked against saved phrases'}
-            </p>
+            </p>}
             {recognise?.transcriptsDiffer && (
               <p className="outcome-feedback">The two transcripts differ. Check the words above or edit them before trying again.</p>
             )}
@@ -477,7 +534,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                 {typeof prismData.politenessScore === 'number' && <> · Politeness {prismData.politenessScore}/5</>}
               </p>
             )}
-            {cultureTip && <p className="culture-inline">{cultureTip}</p>}
+            {!savedExample && cultureTip && <p className="culture-inline">{cultureTip}</p>}
 
             {recognise && (
               <details className="diag-details">
@@ -690,6 +747,18 @@ export const SceneDock: React.FC<SceneDockProps> = ({
       )}
 
       {notice && <p id="notice" className="lesson-notice" role="status">{notice}</p>}
+      {step === 0 && !outcome && !finished && !replyLocked && !typingOpen && !packSaving && (
+        sceneId === 'chai' ? (
+          <a className="text-tool scene-challenge" id="billChallenge" href={'./?scene=agent&tea=both&hints=' + hints}>
+            Check Mohan’s bill for two teas{lang !== 'hi' && ' in Hindi'}
+          </a>
+        ) : sceneId === 'auto' ? (
+          <a className="text-tool scene-challenge" id="fareChallenge" href={'./?scene=fare&speak=' + lang + '&hints=' + hints}>
+            Catch the fare after Ravi’s pause
+          </a>
+        ) : null
+      )}
+    </section>
       <div className="lesson-utilities" role="group" aria-label="Practice tools">
             <button
               type="button"
@@ -711,6 +780,6 @@ export const SceneDock: React.FC<SceneDockProps> = ({
         <button type="button" id="help" className="text-tool" onClick={onOpenHelp}>Help</button>
         <span className="author-line">By <a href="https://ibrahimsultan.com/" target="_blank" rel="noopener">Ibrahim Sultan</a></span>
       </div>
-    </section>
+    </>
   )
 }

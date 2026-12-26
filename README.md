@@ -1,6 +1,6 @@
 # GullyLingo
 
-[Play in your browser](https://xibbax.github.io/GullyLingo/) · [Check Mohan’s bill](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both) · [Watch the one-minute film](https://xibbax.github.io/GullyLingo/watch/) · [Test your ear](https://xibbax.github.io/GullyLingo/?scene=pause)
+[Play in your browser](https://xibbax.github.io/GullyLingo/) · [Check Mohan’s bill](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both) · [Catch the fare](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr) · [Watch the one-minute film](https://xibbax.github.io/GullyLingo/watch/) · [Test your ear](https://xibbax.github.io/GullyLingo/?scene=pause)
 
 Two cups of chai cost ₹10 each. Mohan gets the sugar right and quotes ₹10 for both. How would you ask him to check the bill in Hindi?
 
@@ -23,6 +23,14 @@ I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo to rehear
 These are three text simulations with the same [Sarvam Voice Agents vendor](docs/STREET_PRACTICE.md#what-samvaad-reported). The last test graded sweetness alone, so it passed. An independent menu check caught the wrong total. The app keeps the actual quote and adds a clearly labelled follow-up. I voiced the excerpts separately with Sarvam’s latest speech model.
 
 **[Try the listening worksheet](https://xibbax.github.io/GullyLingo/mohan/)** in English and Hindi. Enter the price you heard separately from the price you worked out. Check your answers on this device or print a copy. [See the test cases and audio](docs/MOHAN_HANDOUT.md).
+
+## Has the driver finished?
+
+[Listen to Ravi in Marathi](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr). He says *Traffic khoop aahe* (“Traffic is heavy”) and pauses. Has he quoted a price yet? Hear the full sentence, then replay the last part. **वीस** (*vees*) means twenty. **जादा** (*jaada*) is the reason you’d pay it on top of the meter fare.
+
+Choose **Practise with Ravi** and try the reply in the two-second gap. The screen follows the recording and cues you after the price. You can switch between ten languages and use another language for hints. [Try Kannada with Hindi hints](https://xibbax.github.io/GullyLingo/?scene=fare&speak=kn&hints=hi).
+
+In the Marathi recording, the silence inside Ravi’s sentence lasts **459 ms**. In the Kannada recording it lasts **175 ms**. [Five of these ten recordings](docs/INTERNAL_PAUSES.md) contain at least 350 ms of uninterrupted digital silence before the amount. Stopping on that much silence could lose the fare. GullyLingo uses the measured end of the request. These timings describe individual clips.
 
 ## More ways to practise
 
@@ -182,6 +190,7 @@ npm run check:study # Checks the 44 synthetic study clips and four saved replies
 npm run check:pocket # Checks 360 files and 1,800 timed replays in dist-site
 npm run check:order  # Reverses the two tea requests and recovers the original audio
 npm run check:pause  # Checks every listening schedule and transcript
+npm run check:inside # After a site build, checks internal pauses, 20 fare excerpts and 60 joins
 npm run check:integrity # Checks local WAVs against the client inventory
 npm run benchmark   # Prints PCM clip duration & -40 dBFS active span for local Hindi clips
 npm run field-study # Private collection with your own keys. May use credits.

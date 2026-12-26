@@ -95,6 +95,10 @@ function parseInitialParams(): {
   } else if (rawScene === 'report' || rawScene === 'pause') {
     topTab = 'lab'
     labSubTab = rawScene
+  } else if (rawScene === 'fare') {
+    topTab = 'lab'
+    sceneId = 'auto'
+    labSubTab = 'fare'
   } else if (rawScene === 'scanner') {
     topTab = 'chai'
     sceneId = 'chai'
@@ -104,7 +108,8 @@ function parseInitialParams(): {
     labSubTab = 'agent'
   }
 
-  const validLang = rawSpeak && Object.hasOwn(languages, rawSpeak) ? (rawSpeak as LangCode) : SCENES[sceneId].defaultLang as LangCode
+  const fallback = labSubTab === 'fare' ? 'mr' : SCENES[sceneId].defaultLang as LangCode
+  const validLang = rawSpeak && Object.hasOwn(languages, rawSpeak) ? rawSpeak as LangCode : fallback
   const validHints = rawHints && (rawHints === 'en' || Object.hasOwn(languages, rawHints)) ? (rawHints as HintLangCode) : 'en'
 
   // A Pocket link names the city, so its recorded language takes priority
@@ -112,7 +117,7 @@ function parseInitialParams(): {
   const pocket = topTab === 'pocket'
     ? getPocketPack(preferredCity(packFor(validLang), rawSpeak === validLang)) : null
   const lang = pocket ? pocket.lang as LangCode : validLang
-  return { topTab, sceneId, labSubTab, lang, hints: validHints, openScanner, explicitLanguage: Boolean(pocket) || rawSpeak === validLang }
+  return { topTab, sceneId, labSubTab, lang, hints: validHints, openScanner, explicitLanguage: Boolean(pocket) || labSubTab === 'fare' || rawSpeak === validLang }
 }
 
 function voiceFilename(sId: SceneId, lCode: LangCode, idx: number, part: string, style: DeliveryMode): string {
@@ -905,7 +910,7 @@ export const App: React.FC = () => {
     }
     if (lessonPlayback?.part === 'line' || !isConfirmation) return {
       speaker: captionRow.questionOnly ? 'Meera · Sample dialogue' : sceneMeta.vendor,
-      quote: captionRow.latin, lang: tag(lang) + '-Latn',
+      quote: captionRow.latin, lang: tag(lang) + '-Latn', native: captionRow.line,
       meaning: guidesFor(sceneId, hints, captionStep).meaning, meaningLang: tag(hints)
     }
     const quote = confirmed?.reply || captionRow.response
@@ -933,21 +938,20 @@ export const App: React.FC = () => {
         >{deliveryMode === 'street' ? 'Street' : 'Textbook'}</button>
       ))}
       <EditorialWaveform sceneId={sceneId} lang={lang} step={step} mode={mode}
-        progress={audioProgress} isPlaying={playingPrompt} onTogglePlay={playingPrompt ? stopAudio : playQuestion}
-        disabled={locked && !isPlayingAudio}
-        playLabel={`Hear ${sceneMeta.vendor} in ${mode === 'street' ? 'Street' : 'Textbook'} delivery`} />
+        progress={audioProgress} isPlaying={playingPrompt} />
     </div>
   )
 
   const streetPractice = topTab === 'lab' && labSubTab === 'agent'
-  const connectionText = isLiveApi ? (streetPractice ? 'Online' : 'Live') : apiModeLabel === 'checking' ? 'Checking'
+  const savedExercise = streetPractice || (topTab === 'lab' && labSubTab === 'fare')
+  const connectionText = isLiveApi ? (savedExercise ? 'Online' : 'Live') : apiModeLabel === 'checking' ? 'Checking'
     : apiModeLabel === 'paused' ? 'Paused' : 'Offline'
-  const connectionHint = isLiveApi ? (streetPractice ? 'Online. Open Voice Lab.' : 'Live Sarvam connection. Open Voice Lab.')
+  const connectionHint = isLiveApi ? (savedExercise ? 'Online. Open Voice Lab.' : 'Live Sarvam connection. Open Voice Lab.')
     : apiModeLabel === 'checking' ? 'Checking the Sarvam connection.'
       : apiModeLabel === 'paused' ? 'Paused. Reconnect to Sarvam for live coaching.'
         : 'Offline. Check the connection again. Saved packs are available in Pocket.'
 
-  const handleLivePillClick = () => {
+  const openConnection = () => {
     if (isLiveApi) selectTopTab('lab', { subTab: 'prosody' })
     else {
       if (apiModeLabel === 'paused') setNotice('')
@@ -1023,7 +1027,7 @@ export const App: React.FC = () => {
           type="button"
           id="livePill"
           className={`live-status ${isLiveApi ? 'online' : 'offline'}`}
-          onClick={handleLivePillClick}
+          onClick={openConnection}
           title={connectionHint}
           aria-label={connectionHint}
         >
@@ -1065,7 +1069,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               className={`live-status ${isLiveApi ? 'online' : 'offline'}`}
-              onClick={handleLivePillClick}
+              onClick={openConnection}
               title={connectionHint}
               aria-label={connectionHint}
             >
@@ -1102,6 +1106,7 @@ export const App: React.FC = () => {
       <main id="main-content" className="app-main" tabIndex={-1}>
         {isPlayableScene && (
           <div id="playView" className="cinema-experience" role="tabpanel" aria-labelledby={`tab-${sceneId}`}>
+            <div className="desktop-header-wrap">{renderDesktopHeader(true)}</div>
             <CinematicStage
               sceneId={sceneId}
               animState={animState}
@@ -1109,6 +1114,9 @@ export const App: React.FC = () => {
               subtitleSpeaker={caption.speaker}
               subtitleText={caption.quote}
               subtitleLang={caption.lang}
+              subtitleNative={caption.native}
+              nativeLang={tag(lang)}
+              voiceLabel={isConfirmation ? 'Play voice' : `Hear ${sceneMeta.vendor} in ${mode === 'street' ? 'Street' : 'Textbook'} delivery`}
               subtitleMeaning={caption.meaning}
               meaningLang={caption.meaningLang}
               subtitleControls={delivery}
@@ -1121,11 +1129,6 @@ export const App: React.FC = () => {
                 else playQuestion()
               }}
               onStageHandle={h => { stageHandleRef.current = h }}
-              headerOverlay={
-                <div className="desktop-header-wrap">
-                  {renderDesktopHeader(true)}
-                </div>
-              }
             />
 
             <SceneDock
@@ -1227,10 +1230,11 @@ export const App: React.FC = () => {
               api={apiRef.current}
               isLive={isLiveApi}
               activeSubTab={labSubTab}
+              hints={hints}
               focusPractice={focusPractice}
               onChangeSubTab={sub => {
                 stopAudio()
-                if (sub === 'report' || sub === 'pause' || labSubTab === 'report' || labSubTab === 'pause') window.scrollTo(0, 0)
+                if ([sub, labSubTab].some(tab => ['report', 'pause', 'fare'].includes(tab))) window.scrollTo(0, 0)
                 setLabSubTab(sub)
                 syncUrl(sub === 'prosody' ? 'lab' : sub, lang, hints)
               }}

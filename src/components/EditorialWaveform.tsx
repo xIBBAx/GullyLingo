@@ -17,9 +17,6 @@ interface EditorialWaveformProps {
   mode: DeliveryMode
   progress: number // 0..1 while playing, 0 when idle
   isPlaying: boolean
-  onTogglePlay: () => void
-  disabled?: boolean
-  playLabel: string
 }
 
 export const EditorialWaveform: React.FC<EditorialWaveformProps> = ({
@@ -28,10 +25,7 @@ export const EditorialWaveform: React.FC<EditorialWaveformProps> = ({
   step,
   mode,
   progress,
-  isPlaying,
-  onTogglePlay,
-  disabled,
-  playLabel
+  isPlaying
 }) => {
   const key = `${sceneId}/${lang}/${step}/${mode}`
   const entry = WAVEFORMS[key] || WAVEFORMS['chai/hi/0/street']
@@ -73,25 +67,6 @@ export const EditorialWaveform: React.FC<EditorialWaveformProps> = ({
           )
         })}
       </svg>
-
-      <button
-        type="button"
-        id="play"
-        disabled={disabled}
-        className={`wave-play-btn ${isPlaying ? 'is-playing' : ''}`}
-        onClick={onTogglePlay}
-        aria-label={isPlaying ? 'Stop listening' : playLabel}
-      >
-        {isPlaying ? (
-          <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
-            <rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" />
-          </svg>
-        ) : (
-          <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
-            <path d="M8 5.2L19 12 8 18.8z" fill="currentColor" />
-          </svg>
-        )}
-      </button>
     </div>
   )
 }

@@ -6,11 +6,12 @@ interface Take {
   bytes: ArrayBuffer
   onEnd?: () => void
   onStop?: () => void
+  onTime?: (seconds: number) => void
 }
 
 // A real end advances a listening exercise. Stopping for a different track,
 // a dialog or a hidden tab only releases the player and its temporary URL.
-export function useStudyPlayback<K extends string>(watch: StopWatch) {
+export function useStudyPlayback<K extends string>(watch: StopWatch, unavailable?: string) {
   const player = useRef<HTMLAudioElement | null>(null)
   const release = useRef<(() => void) | null>(null)
   const [active, setActive] = useState<K | null>(null)
@@ -44,19 +45,28 @@ export function useStudyPlayback<K extends string>(watch: StopWatch) {
     const detach = watch(stop)
     let url: string | undefined
     let take: Take | undefined
+    let frame = 0
+    // timeupdate alone can lag a short turn by a quarter of a second.
+    // Read the audio clock only for an active, visible rehearsal.
+    const readTime = () => {
+      if (!take?.onTime || signal.aborted || audio.paused) return
+      take.onTime(audio.currentTime)
+      frame = requestAnimationFrame(readTime)
+    }
     const fail = (reason: string) => {
       if (signal.aborted) return
       stop()
       setFailed(key)
       setMessage(reason)
     }
-    const timer = window.setTimeout(() => fail('The recording took too long. Try again or read the timings.'), 15000)
+    const timer = window.setTimeout(() => fail('The recording took too long. Tap play to try again.'), 15000)
     release.current = () => {
       release.current = null
       request.abort()
       detach()
       window.clearTimeout(timer)
       take?.onStop?.()
+      cancelAnimationFrame(frame)
       audio.onplaying = audio.onended = audio.onerror = null
       audio.pause()
       audio.removeAttribute('src')
@@ -70,10 +80,12 @@ export function useStudyPlayback<K extends string>(watch: StopWatch) {
       if (signal.aborted) return
       url = URL.createObjectURL(new Blob([take.bytes], { type: 'audio/wav' }))
       audio.onplaying = () => {
+        cancelAnimationFrame(frame)
+        readTime()
         window.clearTimeout(timer)
         setMessage('Playing ' + label + '.')
       }
-      audio.onerror = () => fail('This recording did not play. Try again or read the timings.')
+      audio.onerror = () => fail('This recording did not play. Tap play to try again.')
       audio.onended = () => {
         if (signal.aborted) return
         take?.onEnd?.()
@@ -84,7 +96,7 @@ export function useStudyPlayback<K extends string>(watch: StopWatch) {
     } catch (err) {
       fail(err instanceof Error && err.name === 'NotAllowedError'
         ? 'Audio is ready. Tap play again.'
-        : 'The recordings could not be verified. You can read the timings, or refresh the saved clips when connected.')
+        : unavailable ?? 'The recordings could not be verified. You can read the timings, or refresh the saved clips when connected.')
     }
   }
   return { play, stop, active, message, failed }
