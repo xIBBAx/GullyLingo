@@ -3,8 +3,9 @@
 // Enforces strict CORS allowlist, per-IP rate limiting, daily global credit-unit cap, deterministic KV caching,
 // and strict NDA output sanitization so public visitors & judges experience real-time Sarvam inference safely.
 
-import { recentDialogue, vendorPrompt, priceTurn } from '../src/vendor-dialogue.js'
+import { recentDialogue, vendorPrompt, priceTurn, guidedAcknowledgement } from '../src/vendor-dialogue.js'
 import { languages } from '../src/languages.js'
+import { readPrism } from '../src/prism.js'
 import { SCENE_IDS, getScene, getSceneRows } from '../src/scenes.js'
 import { getLesson, settings, speeds, sampleAnswer } from '../src/lesson.js'
 
@@ -13,8 +14,8 @@ const PRODUCT_CATALOG = [
   { id: 'saaras', name: 'Saaras', endpoint: '/speech-to-text', role: 'Raw multilingual learner ASR & transcript-vs-intent diagnostic' },
   { id: 'sarvam-105b', name: 'Sarvam 105B', endpoint: '/v2/chat/completions', role: 'Pragmatic street coach & polite recovery feedback' },
   { id: 'mayura', name: 'Mayura / Sarvam Translate', endpoint: '/translate, /transliterate, /text-lid', role: 'Cross-language hints, spoken Romanization, and script-mismatch detection' },
-  { id: 'prism', name: 'Sarvam Prism', endpoint: '/v2/systemone', role: 'Calibrated intent probabilities, 5-level politeness score, and disagreement repair' },
-  { id: 'dictate', name: 'Dictate', endpoint: '/v2/dictate', role: 'Vocabulary-assisted street dictation that fixes script/code-mix errors' },
+  { id: 'prism', name: 'Sarvam Prism', endpoint: '/v2/systemone', role: 'Estimates intent and politeness for the submitted text' },
+  { id: 'dictate', name: 'Dictate', endpoint: '/v2/dictate', role: 'A second transcription with scene vocabulary for comparison' },
   { id: 'token-factory', name: 'Token Factory', endpoint: '/v2/chat/completions (gemma4), /v2/embeddings (embeddinggemma-2)', role: 'Regional street etiquette notes & 768-dim semantic phrase similarity' },
   { id: 'document-ai', name: 'Document AI', endpoint: '/doc-ai/v1/job/parse', role: 'Street menu, auto fare-card, and pharmacy slip scanner -> playable round' },
   { id: 'voice-agents', name: 'Voice Agents (Samvaad)', endpoint: 'Samvaad automated tests', role: 'Hindi order correction from a simulated Voice Agents conversation. Open chat uses a separate 105B Conversations route.' },
@@ -81,26 +82,9 @@ function parseGrade(s, env) {
 }
 
 function summarizePrism(answers, targetIntent) {
-  if (!answers?.intent || !answers?.politeness || !answers?.understood) throw new HttpError(502)
-  const intent = answers.intent
-  const politeness = answers.politeness
-  const understood = Number(answers.understood.noul ?? 0)
-  const topIntent = intent.choice
-  const confidence = Number(intent.confidence ?? 0)
-  const matched = topIntent === targetIntent
-  const politeScore = Number(((politeness.score ?? 2) + 1).toFixed(1))
-  const politeLabel = politeness.legend?.[String(Math.round(politeness.score ?? 2))] || 'neutral'
-  return {
-    topIntent,
-    targetIntent,
-    matched,
-    confidence: Number(confidence.toFixed(3)),
-    probabilities: intent.probabilities || {},
-    politenessScore: politeScore,
-    politenessLabel: politeLabel,
-    understoodProb: Number(understood.toFixed(3)),
-    needsRepair: !matched || confidence < 0.72
-  }
+  const result = readPrism(answers, targetIntent)
+  if (!result) throw new HttpError(502)
+  return result
 }
 
 function cosineSimilarity(a, b) {
@@ -221,10 +205,10 @@ async function checkAndConsumeBudget(request, env, ctx, scope, units) {
   const ipUsed = Number(ipStr || 0)
 
   if (dailyUsed + units > dailyCap) {
-    throw new HttpError(429, 'Daily live demo budget reached. GullyLingo continues seamlessly with 360 verified offline clips!')
+    throw new HttpError(429, 'Daily live demo limit reached. Continue with example replies or a saved city pack.')
   }
   if (ipUsed + 1 > ipLimit) {
-    throw new HttpError(429, 'Rate limit reached for this session. Wait a few minutes or keep playing with the 360 verified offline clips.')
+    throw new HttpError(429, 'Try again in a few minutes. Example replies and saved packs are still available.')
   }
 
   const writes = [
@@ -460,7 +444,7 @@ async function runPrism(env, ctx, step, text, lang, sceneId) {
   validateLang(lang)
   validateScene(sceneId)
   if (!Number.isInteger(step) || step < 0 || step >= 3 || typeof text !== 'string' || !text.trim() || text.length > 200) throw new HttpError(400)
-  const ck = 'prism:' + (await sha256Hex([sceneId, lang, step, text.trim().toLowerCase()])).slice(0, 24)
+  const ck = 'prism-v2:' + (await sha256Hex([sceneId, lang, step, text.trim().toLowerCase()])).slice(0, 24)
   return cachedJson(env, ctx, ck, 86400 * 7, async () => {
     const scene = getScene(sceneId)
     const row = getSceneRows(sceneId, lang)[step]
@@ -581,7 +565,6 @@ async function runScanMenu(env, ctx, bytes, filename, mimeType, language = 'en-I
   }
 
   return {
-    jobId,
     status,
     title: parsed.title,
     items: enriched,
@@ -705,7 +688,7 @@ export default {
 
       const contentType = (request.headers.get('content-type') || '').split(';')[0].trim()
 
-      // 1. Unified Live Mic Turn (Saaras + Dictate parallel -> Text-LID -> 105B + Prism parallel -> Voice Agent + Live TTS!)
+      // Guided mic turn. Keep the answer consistent with the next recorded prompt.
       if (url.pathname === '/api/live-turn') {
         const tStart = Date.now()
         const sceneId = validateScene(url.searchParams.get('scene') || 'chai')
@@ -724,29 +707,29 @@ export default {
         const dictate = dictateSettled.status === 'fulfilled' ? dictateSettled.value : null
         if (!saaras && !dictate) throw new HttpError(422, 'Could not hear speech clearly. Try speaking closer to the mic.')
 
-        const [saarasLid, dictateLid] = await Promise.all([
-          saaras ? runLid(env, ctx, saaras.text).catch(() => ({ value: { languageCode: null, scriptCode: null }, latencyMs: 0 })) : null,
-          dictate ? runLid(env, ctx, dictate.text).catch(() => ({ value: { languageCode: null, scriptCode: null }, latencyMs: 0 })) : null
-        ])
-
         const chosenText = dictate?.text || saaras?.text
-        const [judgeRes, prismRes] = await Promise.all([
+        const identify = text => text ? runLid(env, ctx, text).catch(() => null) : null
+        const firstScript = identify(saaras?.text)
+        const [saarasLid, dictateLid, judgeRes, prismRes] = await Promise.all([
+          firstScript,
+          dictate?.text === saaras?.text ? firstScript : identify(dictate?.text),
           runJudge(env, ctx, step, chosenText, lang, sceneId),
           runPrism(env, ctx, step, chosenText, lang, sceneId).catch(() => null)
         ])
 
-        let vendorReply = null
+        const vendorReply = judgeRes.value.pass
+          ? guidedAcknowledgement(getScene(sceneId), getSceneRows(sceneId, lang)[step])
+          : null
         let replyAudioBase64 = null
         let ttsLatencyMs = 0
-        if (judgeRes.value.pass) {
+        if (vendorReply && wantAudio) {
           try {
-            vendorReply = await runAgentTurn(env, sceneId, lang, [], chosenText)
-            if (wantAudio && vendorReply?.reply) {
-              const tts = await synthesizeSpeech(env, ctx, { text: vendorReply.reply, lang, mode: 'street', speed: 1 })
-              replyAudioBase64 = bytesToBase64(tts.bytes)
-              ttsLatencyMs = tts.latencyMs
-            }
-          } catch {}
+            const tts = await synthesizeSpeech(env, ctx, { text: vendorReply.reply, lang, mode: 'street', speed: 1 })
+            replyAudioBase64 = bytesToBase64(tts.bytes)
+            ttsLatencyMs = tts.latencyMs
+          } catch {
+            // The client has a verified response-street recording of the same line.
+          }
         }
 
         const totalMs = Date.now() - tStart
@@ -758,14 +741,13 @@ export default {
           transcriptsDiffer: Boolean(saaras && dictate && saaras.text.trim() !== dictate.text.trim()),
           verdict: judgeRes.value,
           prism: prismRes?.value || null,
-          vendorReply: vendorReply ? { vendor: vendorReply.vendor, reply: vendorReply.reply, gloss: vendorReply.gloss, latencyMs: vendorReply.latencyMs } : null,
+          vendorReply,
           replyAudioBase64,
           timingsMs: {
             saaras: saaras?.latencyMs || 0,
             dictate: dictate?.latencyMs || 0,
             coach: judgeRes.latencyMs,
             prism: prismRes?.latencyMs || 0,
-            agent: vendorReply?.latencyMs || 0,
             tts: ttsLatencyMs,
             total: totalMs
           }

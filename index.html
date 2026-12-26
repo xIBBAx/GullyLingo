@@ -4,6 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#244634">
+  <link rel="preload" as="font" type="font/woff2" href="/node_modules/@fontsource/newsreader/files/newsreader-latin-400-normal.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/node_modules/@fontsource/newsreader/files/newsreader-latin-400-italic.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-400-normal.woff2" crossorigin>
+  <script>
+    // Match the initial route and the stage breakpoint before React starts.
+    (() => {
+      const view = new URLSearchParams(location.search).get('scene')
+      const world = ['lab', 'agent', 'report'].includes(view) ? 'lab'
+        : ['auto', 'pharmacy', 'pocket'].includes(view) ? view : 'chai'
+      const size = innerWidth <= 820 ? 'mobile' : 'desktop'
+      const link = document.createElement('link')
+      link.rel = 'preload'
+      link.as = 'image'
+      link.type = 'image/avif'
+      link.fetchPriority = 'high'
+      link.href = './scenes/' + world + '/poster-' + size + '.avif'
+      document.head.append(link)
+    })()
+  </script>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>GullyLingo by Ibrahim Sultan | Indian Street Language Simulator &amp; Sarvam AI Voice Lab</title>

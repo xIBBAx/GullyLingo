@@ -3,7 +3,7 @@ import diagnostics from '../diagnostics.json'
 
 type AudioProps = { play: (url: string) => void }
 
-const lines = diagnostics.samvaadVoiceAgent.transcriptExcerpts
+const { transcriptExcerpts: lines, testsApi: exercise, savedChecks } = diagnostics.samvaadVoiceAgent
 
 function Clip({ name, label, play }: AudioProps & { name: string; label: string }) {
   return (
@@ -47,27 +47,31 @@ export function RepairRound({ play }: AudioProps) {
       <header>
         <strong>Mumbai · Hindi · Voice Agents</strong>
         <h2 id="repairTitle">You ordered two. Now you need one.</h2>
-        <p>Mohan asks about sugar. Change your order to one tea with less sugar.</p>
+        <p>Change your order to one tea with less sugar. Listen for what Mohan keeps.</p>
       </header>
       <div aria-live="polite" aria-atomic="true">
-        {phase === 0 && <SpokenLine name="ask" who="Mohan" play={play} />}
+        {phase === 0 && <>
+          <p>Your first order · <span lang="hi">{exercise.order.text}</span></p>
+          <SpokenLine name="ask" who="Mohan" play={play} />
+        </>}
         {phase === 1 && <>
           <SpokenLine name="change" who="the correction" play={play} />
           <SpokenLine name="confirm" who="Mohan" play={play} />
-          <p>One cup costs ₹10. How much should you expect to pay now?</p>
+          <p lang="hi">{exercise.bill.text}</p>
+          <p>One cup costs ₹{exercise.totalRupees / exercise.correctedCups}. How much should you expect to pay now?</p>
         </>}
         {phase === 2 && <>
           <SpokenLine name="total" who="the price" play={play} />
-          <p><strong>One tea, less sugar, ₹10.</strong> “Ek hi” changed the count. “Cheeni kam” kept the sweetness clear.</p>
+          <p><strong>One tea, less sugar, ₹{exercise.totalRupees}.</strong> “Ek hi” changed the count. “Cheeni kam” kept the sweetness clear.</p>
         </>}
       </div>
       {phase < 2 ? (
         <div className="practice-actions" key={phase} role="group" aria-label={phase === 0 ? 'Choose a correction' : 'Choose the total'}>
           <button type="button" className="btn-secondary-arch" onClick={() => select(phase === 1)}>
-            {phase === 0 ? <span lang="hi-Latn">Dono mein cheeni kam.</span> : '₹10'}
+            {phase === 0 ? <span lang="hi-Latn">Dono mein cheeni kam.</span> : '₹' + exercise.totalRupees}
           </button>
           <button type="button" className="btn-secondary-arch" onClick={() => select(phase === 0)}>
-            {phase === 0 ? <span lang="hi-Latn">Ek hi kar dijiye, cheeni kam.</span> : '₹20'}
+            {phase === 0 ? <span lang="hi-Latn">Ek hi kar dijiye, cheeni kam.</span> : '₹' + exercise.originalCups * (exercise.totalRupees / exercise.correctedCups)}
           </button>
         </div>
       ) : (
@@ -77,7 +81,8 @@ export function RepairRound({ play }: AudioProps) {
       <details>
         <summary>How we tested this conversation</summary>
         <p>These are excerpts from a simulated Sarvam Voice Agents conversation with Mohan on 26 December 2026. We voiced them separately with Sarvam’s latest TTS model.</p>
-        <p>Samvaad marked the sugar question as passed. Its transcript shows the corrected quantity and total. The report displayed no separate grades for those two checks.</p>
+        <p>The Samvaad Tests API returned {exercise.reportedChecks} grade for {savedChecks} checks on version {exercise.appVersion}. Mohan passed the sugar question. We checked the quantity and total against the transcript ourselves.</p>
+        <p><a href="https://github.com/xIBBAx/GullyLingo/blob/main/docs/STREET_PRACTICE.md#sarvam-voice-agents" target="_blank" rel="noreferrer">See the test and transcript excerpts</a></p>
       </details>
     </section>
   )

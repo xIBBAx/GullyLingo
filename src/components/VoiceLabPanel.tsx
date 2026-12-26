@@ -29,15 +29,15 @@ const PRECOMPUTED = waveformsData as Record<string, PrecomputedWave>
 
 const PRODUCTS = [
   { name: "Sarvam’s latest TTS model", ep: '/text-to-speech', desc: 'Textbook vs. Street prosody synthesis across 10 languages & 3 scenes.' },
-  { name: 'Saaras', ep: '/speech-to-text', desc: 'Raw multilingual ASR & transcript-vs-intent diagnostic bench.' },
-  { name: 'Sarvam 105B', ep: '/v2/chat/completions', desc: 'Pragmatic street coach that scores meaning without accent penalties.' },
+  { name: 'Saaras', ep: '/speech-to-text', desc: 'Transcribes a spoken reply for comparison with Dictate.' },
+  { name: 'Sarvam 105B', ep: '/v2/chat/completions', desc: 'Checks the meaning of a reply and suggests what to say next.' },
   { name: 'Mayura / Sarvam Translate', ep: '/translate · /transliterate · /text-lid', desc: 'Cross-language hints, spoken Romanization, and script-mismatch LID.' },
-  { name: 'Sarvam Prism', ep: '/v2/systemone', desc: 'Calibrated intent probabilities, 5-level politeness score & repair trigger.' },
-  { name: 'Dictate', ep: '/v2/dictate', desc: 'Vocabulary-assisted street dictation rescuing script & code-mix drift.' },
+  { name: 'Sarvam Prism', ep: '/v2/systemone', desc: 'Estimates what the words mean and how polite they sound.' },
+  { name: 'Dictate', ep: '/v2/dictate', desc: 'Produces a second transcript using vocabulary from the scene.' },
   { name: 'Token Factory', ep: 'gemma4 · embeddinggemma-2', desc: 'Regional street etiquette tips & 768-dim semantic phrase similarity.' },
   { name: 'Document AI', ep: '/doc-ai/v1/job/parse', desc: 'Street menu & auto fare-card scanner turning boards into playable orders.' },
   { name: 'Voice Agents (Samvaad)', ep: 'Samvaad automated tests', desc: 'Practise correcting a tea order from a simulated Hindi conversation.' },
-  { name: 'Content Studio', ep: '/dubbing/jobs', desc: 'Voice-preserved cross-language dubbing for street dialogue clips.' },
+  { name: 'Content Studio', ep: '/dubbing/jobs', desc: 'Compare an original Hindi greeting with its Tamil dub.' },
   { name: 'Cowork (Managed Agents)', ep: 'sarvamclaw /v1/responses', desc: 'Deployed street-coach managed agent building 3-step city survival drills.' }
 ]
 
@@ -71,6 +71,7 @@ interface VoiceLabPanelProps {
   isPlayingAudio: boolean
   onPlaySceneClip: (sceneId: SceneId, lang: LangCode, step: number, mode: DeliveryMode) => Promise<ArrayBuffer | undefined>
   onPlayBlobUrl: (url: string) => void
+  onStopAudio: () => void
   onJumpToScene: (sceneId: SceneId) => void
   onOpenScannerModal: () => void
 }
@@ -149,7 +150,7 @@ const LabWaveSvg: React.FC<{ data: LabWaveDisplay; label: string }> = ({ data, l
             x2={x}
             y1={y}
             y2={y + barH}
-            stroke={isSpeech ? '#244634' : '#CFC3AE'}
+            stroke={isSpeech ? 'var(--forest)' : 'var(--hairline-strong)'}
             strokeWidth="1.9"
             strokeLinecap="round"
           />
@@ -170,17 +171,21 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   isPlayingAudio,
   onPlaySceneClip,
   onPlayBlobUrl,
+  onStopAudio,
   onJumpToScene,
   onOpenScannerModal
 }) => {
   const [labScene, setLabScene] = useState<SceneId>(defaultScene)
-  const [labLang, setLabLang] = useState<LangCode>(defaultLang)
+  const labLang = defaultLang
   const [labStep, setLabStep] = useState(0)
   const [showScenePicker, setShowScenePicker] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(activeSubTab !== 'prosody')
 
   const labRows = useMemo(() => getLesson(labLang, labScene) as Array<{ title: string; line: string; latin: string; phonetic: string }>, [labLang, labScene])
-  const [customPhrase, setCustomPhrase] = useState(() => labRows[0]?.phonetic || 'Ek cutting chai, please.')
+  // These waveforms and line-* recordings belong to the vendor's prompt.
+  const [customPhrase, setCustomPhrase] = useState(() => labRows[0].line)
+  const [activeDelivery, setActiveDelivery] = useState<DeliveryMode | null>(null)
+  const comparisonId = useRef(0)
   const [usingCustomAudio, setUsingCustomAudio] = useState(false)
   const [customBusy, setCustomBusy] = useState(false)
   const [statusMsg, setStatusMsg] = useState('')
@@ -212,20 +217,39 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   const [agentBusy, setAgentBusy] = useState(false)
   const agentToken = useRef(0)
 
+  const releaseComparison = () => {
+    ++comparisonId.current
+    for (const url of Object.values(customClipsRef.current)) if (url) URL.revokeObjectURL(url)
+    customClipsRef.current = { clear: null, street: null }
+  }
+
+  const resetComparison = (text: string) => {
+    onStopAudio()
+    releaseComparison()
+    setActiveDelivery(null)
+    setCustomPhrase(text)
+    setStatusMsg('')
+    setUsingCustomAudio(false)
+    setLiveWavePair(null)
+    setVerdict(null)
+    setCustomBusy(false)
+  }
+
   useEffect(() => {
-    setLabLang(defaultLang)
-  }, [defaultLang])
+    resetComparison(labRows[labStep].line)
+    return releaseComparison
+  }, [labLang, labScene, labStep])
 
   useEffect(() => {
     if (activeSubTab !== 'prosody') setDrawerOpen(true)
-  }, [activeSubTab])
-
-  useEffect(() => {
-    return () => {
-      if (customClipsRef.current.clear) URL.revokeObjectURL(customClipsRef.current.clear)
-      if (customClipsRef.current.street) URL.revokeObjectURL(customClipsRef.current.street)
+    if (activeSubTab === 'report') {
+      window.scrollTo(0, 0)
+      document.querySelector<HTMLElement>('.report-title')?.focus({ preventScroll: true })
     }
-  }, [])
+    setCustomBusy(false)
+    setActiveDelivery(null)
+    return () => { ++comparisonId.current }
+  }, [activeSubTab])
 
   const resetVendor = () => {
     agentToken.current++
@@ -263,7 +287,19 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     [usingCustomAudio, liveWavePair, decodedSceneWaves, streetKey]
   )
 
+  const displayedPrompt = labRows[labStep]
+  const sceneInput = [displayedPrompt.line, displayedPrompt.latin].includes(customPhrase.trim())
+  const hasPair = sceneInput || usingCustomAudio
+  const playing = (delivery: DeliveryMode) => isPlayingAudio && activeDelivery === delivery
+
   const handlePlayDelivery = async (delivery: DeliveryMode) => {
+    if (customBusy || !hasPair) return
+    if (playing(delivery)) {
+      onStopAudio()
+      setActiveDelivery(null)
+      return
+    }
+    setActiveDelivery(delivery)
     if (usingCustomAudio && customClipsRef.current[delivery]) {
       onPlayBlobUrl(customClipsRef.current[delivery]!)
       return
@@ -281,20 +317,19 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   const handleCompareVoices = async (e: React.FormEvent) => {
     e.preventDefault()
     const text = customPhrase.trim()
-    if (!text) return
-
-    // If offline or matches current verified scene phrase, compare verified scene WAVs cleanly!
-    const activeSceneRow = labRows[labStep]
-    const isExactScenePhrase = text === activeSceneRow?.phonetic || text === activeSceneRow?.line
-    if (!isLive || isExactScenePhrase) {
-      setUsingCustomAudio(false)
-      setStatusMsg(isLive
-        ? `Comparing verified ${languages[labLang][0]} Textbook vs. Street recordings (${SCENES[labScene].shortName} · Turn ${labStep + 1}).`
-        : 'Live custom TTS is offline—comparing verified recorded Sarvam scene clips.')
+    if (!text || customBusy) return
+    if (hasPair) {
+      if (sceneInput) setStatusMsg(`Recorded ${languages[labLang][0]} prompt · ${SCENES[labScene].shortName} · Turn ${labStep + 1}`)
       await handlePlayDelivery('street')
       return
     }
+    if (!isLive) {
+      setStatusMsg('Reconnect to synthesize this phrase, or use a recorded scene prompt.')
+      return
+    }
 
+    const request = ++comparisonId.current
+    onStopAudio()
     setCustomBusy(true)
     setStatusMsg(`Synthesizing Textbook & Street live for ${languages[labLang][0]} via Sarvam’s latest TTS model…`)
     try {
@@ -303,6 +338,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
         api.fetchWav('say-custom', { text, lang: labLang, mode: 'street' })
       ])
       const [cBuf, sBuf] = await Promise.all([cRes.blob.arrayBuffer(), sRes.blob.arrayBuffer()])
+      if (request !== comparisonId.current) return
       if (customClipsRef.current.clear) URL.revokeObjectURL(customClipsRef.current.clear)
       if (customClipsRef.current.street) URL.revokeObjectURL(customClipsRef.current.street)
       customClipsRef.current.clear = URL.createObjectURL(cRes.blob)
@@ -316,38 +352,41 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       })
       setUsingCustomAudio(true)
       const delta = sA.clipMs - cA.clipMs
-      setStatusMsg(`Synthesized live (${cRes.latencyMs}/${sRes.latencyMs} ms) · Street − Textbook Δ ${delta >= 0 ? '+' : ''}${delta} ms.`)
+      const source = cRes.cache === 'hit' && sRes.cache === 'hit' ? 'Saved comparison'
+        : cRes.cache === 'hit' || sRes.cache === 'hit' ? 'One saved and one fresh clip' : 'Synthesized live'
+      setStatusMsg(delta ? `${source}. Street is ${Math.abs(delta)} ms ${delta < 0 ? 'shorter' : 'longer'}.`
+        : `${source}. Both clips have the same duration.`)
+      setActiveDelivery('street')
       onPlayBlobUrl(customClipsRef.current.street)
     } catch (err) {
+      if (request !== comparisonId.current) return
       setStatusMsg((err as { status?: number }).status === 429
-        ? 'Hourly live TTS quota reached—tap Use scene phrase to compare verified clips.'
-        : 'Could not synthesize that phrase right now—try a verified scene phrase.')
+        ? 'Hourly live TTS quota reached. Tap Use scene phrase to compare verified clips.'
+        : 'Could not synthesize that phrase right now. Try a verified scene phrase.')
     } finally {
-      setCustomBusy(false)
+      if (request === comparisonId.current) setCustomBusy(false)
     }
   }
 
   const handleUseScenePhrase = () => {
     setShowScenePicker(v => !v)
-    setUsingCustomAudio(false)
-    const row = labRows[labStep]
-    if (row) setCustomPhrase(row.line)
+    resetComparison(labRows[labStep].line)
     setStatusMsg(`Loaded ${SCENES[labScene].shortName} (${languages[labLang][0]}) Turn ${labStep + 1}.`)
   }
 
   const launchScannedItem = async (card: ScannedCard, item: { name: string; price: number; orderLine?: string; romanGuide?: string }) => {
-    const basePrompt = `One ${item.name} please—is it ₹${item.price}?`
+    const basePrompt = `One ${item.name} please. Is it ₹${item.price}?`
     const templates: Record<string, string> = {
-      hi: `भैया, एक ${item.name} दीजिए—₹${item.price} है ना?`,
-      kn: `ಅಣ್ಣಾ, ಒಂದು ${item.name} ಕೊಡಿ—₹${item.price} ತಾನೇ?`,
-      ta: `அண்ணா, ஒரு ${item.name} கொடுங்க—₹${item.price} தானே?`,
-      mr: `दादा, एक ${item.name} द्या—₹${item.price} आहे ना?`,
-      te: `అన్నా, ఒక ${item.name} ఇవ్వండి—₹${item.price} కదా?`,
-      ml: `ചേട്ടാ, ഒരു ${item.name} തരൂ—₹${item.price} അല്ലേ?`,
-      bn: `দাদা, একটা ${item.name} দিন—₹${item.price} তো?`,
-      gu: `ભાઈ, એક ${item.name} આપો—₹${item.price} ને?`,
-      pa: `ਵੀਰੇ, ਇੱਕ ${item.name} ਦਿਓ—₹${item.price} ਹੈ ਨਾ?`,
-      od: `ଭାଇ, ଗୋଟେ ${item.name} ଦିଅନ୍ତୁ—₹${item.price} ତ?`
+      hi: `भैया, एक ${item.name} दीजिए, ₹${item.price} है ना?`,
+      kn: `ಅಣ್ಣಾ, ಒಂದು ${item.name} ಕೊಡಿ, ₹${item.price} ತಾನೇ?`,
+      ta: `அண்ணா, ஒரு ${item.name} கொடுங்க, ₹${item.price} தானே?`,
+      mr: `दादा, एक ${item.name} द्या, ₹${item.price} आहे ना?`,
+      te: `అన్నా, ఒక ${item.name} ఇవ్వండి, ₹${item.price} కదా?`,
+      ml: `ചേട്ടാ, ഒരു ${item.name} തരൂ, ₹${item.price} അല്ലേ?`,
+      bn: `দাদা, একটা ${item.name} দিন, ₹${item.price} তো?`,
+      gu: `ભાઈ, એક ${item.name} આપો, ₹${item.price} ને?`,
+      pa: `ਵੀਰੇ, ਇੱਕ ${item.name} ਦਿਓ, ₹${item.price} ਹੈ ਨਾ?`,
+      od: `ଭାଇ, ଗୋଟେ ${item.name} ଦିଅନ୍ତୁ, ₹${item.price} ତ?`
     }
     const initialLine = item.orderLine || templates[labLang] || templates.hi
     setActiveScannedItem({ card, item, line: initialLine, roman: item.romanGuide || '', english: basePrompt, hearStatus: '', hearing: false })
@@ -396,7 +435,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       launchScannedItem(newCard, items[0])
     } catch (err) {
       setScanStatus((err as { status?: number }).status === 429
-        ? 'Hourly photo scan limit reached—try any pre-scanned board below.'
+        ? 'Hourly photo scan limit reached. Try any pre-scanned board below.'
         : 'Could not parse that photo right now. Upload a clear PNG, JPG, WebP, or PDF up to 4 MB.')
     }
   }
@@ -509,13 +548,14 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
               rows={2}
               maxLength={120}
               value={customPhrase}
-              onChange={e => setCustomPhrase(e.target.value)}
+              lang={tag(labLang)}
+              onChange={e => resetComparison(e.target.value)}
               placeholder="Ek cutting chai, please."
             />
             <span className="lab-field-hint">{languages[labLang][0]} · 120 characters max</span>
 
             <div className="lab-compare-row">
-              <button type="submit" id="synthCustomBtn" className="btn-primary-arch" disabled={customBusy}>
+              <button type="submit" id="synthCustomBtn" className="btn-primary-arch" disabled={customBusy || !customPhrase.trim()}>
                 <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
                   <path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4" />
@@ -534,12 +574,12 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
 
           {showScenePicker && (
             <div className="lab-inline-picker">
-              <select aria-label="Choose scene" value={labScene} onChange={e => { const s = e.target.value as SceneId; setLabScene(s); setUsingCustomAudio(false); const r = getLesson(labLang, s)[labStep]; if (r) setCustomPhrase(r.line) }}>
+              <select aria-label="Choose scene" value={labScene} onChange={e => setLabScene(e.target.value as SceneId)}>
                 <option value="chai">Chai Stall</option>
                 <option value="auto">Auto Stand</option>
                 <option value="pharmacy">Pharmacy</option>
               </select>
-              <select aria-label="Choose turn" value={labStep} onChange={e => { const idx = Number(e.target.value); setLabStep(idx); setUsingCustomAudio(false); const r = labRows[idx]; if (r) setCustomPhrase(r.line) }}>
+              <select aria-label="Choose turn" value={labStep} onChange={e => setLabStep(Number(e.target.value))}>
                 {labRows.map((r, i) => <option key={i} value={i}>Turn {i + 1}: {r.title}</option>)}
               </select>
             </div>
@@ -550,6 +590,11 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
 
         {/* CENTER-RIGHT SECTION (~68%) */}
         <div className="dock-right lab-dock-right">
+          {!hasPair && (
+            <p className="lab-source-note" role="status">{customBusy
+              ? 'Preparing your comparison. The waveforms below still show the scene prompt.'
+              : 'These are the scene waveforms. Choose Compare voices to hear the words you entered.'}</p>
+          )}
           <div className="lab-compare-grid">
             {/* TEXTBOOK DELIVERY */}
             <article className="lab-delivery-col">
@@ -559,11 +604,12 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
                 <button
                   type="button"
                   id="labPlayClear"
-                  className="wave-play-btn"
+                  disabled={!hasPair || customBusy}
+                  className={`wave-play-btn ${playing('clear') ? 'is-playing' : ''}`}
                   onClick={() => handlePlayDelivery('clear')}
-                  aria-label="Play Textbook delivery"
+                  aria-label={playing('clear') ? 'Stop Textbook delivery' : 'Play Textbook delivery'}
                 >
-                  <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M8 5.2L19 12 8 18.8z" fill="currentColor" /></svg>
+                  <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">{playing('clear') ? <rect x="6" y="6" width="12" height="12" fill="currentColor" /> : <path d="M8 5.2L19 12 8 18.8z" fill="currentColor" />}</svg>
                 </button>
                 <LabWaveSvg data={clearDisplay} label={`Textbook measured waveform, ${clearDisplay.clipMs}ms total, ${clearDisplay.silenceMs}ms silence`} />
               </div>
@@ -582,11 +628,12 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
                 <button
                   type="button"
                   id="labPlayStreet"
-                  className="wave-play-btn"
+                  disabled={!hasPair || customBusy}
+                  className={`wave-play-btn ${playing('street') ? 'is-playing' : ''}`}
                   onClick={() => handlePlayDelivery('street')}
-                  aria-label="Play Street delivery"
+                  aria-label={playing('street') ? 'Stop Street delivery' : 'Play Street delivery'}
                 >
-                  <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M8 5.2L19 12 8 18.8z" fill="currentColor" /></svg>
+                  <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">{playing('street') ? <rect x="6" y="6" width="12" height="12" fill="currentColor" /> : <path d="M8 5.2L19 12 8 18.8z" fill="currentColor" />}</svg>
                 </button>
                 <LabWaveSvg data={streetDisplay} label={`Street measured waveform, ${streetDisplay.clipMs}ms total, ${streetDisplay.silenceMs}ms silence`} />
               </div>
@@ -630,16 +677,18 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
               <button
                 type="button"
                 className={`verdict-choice-btn ${verdict === 'clear' ? 'is-selected' : ''}`}
+                disabled={!hasPair || customBusy}
                 aria-pressed={verdict === 'clear'}
-                onClick={() => { setVerdict('clear'); setStatusMsg('Verdict logged: Textbook delivery clearer.') }}
+                onClick={() => { setVerdict('clear'); setStatusMsg('You chose Textbook as clearer for this phrase.') }}
               >
                 Textbook
               </button>
               <button
                 type="button"
                 className={`verdict-choice-btn ${verdict === 'street' ? 'is-selected' : ''}`}
+                disabled={!hasPair || customBusy}
                 aria-pressed={verdict === 'street'}
-                onClick={() => { setVerdict('street'); setStatusMsg('Verdict logged: Street delivery clearer.') }}
+                onClick={() => { setVerdict('street'); setStatusMsg('You chose Street as clearer for this phrase.') }}
               >
                 Street
               </button>
@@ -732,7 +781,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
                 <div className="band-head">
                   <div>
                     <h2>Street Menu &amp; Fare-Card Scanner (Document AI)</h2>
-                    <p className="band-sub">Upload a street menu, auto tariff card, or medicine slip—or tap a pre-scanned board below—to generate an instant playable ordering round.</p>
+                    <p className="band-sub">Choose a sample or upload a menu or fare card. Leave out personal or medical information.</p>
                   </div>
                   <label className="btn-primary-arch btn-compact upload-label">
                     <input type="file" id="menuFile" accept="image/png,image/jpeg,image/webp,application/pdf" className="visually-hidden" onChange={handleUploadMenu} />

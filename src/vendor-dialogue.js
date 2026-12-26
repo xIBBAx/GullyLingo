@@ -2,6 +2,12 @@
 export const CHAI_PRICE = 10
 export const HISTORY_LIMIT = 10
 
+// A guided answer leads to a known next question. The vendor must not invent
+// preferences, fares or treatment before the learner gets to that question.
+export function guidedAcknowledgement(scene, row) {
+  return { vendor: scene.vendor, reply: row.response, gloss: row.english, source: 'guided', latencyMs: 0 }
+}
+
 const groundRules = {
   chai: 'Offer only cutting chai. Every cutting chai costs 10 rupees. Ask how much sugar if missing. When the customer corrects the quantity, replace it. Preserve their sugar preference and calculate the total from the latest quantity.',
   auto: 'This is a fictional ride towards Indiranagar Metro. The opening offer is 150 rupees flat. Honour a request to use the meter. Never invent a metered total or real-world fare advice.',

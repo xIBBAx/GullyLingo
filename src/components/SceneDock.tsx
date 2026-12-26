@@ -1,9 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useLayoutEffect, useRef, useState } from 'react'
 import { EditorialWaveform } from './EditorialWaveform'
 import { SCENES, SCENE_IDS } from '../scenes.js'
 import { languages } from '../languages.js'
 import diagnostics from '../diagnostics.json'
-import checks from '../examples.json'
 import guides from '../guides.json'
 import type {
   DeliveryMode,
@@ -32,7 +31,7 @@ const EDITORIAL_HEADINGS: Record<SceneId, Array<[string, string]>> = {
   ],
   pharmacy: [
     ['Ask for the medicine', 'and fever relief.'],
-    ['Confirm the dosage', 'after food.'],
+    ['Check what you heard', 'about food.'],
     ['Ask for the total', 'and printed bill.']
   ]
 }
@@ -47,6 +46,7 @@ interface SceneDockProps {
   speed: number
   busy: boolean
   isRecording: boolean
+  micPending: boolean
   isPlayingAudio: boolean
   audioProgress: number
   isLiveApi: boolean
@@ -69,7 +69,7 @@ interface SceneDockProps {
   onSelectOption: (idx: number) => void
   onSubmitPhrase: (text: string, optionMeta?: DialogueOption) => void
   onMicPointerDown: () => void
-  onMicPointerUp: () => void
+  onMicPointerUp: (cancel: boolean) => void
   onMicClickFallback: () => void
   onSaveOfflinePack: () => void
   onRetryTurn: () => void
@@ -95,6 +95,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   mode,
   busy,
   isRecording,
+  micPending,
   isPlayingAudio,
   audioProgress,
   isLiveApi,
@@ -147,13 +148,39 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   }
   const activeBarIdx = sceneId === 'chai' ? 0 : sceneId === 'auto' ? 1 : 2
 
-  useEffect(() => {
+  const focusNext = useRef(false)
+  const wasShowingResult = useRef(false)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const outcomeRef = useRef<HTMLHeadingElement>(null)
+
+  useLayoutEffect(() => {
     setTypingOpen(false)
     setTypedReply('')
+    return () => {
+      if (holdTimerRef.current) clearTimeout(holdTimerRef.current)
+      heldLongRef.current = false
+      suppressNextClickRef.current = false
+    }
   }, [sceneId, step, lang])
 
+  useLayoutEffect(() => {
+    if (focusNext.current) {
+      focusNext.current = false
+      titleRef.current?.focus()
+    } else if (outcome && !wasShowingResult.current && !document.querySelector('dialog[open]')) {
+      outcomeRef.current?.focus()
+    }
+    wasShowingResult.current = Boolean(outcome)
+  }, [outcome, finished, step])
+
   const handleOptionKeyDown = (e: React.KeyboardEvent, idx: number) => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    if (busy || isRecording || micPending) return
+    if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault()
+      const next = e.key === 'Home' ? 0 : options.length - 1
+      onSelectOption(next)
+      optionRefs.current[next]?.focus()
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault()
       const next = (idx + 1) % options.length
       onSelectOption(next)
@@ -174,7 +201,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   }
 
   const handleOptionClick = (idx: number) => {
-    if (busy) return
+    if (busy || isRecording || micPending) return
     if (idx === selectedOptIdx) {
       onSubmitPhrase(options[idx].phrase, options[idx])
     } else {
@@ -183,17 +210,19 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   }
 
   const handleMicDown = (e: React.PointerEvent) => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return
+    if (!e.isPrimary || e.button !== 0) return
+    e.currentTarget.setPointerCapture(e.pointerId)
     heldLongRef.current = false
     suppressNextClickRef.current = false
-    if (isRecording) return
+    if (isRecording || micPending || busy) return
     holdTimerRef.current = window.setTimeout(() => {
       heldLongRef.current = true
       onMicPointerDown()
     }, 260)
   }
 
-  const handleMicUp = () => {
+  const handleMicUp = (e: React.PointerEvent) => {
+    if (!e.isPrimary) return
     if (holdTimerRef.current) {
       clearTimeout(holdTimerRef.current)
       holdTimerRef.current = null
@@ -202,7 +231,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
       heldLongRef.current = false
       suppressNextClickRef.current = true
       window.setTimeout(() => { suppressNextClickRef.current = false }, 350)
-      onMicPointerUp()
+      onMicPointerUp(e.type === 'pointercancel')
     }
   }
 
@@ -222,19 +251,15 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   }
 
   const diagLang = (diagnostics.languages as Record<string, Record<string, unknown>>)?.[lang]
-  const exampleCheck = (checks as Record<string, Array<{ heard: string; cue: string }>>)?.[lang]?.[step]
-  const prismData: PrismSummary | null = outcome
-    ? (outcome.livePrism ||
-      (outcome.verdict.pass
-        ? (sceneId === 'chai'
-            ? (diagLang?.prism as PrismSummary)
-            : sceneId === 'auto'
-              ? (diagnostics.edgeCases?.autoMeterKn as PrismSummary)
-              : (diagnostics.edgeCases?.pharmacyFeverHi as PrismSummary))
-        : (sceneId === 'chai'
-            ? (diagnostics.edgeCases?.coffeeMistake as PrismSummary)
-            : (diagnostics.edgeCases?.autoOverpayTrap as PrismSummary))))
-    : null
+  const prismData = outcome?.livePrism
+  const intent = (prismData?.topIntent || prismData?.intent)?.replaceAll('_', ' ')
+  const recognise = outcome?.liveData
+  const canEdit = Boolean(recognise && outcome?.text)
+  const editTranscript = (text: string) => {
+    onRetryTurn()
+    setTypedReply(text)
+    setTypingOpen(true)
+  }
 
   const cultureTip = sceneId === 'chai'
     ? (diagLang?.culturalNote as string | undefined)
@@ -252,12 +277,12 @@ export const SceneDock: React.FC<SceneDockProps> = ({
     const passMap: Record<SceneId, string[]> = {
       chai: ['CUTTING ORDERED', 'LESS SUGAR · ✓', 'SERVED · ₹10'],
       auto: ['METER ASKED', 'METER ON · ₹30', 'METRO DROP · ✓'],
-      pharmacy: ['PARACETAMOL · ✓', 'DOSAGE CHECKED', 'GST BILL · ₹32']
+      pharmacy: ['REQUEST HEARD', 'TIMING REPEATED', 'GST BILL · ₹32']
     }
     const wrongMap: Record<SceneId, string[]> = {
       chai: ['CHECK ORDER', 'LESS SUGAR?', 'ASK THE PRICE'],
       auto: ['HOLD FIRM · METER', 'METER ONLY', 'CONFIRM METRO'],
-      pharmacy: ['CHECK MEDICINE', 'AFTER FOOD ONLY', 'ASK FOR BILL']
+      pharmacy: ['ASK AGAIN', 'LISTEN AGAIN', 'ASK FOR BILL']
     }
     return (outcome.verdict.pass ? passMap : wrongMap)[sceneId]?.[step] || (outcome.verdict.pass ? 'VERIFIED' : 'TRY AGAIN')
   })()
@@ -271,7 +296,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
       <div className="dock-left">
         <div className="dock-kicker-row">
           <span className="dock-kicker">{kickerMap[sceneId]}</span>
-          <div className="scene-progress" aria-label={`Scene ${activeBarIdx + 1} of 3, turn ${step + 1} of 3`}>
+          <div className="scene-progress" role="img" aria-label={`Scene ${activeBarIdx + 1} of 3, turn ${step + 1} of 3`}>
             {[0, 1, 2].map(i => (
               <span
                 key={i}
@@ -282,7 +307,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
           </div>
         </div>
 
-        <h1 id="title" className="dock-heading" tabIndex={-1}>
+        <h1 ref={titleRef} id="title" className="dock-heading" tabIndex={-1}>
           {finished ? (
             <>
               {meta.finishTitle}
@@ -296,6 +321,9 @@ export const SceneDock: React.FC<SceneDockProps> = ({
           )}
         </h1>
 
+        {sceneId === 'pharmacy' && (
+          <p className="dock-hint-sub">Language practice only. Ask a pharmacist about your medicine.</p>
+        )}
         {nonEnglishGoal && !finished && (
           <p className="dock-hint-sub" lang={tag(hints)}>{nonEnglishGoal}</p>
         )}
@@ -370,6 +398,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                     title={isSelected ? 'Tap again or press Enter to send this reply' : 'Select this phrase'}
                     onClick={() => handleOptionClick(idx)}
                     onKeyDown={e => handleOptionKeyDown(e, idx)}
+                    tabIndex={isSelected ? 0 : -1}
                     disabled={busy}
                   >
                     <span className="col-num">{opt.numberLabel}</span>
@@ -389,6 +418,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   id="input"
                   type="text"
                   maxLength={200}
+                  dir="auto"
                   autoComplete="off"
                   placeholder={`Type in ${languages[lang][0]} or Romanized (e.g. ${row.phonetic})`}
                   value={typedReply}
@@ -413,7 +443,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
               <span className={`editorial-stamp ${outcome.verdict.pass ? 'is-pass' : 'is-wrong'}`}>
                 {stampLabel}
               </span>
-              <h2 id="outcome" className="outcome-title" tabIndex={-1}>
+              <h2 ref={outcomeRef} id="outcome" className="outcome-title" tabIndex={-1}>
                 {outcome.verdict.pass ? row.english : 'Try it another way'}
               </h2>
               <span className="outcome-model" lang={tag(lang)}>
@@ -423,74 +453,80 @@ export const SceneDock: React.FC<SceneDockProps> = ({
 
             <p id="feedback" className="outcome-feedback">{outcome.verdict.feedback}</p>
 
-            {outcome.liveData && (
-              <div className="telemetry-strip">
-                {outcome.liveData.vendorReply && (
-                  <div>
-                    <strong>{outcome.liveData.vendorReply.vendor}:</strong> “{outcome.liveData.vendorReply.reply}”
-                    {outcome.liveData.vendorReply.gloss ? ` — ${outcome.liveData.vendorReply.gloss}` : ''}
-                  </div>
-                )}
-                {(outcome.liveData.saaras || outcome.liveData.dictate) && (
-                  <div className="telemetry-asr-row">
-                    {outcome.liveData.saaras && (
-                      <span>Saaras: <code>{outcome.liveData.saaras.text}</code> ({outcome.liveData.saaras.scriptCode || 'auto'})</span>
-                    )}
-                    {outcome.liveData.dictate && (
-                      <span>Dictate: <code>{outcome.liveData.dictate.text}</code> ({outcome.liveData.dictate.scriptCode || 'ok'})</span>
-                    )}
-                  </div>
-                )}
-                {outcome.liveData.timingsMs && (
-                  <div className="telemetry-ms">
-                    Live pipeline · Total {outcome.liveData.timingsMs.total || 0} ms
-                    {outcome.liveData.timingsMs.saaras ? ` · Saaras ${outcome.liveData.timingsMs.saaras} ms` : ''}
-                    {outcome.liveData.timingsMs.prism ? ` · Prism ${outcome.liveData.timingsMs.prism} ms` : ''}
-                    {outcome.liveData.timingsMs.tts ? ` · TTS ${outcome.liveData.timingsMs.tts} ms` : ''}
-                  </div>
-                )}
-              </div>
+            <p className="reply-source">
+              <strong>{recognise ? 'Heard' : 'Your reply'}</strong>{' '}
+              <bdi lang={tag(lang)}>{outcome.text}</bdi>
+              {outcome.verdict.style === 'example' && ' · Checked against saved phrases'}
+            </p>
+            {recognise?.transcriptsDiffer && (
+              <p className="outcome-feedback">The two transcripts differ. Check the words above or edit them before trying again.</p>
             )}
-
-            {prismData && (
-              <div className="prism-inline">
-                <span>
-                  {outcome.livePrism ? 'Live Prism: ' : 'Prism check: '}
-                  <strong>{Math.round((prismData.confidence ?? 0.92) * 100)}%</strong>{' '}
-                  <code>{prismData.topIntent || prismData.intent}</code> · Politeness{' '}
-                  <strong>{prismData.politenessScore ? `${prismData.politenessScore}/5` : 'polite'}</strong>
-                  {outcome.simpleLatencyMs ? ` · ${outcome.simpleLatencyMs} ms` : ''}
-                </span>
-                {cultureTip && <span className="culture-inline"> · {cultureTip}</span>}
-              </div>
+            {prismData && intent && (
+              <p className="prism-inline">
+                Prism read this as <strong>{intent}</strong>
+                {typeof prismData.confidence === 'number' && <> · {Math.round(prismData.confidence * 100)}% confidence</>}
+                {typeof prismData.politenessScore === 'number' && <> · Politeness {prismData.politenessScore}/5</>}
+              </p>
             )}
+            {cultureTip && <p className="culture-inline">{cultureTip}</p>}
 
-            <details className="diag-details">
-              <summary>Transcript vs. Intent Diagnostic (Saaras · Dictate · Text-LID · Prism)</summary>
-              <div className="diag-content">
-                <p>
-                  <strong>Saaras raw ASR:</strong>{' '}
-                  {outcome.liveData?.saaras?.text || exampleCheck?.heard || row.model}
-                </p>
-                {Boolean(outcome.liveData?.dictate?.text || (sceneId === 'chai' && step === 0 && diagLang?.dictateHeard)) && (
-                  <p>
-                    <strong>Dictate (street vocab):</strong>{' '}
-                    {outcome.liveData?.dictate?.text || String(diagLang?.dictateHeard || '')}
-                  </p>
-                )}
-                <p>
-                  <strong>Spoken cue:</strong> {row.phonetic}
-                </p>
-              </div>
-            </details>
+            {recognise && (
+              <details className="diag-details">
+                <summary>Compare transcripts and timings</summary>
+                <div className="diag-content">
+                  {([['Saaras', recognise.saaras], ['Dictate', recognise.dictate]] as const).map(([name, item]) => {
+                    if (!item?.text) return null
+                    return (
+                      <div key={name}>
+                        <strong>{name}</strong>{' '}
+                        <bdi lang={item.languageCode || tag(lang)}>{item.text}</bdi>
+                        {item.scriptCode && <> · {item.scriptCode}</>}
+                        {typeof item.latencyMs === 'number' && <> · {item.latencyMs} ms</>}
+                        {item.text !== outcome.text && (
+                          <button type="button" className="btn-ghost-link" onClick={() => editTranscript(item.text)}>
+                            Use this transcript
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })}
+                  {recognise.timingsMs?.total != null && (
+                    <p className="telemetry-ms">
+                      Server time {recognise.timingsMs.total} ms
+                      {recognise.timingsMs.coach ? ` · Coach ${recognise.timingsMs.coach} ms` : ''}
+                      {recognise.timingsMs.prism ? ` · Prism ${recognise.timingsMs.prism} ms` : ''}
+                      {recognise.timingsMs.tts ? ` · Voice ${recognise.timingsMs.tts} ms` : ''}
+                    </p>
+                  )}
+                </div>
+              </details>
+            )}
+            {!recognise && outcome.simpleLatencyMs != null && (
+              <span className="telemetry-ms">Live check in {outcome.simpleLatencyMs} ms</span>
+            )}
 
             <div className="outcome-actions">
               {outcome.verdict.pass && (
-                <button type="button" id="next" className="btn-primary-arch btn-compact" onClick={onNextTurn}>
+                <button type="button" id="next" className="btn-primary-arch btn-compact" onClick={() => {
+                  focusNext.current = true
+                  setTypingOpen(false)
+                  setTypedReply('')
+                  onNextTurn()
+                }}>
                   {step === 2 ? meta.finishAction : 'Next step →'}
                 </button>
               )}
-              <button type="button" id="retry" className="btn-secondary-arch btn-compact" onClick={onRetryTurn}>
+              {canEdit && (
+                <button type="button" id="editTranscript" className="btn-secondary-arch btn-compact" onClick={() => editTranscript(outcome.text)}>
+                  Edit transcript
+                </button>
+              )}
+              <button type="button" id="retry" className="btn-secondary-arch btn-compact" onClick={() => {
+                focusNext.current = true
+                setTypingOpen(false)
+                setTypedReply('')
+                onRetryTurn()
+              }}>
                 Try again
               </button>
               <button type="button" id="example" className="btn-ghost-link" onClick={() => onPlayExample(step)}>
@@ -533,7 +569,10 @@ export const SceneDock: React.FC<SceneDockProps> = ({
               <button type="button" id="nextScene" className="btn-secondary-arch btn-compact" onClick={onNextScene}>
                 Next: {nextSceneMeta.shortName} →
               </button>
-              <button type="button" id="restart" className="btn-ghost-link" onClick={onRestartScene}>
+              <button type="button" id="restart" className="btn-ghost-link" onClick={() => {
+                focusNext.current = true
+                onRestartScene()
+              }}>
                 Play again
               </button>
               <button type="button" id="copy" className="btn-ghost-link" onClick={onCopyResult}>
@@ -590,32 +629,36 @@ export const SceneDock: React.FC<SceneDockProps> = ({
         {/* ACTION BAR: Hold to speak | Save offline pack | 10 Indian languages · By Ibrahim Sultan */}
         <div className="dock-action-bar">
           <div className="action-buttons">
-            <button
-              type="button"
-              id="mic"
-              className={`btn-primary-arch ${isRecording ? 'is-recording' : ''}`}
-              data-live={String(isRecording)}
-              onPointerDown={handleMicDown}
-              onPointerUp={handleMicUp}
-              onPointerCancel={handleMicUp}
-              onClick={handleMicClick}
-              disabled={busy && !isRecording}
-              aria-label={isRecording ? 'Stop recording' : isLiveApi ? 'Hold or click to speak live with Sarvam AI' : 'Hold or click to practise speaking'}
-            >
-              {isRecording ? (
-                <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-                  <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="9" y="3" width="6" height="11" rx="3" />
-                  <path d="M5 11a7 7 0 0 0 14 0" />
-                  <line x1="12" y1="18" x2="12" y2="21.5" />
-                  <line x1="8.5" y1="21.5" x2="15.5" y2="21.5" />
-                </svg>
-              )}
-              <span>{isRecording ? 'Stop listening' : 'Hold to speak'}</span>
-            </button>
+            {!finished && (
+              <button
+                type="button"
+                id="mic"
+                className={`btn-primary-arch ${isRecording ? 'is-recording' : ''}`}
+                data-live={String(isRecording)}
+                onPointerDown={handleMicDown}
+                onPointerUp={handleMicUp}
+                onPointerCancel={handleMicUp}
+                onClick={handleMicClick}
+                disabled={busy && !isRecording}
+                aria-label={isRecording ? 'Stop listening' : micPending ? 'Cancel microphone'
+                  : isLiveApi ? 'Hold to speak or tap to record. Sends your reply to Sarvam.'
+                    : 'Hold to speak or tap to practise on this device.'}
+              >
+                {isRecording ? (
+                  <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+                    <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="9" y="3" width="6" height="11" rx="3" />
+                    <path d="M5 11a7 7 0 0 0 14 0" />
+                    <line x1="12" y1="18" x2="12" y2="21.5" />
+                    <line x1="8.5" y1="21.5" x2="15.5" y2="21.5" />
+                  </svg>
+                )}
+                <span>{isRecording ? 'Stop listening' : micPending ? 'Cancel microphone' : 'Hold to speak'}</span>
+              </button>
+            )}
 
             <button
               type="button"

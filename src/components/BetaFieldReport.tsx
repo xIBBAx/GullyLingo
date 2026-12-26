@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { CinematicStage } from '../stage/CinematicStage'
 import fieldStudy from '../field-study.json'
-import diagnostics from '../diagnostics.json'
 import { buildFieldReportMarkdown } from '../field-report.js'
 
 type ReportFilter = 'all' | 'timing' | 'codemix' | 'transcription' | 'translation'
@@ -90,7 +89,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
     a.download = 'GullyLingo-Sarvam-Beta-Field-Study.json'
     a.click()
     setTimeout(() => URL.revokeObjectURL(u), 15000)
-    setExportStatus('Downloaded GullyLingo-Sarvam-Beta-Field-Study.json (44 evaluated clips, NDA-safe).')
+    setExportStatus('Downloaded the data for all 44 synthetic clips.')
   }
 
   const handleDownloadMarkdown = () => {
@@ -135,10 +134,10 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
           {/* Header row: Title | 44 clips · 10 Indian languages || Download JSON | Download Markdown */}
           <header className="report-top-row">
             <div className="report-title-group">
-              <h1 className="report-title"><em>Beta Field Report</em></h1>
+              <h1 className="report-title" tabIndex={-1}><em>Beta Field Report</em></h1>
               <span className="hairline-v-tall" aria-hidden="true" />
               <span className="report-meta-subtitle">
-                {fieldStudy.summary.totalClipsEvaluated} clips · {fieldStudy.summary.languagesTested} Indian languages
+                {fieldStudy.summary.totalClipsEvaluated} synthetic clips · {fieldStudy.summary.languagesTested} Indian languages
               </span>
             </div>
 
@@ -238,7 +237,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
               {showCodemixChart && (
                 <section className="report-chart-col" aria-labelledby="codemixChartTitle">
                   <h2 id="codemixChartTitle" className="chart-heading"><em>Code-switching and intent</em></h2>
-                  <p className="chart-sub-label">Mean understood score</p>
+                  <p className="chart-sub-label">Mean Prism score on Saaras transcripts</p>
                   <div className="hbar-chart" role="list" aria-label="Mean Sarvam Prism understood score comparison">
                     <div className="hbar-row" role="listitem" aria-label={`Code-switched: ${codemixMean.toFixed(1)}%`}>
                       <span className="hbar-label">Code-switched</span>
@@ -262,7 +261,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                     </div>
                   </div>
                   <p className="chart-footnote">
-                    <em>{codemixIntentMatches}/{fieldStudy.pairs.length} intent match on code-switched prompts.</em>
+                    <em>Prism matched the intended meaning on {codemixIntentMatches} of {fieldStudy.pairs.length} mixed prompts. No human listeners were tested.</em>
                   </p>
                 </section>
               )}
@@ -278,7 +277,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                   <div>
                     <h4>{iss.title}</h4>
                     <p>{iss.impact}</p>
-                    <p className="finding-fix"><strong>Verified workaround:</strong> {iss.workaround}</p>
+                    <p className="finding-fix"><strong>Try this</strong> · {iss.workaround}</p>
                   </div>
                 </article>
               ))}
@@ -289,7 +288,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
           <footer className="report-summary-strip">
             <button type="button" className="summary-pill-col" onClick={() => { setFilter('transcription'); setDetailsOpen(true) }}>
               <em>Transcription</em>
-              <span>Script drift rescued by Dictate</span>
+              <span>Compare two transcripts</span>
             </button>
             <button type="button" className="summary-pill-col" onClick={() => { setFilter('translation'); setDetailsOpen(true) }}>
               <em>Translation</em>
@@ -318,7 +317,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
               <div className="band-head">
                 <div>
                   <h3>10-Language Native vs. Code-Mix Diagnostic Table</h3>
-                  <p className="band-sub">Every row uses verified Sarvam API measurements from <code>src/field-study.json</code>. Highlighted rows show real Saaras script drift rescued by vocabulary-guided Dictate.</p>
+                  <p className="band-sub">Highlighting marks where the first transcript had a different or unknown script. The percentages are Prism estimates for each transcript.</p>
                 </div>
                 <div className="preset-row" role="group" aria-label="Filter by language family">
                   {(['all', 'indo-aryan', 'dravidian'] as const).map(f => (
@@ -346,8 +345,8 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                       <tr key={p.code} className={!p.codemix.saaras.scriptMatch ? 'is-highlight' : ''}>
                         <th scope="row">{p.language} ({p.code})<br /><small>{p.codemixLabel}</small></th>
                         <td>{p.codemix.input}</td>
-                        <td lang={tag(p.code)}>{p.codemix.saaras.transcript} <span className={`inline-tag ${p.codemix.saaras.scriptMatch ? 'is-ok' : 'is-warn'}`}>{p.codemix.saaras.script || 'null'} · {pct1(p.codemix.saaras.understood)}</span></td>
-                        <td lang={tag(p.code)}>{p.codemix.dictate.transcript} <span className="inline-tag is-ok">{p.codemix.dictate.script || 'ok'} · {pct1(p.codemix.dictate.understood)}</span></td>
+                        <td lang={tag(p.code)}>{p.codemix.saaras.transcript} <span className={`inline-tag ${p.codemix.saaras.scriptMatch ? 'is-ok' : 'is-warn'}`}>{p.codemix.saaras.script || 'unknown'} · {pct1(p.codemix.saaras.understood)}</span></td>
+                        <td lang={tag(p.code)}>{p.codemix.dictate.transcript} <span className="inline-tag is-ok">{p.codemix.dictate.script || 'unknown'} · {pct1(p.codemix.dictate.understood)}</span></td>
                         <td>{p.native.paddingPct}% / {p.codemix.paddingPct}%</td>
                         <td>{p.mayuraBackTranslation}</td>
                       </tr>
@@ -363,7 +362,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                     <div>
                       <h4>{iss.title}</h4>
                       <p>{iss.impact}</p>
-                      <p className="finding-fix"><strong>Verified workaround:</strong> {iss.workaround}</p>
+                      <p className="finding-fix"><strong>Try this</strong> · {iss.workaround}</p>
                     </div>
                   </article>
                 ))}
@@ -371,7 +370,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
 
               <div className="report-tools-row">
                 <span className="band-sub">
-                  Verified across all 11 Sarvam AI products · Content Studio dubbing job status: <strong>{diagnostics.contentStudioDub.status}</strong>.
+                  To try a correction yourself, open the Hindi street practice exercise.
                 </span>
                 <div className="outcome-actions">
                   <button type="button" className="btn-secondary-arch btn-xs" onClick={onOpenScanner}>Open Live Menu Scanner</button>

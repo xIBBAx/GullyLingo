@@ -31,7 +31,7 @@
     {
       "id": "odia-lang-code-split",
       "severity": "high",
-      "title": "Odia language-code schema split across endpoints (od-IN vs or-IN)",
+      "title": "Odia needs two language codes",
       "evidence": {
         "endpoint": "/v2/dictate",
         "ttsAcceptedCode": "od-IN",
@@ -40,13 +40,13 @@
         "dictateErrorOnOd": "language_code 'od-IN' is not supported. Use auto, hi-IN, bn-IN, kn-IN, ml-IN, mr-IN, or-IN, pa-IN, ta-IN, te-IN, en-IN, gu-IN, as-IN, ur-IN, ne-IN, kok-IN, ks-IN, sd-IN, sa-IN, sat",
         "dictateRequiredCode": "or-IN"
       },
-      "impact": "Apps calling /text-to-speech or /translate with od-IN crash with HTTP 400 when forwarding the same code to /v2/dictate.",
-      "workaround": "Normalize od-IN -> or-IN strictly for /v2/dictate while keeping od-IN on /text-to-speech, /translate, and /transliterate."
+      "impact": "Dictate returned HTTP 400 when given the Odia code that speech synthesis accepted.",
+      "workaround": "Send or-IN to Dictate. Keep od-IN for speech synthesis and translation."
     },
     {
       "id": "silence-padding-overhead",
       "severity": "medium",
-      "title": "Length-dependent TTS silence padding: 4.0% on 2-clause street sentences vs. up to 58.3% on 3-word Hindi/Malayalam prompts",
+      "title": "A Hindi question had 58.3% quiet time at its edges",
       "evidence": {
         "avgPaddingPctTwoClauseNative": 4,
         "avgPaddingPctTwoClauseCodemix": 4,
@@ -75,13 +75,13 @@
           }
         ]
       },
-      "impact": "Two-clause street utterances (~3-4 s) stay razor-tight (4.0% average padding across all 10 languages), whereas short 3-word Hindi/Malayalam questions spike to 38-58% trailing silence—causing faster Street clips to look longer in raw WAV duration than slower Textbook clips.",
-      "workaround": "Measure and render active speech via a −40 dBFS RMS envelope instead of raw WAV file duration."
+      "impact": "One 2,378 ms Hindi clip had 1,386 ms outside the active span. The six Malayalam samples peaked at 45.3%. Twenty longer phrases averaged 4.0%.",
+      "workaround": "Measure the first and last active windows at −40 dBFS. Keep pauses inside the phrase."
     },
     {
       "id": "script-drift-and-codemix",
       "severity": "high",
-      "title": "Code-mixed Marathi & Bengali script drift in Saaras vs. Dictate rescue (and 'Sugar Comb' hallucination)",
+      "title": "Bengali and Marathi needed a second transcript",
       "evidence": {
         "nativeScriptExactSaaras": "10/10",
         "nativeScriptExactDictate": "10/10",
@@ -92,13 +92,13 @@
         "codemixUnderstoodAvg": 0.827,
         "nativeUnderstoodAvg": 0.811
       },
-      "impact": "Real Indian city speech mixes English nouns into regional syntax; Sarvam's latest TTS actually scored higher round-trip intelligibility on code-mixed street lines (82.7% vs 81.1% native), while Saaras occasionally drifts to Hindi/Latin script on Marathi-Eng and Bengali-Eng.",
-      "workaround": "Run Saaras and vocabulary-assisted Dictate in parallel, highlight script diffs via Text-LID, and score pragmatic intent with Sarvam Prism + 105B."
+      "impact": "Saaras rendered the Bengali line in Latin script and labeled the Marathi line hi-IN. Dictate returned Bengali script and the Marathi spelling जवळ. These are two examples from synthetic speech.",
+      "workaround": "Show the transcripts side by side. Let the learner choose the wording and edit it before submitting."
     },
     {
       "id": "mayura-street-idiom-flips",
       "severity": "medium",
-      "title": "Mayura literal homonym & idiom flips on street fare and pharmacy phrases",
+      "title": "A meter request became a metro instruction",
       "evidence": {
         "cases": [
           "Marathi 'मीटरने चला' (go by meter) -> 'take the metro and stop it near the metro station'",
@@ -107,8 +107,8 @@
           "Gujarati/Bengali/Punjabi 'cutting chai' -> 'give me a cutting' (dropped 'tea')"
         ]
       },
-      "impact": "Raw machine translation can invert an auto fare negotiation or soften a pharmacy dosage confirmation.",
-      "workaround": "Pair Mayura hints with human-reviewed street glosses and Sarvam Prism intent verification."
+      "impact": "In the Marathi and Telugu samples, the English translation changed the request to use a meter into a reference to taking or stopping the metro.",
+      "workaround": "Keep the lesson meaning beside the translation. Ask a fluent speaker to review ambiguous phrases."
     }
   ],
   "pairs": [

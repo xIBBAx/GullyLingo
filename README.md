@@ -22,7 +22,10 @@ I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo for the B
 - **Three scenes** cover a [Mumbai chai stall](https://xibbax.github.io/GullyLingo/), [Bengaluru auto stand](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn) and [fictional pharmacy](https://xibbax.github.io/GullyLingo/?scene=pharmacy). They are speaking exercises. Prices and prescriptions are fictional. Ask a qualified professional for medical advice.
 - **Ten spoken languages** are Hindi, Marathi, Tamil, Kannada, Telugu, Malayalam, Bengali, Gujarati, Punjabi and Odia. Choose hints independently. Native script, Romanized lines and English meanings support different reading levels.
 - **Online** features include microphone feedback, open-ended vendor dialogue, custom speech, uploaded menus and new city drills. Audio, text or an uploaded board is sent to the Worker and relevant Sarvam services. Avoid personal or sensitive information. Limits apply.
-- **Offline** use starts with saving a city in Pocket while connected. Each saved pack includes six phrases with twelve audio clips. The public build has 360 scene clips on demand. Saving one pack does not download the entire library or every video.
+- **Offline** use starts with saving a city in [Pocket](https://xibbax.github.io/GullyLingo/?scene=pocket) while connected. Turn on **Hear both sides** to play the local question, then the reply. Each of six packs contains six exchanges and 12 clips. The full 360-clip scene library streams on demand. Videos stay out of the offline cache.
+- **Speech repair** lets the learner see the exact words the coach received. If the transcriptions differ, choose one or edit it before submitting the correction. Saved-phrase checks display no invented transcript or confidence score.
+
+[Watch a 15-second Hindi voice comparison](https://xibbax.github.io/GullyLingo/practice/voice-lab-hindi.mp4) · [Read the transcript and method](docs/VOICE_LAB_DEMO.md)
 
 ## How the eleven Sarvam products fit together
 
@@ -34,7 +37,9 @@ flowchart TD
   Scene -->|speech| Input["Saaras and Dictate"]
   Input --> Language["Mayura and script detection"]
   Language --> Coach["105B and Prism"]
-  Coach --> Reply["105B Conversations or a scene receipt"]
+  Coach --> Reply["Guided scene acknowledgement"]
+  Scene -->|open chat| Dialogue["105B Conversations or a scene receipt"]
+  Dialogue --> Speech
   Reply --> Speech["Sarvam speech synthesis"]
   Scene -->|menu| Scan["Document AI and Mayura"]
   Scene -->|errand| Drill["Cowork managed agent"]
@@ -49,13 +54,13 @@ flowchart TD
 |---:|---|---|---|---|
 | 1 | **Bulbul** *(Sarvam's latest TTS model)* | `POST /text-to-speech` | Speaks vendor prompts in **Textbook** vs. **Street** prosody deliveries + learner examples across 3 scenes × 10 languages (360 verified WAVs) + live custom A/B bench | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
 | 2 | **Saaras** | `POST /speech-to-text` (`saaras:v4`) | Live learner speech transcription + 30-example Transcript-vs-Intent diagnostic | [server/sarvam.mjs](server/sarvam.mjs), [server/check-examples.mjs](server/check-examples.mjs) |
-| 3 | **Sarvam 105B** | `POST /v2/chat/completions` (`sarvam-105b`) | Pragmatic street coach judging meaning without penalizing accent or script | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
+| 3 | **Sarvam 105B** | `POST /v2/chat/completions` (`sarvam-105b`) | Checks the meaning of a typed or transcribed reply. The coach sees text and does not score pronunciation. | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
 | 4 | **Mayura / Sarvam Translate** | `POST /translate`, `/transliterate`, `/text-lid` | Independent home-language hints (`mayura:v1`), spoken Romanization guides, and automated script-mismatch detection (`Text-LID`) | [server/sarvam.mjs](server/sarvam.mjs), [server/translate.mjs](server/translate.mjs) |
-| 5 | **Sarvam Prism** | `POST /v2/systemone` (`sarvam-prism`) | Model-estimated intent probabilities (`choice`), 5-level street politeness (`score`), comprehension check (`noul`), and disagreement repair cues | [server/sarvam.mjs](server/sarvam.mjs), [src/diagnostics.json](src/diagnostics.json) |
+| 5 | **Sarvam Prism** | `POST /v2/systemone` (`sarvam-prism`) | Model-estimated intent probabilities (`choice`), 5-level street politeness (`score`), comprehension check (`noul`), and confidence for the submitted reply | [server/sarvam.mjs](server/sarvam.mjs), [src/diagnostics.json](src/diagnostics.json) |
 | 6 | **Dictate** | `POST /v2/dictate` (`dictate-v1`) | Scene-specific vocabulary supplies a second transcription for comparison | [server/sarvam.mjs](server/sarvam.mjs), [src/scenes.js](src/scenes.js) |
 | 7 | **Token Factory** | `POST /v2/chat/completions` (`gemma4`), `/v2/embeddings` (`embeddinggemma-2`) | Grounded regional street etiquette notes (`gemma4`) + 768-dim cosine phrase similarity (`embeddinggemma-2`) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
 | 8 | **Document AI** | `POST /doc-ai/v1/job/parse` | Scans street menus, Bengaluru auto tariff cards, and pharmacy slips (plain blocks & HTML tables) into instant playable ordering rounds | [server/sarvam.mjs](server/sarvam.mjs), [src/components/MenuScannerModal.tsx](src/components/MenuScannerModal.tsx) |
-| 9 | **Voice Agents** | Samvaad automated tests | The Hindi role-play uses a simulated conversation with Mohan. Open vendor chat uses 105B Conversations separately. | [Exercise](src/components/PracticeDesk.tsx), [test evidence](docs/STREET_PRACTICE.md) |
+| 9 | **Voice Agents** | Samvaad Tests API · `GET /api/evals/v1/…/test-suites/…/runs/…/test-cases/…` | Imports a completed Hindi simulation and checks the corrected bill against the actual turns before release. The browser replays reviewed excerpts. | [API client](server/voice-agent.mjs), [exercise](src/components/PracticeDesk.tsx), [evidence](docs/STREET_PRACTICE.md) |
 | 10 | **Content Studio** | Dubbing jobs, audio export | Play the original Hindi invitation and the completed Tamil audio side by side. | [Dubbing client](server/sarvam.mjs), [export](public/practice/chai-dub-ta.wav) |
 | 11 | **Cowork** | Managed Agents conversations and streamed responses | A deployed agent turns a city, language and errand into three spoken steps. Chennai and Bengaluru examples are included. | [Live route](worker/index.mjs), [practice](src/components/CityPractice.tsx) |
 
@@ -63,11 +68,17 @@ flowchart TD
 
 - **Timing.** Twenty longer prompts averaged 4.0% padding around the active speech span. The six short Hindi takes ranged from 10.9% to 58.3%. One 2,378 ms clip contained only 992 ms between the first and last active windows. The app separates duration from this speech span.
 - **Code-switching.** In ten paired examples, average Prism understanding scores after Saaras were 82.7% for mixed-language phrases and 81.1% for native script. These are model scores on synthetic samples. They do not measure human comprehension.
-- **Repair.** A Gujarati tea request came back in Devanagari through Saaras. Vocabulary-assisted Dictate returned Gujarati. Comparing scripts and intent provides more useful feedback than a transcript match alone.
+- **Repair.** In the mixed Bengali sample, Saaras returned a Latin-script transcript containing “Sugar Comb”. Dictate used Bengali script, but still needed review. The app shows both versions and lets the learner fix either one.
 - **Translation.** Some meter requests came back as references to the metro. The lesson keeps its own English meaning beside the translation.
 - **Odia.** Speech and translation use the language code `od-IN`. Dictate uses `or-IN`.
 
-### Measured API latencies (local Windows development machine, Dec 25–26, 2026)
+### What one live turn looked like
+
+On 26 December I fed the Hindi example “एक कटिंग चाय प्लीज़।” into Chromium through a simulated microphone. Both live recognizers returned the same phrase. The earlier free-form acknowledgement added a sugar preference before the customer had chosen one. The [guided branch](src/vendor-dialogue.js) now takes its response from the current scene after the coach accepts the reply. Mohan said “जी, एक कटिंग।” The next turn asks about sugar.
+
+That request took 3,711 ms from the browser, including 2,859 ms at the deployed Worker. The coach result was cached. These figures describe one synthetic test. Accent coverage, background noise and real-world comprehension need separate testing.
+
+### Earlier API samples (local Windows development machine, Dec 25–26, 2026)
 
 | Product / Route | Observed Round-Trip Latency |
 |---|---|
@@ -78,7 +89,7 @@ flowchart TD
 | Dictate (`/v2/dictate`, 1.8–2.3 s WAV with custom vocabulary) | `596–610 ms` |
 | Mayura (`/transliterate` & `/text-lid`) | `882–1,005 ms` |
 | Token Factory (`gemma4` etiquette / `embeddinggemma-2` 768-dim) | `400 ms` |
-| Voice Agents (`sarvam-105b-conversations` vendor turn) | `103–177 ms` |
+| Open vendor dialogue (`sarvam-105b-conversations`) | `103–177 ms` |
 | Document AI (`/doc-ai/v1/job/parse`, submit + poll + results) | `2,517–2,593 ms` |
 | Cowork / Managed Agents (`sarvamclaw /v1/responses`, 3-step Bengaluru Kannada drill) | `~4,000 ms` (cached: `1 ms`) |
 

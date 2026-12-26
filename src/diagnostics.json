@@ -519,7 +519,9 @@
         "english": "Two cutting chais. How much sugar should I add?",
         "roman": "Theek hai ji, do cutting chai. Cheeni kitni daaloon?",
         "ms": 3287,
-        "sha256": "260494bf82ff781ad413174d97971ece1ac315bd247fd2f6b2e036f119786fe4"
+        "sha256": "260494bf82ff781ad413174d97971ece1ac315bd247fd2f6b2e036f119786fe4",
+        "role": "assistant",
+        "sourceTurn": 3
       },
       {
         "key": "change",
@@ -527,7 +529,9 @@
         "english": "Actually, just one. Less sugar.",
         "roman": "Arey haan, ek hi kar dijiye, cheeni kam.",
         "ms": 3287,
-        "sha256": "a2623b076676dfb6b87e071ba63b0d81dbe302577b02c9b86b134a58bf2bd22e"
+        "sha256": "a2623b076676dfb6b87e071ba63b0d81dbe302577b02c9b86b134a58bf2bd22e",
+        "role": "user",
+        "sourceTurn": 4
       },
       {
         "key": "confirm",
@@ -535,7 +539,9 @@
         "english": "Got it. One cutting chai with less sugar.",
         "roman": "Achchha, matlab ek cutting chai aur cheeni kam. Theek hai ji.",
         "ms": 4056,
-        "sha256": "d7bfead03c1258a17ab068efe75306773e8ffc95be767e78baf2cf5f975306a4"
+        "sha256": "d7bfead03c1258a17ab068efe75306773e8ffc95be767e78baf2cf5f975306a4",
+        "role": "assistant",
+        "sourceTurn": 5
       },
       {
         "key": "total",
@@ -543,9 +549,32 @@
         "english": "One cutting chai comes to ten rupees.",
         "roman": "Ek cutting chai ke das rupaye hue.",
         "ms": 2440,
-        "sha256": "b0c228f090aad2252cb67ca760b0fadf3faec6f0649d022222f20a9608228b76"
+        "sha256": "b0c228f090aad2252cb67ca760b0fadf3faec6f0649d022222f20a9608228b76",
+        "role": "assistant",
+        "sourceTurn": 7
       }
-    ]
+    ],
+    "testsApi": {
+      "appVersion": 1,
+      "scope": "test_case",
+      "reportedChecks": 1,
+      "ungradedChecks": 2,
+      "order": {
+        "key": "order",
+        "role": "user",
+        "text": "भैया दो कटिंग चाय देना",
+        "sourceTurn": 2
+      },
+      "bill": {
+        "key": "bill",
+        "role": "user",
+        "text": "हाँ बिल्कुल सही कुल कितने रुपये हुए",
+        "sourceTurn": 6
+      },
+      "originalCups": 2,
+      "correctedCups": 1,
+      "totalRupees": 10
+    }
   },
   "coworkCoach": {
     "agentName": "gullylingo-street-coach",

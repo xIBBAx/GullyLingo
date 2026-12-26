@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import type { SceneAnimState, SceneRendererKind, StageControllerHandle, StageWorldId } from '../types/gullylingo'
 import { getSceneMedia, resolveVideoPlate } from '../media/sceneMediaManifest'
 import type { LivingSceneEngine } from './pixiSceneEngine'
-import { createCanvas2dSceneEngine } from './canvas2dSceneEngine'
 
 interface CinematicStageProps {
   sceneId: StageWorldId
@@ -17,6 +16,14 @@ interface CinematicStageProps {
   onToggleAudio?: () => void
   onStageHandle?: (handle: StageControllerHandle | null) => void
   headerOverlay?: React.ReactNode
+}
+
+function releaseVideo(video: HTMLVideoElement | null) {
+  // StrictMode can run cleanup while a video is still on screen.
+  if (!video || video.isConnected) return
+  video.pause()
+  video.removeAttribute('src')
+  video.load()
 }
 
 function prefersReducedMotionNow(): boolean {
@@ -66,7 +73,8 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   const [userPaused, setUserPaused] = useState<boolean>(false)
   const [baseVideoReady, setBaseVideoReady] = useState<boolean>(false)
   const [reactionVideoReady, setReactionVideoReady] = useState<boolean>(false)
-  const [videoFailed, setVideoFailed] = useState<boolean>(false)
+  const [online, setOnline] = useState(() => navigator.onLine)
+  const [failedPlate, setFailedPlate] = useState('')
   const [rendererKind, setRendererKind] = useState<SceneRendererKind>('poster')
 
   const effectiveReduced = systemReduced || userPaused
@@ -74,7 +82,10 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   const forceCanvas2D = forceCanvas2DFromQuery()
 
   // Mode A dual-layer plates: stable base idle loop + zero-flicker reaction overlay when state has a dedicated clip
-  const videoEligible = !videoFailed && !systemReduced && !saveData && !forceCanvas2D
+  const stillOnly = systemReduced || saveData || !online
+  const plateKey = sceneId + (isMobile ? '-mobile' : '-desktop')
+  const videoFailed = failedPlate === plateKey
+  const videoEligible = !stillOnly && !videoFailed && !forceCanvas2D
   const basePlate = videoEligible ? resolveVideoPlate(entry, 'idle', isMobile) : null
   const targetPlate = videoEligible ? resolveVideoPlate(entry, animState, isMobile) : null
   const baseSrcKey = basePlate ? (basePlate.webm || basePlate.mp4 || '') : ''
@@ -90,7 +101,6 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     const v = baseVideoRef.current
     setBaseVideoReady(Boolean(v && v.readyState >= 2))
     setReactionVideoReady(false)
-    setVideoFailed(false)
   }, [sceneId, baseSrcKey])
 
   // Reset reaction readiness only when reaction plate URL changes
@@ -100,6 +110,12 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
 
   // Track viewport breakpoint, stage box size, and reduced-motion live changes
   useEffect(() => {
+    const onNetwork = () => {
+      setOnline(navigator.onLine)
+      if (navigator.onLine) setFailedPlate('')
+    }
+    window.addEventListener('online', onNetwork)
+    window.addEventListener('offline', onNetwork)
     const mqMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const onMotionChange = (e: MediaQueryListEvent) => setSystemReduced(e.matches)
     mqMotion.addEventListener('change', onMotionChange)
@@ -123,6 +139,8 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     }
 
     return () => {
+      window.removeEventListener('online', onNetwork)
+      window.removeEventListener('offline', onNetwork)
       mqMotion.removeEventListener('change', onMotionChange)
       window.removeEventListener('resize', onResize)
       ro?.disconnect()
@@ -130,7 +148,9 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   }, [sceneId])
 
   // Mount GPU-accelerated PixiJS v8 engine (or Canvas 2D fallback) ONLY when Mode A video is ineligible or failed
-  const needModeB = !basePlate || videoFailed || forceCanvas2D || systemReduced
+  const needModeB = !stillOnly && !basePlate
+  const currentState = useRef({ animState, step, effectiveReduced })
+  currentState.current = { animState, step, effectiveReduced }
   useEffect(() => {
     const host = canvasHostRef.current
     if (!host || !needModeB) return
@@ -139,21 +159,22 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
 
     async function bootEngine() {
       const mobileNow = window.innerWidth <= 820
-      const wantCanvas2d = forceCanvas2DFromQuery()
-      try {
-        if (!wantCanvas2d) {
+      if (!forceCanvas2D) {
+        try {
           const { createPixiSceneEngine } = await import('./pixiSceneEngine')
           if (cancelled) return
-          localEngine = await createPixiSceneEngine(host!, entry, effectiveReduced, mobileNow)
-        } else {
-          localEngine = await createCanvas2dSceneEngine(host!, entry, effectiveReduced, mobileNow)
-        }
-      } catch {
-        if (cancelled) return
-        try {
-          localEngine = await createCanvas2dSceneEngine(host!, entry, effectiveReduced, mobileNow)
+          localEngine = await createPixiSceneEngine(host!, entry, currentState.current.effectiveReduced, mobileNow)
         } catch {
-          localEngine = null
+          // A blocked WebGL context can still use the original Canvas 2D stage.
+        }
+      }
+      if (!localEngine && !cancelled) {
+        try {
+          const { createCanvas2dSceneEngine } = await import('./canvas2dSceneEngine')
+          if (cancelled) return
+          localEngine = await createCanvas2dSceneEngine(host!, entry, currentState.current.effectiveReduced, mobileNow)
+        } catch {
+          // Keep the optimized picture visible when neither renderer is available.
         }
       }
 
@@ -163,7 +184,8 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
       }
       engineRef.current = localEngine
       if (localEngine) {
-        localEngine.setAnimState(animState, step)
+        localEngine.setAnimState(currentState.current.animState, currentState.current.step)
+        localEngine.setPaused(document.hidden || currentState.current.effectiveReduced)
         if (usingVideoRef.current) {
           localEngine.setPaused(true)
           setRendererKind('video')
@@ -200,25 +222,16 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     engineRef.current?.setAnimState(animState, step)
   }, [animState, step])
 
-  // Sync reduced-motion / pause toggle & Mode A video pause/resume
   useEffect(() => {
     engineRef.current?.setReducedMotion(effectiveReduced)
-    const vids = [baseVideoRef.current, reactionVideoRef.current]
-    for (const vid of vids) {
-      if (!vid) continue
-      if (effectiveReduced) vid.pause()
-      else if (basePlate && !document.hidden) {
-        vid.play().catch(() => {})
-      }
-    }
-  }, [effectiveReduced, basePlate, reactionPlate])
+  }, [effectiveReduced])
 
   // Pause both video & GPU loop when page hidden or video takes over
   useEffect(() => {
     const syncActive = () => {
       const hidden = document.hidden
       const activeVideo = Boolean(basePlate && baseVideoReady && !videoFailed && !systemReduced)
-      engineRef.current?.setPaused(hidden || activeVideo)
+      engineRef.current?.setPaused(hidden || activeVideo || effectiveReduced)
       setRendererKind(activeVideo ? 'video' : (engineRef.current?.kind || 'poster'))
       const vids = [baseVideoRef.current, reactionVideoRef.current]
       for (const vid of vids) {
@@ -232,29 +245,16 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     return () => document.removeEventListener('visibilitychange', syncActive)
   }, [basePlate, baseVideoReady, videoFailed, systemReduced, effectiveReduced, reactionPlate])
 
-  // Cleanly detach reaction video bytes whenever the reaction clip unmounts or swaps (prevents stale HTTP/1.1 range sockets)
+  // A keyed video must release its network stream without reloading child sources.
   useEffect(() => {
-    const vid = reactionVideoRef.current
-    return () => {
-      if (vid) {
-        vid.pause()
-        vid.removeAttribute('src')
-        vid.load()
-      }
-    }
-  }, [sceneId, targetSrcKey])
+    const video = baseVideoRef.current
+    return () => releaseVideo(video)
+  }, [baseSrcKey])
 
-  // Cleanly detach base video element bytes on unmount / scene switch
   useEffect(() => {
-    const vid = baseVideoRef.current
-    return () => {
-      if (vid) {
-        vid.pause()
-        vid.removeAttribute('src')
-        vid.load()
-      }
-    }
-  }, [sceneId, baseSrcKey])
+    const video = reactionVideoRef.current
+    return () => releaseVideo(video)
+  }, [targetSrcKey])
 
   // Pointer parallax & optional safe DeviceOrientation tilt (Mode B)
   useEffect(() => {
@@ -309,7 +309,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
           ctx.drawImage(activeVid, (destW - w) * ox, (destH - h) * oy, w, h)
         } else if (engineRef.current) {
           engineRef.current.paintToCanvas(ctx, destW, destH)
-        } else if (posterImgRef.current && posterImgRef.current.complete) {
+        } else if (posterImgRef.current?.complete && posterImgRef.current.naturalWidth > 0) {
           const img = posterImgRef.current
           const [ox, oy] = entry.videoObjectPos.desktop
           const scale = Math.max(destW / img.naturalWidth, destH / img.naturalHeight)
@@ -380,16 +380,15 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     const left = (sw - dispW) * ox
     const top = (sh - dispH) * oy
 
-    const mw = Math.max(46, anchor.width * dispW)
-    const mh = Math.max(18, anchor.height * dispH)
+    const mw = Math.max(58, anchor.width * dispW)
+    const mh = Math.max(21, anchor.height * dispH)
     const cx = left + anchor.x * dispW
     const cy = top + anchor.y * dispH
     return {
       left: Math.round(cx - mw * 0.5),
       top: Math.round(cy - mh * 0.5),
       width: Math.round(mw),
-      height: Math.round(mh),
-      fontSize: Math.max(10, Math.min(Math.round(mh * 0.62), Math.round(mw * 0.22)))
+      height: Math.round(mh)
     }
   }, [sceneId, entry, stageSize, usingVideo, basePlate, isMobile, rendererKind, posterAsset])
 
@@ -443,25 +442,22 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
           preload="auto"
           width={basePlate.width}
           height={basePlate.height}
-          poster={posterAsset.webp}
+          src={baseSrcKey}
           aria-hidden="true"
           onLoadedData={() => {
             setBaseVideoReady(true)
             const v = baseVideoRef.current
             if (v && !effectiveReduced && !document.hidden) {
-              v.play().catch(() => setVideoFailed(true))
+              v.play().catch(() => { /* Keep the first frame if autoplay is blocked. */ })
             }
           }}
           onCanPlay={() => setBaseVideoReady(true)}
           onPlaying={() => setBaseVideoReady(true)}
           onError={() => {
             setBaseVideoReady(false)
-            setVideoFailed(true)
+            setFailedPlate(plateKey)
           }}
-        >
-          {basePlate.webm && <source src={basePlate.webm} type="video/webm" />}
-          {basePlate.mp4 && <source src={basePlate.mp4} type="video/mp4" />}
-        </video>
+        />
       )}
 
       {/* Mode A Reaction Layer: Crossfades smoothly on top of base video once decoded (listening / speaking / wrong / success) */}
@@ -473,6 +469,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
           muted
           playsInline
           autoPlay={!effectiveReduced}
+          src={targetSrcKey}
           loop={reactionPlate.loop}
           preload="auto"
           width={reactionPlate.width}
@@ -488,10 +485,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
           onError={() => {
             setReactionVideoReady(false)
           }}
-        >
-          {reactionPlate.webm && <source src={reactionPlate.webm} type="video/webm" />}
-          {reactionPlate.mp4 && <source src={reactionPlate.mp4} type="video/mp4" />}
-        </video>
+        />
       )}
 
       {/* Mode-A & Mode-B Synchronized Diegetic Overlay: Bengaluru Auto Digital Fare Meter LCD */}
@@ -502,12 +496,10 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
             left: `${meterBox.left}px`,
             top: `${meterBox.top}px`,
             width: `${meterBox.width}px`,
-            height: `${meterBox.height}px`,
-            fontSize: `${meterBox.fontSize}px`
+            height: `${meterBox.height}px`
           }}
           aria-hidden="true"
         >
-          <span className="meter-led-dot" />
           <span className="meter-digits">{autoMeterValue}</span>
         </div>
       )}
@@ -519,8 +511,8 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
           role="status"
           aria-live="polite"
         >
-          <span className="slip-brand">{pharmacyBillReady ? 'MEERA MEDICALS' : 'DOSAGE VERIFIED'}</span>
-          <span className="slip-detail">{pharmacyBillReady ? 'Paid · GST Bill ₹32' : '1-0-1 · After food'}</span>
+          <span className="slip-brand">{pharmacyBillReady ? 'MEERA MEDICALS' : 'PRACTICE DIALOGUE'}</span>
+          <span className="slip-detail">{pharmacyBillReady ? 'Paid · GST Bill ₹32' : 'Timing repeated'}</span>
         </div>
       )}
 
@@ -536,7 +528,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
           type="button"
           className={`cinema-subtitle ${isPlayingAudio ? 'is-speaking' : ''}`}
           onClick={onToggleAudio}
-          aria-label={isPlayingAudio ? `Stop ${subtitleSpeaker} voice` : `Play ${subtitleSpeaker}: ${subtitleText}`}
+          aria-label={`${subtitleSpeaker}: “${subtitleText}” · ${isPlayingAudio ? 'Stop' : 'Play'} voice`}
         >
           <span className="subtitle-icon" aria-hidden="true">
             {isPlayingAudio ? (
@@ -560,6 +552,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
       <button
         type="button"
         className="stage-motion-toggle"
+        hidden={stillOnly}
         onClick={() => setUserPaused(p => !p)}
         aria-label={effectiveReduced ? 'Resume scene animation' : 'Pause scene animation'}
         title={effectiveReduced ? 'Resume scene animation' : 'Pause scene animation'}

@@ -142,15 +142,20 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ open, isLive, onClose })
       </div>
       <div className="dialog-body">
         <p>
-          Step into three everyday Indian street scenes—Mumbai Chai Stall, Bengaluru Auto Stand, and Neighborhood Pharmacy—across 10 Indian languages.
+          Try a tea order, a metered ride or a pharmacy conversation in any of ten languages.
+          The prices and pharmacy instructions are fictional examples for language practice.
         </p>
         <p>
-          Toggle <strong>Textbook</strong> and <strong>Street</strong> to hear two deliveries from Sarvam’s latest TTS model, select a phrase or hold the microphone button to answer aloud, or open <strong>Voice Lab</strong> for live PCM waveforms, the 44-clip Beta Field Report, Document AI menu scanner, and live vendor chat.
+          Play <strong>Textbook</strong> and <strong>Street</strong> to hear the same line two ways.
+          Select a phrase, then select it again to reply. You can also type, hold the microphone or tap it to start and stop.
         </p>
         <p>
           {isLive
-            ? 'Live Sarvam API is connected: voice turns run through our rate-limited proxy across Saaras, Dictate, Text-LID, Sarvam Prism, Sarvam 105B, Voice Agents, and Cowork Managed Agents—falling back seamlessly to 360 verified offline clips if disconnected.'
-            : 'Offline pack active: all 360 verified Sarvam recordings, pre-scanned Document AI boards, and 6 city Pocket Survival Kits work with zero network signal.'}
+            ? 'Live replies go to Sarvam for transcription and coaching. Record up to ten seconds. Voice Lab lets you compare your own phrase and practise a conversation.'
+            : 'Live coaching is unavailable. You can practise with text or listen back to your recording on this device.'}
+        </p>
+        <p>
+          While online, save a city in <strong>Pocket</strong>. Each saved pack has six exchanges and twelve clips. Turn on <strong>Hear both sides</strong> to play the question first.
         </p>
         <button type="button" id="gotit" className="btn-primary-arch" onClick={onClose}>
           Continue

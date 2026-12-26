@@ -237,9 +237,9 @@ export async function createPixiSceneEngine(
     meterText = new Text({
       text: '₹ 00.00',
       style: new TextStyle({
-        fontFamily: '"Atkinson Hyperlegible Next", ui-monospace, monospace',
+        fontFamily: '"Atkinson Hyperlegible Next", system-ui, sans-serif',
         fontSize: 13,
-        fontWeight: '600',
+        fontWeight: '700',
         fill: '#F3D89A',
         letterSpacing: 0.5
       })
@@ -253,7 +253,7 @@ export async function createPixiSceneEngine(
       style: new TextStyle({
         fontFamily: '"Atkinson Hyperlegible Next", sans-serif',
         fontSize: 11,
-        fontWeight: '600',
+        fontWeight: '700',
         fill: '#244634',
         lineHeight: 15
       })

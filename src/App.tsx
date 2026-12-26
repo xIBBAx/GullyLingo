@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CinematicStage } from './stage/CinematicStage'
 import { SceneDock } from './components/SceneDock'
-import { countCachedUrls, saveCityPackOffline, type BeforeInstallPromptEvent } from './components/pocketOffline'
+import { countCachedUrls, preferredCity, saveCityPackOffline, type BeforeInstallPromptEvent } from './components/pocketOffline'
 import { HelpDialog, LanguageDialog } from './components/Dialogs'
 import { MenuScannerModal } from './components/MenuScannerModal'
 
@@ -14,7 +14,6 @@ import { SCENES, SCENE_IDS, getScene } from './scenes.js'
 import { createApiClient, base64WavToBlob } from './api.js'
 import { getPocketPack } from './pocket-packs.js'
 import { getSceneMedia } from './media/sceneMediaManifest'
-import diagnostics from './diagnostics.json'
 import checks from './examples.json'
 import type {
   DeepViewId,
@@ -104,7 +103,11 @@ export const App: React.FC = () => {
   const init = useMemo(() => parseInitialParams(), [])
   const apiRef = useRef(createApiClient())
   const stageHandleRef = useRef<StageControllerHandle | null>(null)
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const tabToFocus = useRef<TopTabId | null>(null)
+  const connectionCheck = useRef(0)
+  const turnVersion = useRef(0)
+  const micRequest = useRef(0)
+  const [micPending, setMicPending] = useState(false)
 
   const [topTab, setTopTab] = useState<TopTabId>(init.topTab)
   const [sceneId, setSceneId] = useState<SceneId>(init.sceneId)
@@ -128,6 +131,7 @@ export const App: React.FC = () => {
   const [scannerModalOpen, setScannerModalOpen] = useState(init.openScanner)
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [packSavedMap, setPackSavedMap] = useState<Record<string, boolean>>({})
+  const [pocketCity, setPocketCity] = useState(() => preferredCity(SCENE_CITY_FOR_PACK[init.sceneId]))
   const [packSavingDock, setPackSavingDock] = useState(false)
   const [hasLocalRecording, setHasLocalRecording] = useState(false)
   const [outcome, setOutcome] = useState<{
@@ -170,26 +174,48 @@ export const App: React.FC = () => {
   const syncUrl = useCallback((nextView: string, nextLang: LangCode, nextHints: HintLangCode) => {
     const u = new URL(location.href)
     u.searchParams.set('scene', nextView)
+    if (nextView !== 'pocket') u.searchParams.delete('city')
     u.searchParams.set('speak', nextLang)
     u.searchParams.set('hints', nextHints)
     history.replaceState(null, '', u)
   }, [])
 
-  // Probe live Cloudflare Worker / local Node server on boot
-  useEffect(() => {
-    let active = true
-    apiRef.current.probe().then(res => {
-      if (!active) return
-      setIsLiveApi(res.ready)
-      setApiModeLabel(res.mode)
-    })
-    return () => { active = false }
+  const checkConnection = useCallback(async () => {
+    const check = ++connectionCheck.current
+    const client = apiRef.current
+    if (navigator.onLine && !client.isLive()) setApiModeLabel('checking')
+    let status = navigator.onLine ? await client.probe() : client.markOffline()
+    if (check !== connectionCheck.current) return
+    // A cold radio or first DNS lookup can outlast the initial probe.
+    // Retry a transport failure once. Respect a deliberate quota response.
+    if (!status.ready && status.mode === 'offline' && status.budgetPct === null && navigator.onLine && !document.hidden) {
+      status = await client.probe(5000)
+      if (check !== connectionCheck.current) return
+    }
+    setIsLiveApi(status.ready)
+    setApiModeLabel(status.mode)
   }, [])
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (!document.hidden && !apiRef.current.isLive()) void checkConnection()
+    }
+    void checkConnection()
+    window.addEventListener('online', checkConnection)
+    window.addEventListener('offline', checkConnection)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      ++connectionCheck.current
+      window.removeEventListener('online', checkConnection)
+      window.removeEventListener('offline', checkConnection)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [checkConnection])
 
   // Register Service Worker & install prompt without eager WAV caching
   useEffect(() => {
-    if ('serviceWorker' in navigator) {
-      const reg = () => navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {})
+    const reg = () => navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {})
+    if (guided && 'serviceWorker' in navigator) {
       if (document.readyState === 'complete') reg()
       else window.addEventListener('load', reg)
     }
@@ -201,6 +227,7 @@ export const App: React.FC = () => {
     window.addEventListener('beforeinstallprompt', onBeforeInstall)
     window.addEventListener('appinstalled', onInstalled)
     return () => {
+      window.removeEventListener('load', reg)
       window.removeEventListener('beforeinstallprompt', onBeforeInstall)
       window.removeEventListener('appinstalled', onInstalled)
     }
@@ -234,10 +261,27 @@ export const App: React.FC = () => {
   }, [])
 
   const stopRecording = useCallback((cancel = false) => {
+    ++micRequest.current
+    setMicPending(false)
     const rec = recorderRef.current
     if (rec && cancel) rec.cancelled = true
     if (rec?.state === 'recording') rec.stop()
   }, [])
+
+  const resetTurn = useCallback(() => {
+    ++turnVersion.current
+    stopAudio()
+    stopRecording(true)
+    if (animResetTimerRef.current) clearTimeout(animResetTimerRef.current)
+    if (localReplyUrlRef.current) URL.revokeObjectURL(localReplyUrlRef.current)
+    localReplyUrlRef.current = null
+    setHasLocalRecording(false)
+    setBusy(false)
+    setIsRecording(false)
+    setOutcome(null)
+    setNotice('')
+    setAnimState('idle')
+  }, [stopAudio, stopRecording])
 
   useEffect(() => {
     const onHidden = () => {
@@ -248,6 +292,7 @@ export const App: React.FC = () => {
     }
     document.addEventListener('visibilitychange', onHidden)
     return () => {
+      ++turnVersion.current
       document.removeEventListener('visibilitychange', onHidden)
       stopAudio()
       stopRecording(true)
@@ -285,7 +330,7 @@ export const App: React.FC = () => {
     return blob
   }, [])
 
-  const playBlobUrl = useCallback(async (blobUrl: string) => {
+  const playBlobUrl = useCallback(async (blobUrl: string, preserveAnim = false) => {
     stopAudio()
     const ticket = audioSeqRef.current
     const p = ensurePlayer()
@@ -298,10 +343,14 @@ export const App: React.FC = () => {
       await p.play()
       if (ticket === audioSeqRef.current) {
         setIsPlayingAudio(true)
-        setAnimState('speaking')
+        if (!preserveAnim) setAnimState('speaking')
         startProgressTicker()
       }
-    } catch {}
+    } catch {
+      if (ticket !== audioSeqRef.current) return
+      stopAudio()
+      setNotice('Tap play to hear it.')
+    }
   }, [stopAudio, startProgressTicker])
 
   const playClip = useCallback(async (
@@ -311,9 +360,10 @@ export const App: React.FC = () => {
     overrideScene: SceneId = sceneId,
     overrideLang: LangCode = lang,
     after?: () => void,
-    preserveAnim = false
+    preserveAnim = false,
+    playbackNote = ''
   ): Promise<ArrayBuffer | undefined> => {
-    if (isRecording || busy) return undefined
+    if (isRecording || busy || micPending) return undefined
     const key = `${overrideScene}/${overrideLang}/${index}/${part}/${style}`
     if (activeClipKeyRef.current === key) {
       stopAudio()
@@ -356,7 +406,7 @@ export const App: React.FC = () => {
       }
       await p.play()
       if (ticket !== audioSeqRef.current) return undefined
-      setNotice('')
+      setNotice(playbackNote)
       setIsPlayingAudio(true)
       if (part !== 'mine' && !preserveAnim) setAnimState('speaking')
       startProgressTicker()
@@ -368,7 +418,7 @@ export const App: React.FC = () => {
       setNotice(err.name === 'NotAllowedError' ? 'Tap play to hear it.' : 'Voice unavailable. Keep playing with text.')
       return undefined
     }
-  }, [step, mode, sceneId, lang, isRecording, busy, stopAudio, fetchAudioBlob, startProgressTicker])
+  }, [step, mode, sceneId, lang, isRecording, busy, micPending, stopAudio, fetchAudioBlob, startProgressTicker])
 
   const presentOutcome = useCallback((
     verdict: VerdictResult,
@@ -378,7 +428,6 @@ export const App: React.FC = () => {
     simpleLatencyMs: number | null = null
   ) => {
     setNotice('')
-    const row = lesson[step]
     const exampleCheck = (checks as Record<string, Array<{ cue: string }>>)?.[lang]?.[step]
     const feedback = sceneId === 'chai' && verdict.style === 'example' && verdict.pass && exampleCheck
       ? exampleCheck.cue
@@ -400,10 +449,11 @@ export const App: React.FC = () => {
     if (verdict.pass && !liveData?.replyAudioBase64) {
       playClip('response', step, 'street', sceneId, lang, undefined, true)
     }
-  }, [lesson, step, lang, sceneId, playClip])
+  }, [step, lang, sceneId, playClip])
 
   const submitReply = useCallback(async (rawText: string, optMeta?: DialogueOption) => {
-    if (busy) return
+    if (busy || isRecording || micPending) return
+    const version = turnVersion.current
     const text = rawText.trim()
     if (!text) {
       setNotice('Add a reply first.')
@@ -433,8 +483,9 @@ export const App: React.FC = () => {
     } catch {
       verdict = sampleAnswer(step, text, lang, sceneId) as VerdictResult | null
     } finally {
-      setBusy(false)
+      if (version === turnVersion.current) setBusy(false)
     }
+    if (version !== turnVersion.current) return
 
     // If an offline user submitted one of the other turn columns (wrong for current step), give helpful coaching!
     if (!verdict && optMeta) {
@@ -448,28 +499,38 @@ export const App: React.FC = () => {
     }
 
     if (!verdict) {
-      setNotice(`Live coach paused—try “${activeRow.phonetic}” or pick a dialogue column.`)
+      setNotice(`Live coach paused. Try “${activeRow.phonetic}” or pick a dialogue column.`)
       return
     }
 
     presentOutcome(verdict, text, livePrism, null, liveMs)
-  }, [busy, stopAudio, isLiveApi, step, lang, sceneId, activeRow, presentOutcome])
+  }, [busy, isRecording, micPending, stopAudio, isLiveApi, step, lang, sceneId, activeRow, presentOutcome])
 
   const startLiveRecording = useCallback(async () => {
-    if (isRecording || busy) return
+    if (isRecording || busy || micPending) return
+    const version = turnVersion.current
+    const request = ++micRequest.current
     stopAudio()
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      setNotice('Microphone unavailable here—select a phrase or tap Type.')
+      setNotice('Microphone unavailable here. Select a phrase or tap Type.')
       return
     }
     let stream: MediaStream | undefined
     let timeoutId: number | undefined
     try {
-      setBusy(true)
+      setMicPending(true)
       setNotice(isLiveApi
-        ? 'Listening… Saaras + Dictate + Prism + Voice Agent will respond live.'
-        : 'Allow microphone for local voice practice.')
+        ? 'Allow the microphone to send this reply to Sarvam for live coaching.'
+        : 'Allow the microphone to practise on this device.')
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (version !== turnVersion.current || request !== micRequest.current || document.hidden) {
+        stream.getTracks().forEach(track => track.stop())
+        return
+      }
+      setMicPending(false)
+      stopAudio()
+      if (animResetTimerRef.current) clearTimeout(animResetTimerRef.current)
+      setOutcome(null)
       const mimeType = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t))
       if (!mimeType) throw new Error('No supported audio mimeType')
       const rec = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 48000 }) as MediaRecorder & { cancelled?: boolean }
@@ -479,7 +540,8 @@ export const App: React.FC = () => {
       rec.onstop = async () => {
         if (timeoutId) clearTimeout(timeoutId)
         stream?.getTracks().forEach(t => t.stop())
-        recorderRef.current = null
+        if (recorderRef.current === rec) recorderRef.current = null
+        if (version !== turnVersion.current || (recorderRef.current && recorderRef.current !== rec)) return
         setIsRecording(false)
         setAnimState('idle')
         if (rec.cancelled) {
@@ -494,6 +556,7 @@ export const App: React.FC = () => {
           if (localReplyUrlRef.current) URL.revokeObjectURL(localReplyUrlRef.current)
           localReplyUrlRef.current = URL.createObjectURL(audio)
           setHasLocalRecording(true)
+          let playbackNote = 'Offline. Listen to your recording, then the example.'
 
           if (isLiveApi) {
             setNotice('Running live Saaras + Dictate + Prism + Sarvam 105B…')
@@ -504,27 +567,30 @@ export const App: React.FC = () => {
                 `?scene=${encodeURIComponent(sceneId)}&lang=${encodeURIComponent(lang)}&step=${step}&replyAudio=1`,
                 45000
               )
+              if (version !== turnVersion.current) return
               const liveRes = data as unknown as LiveTurnResponse
               setBusy(false)
               presentOutcome(liveRes.verdict, liveRes.transcript, liveRes.prism || null, liveRes)
               if (liveRes.replyAudioBase64) {
                 const wavBlob = base64WavToBlob(liveRes.replyAudioBase64)
                 const liveUrl = URL.createObjectURL(wavBlob)
-                playBlobUrl(liveUrl)
+                playBlobUrl(liveUrl, true)
                 setTimeout(() => URL.revokeObjectURL(liveUrl), 30000)
               }
               return
             } catch (err) {
-              setNotice((err as { status?: number }).status === 429
-                ? 'Live demo quota reached—replaying your voice alongside the verified Sarvam example!'
-                : 'Live ASR unreachable—replaying your voice alongside the verified Sarvam example.')
+              if (version !== turnVersion.current) return
+              const status = (err as { status?: number }).status
+              playbackNote = status === 429 ? 'Live limit reached. Compare your recording with the example.'
+                : status === 422 ? 'No clear words detected. Listen back, then speak closer to the mic.'
+                  : 'Live check unavailable. Compare your recording with the example.'
             }
           }
 
           setBusy(false)
           playClip('mine', step, mode, sceneId, lang, () => {
-            playClip('model', step, 'clear', sceneId, lang)
-          })
+            playClip('model', step, 'clear', sceneId, lang, undefined, false, playbackNote)
+          }, false, playbackNote)
         } catch {
           setBusy(false)
           setNotice('Couldn’t hear that clearly. Try again or pick a dialogue option.')
@@ -536,23 +602,26 @@ export const App: React.FC = () => {
       setIsRecording(true)
       setAnimState('listening')
       setBusy(false)
-      setNotice('Listening (up to 10s)… release or tap Stop when finished.')
+      setNotice('Listening (up to 10 seconds). Release or tap Stop listening.')
       timeoutId = window.setTimeout(() => stopRecording(false), 10000)
     } catch {
       stream?.getTracks().forEach(t => t.stop())
+      if (version !== turnVersion.current || request !== micRequest.current) return
+      setMicPending(false)
       recorderRef.current = null
       setBusy(false)
       setIsRecording(false)
       setAnimState('idle')
       setNotice('Microphone unavailable. Select a dialogue option or tap Type.')
     }
-  }, [isRecording, busy, stopAudio, isLiveApi, sceneId, lang, step, mode, presentOutcome, playBlobUrl, playClip, stopRecording])
+  }, [isRecording, busy, micPending, stopAudio, isLiveApi, sceneId, lang, step, mode, presentOutcome, playBlobUrl, playClip, stopRecording])
 
   const selectTopTab = useCallback((nextTab: TopTabId, opts?: { focusTab?: boolean; overrideLang?: LangCode; subTab?: LabSubTabId }) => {
-    stopAudio()
-    stopRecording(true)
+    resetTurn()
+    tabToFocus.current = opts?.focusTab ? nextTab : null
+    window.scrollTo(0, 0)
+    if (nextTab === 'pocket') setPocketCity(preferredCity(SCENE_CITY_FOR_PACK[sceneId]))
     setTopTab(nextTab)
-    setNotice('')
     if (opts?.subTab) setLabSubTab(opts.subTab)
 
     if (nextTab === 'chai' || nextTab === 'auto' || nextTab === 'pharmacy') {
@@ -561,34 +630,36 @@ export const App: React.FC = () => {
       setLang(nextLang)
       setStep(0)
       setSelectedOptIdx(0)
-      setOutcome(null)
       setFinished(false)
-      setAnimState('idle')
       syncUrl(nextTab, nextLang, hints)
     } else {
       syncUrl(nextTab === 'lab' && opts?.subTab && opts.subTab !== 'prosody' ? opts.subTab : nextTab, lang, hints)
     }
 
-    if (opts?.focusTab) {
-      const idx = TOP_TABS.findIndex(t => t.id === nextTab)
-      tabRefs.current[idx]?.focus()
-    }
-  }, [stopAudio, stopRecording, sceneId, lang, hints, syncUrl])
+  }, [resetTurn, sceneId, lang, hints, syncUrl])
 
   const handleSaveOfflineFromDock = useCallback(async () => {
     const cityId = SCENE_CITY_FOR_PACK[sceneId]
     if (packSavedMap[cityId] || !guided) {
       selectTopTab('pocket')
+      setPocketCity(cityId)
+      const locationUrl = new URL(location.href)
+      locationUrl.searchParams.set('city', cityId)
+      history.replaceState(null, '', locationUrl)
       return
     }
+    const version = turnVersion.current
     setPackSavingDock(true)
     setNotice(`Saving ${getPocketPack(cityId).city} offline survival pack…`)
     try {
       const n = await saveCityPackOffline(cityId)
       setPackSavedMap(prev => ({ ...prev, [cityId]: true }))
-      setNotice(`${getPocketPack(cityId).city} pack saved offline (${n}/12 street clips) — works with zero signal!`)
+      if (version === turnVersion.current) setNotice(`Saved ${getPocketPack(cityId).city} for offline use. All ${n} clips are ready.`)
     } catch {
-      selectTopTab('pocket')
+      if (version === turnVersion.current) {
+        selectTopTab('pocket')
+        setPocketCity(cityId)
+      }
     } finally {
       setPackSavingDock(false)
     }
@@ -596,10 +667,7 @@ export const App: React.FC = () => {
 
   const handleDownloadShareCard = useCallback(() => {
     stopAudio()
-    const diagLang = (diagnostics.languages as Record<string, { prism?: { confidence?: number } }>)[lang]
-    const badge = diagLang?.prism?.confidence
-      ? `Sarvam Prism Calibrated · ${Math.round(diagLang.prism.confidence * 100)}% intent · 11 Sarvam AI products`
-      : '3 Street Scenes · 10 Indian Languages · Live Voice + Offline PWA'
+    const badge = `Three phrases to practise in ${languages[lang][0]} · ${sceneMeta.city}`
     const cardCanvas = makeCard(
       {
         paintCard: (ctx: CanvasRenderingContext2D) => {
@@ -621,16 +689,23 @@ export const App: React.FC = () => {
       setTimeout(() => URL.revokeObjectURL(u), 30000)
       setNotice('Saved your 1200×630 GullyLingo phrase card!')
     }, 'image/png')
-  }, [stopAudio, lang, lesson, sceneId])
+  }, [stopAudio, lang, lesson, sceneId, sceneMeta])
+
+  const focusTab = (el: HTMLButtonElement | null, id: TopTabId) => {
+    if (el && tabToFocus.current === id && el.getClientRects().length) {
+      tabToFocus.current = null
+      el.focus({ preventScroll: true })
+    }
+  }
 
   const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
-    if (e.key === 'ArrowRight') {
-      e.preventDefault()
-      selectTopTab(TOP_TABS[(idx + 1) % TOP_TABS.length].id, { focusTab: true })
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault()
-      selectTopTab(TOP_TABS[(idx - 1 + TOP_TABS.length) % TOP_TABS.length].id, { focusTab: true })
-    }
+    const n = TOP_TABS.length
+    const next = e.key === 'ArrowRight' ? (idx + 1) % n
+      : e.key === 'ArrowLeft' ? (idx + n - 1) % n
+        : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1
+    if (next < 0) return
+    e.preventDefault()
+    if (idx !== next) selectTopTab(TOP_TABS[next].id, { focusTab: true })
   }
 
   const isPlayableScene = topTab === 'chai' || topTab === 'auto' || topTab === 'pharmacy'
@@ -646,15 +721,30 @@ export const App: React.FC = () => {
   const subtitleQuote = outcome?.liveData?.vendorReply?.reply
     || (outcome?.verdict.pass ? activeRow.response : activeRow.latin)
 
-  const handleLivePillClick = async () => {
-    if (isLiveApi) {
-      selectTopTab('lab', { subTab: 'prosody' })
+  const connectionText = isLiveApi ? 'Live' : apiModeLabel === 'checking' ? 'Checking' : 'Offline'
+  const connectionHint = isLiveApi ? 'Live Sarvam connection. Open Voice Lab.'
+    : apiModeLabel === 'checking' ? 'Checking the Sarvam connection.'
+      : 'Offline. Check the connection again. Saved packs are available in Pocket.'
+
+  const handleLivePillClick = () => {
+    if (isLiveApi) selectTopTab('lab', { subTab: 'prosody' })
+    else void checkConnection()
+  }
+
+  const packOpen = topTab === 'pocket'
+  const displayLanguage = packOpen ? getPocketPack(pocketCity).langName : languages[lang][0]
+  const languageHint = packOpen ? displayLanguage + ' pack. Choose a city.' : displayLanguage + '. Change language.'
+  const openLanguage = () => {
+    if (packOpen) {
+      const select = document.getElementById('pocketCitySelect')
+      select?.focus()
+      select?.scrollIntoView({ block: 'center' })
       return
     }
-    setApiModeLabel('reconnecting')
-    const res = await apiRef.current.probe()
-    setIsLiveApi(res.ready)
-    setApiModeLabel(res.mode)
+    if (busy) return
+    stopAudio()
+    if (isRecording || micPending) stopRecording(true)
+    setLangDialogOpen(true)
   }
 
   const renderDesktopHeader = (overlay: boolean) => (
@@ -672,7 +762,8 @@ export const App: React.FC = () => {
           {TOP_TABS.map((t, idx) => (
             <button
               key={t.id}
-              ref={el => { tabRefs.current[idx] = el }}
+              ref={el => focusTab(el, t.id)}
+              tabIndex={topTab === t.id ? 0 : -1}
               type="button"
               role="tab"
               id={`tab-${t.id}`}
@@ -692,11 +783,11 @@ export const App: React.FC = () => {
           type="button"
           id="language"
           className="lang-trigger"
-          aria-haspopup="dialog"
-          aria-label={`Change language, practising ${languages[lang][0]}`}
-          onClick={() => { if (!busy) { stopAudio(); setLangDialogOpen(true) } }}
+          aria-haspopup={packOpen ? undefined : 'dialog'}
+          aria-label={languageHint}
+          onClick={openLanguage}
         >
-          <span id="languageName">{languages[lang][0]}</span>
+          <span id="languageName">{displayLanguage}</span>
           <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 6l4 4 4-4" />
           </svg>
@@ -709,13 +800,11 @@ export const App: React.FC = () => {
           id="livePill"
           className={`live-status ${isLiveApi ? 'online' : 'offline'}`}
           onClick={handleLivePillClick}
-          title={isLiveApi
-            ? `Live Sarvam API connected (${apiModeLabel})`
-            : 'Offline Pack · 360 verified Sarvam clips'}
-          aria-label={isLiveApi ? 'Live Sarvam API connected' : 'Offline Pack · 360 clips'}
+          title={connectionHint}
+          aria-label={connectionHint}
         >
           <span className="status-dot" aria-hidden="true" />
-          <span id="livePillText">{isLiveApi ? 'Live' : 'Offline'}</span>
+          <span id="livePillText">{connectionText}</span>
         </button>
       </div>
     </header>
@@ -739,11 +828,11 @@ export const App: React.FC = () => {
             <button
               type="button"
               className="lang-trigger"
-              aria-haspopup="dialog"
-              aria-label={`Change language, practising ${languages[lang][0]}`}
-              onClick={() => { if (!busy) { stopAudio(); setLangDialogOpen(true) } }}
+              aria-haspopup={packOpen ? undefined : 'dialog'}
+              aria-label={languageHint}
+              onClick={openLanguage}
             >
-              <span>{languages[lang][0]}</span>
+              <span>{displayLanguage}</span>
               <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M4 6l4 4 4-4" />
               </svg>
@@ -753,19 +842,23 @@ export const App: React.FC = () => {
               type="button"
               className={`live-status ${isLiveApi ? 'online' : 'offline'}`}
               onClick={handleLivePillClick}
-              title={isLiveApi ? `Live Sarvam API connected (${apiModeLabel})` : 'Offline Pack · 360 clips'}
+              title={connectionHint}
+              aria-label={connectionHint}
             >
               <span className="status-dot" aria-hidden="true" />
-              <span>{isLiveApi ? 'Live' : 'Offline'}</span>
+              <span>{connectionText}</span>
             </button>
           </div>
         </div>
 
         <nav className="mobile-nav-strip" aria-label="Scenes and tools">
           <div className="nav-tablist" role="tablist" aria-label="Choose a street scene or tool">
-            {TOP_TABS.map(t => (
+            {TOP_TABS.map((t, idx) => (
               <button
                 key={`m-${t.id}`}
+                ref={el => focusTab(el, t.id)}
+                tabIndex={topTab === t.id ? 0 : -1}
+                onKeyDown={e => handleTabKeyDown(e, idx)}
                 type="button"
                 role="tab"
                 aria-label={t.label}
@@ -794,7 +887,11 @@ export const App: React.FC = () => {
               subtitleText={subtitleQuote}
               subtitleLang={tag(lang)}
               isPlayingAudio={isPlayingAudio}
-              onToggleAudio={() => playClip('line', step, mode, sceneId, lang)}
+              onToggleAudio={() => {
+                if (isPlayingAudio) stopAudio()
+                else if (outcome?.verdict.pass) playClip('response', step, 'street', sceneId, lang)
+                else playClip('line', step, mode, sceneId, lang)
+              }}
               onStageHandle={h => { stageHandleRef.current = h }}
               headerOverlay={
                 <div className="desktop-header-wrap">
@@ -813,6 +910,7 @@ export const App: React.FC = () => {
               speed={1}
               busy={busy}
               isRecording={isRecording}
+              micPending={micPending}
               isPlayingAudio={isPlayingAudio}
               audioProgress={audioProgress}
               isLiveApi={isLiveApi}
@@ -832,19 +930,27 @@ export const App: React.FC = () => {
               onSelectOption={idx => setSelectedOptIdx(idx)}
               onSubmitPhrase={submitReply}
               onMicPointerDown={startLiveRecording}
-              onMicPointerUp={() => stopRecording(false)}
+              onMicPointerUp={cancel => {
+                if (micPending) setNotice('Microphone stopped. Tap to start or hold while speaking.')
+                stopRecording(cancel)
+              }}
               onMicClickFallback={() => {
-                if (isRecording) stopRecording(false)
+                if (micPending) {
+                  stopRecording(true)
+                  setNotice('Microphone cancelled.')
+                } else if (isRecording) stopRecording(false)
                 else startLiveRecording()
               }}
               onSaveOfflinePack={handleSaveOfflineFromDock}
               onRetryTurn={() => {
+                stopAudio()
+                if (animResetTimerRef.current) clearTimeout(animResetTimerRef.current)
                 setOutcome(null)
                 setAnimState('idle')
                 setNotice('')
               }}
               onNextTurn={() => {
-                stopAudio()
+                resetTurn()
                 if (step === 2) {
                   setFinished(true)
                   setOutcome(null)
@@ -865,6 +971,7 @@ export const App: React.FC = () => {
                 selectTopTab(SCENE_IDS[nextIdx] as SceneId)
               }}
               onRestartScene={() => {
+                resetTurn()
                 setStep(0)
                 setSelectedOptIdx(0)
                 setOutcome(null)
@@ -878,8 +985,8 @@ export const App: React.FC = () => {
               }}
               onPlayCompare={(idx, m) => playClip('line', idx, m, sceneId, lang)}
               onOpenLab={() => selectTopTab('lab', { subTab: 'prosody' })}
-              onOpenHelp={() => setHelpDialogOpen(true)}
-              onOpenScanner={() => setScannerModalOpen(true)}
+              onOpenHelp={() => { stopAudio(); stopRecording(true); setHelpDialogOpen(true) }}
+              onOpenScanner={() => { stopAudio(); stopRecording(true); setScannerModalOpen(true) }}
             />
           </div>
         )}
@@ -891,6 +998,8 @@ export const App: React.FC = () => {
               isLive={isLiveApi}
               activeSubTab={labSubTab}
               onChangeSubTab={sub => {
+                stopAudio()
+                if (sub === 'report' || labSubTab === 'report') window.scrollTo(0, 0)
                 setLabSubTab(sub)
                 syncUrl(sub === 'prosody' ? 'lab' : sub, lang, hints)
               }}
@@ -904,8 +1013,9 @@ export const App: React.FC = () => {
               }
               onPlaySceneClip={(sId, lCode, idx, delivery) => playClip('line', idx, delivery, sId, lCode)}
               onPlayBlobUrl={playBlobUrl}
+              onStopAudio={stopAudio}
               onJumpToScene={sId => selectTopTab(sId)}
-              onOpenScannerModal={() => setScannerModalOpen(true)}
+              onOpenScannerModal={() => { stopAudio(); setScannerModalOpen(true) }}
             />
           </Suspense>
         )}
@@ -914,7 +1024,8 @@ export const App: React.FC = () => {
           <Suspense fallback={<section className="editorial-panel"><div className="panel-container"><p className="dock-kicker">Loading Pocket Survival Kit…</p></div></section>}>
             <PocketPanel
               guided={guided}
-              initialCityId={SCENE_CITY_FOR_PACK[sceneId]}
+              cityId={pocketCity}
+              onCityChange={setPocketCity}
               installPromptEvent={installPrompt}
               headerOverlay={
                 <div className="desktop-header-wrap">
@@ -940,6 +1051,7 @@ export const App: React.FC = () => {
           setHints(nextHints)
           setLangDialogOpen(false)
           if (reset) {
+            resetTurn()
             setStep(0)
             setSelectedOptIdx(0)
             setOutcome(null)

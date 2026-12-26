@@ -270,7 +270,7 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
       if (ticket !== scanSeq.current) return
       setScanState('error')
       setStatusMessage((err as { status?: number }).status === 429
-        ? 'Hourly live photo scan quota reached—tap “Try sample” to practise verified Document AI menus!'
+        ? 'Photo scans have reached the hourly limit. Tap “Try sample” to practise with a saved menu.'
         : 'Could not read that photo right now. Upload a clear PNG, JPG, WebP, or PDF up to 4 MB.')
     }
   }
@@ -340,7 +340,7 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
   const handleHearLive = async () => {
     if (!selectedItem || hearing) return
     if (!isLive) {
-      setStatusMessage('Live custom voice playback requires the Live Sarvam API—read the spoken pronunciation above!')
+      setStatusMessage('Reconnect to hear a custom phrase. The pronunciation is shown above.')
       return
     }
     const ticket = ++speechSeq.current

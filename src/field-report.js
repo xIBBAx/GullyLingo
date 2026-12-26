@@ -2,32 +2,42 @@
 // Uses real measured outputs from src/field-study.json across all 10 Indian languages.
 import fieldStudy from './field-study.json'
 
-const pct = v => `${Math.round(Number(v || 0) * 100)}%`
+const pct = v => Number.isFinite(v) ? (v * 100).toFixed(1) + '%' : 'Unavailable'
 const tag = code => (code === 'od' ? 'or' : code)
 
 export function buildFieldReportMarkdown() {
   const s = fieldStudy.summary
   const lines = [
-    '# GullyLingo Beta Field Report — Sarvam AI Street-Speech Evaluation',
+    '# GullyLingo speech study',
     '',
-    `- **Generated:** ${fieldStudy.generatedAtIST}`,
-    `- **TTS Evaluated:** ${fieldStudy.ttsLabel}`,
-    `- **Scope:** ${s.languagesTested} Indian languages, ${s.totalClipsEvaluated} evaluated audio clips (Native script vs. Street Code-Switched round-trips + 4-language 2×3 pace × pitch prosody sweep).`,
-    `- **Two-Clause Street Silence Padding:** ${s.avgPaddingPctNative}% (Native) / ${s.avgPaddingPctCodemix}% (Code-Switched) vs. up to 58.3% on short 3-word Hindi/Malayalam prompts.`,
-    `- **Round-Trip Understood (Sarvam Prism noul):** ${pct(s.codemixSaarasUnderstood)} Code-Switched vs. ${pct(s.nativeSaarasUnderstood)} Native (10/10 intent match on both).`,
+    `Recorded ${fieldStudy.generatedAtIST} with ${fieldStudy.ttsLabel}.`,
     '',
-    '## Reproducible Findings for Sarvam Engineering',
-    ...fieldStudy.reproducibleIssues.map((iss, idx) => `${idx + 1}. **[${iss.severity.toUpperCase()}] ${iss.title}** — ${iss.impact} *Workaround:* ${iss.workaround}`),
+    `This run used ${s.totalClipsEvaluated} synthetic clips. We tested one pair of prompts in each of ${s.languagesTested} languages and varied pace and pitch on 24 short questions. No human listeners were scored.`,
+    '',
+    '## What changed',
+    '',
+    `On the Saaras transcripts, Prism gave the mixed-language lines a mean understanding score of ${pct(s.codemixSaarasUnderstood)} and the native-script lines ${pct(s.nativeSaarasUnderstood)}. Prism selected the intended meaning for ${s.codemixSaarasIntentMatches}/${s.languagesTested} mixed and ${s.nativeSaarasIntentMatches}/${s.languagesTested} native samples. These model estimates do not establish a preference for either speaking style.`,
+    '',
+    ...fieldStudy.reproducibleIssues.map((iss, idx) => `${idx + 1}. **${iss.title}.** ${iss.impact} ${iss.workaround}`),
     '',
     '## 10-Language Native vs. Code-Switched Round-Trip Table',
-    '| Language | Code-Mix Register | Native Pad % | Code-Mix Pad % | Native Understood (Saaras/Dictate) | Code-Mix Understood (Saaras/Dictate) | Notable Drift / Mayura Check |',
+    '| Language | Variant | Native padding | Mixed padding | Native Prism score (Saaras / Dictate) | Mixed Prism score (Saaras / Dictate) | Mixed script codes (Saaras / Dictate) |',
     '|---|---|---:|---:|---:|---:|---|',
     ...fieldStudy.pairs.map(p => {
-      const drift = !p.codemix.saaras.scriptMatch
-        ? `Saaras drifted (${p.codemix.saaras.langCode || 'null'}); Dictate restored ${p.codemix.dictate.script}`
-        : `Both exact (${p.expectedScript})`
+      const drift = [p.codemix.saaras.script, p.codemix.dictate.script].map(v => v || 'unknown').join(' / ')
       return `| ${p.language} (${p.code}) | ${p.codemixLabel} | ${p.native.paddingPct}% | ${p.codemix.paddingPct}% | ${pct(p.native.saaras.understood)} / ${pct(p.native.dictate.understood)} | ${pct(p.codemix.saaras.understood)} / ${pct(p.codemix.dictate.understood)} | ${drift} |`
-    })
+    }),
+    '',
+    '## Short question measurements',
+    '',
+    'Quiet time includes both edges of the file. Pauses inside the active span remain intact.',
+    '',
+    '| Language | Prompt | Pace | Pitch | File (ms) | Active span (ms) | Quiet edges (ms) |',
+    '|---|---|---:|---:|---:|---:|---:|',
+    ...fieldStudy.prosodySweep.flatMap(item => item.runs.map(run =>
+      `| ${item.language} | ${item.prompt} | ${run.pace} | ${run.pitch} | ${run.clipMs} | ${run.spanMs} | ${run.paddingMs} |`)),
+    '',
+    '[Play GullyLingo](https://xibbax.github.io/GullyLingo/?scene=report) · [Review the measured data](https://github.com/xIBBAx/GullyLingo/blob/main/src/field-study.json)'
   ]
   return lines.join('\n')
 }
@@ -47,8 +57,8 @@ export function renderFieldReport(rootEl) {
 
   const kpis = [
     { label: 'Code-Mix Understood', value: pct(s.codemixSaarasUnderstood), note: `vs ${pct(s.nativeSaarasUnderstood)} pure native script (10/10 intent)` },
-    { label: '2-Clause Silence Pad', value: `${s.avgPaddingPctNative}%`, note: 'vs up to 58.3% on short 3-word Hindi/Malayalam prompts' },
-    { label: 'Script Drift Caught', value: '2 / 10', note: 'Marathi-Eng & Bengali-Eng drifted in Saaras; Dictate rescued both' },
+    { label: '2-Clause Silence Pad', value: `${s.avgPaddingPctNative}%`, note: 'The highest quiet fraction in the short Hindi clips was 58.3%.' },
+    { label: 'Script Drift Caught', value: '2 / 10', note: 'The second transcript changed the Bengali script and Marathi spelling.' },
     { label: 'Clips & API Calls', value: `${s.totalClipsEvaluated} clips`, note: `${Object.values(fieldStudy.apiCallCounts).reduce((a, b) => a + b, 0)} live Sarvam calls across 6 endpoints` }
   ]
   kpiWrap.replaceChildren(...kpis.map(k => {
@@ -203,7 +213,7 @@ export function renderFieldReport(rootEl) {
       await navigator.clipboard.writeText(md)
       statusEl.textContent = 'Copied Beta Field Report Markdown summary to clipboard.'
     } catch {
-      statusEl.textContent = 'Copy unavailable in this context—use Download JSON Report.'
+      statusEl.textContent = 'Copy unavailable in this context. Use Download JSON Report.'
     }
   }
 

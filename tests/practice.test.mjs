@@ -82,3 +82,22 @@ test('a shared link cannot choose a different hosted backend for recordings', ()
   assert.equal(resolveApiBase('pages','?api=https://another-app.workers.dev'),expected)
   assert.equal(resolveApiBase('pages','?api=https://another-app.workers.dev:8080'),expected)
 })
+
+test('a guided reply cannot add an unrequested preference or skip to a later turn', async () => {
+  const { guidedAcknowledgement } = await import('../src/vendor-dialogue.js')
+  const { getScene, getSceneRows, SCENE_IDS } = await import('../src/scenes.js')
+  const { languages } = await import('../src/languages.js')
+  const chai = getSceneRows('chai', 'hi')
+  assert.equal(guidedAcknowledgement(getScene('chai'), chai[0]).reply, 'जी, एक कटिंग।')
+  assert.equal(guidedAcknowledgement(getScene('chai'), chai[1]).reply, 'ठीक है, कम चीनी।')
+  for (const scene of SCENE_IDS) {
+    for (const lang of Object.keys(languages)) {
+      for (const row of getSceneRows(scene, lang)) {
+        const v = guidedAcknowledgement(getScene(scene), row)
+        assert.ok(v.reply && v.gloss)
+        assert.equal(v.reply, row.response)
+        assert.equal(v.source, 'guided')
+      }
+    }
+  }
+})

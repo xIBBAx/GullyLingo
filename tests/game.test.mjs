@@ -380,7 +380,30 @@ test('PWA manifest and smart Service Worker avoid pre-caching all 39 MB of WAV c
   assert.ok(manifest.icons.length >= 2)
   assert.ok(manifest.shortcuts.some(s => s.url.includes('scene=pocket')))
   const sw = readFileSync('public/sw.js', 'utf8')
-  assert.match(sw, /gullylingo-shell-v1/)
+  assert.match(sw, /gullylingo-shell-/)
+  assert.match(sw, /__SHELL_VERSION__/)
   assert.match(sw, /gullylingo-pocket-v1/)
   assert.doesNotMatch(sw, /auto-kn-0-line-street\.wav/)
+})
+
+test('Prism never invents confidence, politeness or comprehension for an incomplete result', () => {
+  assert.throws(() => summarizePrism({}, 'meter'))
+  for (const value of [null, undefined, -1, 8, '0.92', NaN]) {
+    const sparse = summarizePrism({
+      intent: { choice: 'meter', confidence: value },
+      politeness: { score: value },
+      understood: { noul: value }
+    }, 'meter')
+    assert.equal(sparse.needsRepair, true)
+    assert.equal(sparse.confidence, undefined)
+    assert.equal(sparse.politenessScore, undefined)
+    assert.equal(sparse.politenessLabel, undefined)
+    assert.equal(sparse.understoodProb, undefined)
+  }
+  const zero = summarizePrism({
+    intent: { choice: 'meter', confidence: 0 }, politeness: { score: 0 }, understood: { noul: 0 }
+  }, 'meter')
+  assert.equal(zero.confidence, 0)
+  assert.equal(zero.politenessScore, 1)
+  assert.equal(zero.understoodProb, 0)
 })

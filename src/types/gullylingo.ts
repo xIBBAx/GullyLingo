@@ -136,7 +136,7 @@ export interface PrismSummary {
   needsRepair?: boolean
   politenessScore?: number
   politenessLabel?: string
-  understood?: number
+  understoodProb?: number
 }
 
 export interface VerdictResult {

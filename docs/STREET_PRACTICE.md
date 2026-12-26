@@ -17,7 +17,24 @@ On 26 December 2026 I used the [Voice Agents test simulator](https://docs.sarvam
 | Confirmation of the new count and sweetness | अच्छा, मतलब एक cutting chai और चीनी कम। ठीक है जी। | Both details are in the returned transcript. |
 | A matching price | एक cutting chai के दस रुपये हुए। | The transcript gives the correct total. |
 
-The editor retained three expected behaviors. The results panel showed one graded behavior. I reported the mismatch and counted only the visible grade. This is one simulated result. It gives no estimate of accuracy across people, accents or background noise.
+The editor retained three expected behaviors. Both the results panel and the [Tests API](https://docs.sarvam.ai/api-reference/tests/overview) returned one grade. I reported the mismatch and counted only the sugar question as a pass. This is a single simulated conversation. It gives no estimate of accuracy across people, accents or background noise.
+
+### The test is part of the build
+
+The private [import step](../server/voice-agent.mjs) makes three read-only requests to the Voice Agents Tests API. It checks the suite, then the completed run and its per-case results. It pins the three references to this agent so a different conversation cannot be substituted. It never starts a call. The resulting [lesson data](../src/diagnostics.json) ships with the site.
+
+The recorded dialogue has a useful property. You can put the customer's real opening line and later correction through the same [receipt logic](../src/vendor-dialogue.js) as the open chat and check that the amount changes. The first question below is a counterfactual check. The customer asked for the total only after the correction.
+
+| Source in the simulated conversation | What the app checks |
+|---|---|
+| Turn 2, भैया दो कटिंग चाय देना | Two cutting chais would cost ₹20. |
+| Turn 4, अरे हाँ एक ही कर दीजिए चीनी कम | The correction replaces the count with one. |
+| Turn 6, हाँ बिल्कुल सही कुल कितने रुपये हुए | A price question triggers the receipt rule. |
+| Turn 7, एक cutting chai के दस रुपये हुए। | The calculated ₹10 matches Mohan's reply. |
+
+The importer accepts only six reviewed excerpts in the expected speaker order. It keeps the first sentence of the price answer and excludes other dialogue, private run IDs, workspace details and evaluator reasoning. If a speaker, excerpt, grade or amount changes, import stops for review. The [test suite](../tests/voice-agent.test.mjs) exercises those failure paths without spending credits.
+
+To recheck the original run with workspace access, set `SAMVAAD_API_KEY`, `SAMVAAD_ORG_ID`, `SAMVAAD_WORKSPACE_ID`, `SAMVAAD_TEST_SUITE_ID`, `SAMVAAD_RUN_ID` and `SAMVAAD_TEST_CASE_ID` in a private process. Use a [Voice Agents workspace key](https://docs.sarvam.ai/voice-agents/settings/api-key). For a single-test execution, list runs with `scope=test_case`. Use `npm run voice-agent` to check the local exercise. The optional `-- --write` flag refreshes reviewed lesson data. Neither command runs during a visitor session. No credential is needed to play or run `npm test`.
 
 The [interactive exercise](../src/components/PracticeDesk.tsx) uses those transcript excerpts. I separately synthesized [the question](../public/practice/chai-ask.wav), [correction](../public/practice/chai-change.wav), [confirmation](../public/practice/chai-confirm.wav) and [price](../public/practice/chai-total.wav) with Sarvam’s latest TTS model. The learner hears the same examples on every attempt and can try both wrong answers without starting a live call.
 

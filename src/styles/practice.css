@@ -2,7 +2,7 @@
 .practice-desk,
 .practice-section {
   min-width: 0;
-  font-size: 1rem;
+  font-size: var(--type-body);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -25,7 +25,7 @@
 .practice-section h2,
 .practice-section h3 {
   font-family: var(--font-serif);
-  font-size: 1.5rem;
+  font-size: var(--type-title);
   font-weight: 700;
   line-height: 1.15;
 }
@@ -34,7 +34,7 @@
 .practice-section label,
 .practice-section .agent-role {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--type-body);
   font-weight: 400;
   line-height: 1.5;
   color: var(--ink);
@@ -80,7 +80,7 @@
   padding: 1.25rem;
   background: var(--sage-wash);
 }
-.practice-line p:first-of-type { font-size: 1.25rem; font-weight: 700; }
+.practice-line p:first-of-type { font-size: var(--type-title); font-weight: 700; }
 .practice-section .practice-listen {
   text-decoration: underline;
   text-underline-offset: .25em;
@@ -103,7 +103,7 @@
   padding: .6rem;
   max-width: 100%;
   min-width: 0;
-  font-size: 1rem;
+  font-size: var(--type-body);
   color: var(--ink);
   border-radius: var(--radius-control);
 }

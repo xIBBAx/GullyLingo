@@ -6,16 +6,7 @@ export default defineConfig(({ mode }) => ({
   base: mode === 'pages' ? './' : '/',
   build: {
     target: 'es2022',
-    sourcemap: false,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/pixi.js')) return 'vendor-pixi'
-          if (id.includes('node_modules/gsap')) return 'vendor-gsap'
-          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) return 'vendor-react'
-          return undefined
-        }
-      }
-    }
+    manifest: mode === 'pages' ? 'app-manifest.json' : false,
+    sourcemap: false
   }
 }))

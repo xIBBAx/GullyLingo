@@ -2,14 +2,15 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { CinematicStage } from '../stage/CinematicStage'
 import { POCKET_CITIES, getPocketPack } from '../pocket-packs.js'
 import { CounterCardDialog } from './Dialogs'
-import { POCKET_CACHE, countCachedUrls, saveCityPackOffline, type BeforeInstallPromptEvent } from './pocketOffline'
+import { POCKET_CACHE, countCachedUrls, rememberCity, saveCityPackOffline, type BeforeInstallPromptEvent } from './pocketOffline'
 import type { LangCode, SceneId } from '../types/gullylingo'
 
 const tag = (code: string) => (code === 'od' ? 'or' : code)
 
 interface PocketPanelProps {
   guided: boolean
-  initialCityId?: string
+  cityId: string
+  onCityChange: (city: string) => void
   installPromptEvent: BeforeInstallPromptEvent | null
   headerOverlay?: React.ReactNode
   onClearInstallPrompt: () => void
@@ -19,20 +20,22 @@ interface PocketPanelProps {
 
 export const PocketPanel: React.FC<PocketPanelProps> = ({
   guided,
-  initialCityId = 'mumbai',
+  cityId,
+  onCityChange,
   installPromptEvent,
   headerOverlay,
   onClearInstallPrompt,
   onPracticeScene,
   onPackSavedChange
 }) => {
-  const [cityId, setCityId] = useState(initialCityId)
   const [cachedCount, setCachedCount] = useState(0)
   const [saving, setSaving] = useState(false)
   const [saveProgress, setSaveProgress] = useState('')
   const [status, setStatus] = useState('')
   const [isOffline, setIsOffline] = useState(!navigator.onLine)
-  const [isPlayingClip, setIsPlayingClip] = useState(false)
+  const [bothSides, setBothSides] = useState(false)
+  const [speaker, setSpeaker] = useState<'prompt' | 'reply' | null>(null)
+  const isPlayingClip = speaker !== null
   const [playingClipUrl, setPlayingClipUrl] = useState<string | null>(null)
   const [tipsOpen, setTipsOpen] = useState(false)
   const [bigCard, setBigCard] = useState<{
@@ -45,77 +48,101 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
   } | null>(null)
 
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const audioTicket = useRef(0)
+  const cacheTicket = useRef(0)
+  const objectUrl = useRef<string | null>(null)
   const pack = getPocketPack(cityId)
   const fullySaved = cachedCount === pack.clipUrls.length
 
   const refreshCached = useCallback(async () => {
-    const p = getPocketPack(cityId)
-    const count = await countCachedUrls(p.clipUrls)
-    setCachedCount(count)
+    const ticket = ++cacheTicket.current
+    const count = await countCachedUrls(getPocketPack(cityId).clipUrls)
+    if (ticket === cacheTicket.current) setCachedCount(count)
   }, [cityId])
 
+  const releaseAudio = useCallback(() => {
+    ++audioTicket.current
+    const audio = audioRef.current
+    if (audio) {
+      audio.onended = null
+      audio.onerror = null
+      audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
+    }
+    if (objectUrl.current) URL.revokeObjectURL(objectUrl.current)
+    objectUrl.current = null
+  }, [])
+
+  const stopAudio = useCallback(() => {
+    releaseAudio()
+    setPlayingClipUrl(null)
+    setSpeaker(null)
+  }, [releaseAudio])
+
   useEffect(() => {
-    refreshCached()
-  }, [refreshCached])
+    setCachedCount(0)
+    setStatus('')
+    stopAudio()
+    void refreshCached()
+    return () => { ++cacheTicket.current }
+  }, [refreshCached, stopAudio])
 
   useEffect(() => {
     const onNet = () => setIsOffline(!navigator.onLine)
+    const onHide = () => { if (document.hidden) stopAudio() }
+    document.addEventListener('visibilitychange', onHide)
     window.addEventListener('online', onNet)
     window.addEventListener('offline', onNet)
     return () => {
       window.removeEventListener('online', onNet)
       window.removeEventListener('offline', onNet)
-      audioRef.current?.pause()
+      document.removeEventListener('visibilitychange', onHide)
+      releaseAudio()
     }
-  }, [])
+  }, [releaseAudio, stopAudio])
 
-  const playOfflineCapable = async (url: string) => {
-    if (!audioRef.current) audioRef.current = new Audio()
-    const audio = audioRef.current
-    if (playingClipUrl === url && !audio.paused) {
-      audio.pause()
-      setPlayingClipUrl(null)
-      setIsPlayingClip(false)
-      return
+  const playOfflineCapable = (reply: string, prompt?: string) => {
+    stopAudio()
+    if (playingClipUrl === reply) return
+    const ticket = audioTicket.current
+    const audio = audioRef.current ??= new Audio()
+    setPlayingClipUrl(reply)
+    const fail = () => {
+      if (ticket !== audioTicket.current) return
+      stopAudio()
+      setStatus(navigator.onLine ? 'Could not play that phrase. Try again.' : 'Save this city while online to hear the clips offline.')
     }
-    audio.pause()
-    setPlayingClipUrl(url)
-    try {
-      let src = url
-      let objUrl: string | null = null
-      if ('caches' in window) {
-        const cache = await caches.open(POCKET_CACHE)
-        const hit = await cache.match(url, { ignoreSearch: true })
-        if (hit) {
-          objUrl = URL.createObjectURL(await hit.blob())
-          src = objUrl
+
+    const playPart = async (url: string, part: 'prompt' | 'reply') => {
+      try {
+        let blob: Blob | undefined
+        if ('caches' in window) {
+          const cache = await caches.open(POCKET_CACHE)
+          const hit = await cache.match(url, { ignoreSearch: true })
+          if (hit) blob = await hit.blob()
         }
-      }
-      audio.src = src
-      audio.onended = () => {
-        setPlayingClipUrl(null)
-        setIsPlayingClip(false)
-        if (objUrl) URL.revokeObjectURL(objUrl)
-      }
-      audio.onerror = () => {
-        setPlayingClipUrl(null)
-        setIsPlayingClip(false)
-        if (objUrl) URL.revokeObjectURL(objUrl)
-        setStatus('Save this city pack while online first so audio plays with zero signal.')
-      }
-      await audio.play()
-      setIsPlayingClip(true)
-      setStatus('')
-    } catch {
-      setPlayingClipUrl(null)
-      setIsPlayingClip(false)
-      setStatus('Tap Save city pack offline while online to play audio with zero signal.')
+        if (ticket !== audioTicket.current) return
+        if (objectUrl.current) URL.revokeObjectURL(objectUrl.current)
+        objectUrl.current = blob ? URL.createObjectURL(blob) : null
+        audio.src = objectUrl.current || url
+        audio.onended = () => {
+          if (ticket !== audioTicket.current) return
+          if (part === 'prompt') void playPart(reply, 'reply')
+          else stopAudio()
+        }
+        audio.onerror = fail
+        setSpeaker(part)
+        setStatus('')
+        await audio.play()
+      } catch { fail() }
     }
+    void playPart(prompt || reply, prompt ? 'prompt' : 'reply')
   }
 
   const handleSavePack = async () => {
     if (!guided) {
-      setStatus('Static release (`npm run site`) caches all 12 verified city WAV clips offline on your device.')
+      setStatus('Open the published app to save this pack offline.')
       return
     }
     setSaving(true)
@@ -124,7 +151,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
       const n = await saveCityPackOffline(cityId, (done, total) => {
         setSaveProgress(`Saving ${done}/${total} clips…`)
       })
-      setStatus(`${pack.city} pack saved offline (${n}/${pack.clipUrls.length} clips). Works in airplane mode!`)
+      setStatus(`${pack.city} is ready. You can play all ${n} clips in airplane mode.`)
       await refreshCached()
       onPackSavedChange?.()
     } catch (err) {
@@ -142,7 +169,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
       onClearInstallPrompt()
       if (choice?.outcome === 'accepted') setStatus('GullyLingo added to your home screen!')
     } else {
-      setStatus('iOS Safari: Share → “Add to Home Screen”. Android Chrome: Menu → “Install app”.')
+      setStatus('In Safari, tap Share and then Add to Home Screen. In Chrome, open the menu and choose Install app.')
     }
   }
 
@@ -167,7 +194,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
           <h1 className="dock-heading pocket-heading">
             Pocket <em className="heading-italic">survival kit.</em>
           </h1>
-          <p className="pocket-sub">Keep essential street phrases offline.</p>
+          <p className="pocket-sub">Save six exchanges for the next time you lose signal.</p>
 
           <div className="pocket-city-field">
             <label htmlFor="pocketCitySelect" className="lab-field-label">Choose a city</label>
@@ -175,7 +202,11 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
               id="pocketCitySelect"
               className="pocket-select"
               value={cityId}
-              onChange={e => setCityId(e.target.value)}
+              disabled={saving}
+              onChange={e => {
+                rememberCity(e.target.value)
+                onCityChange(e.target.value)
+              }}
             >
               {POCKET_CITIES.map(c => (
                 <option key={c.id} value={c.id}>{c.city}</option>
@@ -200,8 +231,8 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
               {fullySaved
                 ? `Saved offline (${cachedCount}/${pack.clipUrls.length} clips)`
                 : isOffline
-                  ? 'Offline — save while online first'
-                  : 'Not saved offline'}
+                  ? 'Reconnect to save this city.'
+                  : cachedCount ? `${cachedCount} of ${pack.clipUrls.length} clips saved. Resume to finish.` : 'Not saved offline'}
             </span>
           </p>
 
@@ -250,24 +281,43 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
           <div className="pocket-list-header">
             <h2 className="pocket-list-title">{pack.city} survival phrases</h2>
             <span className="pocket-list-lang">{pack.langName}</span>
+            <label className="pocket-duet">
+              <input type="checkbox" checked={bothSides} onChange={e => {
+                stopAudio()
+                setBothSides(e.target.checked)
+              }} />
+              Hear both sides
+            </label>
           </div>
 
-          <div id="pocketPhraseGrid" className="pocket-phrases-grid">
+          {bothSides && (
+            <p className="pocket-context">Listen for the question, then try the reply. The stops and prices belong to the practice scene.</p>
+          )}
+          <div id="pocketPhraseGrid" className={bothSides ? 'pocket-phrases-grid is-dialogue' : 'pocket-phrases-grid'}>
             {pack.phrases.map((item, idx) => {
               const isThisPlaying = isPlayingClip && playingClipUrl === item.modelClip
               return (
                 <article key={`${cityId}-${idx}`} className="pocket-phrase-cell">
                   <span className="col-num">0{idx + 1}</span>
                   <div className="pocket-cell-copy">
-                    <p className="pocket-cell-phrase">{item.sayPhonetic}</p>
+                    {bothSides && (
+                      <div className={isThisPlaying && speaker === 'prompt' ? 'pocket-speaking' : ''}>
+                        <p className="pocket-cell-phrase" lang={tag(pack.lang) + '-Latn'}>{item.vendorLatin}</p>
+                        <p className="pocket-cell-meaning">{item.vendorMeaning}</p>
+                      </div>
+                    )}
+                    <p lang={tag(pack.lang) + '-Latn'} className={`pocket-cell-phrase ${bothSides && isThisPlaying && speaker === 'reply' ? 'pocket-speaking' : ''}`}>{item.sayPhonetic}</p>
                     <p className="pocket-cell-meaning">{item.english}</p>
+                    {item.scene === 'pharmacy' && item.step === 1 && (
+                      <p className="pocket-cell-meaning">Example only. Check your own instructions with a pharmacist.</p>
+                    )}
                   </div>
                   <div className="pocket-cell-controls">
                     <button
                       type="button"
                       className={`wave-play-btn ${isThisPlaying ? 'is-playing' : ''}`}
-                      onClick={() => playOfflineCapable(item.modelClip)}
-                      aria-label={`Play ${item.sayPhonetic}`}
+                      onClick={() => playOfflineCapable(item.modelClip, bothSides ? item.vendorClip : undefined)}
+                      aria-label={`${isThisPlaying ? 'Stop' : 'Play'} ${bothSides ? 'both sides of ' : ''}${item.sayPhonetic}`}
                     >
                       {isThisPlaying ? (
                         <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" /></svg>
@@ -279,14 +329,14 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
                     <button
                       type="button"
                       className="show-big-btn"
-                      onClick={() => setBigCard({
-                        headerLabel: `${pack.langName} · ${pack.city}`,
+                      onClick={() => { stopAudio(); setBigCard({
+                        headerLabel: `${pack.langName} · ${pack.city}${item.scene === 'pharmacy' ? ' · Practice dialogue' : ''}`,
                         nativeText: item.sayNative,
                         phoneticText: item.sayPhonetic,
                         englishText: item.english,
                         langTag: tag(pack.lang),
                         clipUrl: item.modelClip
-                      })}
+                      }) }}
                     >
                       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
@@ -301,10 +351,13 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
 
           {tipsOpen && (
             <div className="editorial-tips pocket-tips-drawer">
-              <p><strong>{pack.city} ({pack.area}) · Greeting:</strong> {pack.greeting}</p>
-              <p><strong>Fare &amp; counter tip:</strong> {pack.fareTip}</p>
-              <p><strong>Payment &amp; signal tip:</strong> {pack.upiTip}</p>
-              <p><strong>India Emergency Helpline:</strong> Dial 112 (Police / Ambulance / Fire — works nationwide without SIM balance).</p>
+              <p><strong>{pack.city} ({pack.area})</strong> · {pack.greeting}</p>
+              <p>{pack.fareTip}</p>
+              <p>{pack.upiTip}</p>
+              <p>In India, dial <strong>112</strong> for police, fire or an ambulance.
+                {' '}<a href="https://www.mha.gov.in/scheme/dial-112-emergency-response-support-system-erss" target="_blank" rel="noopener">Emergency service information</a>
+              </p>
+              <p>Pharmacy conversations are language practice. Ask a pharmacist about your own medicine.</p>
             </div>
           )}
 
@@ -338,7 +391,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
         englishText={bigCard?.englishText || ''}
         langTag={bigCard?.langTag || 'hi'}
         onPlay={() => { if (bigCard) playOfflineCapable(bigCard.clipUrl) }}
-        onClose={() => setBigCard(null)}
+        onClose={() => { stopAudio(); setBigCard(null) }}
       />
     </div>
   )

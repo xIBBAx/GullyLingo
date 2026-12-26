@@ -1,7 +1,7 @@
 // "Just Moved Here" Offline Pocket Survival Packs for 6 major Indian relocation cities.
 // Every phrase maps directly to verified Sarvam TTS WAV clips in ./voices/ (zero extra API cost,
 // instant 1-tap offline caching for dead-zone autos, metro basements, and crowded bazaars).
-import { getSceneRows } from './scenes.js'
+import { getScene, getSceneRows } from './scenes.js'
 import { languages } from './languages.js'
 
 export const POCKET_CITIES = [
@@ -11,8 +11,8 @@ export const POCKET_CITIES = [
     area: 'Indiranagar · Koramangala · Metro',
     lang: 'kn',
     greeting: 'Namaskara · Anna / Akka',
-    fareTip: 'Day auto minimum ₹30 (first 2 km). Smile, say “Anna, meter haaki” before sitting.',
-    upiTip: 'Nearly every darshini & auto takes UPI; keep ₹20–₹50 notes for basement signal drops.',
+    fareTip: 'Before you sit down, ask “Anna, meter haaki” to request the meter.',
+    upiTip: 'If the signal drops near a Metro station, ask if the driver can take cash.',
     picks: [
       { scene: 'auto', step: 0, tag: 'Auto Meter' },
       { scene: 'auto', step: 1, tag: 'Hold Firm' },
@@ -29,8 +29,8 @@ export const POCKET_CITIES = [
     lang: 'hi',
     altLang: 'mr',
     greeting: 'Namaste · Bhaiya / Dada / Tai',
-    fareTip: 'Suburban autos & kaali-peeli taxis go strictly by meter (min ₹26 / ₹31). Tapris serve half-glass “cutting” chai.',
-    upiTip: 'Keep ₹10–₹20 coins handy for BEST buses and share-autos during monsoon rush.',
+    fareTip: 'At a Mumbai tea stall, ask for “cutting chai” for a small serving.',
+    upiTip: 'Ask the driver to use the meter before starting the trip. Check how you can pay.',
     picks: [
       { scene: 'chai', step: 0, tag: 'Cutting Chai' },
       { scene: 'chai', step: 1, tag: 'Less Sugar' },
@@ -46,8 +46,8 @@ export const POCKET_CITIES = [
     area: 'T. Nagar · Adyar · Guindy',
     lang: 'ta',
     greeting: 'Vanakkam · Anna / Akka',
-    fareTip: 'Start warmly with “Anna” before asking for the meter or confirming the landmark near the metro.',
-    upiTip: 'At tiffin counters, asking clearly for less sugar (“konjam kammi”) and a printed chemist bill saves confusion.',
+    fareTip: 'Ask for the meter, then name the Metro gate or landmark where you want to get out.',
+    upiTip: 'At a tea counter, try “konjam kammi” to ask for a little less sugar.',
     picks: [
       { scene: 'auto', step: 0, tag: 'Auto Meter' },
       { scene: 'auto', step: 1, tag: 'Hold Firm' },
@@ -63,8 +63,8 @@ export const POCKET_CITIES = [
     area: 'HITEC City · Madhapur · Secunderabad',
     lang: 'te',
     greeting: 'Namaskaram · Anna / Akka',
-    fareTip: 'Agree on meter or exact drop landmark near the Metro gate before pulling away from busy IT corridors.',
-    upiTip: 'Irani chai counters move fast—knowing “less sugar” and “how much” gets you served immediately.',
+    fareTip: 'Agree on a drop landmark near the Metro gate before you set off.',
+    upiTip: 'At an Irani chai counter, practise asking for less sugar and checking the total.',
     picks: [
       { scene: 'auto', step: 0, tag: 'Auto Meter' },
       { scene: 'auto', step: 2, tag: 'Metro Drop' },
@@ -80,8 +80,8 @@ export const POCKET_CITIES = [
     area: 'Park Street · Salt Lake · Ballygunge',
     lang: 'bn',
     greeting: 'Nomoshkar · Dada / Didi',
-    fareTip: 'Calling drivers and tea sellers “Dada” instantly warms the conversation; carry small notes for auto routes.',
-    upiTip: 'Cha in earthen bhaar cups is tiny & sweet by default—asking “chini ektu kom” helps right away.',
+    fareTip: 'Try “Dada” when greeting a driver. Check whether the auto is shared before boarding.',
+    upiTip: 'For a less sweet cup of tea, ask for “chini ektu kom”.',
     picks: [
       { scene: 'chai', step: 0, tag: 'Bhaar Cha' },
       { scene: 'chai', step: 1, tag: 'Less Sugar' },
@@ -97,8 +97,8 @@ export const POCKET_CITIES = [
     area: 'Navrangpura · SG Highway · Maninagar',
     lang: 'gu',
     greeting: 'Kem Cho · Bhai / Ben',
-    fareTip: 'Polite “Bhai” + clear meter request keeps rickshaw negotiations friendly and fast.',
-    upiTip: 'Always confirm dosage “jamya pachhi” (after food) at local chemists and ask for the printed bill.',
+    fareTip: 'Start with “Bhai” and ask the driver to use the meter.',
+    upiTip: 'At the chemist, ask for a printed bill and repeat the instructions back to the pharmacist.',
     picks: [
       { scene: 'chai', step: 0, tag: 'Cutting Chaa' },
       { scene: 'chai', step: 1, tag: 'Less Sugar' },
@@ -125,7 +125,7 @@ export function getPocketPack(cityId = 'bengaluru') {
     return {
       ...pick,
       title: row.title,
-      english: row.goal,
+      english: getScene(pick.scene).englishMeaning[pick.step],
       sayNative: row.model,
       sayPhonetic: row.phonetic,
       vendorLine: row.line,

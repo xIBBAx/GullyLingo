@@ -2,8 +2,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { lesson, getLesson, settings, speeds, sampleAnswer } from '../src/lesson.js'
-import { recentDialogue, vendorPrompt, priceTurn } from '../src/vendor-dialogue.js'
+import { recentDialogue, vendorPrompt, priceTurn, guidedAcknowledgement } from '../src/vendor-dialogue.js'
 import { languages } from '../src/languages.js'
+import { readPrism } from '../src/prism.js'
 import { SCENES, SCENE_IDS, getScene, getSceneRows } from '../src/scenes.js'
 
 const pointer = '.private/env-path.txt'
@@ -32,8 +33,8 @@ export const PRODUCT_CATALOG = [
   { id: 'saaras', name: 'Saaras', endpoint: '/speech-to-text', role: 'Raw multilingual learner ASR & transcript-vs-intent diagnostic' },
   { id: 'sarvam-105b', name: 'Sarvam 105B', endpoint: '/v2/chat/completions', role: 'Pragmatic street coach & polite recovery feedback' },
   { id: 'mayura', name: 'Mayura / Sarvam Translate', endpoint: '/translate, /transliterate, /text-lid', role: 'Cross-language hints, spoken Romanization, and script-mismatch detection' },
-  { id: 'prism', name: 'Sarvam Prism', endpoint: '/v2/systemone', role: 'Calibrated intent probabilities, 5-level politeness score, and disagreement repair' },
-  { id: 'dictate', name: 'Dictate', endpoint: '/v2/dictate', role: 'Vocabulary-assisted street dictation that fixes script/code-mix errors' },
+  { id: 'prism', name: 'Sarvam Prism', endpoint: '/v2/systemone', role: 'Estimates intent and politeness for the submitted text' },
+  { id: 'dictate', name: 'Dictate', endpoint: '/v2/dictate', role: 'A second transcription with scene vocabulary for comparison' },
   { id: 'token-factory', name: 'Token Factory', endpoint: '/v2/chat/completions (gemma4), /v2/embeddings (embeddinggemma-2)', role: 'Regional street etiquette notes & 768-dim semantic phrase similarity' },
   { id: 'document-ai', name: 'Document AI', endpoint: '/doc-ai/v1/job/parse', role: 'Street menu, auto fare-card, and pharmacy slip scanner -> playable round' },
   { id: 'voice-agents', name: 'Voice Agents (Samvaad)', endpoint: 'Samvaad automated tests', role: 'Hindi order correction from a simulated Voice Agents conversation. Open chat uses a separate 105B Conversations route.' },
@@ -272,26 +273,9 @@ export async function detectLanguageScript(text) {
 
 // 5. Sarvam Prism (/v2/systemone) calibrated decision & politeness scoring
 export function summarizePrism(answers, targetIntent) {
-  if (!answers?.intent || !answers?.politeness || !answers?.understood) throw fault()
-  const intent = answers.intent
-  const politeness = answers.politeness
-  const understood = Number(answers.understood.noul ?? 0)
-  const topIntent = intent.choice
-  const confidence = Number(intent.confidence ?? 0)
-  const matched = topIntent === targetIntent
-  const politeScore = Number(((politeness.score ?? 2) + 1).toFixed(1)) // 1..5 scale
-  const politeLabel = politeness.legend?.[String(Math.round(politeness.score ?? 2))] || 'neutral'
-  return {
-    topIntent,
-    targetIntent,
-    matched,
-    confidence: Number(confidence.toFixed(3)),
-    probabilities: intent.probabilities || {},
-    politenessScore: politeScore,
-    politenessLabel: politeLabel,
-    understoodProb: Number(understood.toFixed(3)),
-    needsRepair: !matched || confidence < 0.72
-  }
+  const result = readPrism(answers, targetIntent)
+  if (!result) throw fault()
+  return result
 }
 
 export async function decideIntent(step, text, lang = 'hi', sceneId = 'chai') {
@@ -487,29 +471,27 @@ export async function liveTurn(bytes, type, lang = 'hi', sceneId = 'chai', step 
   const dict = dRes.status === 'fulfilled' ? dRes.value : null
   if (!saaras && !dict) throw fault(422)
 
-  const [sLid, dLid] = await Promise.all([
-    saaras ? detectLanguageScript(saaras.value.text).catch(() => ({ scriptCode: null })) : null,
-    dict ? detectLanguageScript(dict.value.text).catch(() => ({ scriptCode: null })) : null
-  ])
-
   const chosenText = dict?.value?.text || saaras?.value?.text
-  const [coachRes, prismRes] = await Promise.all([
+  const identify = text => text ? detectLanguageScript(text).catch(() => null) : null
+  const firstScript = identify(saaras?.value?.text)
+  const [sLid, dLid, coachRes, prismRes] = await Promise.all([
+    firstScript,
+    dict?.value?.text === saaras?.value?.text ? firstScript : identify(dict?.value?.text),
     timed(() => judge(step, chosenText, lang, sceneId)),
     timed(() => decideIntent(step, chosenText, lang, sceneId)).catch(() => null)
   ])
 
-  let vendorReply = null, replyAudioBase64 = null, agentMs = 0, ttsMs = 0
-  if (coachRes.value.pass) {
+  const vendorReply = coachRes.value.pass
+    ? guidedAcknowledgement(getScene(sceneId), getSceneRows(sceneId, lang)[step]) : null
+  let replyAudioBase64 = null, ttsMs = 0
+  if (wantAudio && vendorReply) {
     try {
-      const a = await timed(() => agentTurn(sceneId, lang, [], chosenText))
-      vendorReply = a.value
-      agentMs = a.ms
-      if (wantAudio && vendorReply?.reply) {
-        const tts = await talkCustom({ text: vendorReply.reply, lang, mode: 'street' })
-        replyAudioBase64 = tts.bytes.toString('base64')
-        ttsMs = tts.latencyMs || 1
-      }
-    } catch {}
+      const tts = await talkCustom({ text: vendorReply.reply, lang, mode: 'street' })
+      replyAudioBase64 = tts.bytes.toString('base64')
+      ttsMs = tts.latencyMs || 1
+    } catch {
+      // A recorded scene reply is available to the client.
+    }
   }
 
   return {
@@ -519,21 +501,20 @@ export async function liveTurn(bytes, type, lang = 'hi', sceneId = 'chai', step 
     transcriptsDiffer: Boolean(saaras && dict && saaras.value.text.trim() !== dict.value.text.trim()),
     verdict: coachRes.value,
     prism: prismRes?.value || null,
-    vendorReply: vendorReply ? { vendor: vendorReply.vendor, reply: vendorReply.reply, gloss: vendorReply.gloss, latencyMs: agentMs } : null,
+    vendorReply,
     replyAudioBase64,
     timingsMs: {
       saaras: saaras?.ms || 0,
       dictate: dict?.ms || 0,
       coach: coachRes.ms,
       prism: prismRes?.ms || 0,
-      agent: agentMs,
       tts: ttsMs,
       total: Date.now() - tStart
     }
   }
 }
 
-// 9. Voice Agents (sarvam-105b-conversations) — Live Colloquial Street Vendor Agent
+// Open vendor chat uses the conversations model, separately from the Samvaad simulation.
 export async function agentTurn(sceneId = 'chai', lang = 'hi', history = [], utterance = '') {
   validateScene(sceneId)
   validateLang(lang)

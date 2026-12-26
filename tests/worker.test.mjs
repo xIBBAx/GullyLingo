@@ -150,7 +150,7 @@ test('Cloudflare Worker caches /api/say-custom in KV and enforces daily budget &
   assert.equal(r4.status, 429)
 })
 
-test('Cloudflare Worker /api/live-turn runs Saaras + Dictate + Text-LID + 105B + Prism + Agent + TTS in one pipeline', async t => {
+test('Cloudflare Worker /api/live-turn runs Saaras + Dictate + Text-LID + 105B + Prism + guided TTS in one pipeline', async t => {
   const kv = makeMockKv()
   const env = makeEnv(kv)
   const wavB64 = Buffer.from(makeFakeWav()).toString('base64')
@@ -208,6 +208,10 @@ test('Cloudflare Worker /api/live-turn runs Saaras + Dictate + Text-LID + 105B +
   assert.equal(body.verdict.pass, true)
   assert.equal(body.prism.topIntent, 'cutting_chai')
   assert.equal(body.vendorReply.vendor, 'Mohan')
+  assert.equal(body.vendorReply.source, 'guided')
+  assert.equal(body.vendorReply.reply, (await import('../src/scenes.js')).getSceneRows('chai', 'gu')[0].response)
+  assert.equal(seenRoutes.filter(route => route === '/v2/chat/completions').length, 1)
+  assert.equal(seenRoutes.filter(route => route === '/text-lid').length, 2)
   assert.ok(body.replyAudioBase64.length > 50)
   assert.ok(seenRoutes.includes('/speech-to-text') && seenRoutes.includes('/v2/dictate') && seenRoutes.includes('/v2/systemone') && seenRoutes.includes('/text-to-speech'))
 })

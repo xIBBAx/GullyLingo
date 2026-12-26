@@ -1,6 +1,6 @@
 {
   "name": "gullylingo",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "private": true,
   "type": "module",
   "description": "Practise a tea order, a metered ride and a pharmacy visit in ten Indian languages. A voice-first learning app by Ibrahim Sultan.",
@@ -22,12 +22,12 @@
     "guides": "node server/translate.mjs",
     "voices": "node server/export-voices.mjs",
     "diagnostics": "node server/collect-diagnostics.mjs",
+    "voice-agent": "node server/voice-agent.mjs",
     "scan-cards": "python server/scan-sample-cards.py",
     "site": "vite build --mode pages --base ./ --outDir dist-site && node server/package-site.mjs",
     "check-examples": "node server/check-examples.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/newsreader": "^5.3.1",
     "@fontsource/atkinson-hyperlegible-next": "^5.2.9",
     "@fontsource/newsreader": "^5.2.9",
     "gsap": "^3.15.1",

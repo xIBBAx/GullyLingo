@@ -23,20 +23,30 @@ export function createApiClient(apiBase = resolveApiBase()) {
   let liveReady = false
   let modeLabel = 'offline'
   let budgetPct = null
+  let probeId = 0
+
+  function markOffline() {
+    ++probeId
+    liveReady = false
+    modeLabel = 'offline'
+    budgetPct = null
+    return { ready: liveReady, mode: modeLabel, budgetPct }
+  }
 
   async function probe(timeoutMs = 3200) {
+    const id = ++probeId
     try {
-      const res = await fetch(apiBase + '/api/status', { signal: AbortSignal.timeout(timeoutMs) })
+      const res = await fetch(apiBase + '/api/status', { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) })
       if (!res.ok) throw new Error('status ' + res.status)
       const data = await res.json()
+      if (id !== probeId) return { ready: liveReady, mode: modeLabel, budgetPct }
       liveReady = Boolean(data.ready)
       modeLabel = data.mode || (apiBase ? 'cloudflare-worker' : 'local-server')
       budgetPct = data.budget?.remainingPct ?? null
       return { ready: liveReady, mode: modeLabel, budgetPct }
     } catch {
-      liveReady = false
-      modeLabel = 'offline'
-      return { ready: false, mode: 'offline', budgetPct: null }
+      if (id !== probeId) return { ready: liveReady, mode: modeLabel, budgetPct }
+      return markOffline()
     }
   }
 
@@ -108,6 +118,7 @@ export function createApiClient(apiBase = resolveApiBase()) {
   return {
     apiBase,
     probe,
+    markOffline,
     postJson,
     postBlob,
     fetchWav,

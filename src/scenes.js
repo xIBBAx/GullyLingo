@@ -93,7 +93,7 @@ export const SCENES = {
         title: 'Ask for the meter',
         goal: 'Decline the ₹150 flat quote and ask to go by meter.',
         meaning: 'Indiranagar will be ₹150 flat.',
-        english: 'Alright, meter—but traffic is heavy.',
+        english: 'Alright, meter, but traffic is heavy.',
         tip: 'Addressing the driver warmly (Anna / Bhaiya) before asking for the meter works far better than arguing.',
         criterion: 'Politely asks the auto driver to use the fare meter instead of paying ₹150 flat. Reject agreeing to ₹150 or ₹300.',
         intents: {
@@ -107,7 +107,7 @@ export const SCENES = {
       {
         title: 'Stay politely firm',
         goal: 'Say you will pay meter fare only, or take another auto.',
-        meaning: 'Heavy traffic—give ₹20 extra over the meter.',
+        meaning: 'Traffic is heavy. Give me ₹20 over the meter.',
         english: 'Fine, hop in. Meter fare it is.',
         tip: 'Calmly offering to take another auto keeps the tone respectful while holding your boundary.',
         criterion: 'Politely insists on meter fare only or calmly says they will take another auto. Reject offering ₹100 extra.',
@@ -154,7 +154,7 @@ export const SCENES = {
     finishSummary: 'You asked for fever medicine, confirmed taking it after food, and asked for the bill.',
     finishAction: 'Take my bill',
     cardSubtitle: 'at the pharmacy',
-    englishMeaning: ['I have a fever and headache—do you have paracetamol?', 'Yes, after food—not on an empty stomach, right?', 'Just this, how much is it? Please give a bill.'],
+    englishMeaning: ['I have a fever and headache. Do you have paracetamol?', 'Yes, after food, not on an empty stomach, right?', 'Just this, how much is it? Please give a bill.'],
     stepsMeta: [
       {
         title: 'Ask for fever relief',
@@ -175,8 +175,8 @@ export const SCENES = {
         title: 'Confirm after food',
         goal: 'Confirm taking it after food, not on an empty stomach.',
         meaning: 'Take one tablet twice a day after food. Clear?',
-        english: 'Exactly—always after a meal, never empty stomach.',
-        tip: 'Repeating the dosage rule back confirms you heard "after food" correctly.',
+        english: 'Exactly. Always after a meal, never empty stomach.',
+        tip: 'Repeat the timing you heard in this conversation and ask for confirmation.',
         criterion: 'Confirms taking the tablet after food and not on an empty stomach. Reject taking four tablets on an empty stomach.',
         intents: {
           after_food: 'Confirmed taking the medicine after food, not empty stomach',
@@ -190,7 +190,7 @@ export const SCENES = {
         title: 'Ask for total & bill',
         goal: 'Say that is all, ask the total, and request a bill.',
         meaning: 'Here is the strip. Anything else?',
-        english: 'Thirty-two rupees—here is your bill. Take care!',
+        english: 'Thirty-two rupees. Here is your bill. Take care!',
         tip: 'Asking for a printed bill makes reimbursements and checking batch dates effortless.',
         criterion: 'Says nothing else is needed and asks for the total price and bill. Reject asking for an injection.',
         intents: {
