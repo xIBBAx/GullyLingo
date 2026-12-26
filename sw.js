@@ -1,7 +1,7 @@
 // Each release installs as a unit. An interrupted update leaves the previous
 // HTML and its matching bundles intact. City recordings survive all upgrades.
 const SHELL_PREFIX = 'gullylingo-shell-'
-const SHELL_CACHE = SHELL_PREFIX + '031dafb2d4ebf284'
+const SHELL_CACHE = SHELL_PREFIX + '8d9c4b3df66a23e7'
 const POCKET_CACHE = 'gullylingo-pocket-v1'
 const SHELL_FILES = [
   './index.html',
@@ -9,14 +9,14 @@ const SHELL_FILES = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  "./assets/index-DU1MI4Os.js",
-  "./assets/index-CIcdbA8O.css",
+  "./assets/index-DxOxxlCS.js",
+  "./assets/index-BI4zU3OA.css",
   "./assets/modulepreload-polyfill-BnyTyFZV.js",
-  "./assets/PocketPanel-ETr3pIfe.js",
-  "./assets/PocketPanel-CoK0wIPj.css",
+  "./assets/PocketPanel-Snx4jx3n.js",
+  "./assets/PocketPanel-B3RWueHq.css",
   "./assets/study-audio-7YiLD-Wn.js",
-  "./assets/VoiceLabPanel-BYjl5ScA.js",
-  "./assets/VoiceLabPanel-CQKeS7_y.css",
+  "./assets/VoiceLabPanel-CI11jm0g.js",
+  "./assets/VoiceLabPanel-BPFs3yqr.css",
   "./assets/atkinson-hyperlegible-next-latin-400-normal-FfmJh7DR.woff2",
   "./assets/atkinson-hyperlegible-next-latin-700-normal-Dpiyiu63.woff2",
   "./assets/newsreader-latin-400-italic-CEihAR-f.woff2",
@@ -59,11 +59,33 @@ async function copyRecordings(previous, current) {
   }
 }
 
+// An open tab can still request a previous lazy module after clients.claim().
+// Keep one generation of deferred scripts and CSS. The private suffix prevents
+// copying them on the next upgrade or matching a current bundle by mistake.
+function deferredAsset(url) {
+  return url.href.startsWith(root.href) && !url.search && !appShell.has(url.href) &&
+    /^assets\/(?!index-)[\w-]+\.(?:js|css)$/.test(url.pathname.slice(root.pathname.length))
+}
+
+async function copyDeferredAssets(previous, current) {
+  const old = await caches.open(previous)
+  for (const req of await old.keys()) {
+    if (!deferredAsset(new URL(req.url))) continue
+    const response = await old.match(req, { ignoreVary: true })
+    if (response?.ok) await current.put(req.url + '?previous', response)
+  }
+}
+
 let activating
 let savingPractice
 async function savePractice() {
-  // An open tab can receive controllerchange before activation has finished
-  // copying its recordings. Wait for that copy before asking for missing files.
+  // Chromium may send a message before the activate event even starts.
+  // Wait for the new controller to finish copying the saved recordings.
+  const controller = self.registration?.active
+  if (controller?.state === 'activating') {
+    await new Promise(resolve => controller.addEventListener('statechange', resolve, { once: true }))
+    if (controller.state !== 'activated') return
+  }
   await activating
   const cache = await caches.open(SHELL_CACHE)
   await Promise.allSettled([...practiceFiles].map(async url => {
@@ -99,6 +121,7 @@ self.addEventListener('activate', event => {
     for (const key of previous) {
       // Optional recordings must never block a working app update.
       try { await copyRecordings(key, current) } catch { /* Retry when the exercise opens. */ }
+      try { await copyDeferredAssets(key, current) } catch { /* A full cache must not block activation. */ }
       await caches.delete(key)
     }
     await self.clients.claim()
@@ -139,6 +162,13 @@ self.addEventListener('fetch', event => {
   if (path.startsWith('voices/') && path.endsWith('.wav')) {
     event.respondWith(caches.open(POCKET_CACHE).then(async cache =>
       (await cache.match(req, { ignoreSearch: true })) || fetch(req)
+    ))
+    return
+  }
+
+  if (req.mode !== 'navigate' && deferredAsset(url)) {
+    event.respondWith(caches.open(SHELL_CACHE).then(async cache =>
+      (await cache.match(url.href + '?previous', { ignoreVary: true })) || fetch(req)
     ))
     return
   }
