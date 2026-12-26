@@ -155,7 +155,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ open, isLive, onClose })
             : 'Live coaching is unavailable. You can practise with text or listen back to your recording on this device.'}
         </p>
         <p>
-          While online, save a city in <strong>Pocket</strong>. Each saved pack has six exchanges and twelve clips. Turn on <strong>Hear both sides</strong> to play the question first.
+          While online, save a city in <strong>Pocket</strong>. Each saved pack has six exchanges and twelve clips. Choose <strong>Hear both sides</strong> to play the question first or <strong>Practise from memory</strong> to hide the answer until you’re ready.
         </p>
         <p className="project-credit">
           GullyLingo was built by <a href="https://ibrahimsultan.com/about" target="_blank" rel="noopener noreferrer">Ibrahim Sultan</a> for the Sarvam Year-End Hackathon.

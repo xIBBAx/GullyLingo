@@ -174,7 +174,10 @@ export const App: React.FC = () => {
   const syncUrl = useCallback((nextView: string, nextLang: LangCode, nextHints: HintLangCode) => {
     const u = new URL(location.href)
     u.searchParams.set('scene', nextView)
-    if (nextView !== 'pocket') u.searchParams.delete('city')
+    if (nextView !== 'pocket') {
+      u.searchParams.delete('city')
+      u.searchParams.delete('practice')
+    }
     if (nextView !== 'report') u.searchParams.delete('listen')
     u.searchParams.set('speak', nextLang)
     u.searchParams.set('hints', nextHints)

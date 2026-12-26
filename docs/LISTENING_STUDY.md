@@ -43,6 +43,10 @@ The 20 longer recordings averaged about 4.0% outside the span. The listening pre
 
 The browser joins the selected question and a saved reply into one in-memory WAV at playback speed 1×. This avoids timing the gap with a JavaScript timer. Both versions include the same samples inside the question, the same internal pauses and the full response. There is no new synthesis, API call, gain change or time stretching. The original files stay unchanged. This comparison measures audio duration. It says nothing about network latency or how quickly a person would answer.
 
+## What a learner can do with it
+
+[Choose your own pause in Pocket](https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall). The exercise hides the example until your turn is over. A [separate check of the 360 lesson files](PRACTICE_TIMING.md) found a 983 ms gap when the Hindi sugar question and answer in the Mumbai pack are joined. Pocket uses the street recording for that question. The comparison above uses a specific study take.
+
 ## Reproduce the check
 
 With Node.js 22.12 or later, these checks read the public files in this repository. No environment file, API key or speech credits are needed.

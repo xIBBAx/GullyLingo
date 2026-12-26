@@ -12,6 +12,8 @@
 - **X (Twitter):** https://x.com/Ibrahimsultan__
 
 ## Live App & Key Routes
+- Practise from memory in Mumbai with an adjustable pause and no microphone: https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall
+- Offline practice timing, including reproducible audio checks: https://github.com/xIBBAx/GullyLingo/blob/main/docs/PRACTICE_TIMING.md
 - Street practice, Voice Agents, Cowork and dubbing: https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi
 - Mumbai Chai Stall (default): https://xibbax.github.io/GullyLingo/
 - Bengaluru Auto Stand (Kannada): https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en

@@ -72,6 +72,8 @@
   padding: 10px 0;
   width: fit-content;
 }
+.study-next a { display: inline-block; padding-block: 10px; text-underline-offset: 0.15em; }
+.study-next a,
 .study-method a { color: var(--forest); text-decoration: underline; }
 .study-method p { max-width: 78ch; margin: 8px 0; }
 .study-status { color: var(--forest); min-height: 1.5em; }

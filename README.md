@@ -10,6 +10,8 @@ I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo for the B
 
 ## Try it in one minute
 
+[Start a two-second challenge](https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall). Press **Play exchange**. Ask for one cutting chai before the example appears. Want more time? Pick **5 seconds** or **Until I’m ready**. Mark the lines you want to revisit. The round works without a microphone.
+
 1. [Correct a tea order in Hindi](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi). Listen to Mohan, change two teas to one and check the bill. The exercise comes from an actual **Sarvam Voice Agents** simulation.
 2. On the same screen, choose **Chennai**. Rehearse the correction in Tamil, then use **Sarvam Cowork** to plan your own errand. Listen to the original Hindi line and the completed Tamil **Content Studio** dub.
 3. [Ask for the meter in Kannada](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en). Decline ₹150 and confirm the destination. Try a wrong reply and recover.
@@ -23,6 +25,7 @@ I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo for the B
 - **Ten spoken languages** are Hindi, Marathi, Tamil, Kannada, Telugu, Malayalam, Bengali, Gujarati, Punjabi and Odia. Choose hints independently. Native script, Romanized lines and English meanings support different reading levels.
 - **Online** features include microphone feedback, open-ended vendor dialogue, custom speech, uploaded menus and new city drills. Audio, text or an uploaded board is sent to the Worker and relevant Sarvam services. Avoid personal or sensitive information. Limits apply.
 - **Offline** use starts with saving a city in [Pocket](https://xibbax.github.io/GullyLingo/?scene=pocket) while connected. Turn on **Hear both sides** to play the local question, then the reply. Each of six packs contains six exchanges and 12 clips. The full 360-clip scene library streams on demand. Videos stay out of the offline cache.
+- **Recall** lets you practise from memory in all six saved city packs. Your self-checks last for the current round. The app can repeat just the replies you marked for review. [How the timing works](docs/PRACTICE_TIMING.md).
 - **Speech repair** lets the learner see the exact words the coach received. If the transcriptions differ, choose one or edit it before submitting the correction. Saved-phrase checks display no invented transcript or confidence score.
 
 [Watch a 15-second Hindi voice comparison](https://xibbax.github.io/GullyLingo/practice/voice-lab-hindi.mp4) · [Read the transcript and method](docs/VOICE_LAB_DEMO.md)
@@ -71,6 +74,7 @@ flowchart TD
 [Listen to the Bengali recording](https://xibbax.github.io/GullyLingo/?scene=report&listen=bn-codemix) before reading what the recognisers returned. All 44 synthetic recordings are available on demand. You can [verify the original WAVs](docs/LISTENING_STUDY.md#reproduce-the-check) without a key.
 
 - **Timing.** Twenty longer prompts averaged 4.0% padding around the active speech span. The six short Hindi takes ranged from 10.9% to 58.3%. One 2,378 ms clip contained only 992 ms between the first and last active windows. The app separates duration from this speech span.
+- **In the app.** I checked another 360 lesson recordings. For the 36 Pocket pairs, the gap between the recorded voices ranged from 84 to 1,412 ms. The [new exercise](https://xibbax.github.io/GullyLingo/?scene=pocket&city=hyderabad&practice=recall) lets learners set the pause. [108 replay checks](docs/lesson-timing.json) verify that the speech stays intact.
 - **Code-switching.** In ten paired examples, average Prism understanding scores after Saaras were 82.7% for mixed-language phrases and 81.1% for native script. These are model scores on synthetic samples. They do not measure human comprehension.
 - **Repair.** In the mixed Bengali sample, Saaras returned a Latin-script transcript containing “Sugar Comb”. Dictate used Bengali script, but still needed review. The app shows both versions and lets the learner fix either one.
 - **Translation.** Some meter requests came back as references to the metro. The lesson keeps its own English meaning beside the translation.
@@ -98,6 +102,18 @@ That request took 3,711 ms from the browser, including 2,859 ms at the deployed 
 | Open vendor dialogue (`sarvam-105b-conversations`) | `103–177 ms` |
 | Document AI (`/doc-ai/v1/job/parse`, submit + poll + results) | `2,517–2,593 ms` |
 | Cowork / Managed Agents (`sarvamclaw /v1/responses`, 3-step Bengaluru Kannada drill) | `~4,000 ms` (cached: `1 ms`) |
+
+## Run the complete public demo
+
+With Node.js 22.12 or newer and an internet connection, build the site with all 360 published recordings. This downloads about 41 MB of audio, verifies it against the [release fingerprints](docs/lesson-timing.json) and packages the offline app. No keys, private files or synthesis calls are required for the build.
+
+~~~sh
+npm ci
+npm run site:public
+npm run preview:site
+~~~
+
+Open [the Mumbai exercise](http://127.0.0.1:4173/?scene=pocket&city=mumbai&practice=recall). Use **Back to phrases** and **Save city pack offline** before disconnecting. When a connection is available, the Pages build can also reach the public Worker for live features. The memory exercise uses the recorded clips.
 
 ## Run locally (BYOK / live server mode)
 
@@ -129,11 +145,12 @@ For live calls, add the appropriate credentials to the ignored file `.private/.e
 
 ## Verification and release
 
-For local development, `npm test`, `npm run typecheck` and `npm run build` need no paid calls. The release commands below have different prerequisites. The site packager expects the 360 render files in `.private/release-audio/`. Generating missing audio or study material with `npm run voices` or `npm run field-study` uses your Sarvam account and may consume credits.
+For local development, `npm test`, `npm run typecheck` and `npm run build` need no paid calls. The release commands below have different prerequisites. The local release command `npm run site` expects the 360 render files in `.private/release-audio/`. Generating missing audio or study material with `npm run voices` or `npm run field-study` uses your Sarvam account and may consume credits.
 
 ~~~sh
 npm test            # Runs all local automated unit, server & Cloudflare Worker tests (0 paid calls)
 npm run check:study # Checks the 44 synthetic study clips and four saved replies offline
+npm run check:pocket # Checks 360 files and 108 timed exchanges in a built dist-site directory
 npm run benchmark   # Prints PCM clip duration & -40 dBFS active span for local Hindi clips
 npm run field-study # Private collection with your own keys. May use credits.
 npm run build       # Builds the Node server frontend bundle (dist/)

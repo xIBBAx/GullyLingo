@@ -195,6 +195,12 @@ export function StudyListening({ filter, isPlaying, play, stop }: PlaybackProps 
           {control('original', question ? 'Play original' : 'Play recording')}
           {question && version.skippedMs > 0 && control('shorter', 'Shorter pause')}
         </div>
+        {question && <p className="study-next">
+          <a href={'?scene=pocket&practice=recall&city=' +
+            (code === 'gu' ? 'ahmedabad' : code === 'ta' ? 'chennai' : 'mumbai')}>
+            Choose your own pause in Pocket
+          </a>
+        </p>}
         <p role="status" className="study-status">{error || (busy ? 'Loading the selected audio…' :
           isPlaying && take ? (take === 'shorter' ? 'Playing the shorter pause.' : 'Playing the original recording.') : '')}</p>
       </div>

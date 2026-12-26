@@ -1,6 +1,6 @@
 {
   "name": "gullylingo",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "private": true,
   "type": "module",
   "description": "Practise a tea order, a metered ride and a pharmacy visit in ten Indian languages. A voice-first learning app by Ibrahim Sultan.",
@@ -15,6 +15,7 @@
     "build:worker": "node server/build-worker.mjs",
     "precompute-waveforms": "node scripts/precompute-waveforms.mjs",
     "sync-video-plates": "node scripts/sync-video-plates.mjs",
+    "check:pocket": "node scripts/check-pocket.mjs",
     "check:study": "node scripts/study-recordings.mjs",
     "field-study": "node server/run-field-study.mjs",
     "start": "node server/index.mjs",
@@ -25,7 +26,11 @@
     "diagnostics": "node server/collect-diagnostics.mjs",
     "voice-agent": "node server/voice-agent.mjs",
     "scan-cards": "python server/scan-sample-cards.py",
-    "site": "vite build --mode pages --base ./ --outDir dist-site && node server/package-site.mjs && node scripts/study-recordings.mjs --release",
+    "build:pages": "vite build --mode pages --base ./ --outDir dist-site",
+    "verify:site": "node scripts/study-recordings.mjs --release && npm run check:pocket",
+    "site": "npm run build:pages && node server/package-site.mjs && npm run verify:site",
+    "site:public": "npm run build:pages && node server/package-site.mjs --public && npm run verify:site",
+    "preview:site": "vite preview --outDir dist-site --host 127.0.0.1 --port 4173 --strictPort",
     "check-examples": "node server/check-examples.mjs"
   },
   "dependencies": {

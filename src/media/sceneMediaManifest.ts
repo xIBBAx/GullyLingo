@@ -101,7 +101,7 @@ export const SCENE_MEDIA_MANIFEST: Record<StageWorldId, SceneMediaEntry> = {
     },
     videoObjectPos: {
       desktop: [0.50, 0.16],
-      mobile: [0.50, 0.32]
+      mobile: [0.50, 0.12]
     },
     defaultAmbientColor: '#E5D8BF'
   },

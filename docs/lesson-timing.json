@@ -1,0 +1,456 @@
+{
+  "summary": {
+    "samplesPerSecond": 22050,
+    "recordings": 360,
+    "distinct": 360,
+    "sortedSha256ListDigest": "e3c159fff4f5c95dc23bc27a91bc21e26f941cb18ef259cf909bfa0f1ee9a3fb",
+    "eligibleClips": 27,
+    "eligibleFrames": 564992,
+    "pocketPairs": 36,
+    "shortestMs": 84,
+    "longestMs": 1412,
+    "over350ms": 7,
+    "verifiedPausesMs": [
+      350,
+      2000,
+      5000
+    ],
+    "verifiedReplays": 108
+  },
+  "edges": [
+    {
+      "name": "./voices/bn-0-line-clear.wav",
+      "leadingMs": 100,
+      "trailingMs": 1070,
+      "safeStartFrame": 0,
+      "safeEndFrame": 18558,
+      "frames": 39495
+    },
+    {
+      "name": "./voices/bn-0-line-street.wav",
+      "leadingMs": 30,
+      "trailingMs": 1083,
+      "safeStartFrame": 0,
+      "safeEndFrame": 13917,
+      "frames": 35159
+    },
+    {
+      "name": "./voices/gu-0-line-clear.wav",
+      "leadingMs": 20,
+      "trailingMs": 989,
+      "safeStartFrame": 0,
+      "safeEndFrame": 16348,
+      "frames": 35515
+    },
+    {
+      "name": "./voices/gu-0-line-street.wav",
+      "leadingMs": 20,
+      "trailingMs": 799,
+      "safeStartFrame": 0,
+      "safeEndFrame": 16790,
+      "frames": 31766
+    },
+    {
+      "name": "./voices/gu-2-line-clear.wav",
+      "leadingMs": 40,
+      "trailingMs": 822,
+      "safeStartFrame": 0,
+      "safeEndFrame": 28061,
+      "frames": 43531
+    },
+    {
+      "name": "./voices/gu-2-line-street.wav",
+      "leadingMs": 10,
+      "trailingMs": 1097,
+      "safeStartFrame": 0,
+      "safeEndFrame": 27177,
+      "frames": 48728
+    },
+    {
+      "name": "./voices/hi-1-line-street.wav",
+      "leadingMs": 30,
+      "trailingMs": 943,
+      "safeStartFrame": 0,
+      "safeEndFrame": 22094,
+      "frames": 40246
+    },
+    {
+      "name": "./voices/kn-0-line-clear.wav",
+      "leadingMs": 471,
+      "trailingMs": 170,
+      "safeStartFrame": 7741,
+      "safeEndFrame": 41541,
+      "frames": 41541
+    },
+    {
+      "name": "./voices/kn-1-line-clear.wav",
+      "leadingMs": 20,
+      "trailingMs": 358,
+      "safeStartFrame": 0,
+      "safeEndFrame": 34249,
+      "frames": 39495
+    },
+    {
+      "name": "./voices/ml-0-line-clear.wav",
+      "leadingMs": 130,
+      "trailingMs": 952,
+      "safeStartFrame": 0,
+      "safeEndFrame": 25188,
+      "frames": 43531
+    },
+    {
+      "name": "./voices/ml-0-line-street.wav",
+      "leadingMs": 10,
+      "trailingMs": 1351,
+      "safeStartFrame": 0,
+      "safeEndFrame": 24967,
+      "frames": 52121
+    },
+    {
+      "name": "./voices/mr-0-line-clear.wav",
+      "leadingMs": 782,
+      "trailingMs": 1348,
+      "safeStartFrame": 14592,
+      "safeEndFrame": 32481,
+      "frames": 59563
+    },
+    {
+      "name": "./voices/mr-0-line-street.wav",
+      "leadingMs": 120,
+      "trailingMs": 1358,
+      "safeStartFrame": 0,
+      "safeEndFrame": 21431,
+      "frames": 48728
+    },
+    {
+      "name": "./voices/mr-1-line-clear.wav",
+      "leadingMs": 10,
+      "trailingMs": 1012,
+      "safeStartFrame": 0,
+      "safeEndFrame": 25851,
+      "frames": 45520
+    },
+    {
+      "name": "./voices/mr-1-line-street.wav",
+      "leadingMs": 10,
+      "trailingMs": 970,
+      "safeStartFrame": 0,
+      "safeEndFrame": 28282,
+      "frames": 47034
+    },
+    {
+      "name": "./voices/od-0-line-clear.wav",
+      "leadingMs": 20,
+      "trailingMs": 1019,
+      "safeStartFrame": 0,
+      "safeEndFrame": 17674,
+      "frames": 37505
+    },
+    {
+      "name": "./voices/od-0-line-street.wav",
+      "leadingMs": 50,
+      "trailingMs": 1040,
+      "safeStartFrame": 0,
+      "safeEndFrame": 16569,
+      "frames": 36853
+    },
+    {
+      "name": "./voices/od-1-line-street.wav",
+      "leadingMs": 40,
+      "trailingMs": 1144,
+      "safeStartFrame": 0,
+      "safeEndFrame": 22757,
+      "frames": 45334
+    },
+    {
+      "name": "./voices/pa-0-line-clear.wav",
+      "leadingMs": 70,
+      "trailingMs": 1273,
+      "safeStartFrame": 0,
+      "safeEndFrame": 18116,
+      "frames": 43531
+    },
+    {
+      "name": "./voices/pa-0-model-clear.wav",
+      "leadingMs": 10,
+      "trailingMs": 1138,
+      "safeStartFrame": 0,
+      "safeEndFrame": 33144,
+      "frames": 55583
+    },
+    {
+      "name": "./voices/pa-1-line-clear.wav",
+      "leadingMs": 30,
+      "trailingMs": 1338,
+      "safeStartFrame": 0,
+      "safeEndFrame": 32702,
+      "frames": 59563
+    },
+    {
+      "name": "./voices/pharmacy-gu-0-line-street.wav",
+      "leadingMs": 10,
+      "trailingMs": 1017,
+      "safeStartFrame": 0,
+      "safeEndFrame": 23862,
+      "frames": 43641
+    },
+    {
+      "name": "./voices/ta-0-line-clear.wav",
+      "leadingMs": 10,
+      "trailingMs": 1185,
+      "safeStartFrame": 0,
+      "safeEndFrame": 28061,
+      "frames": 51546
+    },
+    {
+      "name": "./voices/ta-0-line-street.wav",
+      "leadingMs": 40,
+      "trailingMs": 1137,
+      "safeStartFrame": 0,
+      "safeEndFrame": 26293,
+      "frames": 48728
+    },
+    {
+      "name": "./voices/te-0-line-clear.wav",
+      "leadingMs": 30,
+      "trailingMs": 1202,
+      "safeStartFrame": 0,
+      "safeEndFrame": 21652,
+      "frames": 45520
+    },
+    {
+      "name": "./voices/te-0-line-street.wav",
+      "leadingMs": 361,
+      "trailingMs": 1372,
+      "safeStartFrame": 5310,
+      "safeEndFrame": 24525,
+      "frames": 52121
+    },
+    {
+      "name": "./voices/te-1-model-clear.wav",
+      "leadingMs": 471,
+      "trailingMs": 189,
+      "safeStartFrame": 7741,
+      "safeEndFrame": 53227,
+      "frames": 53227
+    }
+  ],
+  "pairs": [
+    {
+      "city": "bengaluru",
+      "prompt": "./voices/auto-kn-0-line-street.wav",
+      "reply": "./voices/auto-kn-0-model-clear.wav",
+      "recordedMs": 186
+    },
+    {
+      "city": "bengaluru",
+      "prompt": "./voices/auto-kn-1-line-street.wav",
+      "reply": "./voices/auto-kn-1-model-clear.wav",
+      "recordedMs": 125
+    },
+    {
+      "city": "bengaluru",
+      "prompt": "./voices/auto-kn-2-line-street.wav",
+      "reply": "./voices/auto-kn-2-model-clear.wav",
+      "recordedMs": 179
+    },
+    {
+      "city": "bengaluru",
+      "prompt": "./voices/kn-0-line-street.wav",
+      "reply": "./voices/kn-0-model-clear.wav",
+      "recordedMs": 90
+    },
+    {
+      "city": "bengaluru",
+      "prompt": "./voices/pharmacy-kn-0-line-street.wav",
+      "reply": "./voices/pharmacy-kn-0-model-clear.wav",
+      "recordedMs": 95
+    },
+    {
+      "city": "bengaluru",
+      "prompt": "./voices/pharmacy-kn-2-line-street.wav",
+      "reply": "./voices/pharmacy-kn-2-model-clear.wav",
+      "recordedMs": 84
+    },
+    {
+      "city": "mumbai",
+      "prompt": "./voices/hi-0-line-street.wav",
+      "reply": "./voices/hi-0-model-clear.wav",
+      "recordedMs": 168
+    },
+    {
+      "city": "mumbai",
+      "prompt": "./voices/hi-1-line-street.wav",
+      "reply": "./voices/hi-1-model-clear.wav",
+      "recordedMs": 983
+    },
+    {
+      "city": "mumbai",
+      "prompt": "./voices/hi-2-line-street.wav",
+      "reply": "./voices/hi-2-model-clear.wav",
+      "recordedMs": 136
+    },
+    {
+      "city": "mumbai",
+      "prompt": "./voices/auto-hi-0-line-street.wav",
+      "reply": "./voices/auto-hi-0-model-clear.wav",
+      "recordedMs": 140
+    },
+    {
+      "city": "mumbai",
+      "prompt": "./voices/pharmacy-hi-0-line-street.wav",
+      "reply": "./voices/pharmacy-hi-0-model-clear.wav",
+      "recordedMs": 174
+    },
+    {
+      "city": "mumbai",
+      "prompt": "./voices/pharmacy-hi-1-line-street.wav",
+      "reply": "./voices/pharmacy-hi-1-model-clear.wav",
+      "recordedMs": 159
+    },
+    {
+      "city": "chennai",
+      "prompt": "./voices/auto-ta-0-line-street.wav",
+      "reply": "./voices/auto-ta-0-model-clear.wav",
+      "recordedMs": 122
+    },
+    {
+      "city": "chennai",
+      "prompt": "./voices/auto-ta-1-line-street.wav",
+      "reply": "./voices/auto-ta-1-model-clear.wav",
+      "recordedMs": 108
+    },
+    {
+      "city": "chennai",
+      "prompt": "./voices/auto-ta-2-line-street.wav",
+      "reply": "./voices/auto-ta-2-model-clear.wav",
+      "recordedMs": 164
+    },
+    {
+      "city": "chennai",
+      "prompt": "./voices/ta-0-line-street.wav",
+      "reply": "./voices/ta-0-model-clear.wav",
+      "recordedMs": 1147
+    },
+    {
+      "city": "chennai",
+      "prompt": "./voices/pharmacy-ta-0-line-street.wav",
+      "reply": "./voices/pharmacy-ta-0-model-clear.wav",
+      "recordedMs": 163
+    },
+    {
+      "city": "chennai",
+      "prompt": "./voices/pharmacy-ta-1-line-street.wav",
+      "reply": "./voices/pharmacy-ta-1-model-clear.wav",
+      "recordedMs": 140
+    },
+    {
+      "city": "hyderabad",
+      "prompt": "./voices/auto-te-0-line-street.wav",
+      "reply": "./voices/auto-te-0-model-clear.wav",
+      "recordedMs": 165
+    },
+    {
+      "city": "hyderabad",
+      "prompt": "./voices/auto-te-2-line-street.wav",
+      "reply": "./voices/auto-te-2-model-clear.wav",
+      "recordedMs": 149
+    },
+    {
+      "city": "hyderabad",
+      "prompt": "./voices/te-0-line-street.wav",
+      "reply": "./voices/te-0-model-clear.wav",
+      "recordedMs": 1412
+    },
+    {
+      "city": "hyderabad",
+      "prompt": "./voices/te-1-line-street.wav",
+      "reply": "./voices/te-1-model-clear.wav",
+      "recordedMs": 603
+    },
+    {
+      "city": "hyderabad",
+      "prompt": "./voices/pharmacy-te-0-line-street.wav",
+      "reply": "./voices/pharmacy-te-0-model-clear.wav",
+      "recordedMs": 180
+    },
+    {
+      "city": "hyderabad",
+      "prompt": "./voices/pharmacy-te-2-line-street.wav",
+      "reply": "./voices/pharmacy-te-2-model-clear.wav",
+      "recordedMs": 152
+    },
+    {
+      "city": "kolkata",
+      "prompt": "./voices/bn-0-line-street.wav",
+      "reply": "./voices/bn-0-model-clear.wav",
+      "recordedMs": 1093
+    },
+    {
+      "city": "kolkata",
+      "prompt": "./voices/bn-1-line-street.wav",
+      "reply": "./voices/bn-1-model-clear.wav",
+      "recordedMs": 132
+    },
+    {
+      "city": "kolkata",
+      "prompt": "./voices/auto-bn-0-line-street.wav",
+      "reply": "./voices/auto-bn-0-model-clear.wav",
+      "recordedMs": 192
+    },
+    {
+      "city": "kolkata",
+      "prompt": "./voices/auto-bn-2-line-street.wav",
+      "reply": "./voices/auto-bn-2-model-clear.wav",
+      "recordedMs": 173
+    },
+    {
+      "city": "kolkata",
+      "prompt": "./voices/pharmacy-bn-0-line-street.wav",
+      "reply": "./voices/pharmacy-bn-0-model-clear.wav",
+      "recordedMs": 128
+    },
+    {
+      "city": "kolkata",
+      "prompt": "./voices/pharmacy-bn-2-line-street.wav",
+      "reply": "./voices/pharmacy-bn-2-model-clear.wav",
+      "recordedMs": 85
+    },
+    {
+      "city": "ahmedabad",
+      "prompt": "./voices/gu-0-line-street.wav",
+      "reply": "./voices/gu-0-model-clear.wav",
+      "recordedMs": 829
+    },
+    {
+      "city": "ahmedabad",
+      "prompt": "./voices/gu-1-line-street.wav",
+      "reply": "./voices/gu-1-model-clear.wav",
+      "recordedMs": 164
+    },
+    {
+      "city": "ahmedabad",
+      "prompt": "./voices/auto-gu-0-line-street.wav",
+      "reply": "./voices/auto-gu-0-model-clear.wav",
+      "recordedMs": 142
+    },
+    {
+      "city": "ahmedabad",
+      "prompt": "./voices/auto-gu-2-line-street.wav",
+      "reply": "./voices/auto-gu-2-model-clear.wav",
+      "recordedMs": 165
+    },
+    {
+      "city": "ahmedabad",
+      "prompt": "./voices/pharmacy-gu-0-line-street.wav",
+      "reply": "./voices/pharmacy-gu-0-model-clear.wav",
+      "recordedMs": 1077
+    },
+    {
+      "city": "ahmedabad",
+      "prompt": "./voices/pharmacy-gu-1-line-street.wav",
+      "reply": "./voices/pharmacy-gu-1-model-clear.wav",
+      "recordedMs": 141
+    }
+  ]
+}

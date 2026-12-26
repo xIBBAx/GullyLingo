@@ -30,6 +30,12 @@ export function buildFieldReportMarkdown() {
       return `| ${p.language} (${p.code}) | ${p.codemixLabel} | ${p.native.paddingPct}% | ${p.codemix.paddingPct}% | ${pct(p.native.saaras.understood)} / ${pct(p.native.dictate.understood)} | ${pct(p.codemix.saaras.understood)} / ${pct(p.codemix.dictate.understood)} | ${drift} |`
     }),
     '',
+    '## Practice with your own pause',
+    '',
+    'In a separate check of 360 lesson recordings, the 36 Pocket exchanges had gaps of 84 to 1,412 ms when joined as recorded. You can now wait until you are ready or set a pause of 0.35, 2 or 5 seconds. The timed replay keeps the original active speech samples.',
+    '',
+    '[Try the Mumbai exercise](https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall) · [Check all 108 replays](https://github.com/xIBBAx/GullyLingo/blob/main/docs/PRACTICE_TIMING.md)',
+    '',
     '## Short question measurements',
     '',
     'Quiet time includes both edges of the file. Pauses inside the active span remain intact. The listening comparison uses the same recorded reply after the original or a version with shorter quiet edges. Network time is excluded.',

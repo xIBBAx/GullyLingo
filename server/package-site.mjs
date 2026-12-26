@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
-import { languages } from '../src/languages.js'
+import { lessonFiles, publicVoices } from '../scripts/lesson-files.mjs'
 import { SCENE_IDS } from '../src/scenes.js'
 import { duration } from './benchmark.mjs'
 
@@ -13,25 +13,20 @@ if (site.protocol !== 'https:' || site.href !== site.origin + site.pathname || !
 const out = path.join(root, 'voices')
 fs.mkdirSync(out, { recursive: true })
 
-let count = 0
-for (const sceneId of SCENE_IDS) {
-  for (const code of Object.keys(languages)) {
-    for (let step = 0; step < 3; step++) {
-      for (const kind of ['line-clear', 'line-street', 'model-clear', 'response-street']) {
-        const name = sceneId === 'chai'
-          ? [code, step, kind].join('-') + '.wav'
-          : [sceneId, code, step, kind].join('-') + '.wav'
-        const file = path.join('.private/release-audio', name)
-        if (!fs.existsSync(file)) throw Error('Missing ' + name + '. Run npm run voices on the authorized build machine.')
-        const wav = fs.readFileSync(file)
-        const stats = duration(wav)
-        if (stats.clipMs > 16000 || stats.spanMs < 150) throw Error('Check ' + name)
-        fs.writeFileSync(path.join(out, name), wav)
-        count++
-      }
-    }
+const published = process.argv.includes('--public') ? await publicVoices() : null
+for (const name of lessonFiles) {
+  const filename = path.basename(name)
+  let wav = published?.get(name)
+  if (!wav) {
+    const file = path.join('.private/release-audio', filename)
+    if (!fs.existsSync(file)) throw Error('Missing ' + filename + '. Run npm run site:public to use the verified public clips.')
+    wav = fs.readFileSync(file)
   }
+  const stats = duration(wav)
+  if (stats.clipMs > 16000 || stats.spanMs < 150) throw Error('Check ' + filename)
+  fs.writeFileSync(path.join(out, filename), wav)
 }
+const count = lessonFiles.length
 
 const index = path.join(root, 'index.html')
 let html = fs.readFileSync(index, 'utf8')

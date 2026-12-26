@@ -1,0 +1,9 @@
+# Keep the packaged text and the offline cache revision stable across Git platforms.
+index.html text eol=lf
+public/sw.js text eol=lf
+public/**/*.svg text eol=lf
+public/**/*.vtt text eol=lf
+public/**/*.txt text eol=lf
+public/**/*.xml text eol=lf
+public/**/*.webmanifest text eol=lf
+licenses/*.txt text eol=lf

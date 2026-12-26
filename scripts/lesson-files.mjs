@@ -1,0 +1,57 @@
+import { createHash } from 'node:crypto'
+import { SCENE_IDS } from '../src/scenes.js'
+import { languages } from '../src/languages.js'
+import { clipFileFor } from '../src/pocket-packs.js'
+import timing from '../docs/lesson-timing.json' with { type: 'json' }
+
+const kinds = ['line-clear', 'line-street', 'model-clear', 'response-street']
+const base = 'https://xibbax.github.io/GullyLingo/'
+const maxSize = 22050 * 15 * 2 + 44
+export const lessonFiles = SCENE_IDS.flatMap(scene => Object.keys(languages).flatMap(lang =>
+  [0, 1, 2].flatMap(step => kinds.map(part => clipFileFor(scene, lang, step, part))))).sort()
+
+if (lessonFiles.length !== 360 || new Set(lessonFiles).size !== 360 ||
+    !lessonFiles.every(n => /^\.\/voices\/(?:auto-|pharmacy-)?[a-z]{2}-[012]-(?:line-clear|line-street|model-clear|response-street)\.wav$/.test(n))) {
+  throw Error('Check the public voice inventory')
+}
+
+const digest = bytes => createHash('sha256').update(bytes).digest('hex')
+export function voiceDigest(files) {
+  return digest(lessonFiles.map(name => digest(files.get(name)) + '  ' + name + '\n').join(''))
+}
+
+// Explicit public build only. No account, speech calls or access to private files.
+// Check the entire collection before a single downloaded byte reaches disk.
+export async function publicVoices() {
+  const files = new Map()
+  const todo = lessonFiles.slice()
+  const work = new AbortController()
+  async function load() {
+    while (todo.length && !work.signal.aborted) {
+      const name = todo.shift()
+      const response = await fetch(new URL(name, base), {
+        redirect: 'error', credentials: 'omit',
+        signal: AbortSignal.any([work.signal, AbortSignal.timeout(30000)])
+      })
+      if (response.status !== 200 || !response.body) throw Error(name + ' returned ' + response.status)
+      const parts = []
+      let size = 0
+      for await (const part of response.body) {
+        size += part.byteLength
+        if (size > maxSize) throw Error('Unexpected size for ' + name)
+        parts.push(part)
+      }
+      if (size <= 44) throw Error('Empty public clip ' + name)
+      files.set(name, Buffer.concat(parts, size))
+    }
+  }
+  try {
+    await Promise.all(Array.from({ length: 3 }, load))
+  } finally {
+    work.abort()
+  }
+  if (voiceDigest(files) !== timing.summary.sortedSha256ListDigest) {
+    throw Error('Public voices do not match this version. Check the release before building.')
+  }
+  return files
+}

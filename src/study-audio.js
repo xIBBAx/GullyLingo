@@ -52,25 +52,53 @@ export function measureStudyClip(buffer) {
   return {
     clipMs: stats.clipMs, spanMs: stats.spanMs, paddingMs: stats.paddingMs,
     leadingMs: ms(first), trailingMs: ms(n - last),
-    skippedMs: ms(start + n - end), start, end, frames: n
+    skippedMs: ms(start + n - end), start, end, frames: n,
+    activeStart: first, activeEnd: last
   }
 }
 
-// Place the identical, unedited learner response after either version of the
-// question. One in-memory file fixes the gap independently of network timing,
-// autoplay policy and timer resolution. The two source buffers never change.
-export function withReply(prompt, reply, shorten = false) {
-  const timing = measureStudyClip(prompt)
-  const answer = pcm(reply)
-  const start = shorten ? timing.start : 0
-  const end = shorten ? timing.end : timing.frames
-  const keepBytes = (end - start) * 2
-  const output = new Uint8Array(HEADER + keepBytes + answer.byteLength)
+// The two speakers share one audio timeline. No network wait, decoding delay
+// or JavaScript timer sits between them. ArrayBuffer initialises the gap to zero.
+function join(prompt, reply, from, until, replyFrom, silence) {
+  const keepBytes = (until - from) * 2
+  const offset = HEADER + keepBytes + silence * 2
+  const tail = new Uint8Array(reply, HEADER + replyFrom * 2)
+  const output = new Uint8Array(offset + tail.byteLength)
   output.set(new Uint8Array(prompt, 0, HEADER))
-  output.set(new Uint8Array(prompt, HEADER + start * 2, keepBytes), HEADER)
-  output.set(new Uint8Array(reply, HEADER), HEADER + keepBytes)
+  output.set(new Uint8Array(prompt, HEADER + from * 2, keepBytes), HEADER)
+  output.set(tail, offset)
   const view = new DataView(output.buffer)
   view.setUint32(4, output.byteLength - 8, true)
   view.setUint32(40, output.byteLength - HEADER, true)
   return output.buffer
+}
+
+// The field report deliberately leaves the learner's original response untouched.
+export function withReply(prompt, reply, shorten = false) {
+  const t = measureStudyClip(prompt)
+  pcm(reply)
+  return join(prompt, reply, shorten ? t.start : 0, shorten ? t.end : t.frames, 0, 0)
+}
+
+// For a Pocket exercise the learner chooses time between the two active spans.
+// Keep the outer edges. Remove only as much of the two verified quiet inner
+// edges as necessary. If the safe minimum exceeds the request, keep it intact.
+// The cue times describe this actual buffer, even when a cut was refused.
+export function practiceExchange(prompt, reply, pauseMs) {
+  if (![350, 2000, 5000].includes(pauseMs)) throw Error('Unknown practice pause')
+  const q = measureStudyClip(prompt)
+  const a = measureStudyClip(reply)
+  const recorded = q.frames - q.activeEnd + a.activeStart
+  const requested = Math.round(RATE * pauseMs / 1000)
+  const extra = Math.max(0, recorded - requested)
+  const trimEnd = Math.min(q.frames - q.end, extra)
+  const trimStart = Math.min(a.start, extra - trimEnd)
+  const insert = Math.max(0, requested - recorded)
+  const gap = recorded - trimEnd - trimStart + insert
+  return {
+    audio: join(prompt, reply, 0, q.frames - trimEnd, trimStart, insert),
+    recordedMs: ms(recorded), gapMs: ms(gap),
+    questionEnd: q.activeEnd / RATE, replyAt: (q.activeEnd + gap) / RATE,
+    trimEnd, trimStart, insert
+  }
 }
