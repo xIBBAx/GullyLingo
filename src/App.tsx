@@ -70,13 +70,15 @@ const BillCheck = lazy<typeof import('./components/BillCheck').BillCheck>(() => 
 const guided = import.meta.env.MODE === 'pages'
 const tag = (code: string) => (code === 'od' ? 'or' : code)
 
-const TOP_TABS: Array<{ id: TopTabId; label: string }> = [
-  { id: 'chai', label: 'Chai Stall' },
-  { id: 'auto', label: 'Auto Stand' },
+// The second word stands down when the row is short of room.
+const TOP_TABS: Array<{ id: TopTabId; label: string; rest?: string }> = [
+  { id: 'chai', label: 'Chai', rest: ' Stall' },
+  { id: 'auto', label: 'Auto', rest: ' Stand' },
   { id: 'pharmacy', label: 'Pharmacy' },
   { id: 'lab', label: 'Voice Lab' },
   { id: 'pocket', label: 'Pocket' }
 ]
+const tabName = ({ label, rest }: { label: string; rest?: string }) => <>{label}{rest && <span className="nav-rest">{rest}</span>}</>
 
 const packFor = (language: LangCode) => pocketCityForLanguage(language) ?? 'mumbai'
 
@@ -1114,7 +1116,7 @@ export const App: React.FC = () => {
               onClick={() => selectTopTab(t.id)}
               onKeyDown={e => handleTabKeyDown(e, idx)}
             >
-              {t.label}
+              {tabName(t)}
             </button>
           ))}
         </div>
@@ -1193,14 +1195,12 @@ export const App: React.FC = () => {
                 onKeyDown={e => handleTabKeyDown(e, idx)}
                 type="button"
                 role="tab"
-                aria-label={t.label}
+                aria-label={t.label + (t.rest ?? '')}
                 aria-selected={topTab === t.id}
                 className={`nav-tab ${topTab === t.id ? 'is-active' : ''}`}
                 onClick={() => selectTopTab(t.id)}
               >
-                {t.id === 'chai' || t.id === 'auto' ? (
-                  <>{t.id === 'chai' ? 'Chai' : 'Auto'}<span className="mobile-scene-suffix">{t.id === 'chai' ? ' Stall' : ' Stand'}</span></>
-                ) : t.label}
+                {tabName(t)}
               </button>
             ))}
           </div>

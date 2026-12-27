@@ -10,6 +10,8 @@ from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
 
+from seen import stacked
+
 LANGUAGES = ["hi", "mr", "ta", "kn", "te", "ml", "bn", "gu", "pa", "od"]
 SCENES = ["chai", "auto", "pharmacy"]
 MEASURE = """() => {
@@ -54,6 +56,7 @@ def check(page, home, size, zoom, languages, failures):
             before = page.evaluate(MEASURE)
             if before["overflow"] > 0 or before["cut"]:
                 failures.append(f"{where}: overflow {before['overflow']} {before['cut'][:2]}")
+            failures += [f"{where}: words on words, {pair}" for pair in stacked(page)]
             if split:
                 lines.setdefault("head", set()).add((before["head"][0], before["head"][1]))
                 if before["shelf"][3] <= size[1]:
@@ -70,6 +73,7 @@ def check(page, home, size, zoom, languages, failures):
                     failures.append(f"{where}: shelf moved {after['shelf'][3] - before['shelf'][3]}px on answering")
             if after["overflow"] > 0 or after["cut"]:
                 failures.append(f"{where} answered: overflow {after['overflow']} {after['cut'][:2]}")
+            failures += [f"{where} answered: words on words, {pair}" for pair in stacked(page)]
             page.locator("#next").click()
             for _ in range(2):
                 page.locator("#reply").click()
@@ -80,6 +84,7 @@ def check(page, home, size, zoom, languages, failures):
             narrow = page.evaluate("() => Math.min(...[...document.querySelectorAll('.finish-phrase-row > span:nth-child(2)')].map(e => e.getBoundingClientRect().width / parseFloat(getComputedStyle(e).fontSize)))")
             if done["overflow"] > 0 or done["cut"] or narrow < 8:
                 failures.append(f"{where} finished: overflow {done['overflow']}, narrowest phrase {narrow:.1f}em {done['cut'][:2]}")
+            failures += [f"{where} finished: words on words, {pair}" for pair in stacked(page)]
             if split and (abs(done["head"][1] - before["head"][1]) > 1 or done["scene"] != before["scene"]):
                 failures.append(f"{where} finished: head or street moved")
     for part, places in lines.items():
@@ -94,7 +99,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         home = f"http://127.0.0.1:{server.server_port}/"
         with pw.chromium.launch(args=["--mute-audio", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]) as browser:
-            for size, zoom, languages in (((1440, 900), 1, LANGUAGES), ((1707, 735), 1, LANGUAGES), ((1024, 768), 1, ["hi", "ta", "ml"]),
+            for size, zoom, languages in (((1440, 900), 1, LANGUAGES), ((1707, 735), 1, LANGUAGES), ((1024, 768), 1, LANGUAGES), ((1200, 800), 1, ["hi", "ta", "ml"]),
                                           ((3840, 2160), 1, ["hi", "ta"]), ((390, 844), 1, LANGUAGES), ((320, 640), 1, LANGUAGES),
                                           ((390, 844), 2, ["ta", "ml"]), ((1440, 900), 2, ["ta", "ml"])):
                 context = browser.new_context(viewport={"width": size[0], "height": size[1]}, reduced_motion="reduce", service_workers="block")

@@ -12,6 +12,8 @@ from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
 
+from seen import stacked, unseen
+
 STOPS = ["signs", "sight", "silence", "say", "heard", "station", "credits"]
 DOORS = {"Text to Speech": "#sayInput", "Saaras": "#diagnosticsTitle", "Dictate": "#diagnosticsTitle", "Translate": "#sayInput",
          "Sarvam 105B": "#reply", "Prism": "#reply", "Document AI": "#menuScannerDialog", "Voice Agents": "#billTitle",
@@ -37,9 +39,10 @@ def walk(page, home, query=""):
 
 
 def at(page, stop):
+    # A sheet of paper is read below the navigation, not under it.
     page.evaluate("""stop => { const s = document.querySelector('.stop-' + stop), b = s.querySelector('.stop-body')
       const y = s.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(s).paddingTop)
-      scrollTo({ top: y + (b.offsetHeight > innerHeight ? -60 : 0), behavior: 'instant' }) }""", stop)
+      scrollTo({ top: y - (b.matches('[data-sheet]') ? 130 : b.offsetHeight > innerHeight ? 60 : 0), behavior: 'instant' }) }""", stop)
     page.wait_for_timeout(150)
     return page.locator(".stop-" + stop)
 
@@ -112,6 +115,16 @@ def main():
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 walk(page, home)
                 assert [s.get_attribute("data-stop") for s in page.locator(".stop").all()] == STOPS
+                reader = context.new_page()
+                page.bring_to_front()
+                for stop in STOPS:
+                    at(page, stop)
+                    page.wait_for_timeout(500)
+                    if faint := unseen(page, reader):
+                        raise AssertionError(f"{label}, {stop}: cannot be seen, {faint}")
+                    if pairs := stacked(page):
+                        raise AssertionError(f"{label}, {stop}: words on words, {pairs}")
+                reader.close()
                 use(page)
                 if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
                     raise AssertionError(label + ": sideways scroll")

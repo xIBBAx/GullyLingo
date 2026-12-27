@@ -5,8 +5,13 @@
 .scene-frame { display: flex; flex-direction: column; flex: 1 1 auto; }
 
 /* The place you are in is solid. The others wait in the background. */
-:is(.nav-tab, .subnav-btn, .report-filter-tab) { opacity: .62; transition: opacity 160ms ease; }
-:is(.nav-tab, .subnav-btn, .report-filter-tab):is([aria-selected="true"], [aria-pressed="true"], .is-active, :hover, :focus-visible) { opacity: 1; }
+.nav-tab { opacity: .62; transition: opacity 160ms ease; }
+.nav-tab:is([aria-selected="true"], [aria-pressed="true"], .is-active, :hover, :focus-visible) { opacity: 1; }
+:is(.subnav-btn, .report-filter-tab) { color: var(--ink-muted); transition: color 160ms ease; }
+:is(.subnav-btn, .report-filter-tab):is([aria-selected="true"], [aria-pressed="true"], .is-active, :hover, :focus-visible) { color: var(--ink); }
+/* Focus lands on a title so a screen reader starts there. A title is not a
+   control, so it shows no ring. */
+:is(h1, h2, h3, main)[tabindex="-1"]:focus { outline: none; }
 .icon { inline-size: 1.15em; block-size: 1.15em; flex: none; }
 .mark { display: block; block-size: 100%; inline-size: auto; }
 .brand-wordmark { display: block; block-size: 2.5rem; }
@@ -103,6 +108,63 @@ a.shelf > .shelf-thing { animation: none; }
   .cinema-header :is(.brand-wordmark, .nav-tab, .lang-trigger, .live-status):focus-visible { outline-color: currentColor; }
 }
 
+/* The street stays where it is. Everything else is carried past it. */
+.street { position: relative; }
+.street-view {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 0;
+  block-size: 100svh;
+  margin-block-end: -100svh;
+  overflow: hidden;
+  background: var(--night);
+  visibility: hidden;
+}
+[data-street] .street-view { visibility: visible; }
+/* The shade under the first caption belongs to the street, so it never leaves an edge. */
+.street-view::after {
+  content: "";
+  position: absolute;
+  inset: 46% 0 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--night) 96%, transparent), color-mix(in srgb, var(--night) 72%, transparent) 46%, transparent);
+  opacity: var(--shade, 1);
+}
+/* And under the navigation, which stays with you. */
+.street-view::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  block-size: 8.5rem;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--night) 80%, transparent), color-mix(in srgb, var(--night) 40%, transparent) 50%, transparent);
+}
+.street > .scene-frame, .walk { position: relative; z-index: 1; }
+@container lesson (min-width: 64em) and (min-width: 821px) {
+  /* Navigation walks along. Over the lesson it carries the kettle, after that only
+     words. With large text it stays at the top instead, so it covers nothing. */
+  .street > .desktop-header-wrap { position: sticky; inset-block-start: 0; z-index: 12; block-size: 0; pointer-events: none; }
+  .street > .desktop-header-wrap :is(a, button) { pointer-events: auto; }
+  .street > .desktop-header-wrap .brand-wordmark { transition: opacity 260ms ease, translate 260ms ease; }
+  [data-walking] .street > .desktop-header-wrap .brand-wordmark { opacity: 0; translate: 0 -1rem; visibility: hidden; }
+  /* A sheet of paper slides under the shade of the awning, never under bare words. */
+  .street > .desktop-header-wrap::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: 8rem;
+    background: linear-gradient(to bottom, var(--night) 30%, color-mix(in srgb, var(--night) 88%, transparent) 58%, transparent);
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  .street > .desktop-header-wrap[data-over-paper]::before { opacity: 1; }
+}
+@media (min-width: 821px) {
+  /* The lesson's own picture makes way for the street behind it. */
+  .street > .scene-frame .cinema-stage > :is(.stage-poster-picture, .stage-canvas-host, .stage-video) { transition: opacity 240ms ease; }
+  [data-street] .street > .scene-frame :is(.cinema-stage, .caption-track) { background: none; }
+  [data-street] .street > .scene-frame .cinema-stage > :is(.stage-poster-picture, .stage-canvas-host, .stage-video) { opacity: 0; }
+}
+
 .walk-on { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-block-size: 44px; font-weight: 700; }
 .walk-on .pen { animation: nod 2.6s ease-in-out infinite; }
 @keyframes nod { 0%, 62%, 100% { translate: 0 0; } 78% { translate: 0 .3rem; } }
@@ -123,6 +185,8 @@ a.shelf > .shelf-thing { animation: none; }
     --edge: clamp(.9rem, 1.35vw, 2rem);
     --page: clamp(26.5rem, 31.5vw, 44rem);
     --beside: calc(var(--page) + 2 * var(--edge));
+    /* Where the row of links along the foot ends, and the caption may begin. */
+    --foot: 4rem;
   }
   .scene-frame {
     --type-display: clamp(2.6rem, 3.25vw, 5rem);
@@ -138,8 +202,8 @@ a.shelf > .shelf-thing { animation: none; }
   .scene-frame > .lesson-utilities { grid-area: 1 / 2 / 2 / 3; align-self: end; position: relative; z-index: 7; padding: 0 clamp(1.25rem, 3vw, 4rem) .7rem 1.6rem; color: var(--paper); }
   .scene-frame > .lesson-utilities :is(.text-tool, .author-line, .author-line a) { color: color-mix(in srgb, var(--paper) 78%, transparent); }
   .scene-frame > .lesson-utilities :is(.text-tool:hover, .author-line a) { color: var(--paper); }
-  .scene-frame .stage-motion-toggle { inset-block-end: 4rem; }
-  .walk-on { grid-area: 1 / 2 / 2 / 3; align-self: end; justify-self: end; z-index: 7; margin: 0 clamp(8rem, 12vw, 14rem) 4rem 0; color: var(--paper); font-weight: 700; }
+  .scene-frame .stage-motion-toggle { inset-block-end: var(--foot); }
+  .walk-on { grid-area: 1 / 2 / 2 / 3; align-self: end; justify-self: end; z-index: 7; margin: 0 clamp(8rem, 12vw, 14rem) var(--foot) 0; color: var(--paper); font-weight: 700; }
   .scene-frame .cinema-stage {
     grid-area: 1 / 1 / 2 / -1;
     position: sticky;
@@ -181,11 +245,12 @@ a.shelf > .shelf-thing { animation: none; }
     gap: 0;
     padding-inline: 0 clamp(1.25rem, 3vw, 4rem);
     background: none;
+    --bar: var(--paper);
   }
-  :is(.scene-frame, .street) > .desktop-header-wrap .brand-wordmark { margin-inline-start: calc(var(--edge) + clamp(1.5rem, 2.1vw, 2.8rem)); }
+  /* The kettle is printed on the lesson's sheet. The other words lie on the picture. */
+  :is(.scene-frame, .street) > .desktop-header-wrap .brand-wordmark { --bar: var(--ink); margin-inline-start: calc(var(--edge) + clamp(1.5rem, 2.1vw, 2.8rem)); }
   .cinema-header .brand-wordmark { block-size: 4.6rem; margin-block: calc(var(--edge, 0rem) + .5rem) -1.4rem; }
   :is(.scene-frame, .street) > .desktop-header-wrap .header-nav { margin-inline-start: 1.6rem; }
-  :is(.scene-frame, .street) > .desktop-header-wrap :is(.nav-tab, .lang-trigger, .live-status) { --bar: var(--paper); }
   /* The shade behind the navigation belongs to the street, under the paper. */
   .scene-frame .cinema-stage::before {
     content: "";
@@ -202,9 +267,9 @@ a.shelf > .shelf-thing { animation: none; }
     flex-flow: column;
     align-items: stretch;
     gap: 1rem;
-    padding: 7rem clamp(1.25rem, 3vw, 4rem) 4.9rem calc(var(--beside) + 1.6rem);
+    padding: 7rem clamp(1.25rem, 3vw, 4rem) calc(var(--foot) + .9rem) calc(var(--beside) + 1.6rem);
   }
-  .scene-frame .order-caption { padding-inline: calc(var(--beside) + 1.6rem) clamp(1.25rem, 3vw, 4rem); padding-block-end: 4.4rem; }
+  .scene-frame .order-caption { padding-inline: calc(var(--beside) + 1.6rem) clamp(1.25rem, 3vw, 4rem); padding-block-end: calc(var(--foot) + .4rem); }
   .scene-frame .order-caption p:first-child { font-size: var(--type-title); }
 
   #playView .lesson-instruction { gap: 1.5rem; padding: 0; }
@@ -215,10 +280,15 @@ a.shelf > .shelf-thing { animation: none; }
   #playView .reply-controls { gap: .8rem; }
   #playView .record-or-type { gap: 1.5rem; justify-content: space-between; }
 }
-@container lesson (min-width: 64em) and (width < 74em) {
-  .scene-frame > .desktop-header-wrap .nav-tablist { gap: .85rem; }
-  .scene-frame > .desktop-header-wrap .live-status { min-inline-size: 0; }
-  .scene-frame > .desktop-header-wrap #livePillText { display: none; }
+@container lesson (min-width: 64em) and (width < 80em) {
+  .scene-frame, .street { --foot: 6.6rem; }
+}
+@container lesson (min-width: 64em) and (width < 76em) {
+  :is(.scene-frame, .street) > .desktop-header-wrap .nav-tablist { gap: .85rem; }
+  :is(.scene-frame, .street) > .desktop-header-wrap .lang-trigger .tea-sign { display: none; }
+}
+@container lesson (min-width: 64em) and (width < 68em) {
+  :is(.scene-frame, .street) > .desktop-header-wrap .nav-rest { display: none; }
 }
 @media (min-width: 64em) and (max-height: 800px) {
   .scene-frame .lesson-console { gap: .75rem; padding-block: 6.6rem 1rem; }

@@ -7,7 +7,6 @@
 .bill-check .order-caption p:first-child { font-size: var(--type-title); line-height: 1.2; }
 .bill-check .order-sheet { align-content: start; }
 .bill-check .order-brief { gap: .35rem; }
-.bill-check .order-brief h1:focus { outline: none; }
 .bill-check .order-brief h1 { min-block-size: 2lh; max-inline-size: 11.5em; }
 
 /* The last line of a caption rests on the Hear control below it. */

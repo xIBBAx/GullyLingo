@@ -53,14 +53,23 @@ export function useWalk(root: RefObject<HTMLElement | null>) {
       void lens.prepare(view, scene === 'chai' ? null : film(scene)).catch(() => { delete stop.dataset.ready })
     }
 
+    // White words on a dark street need shade when a white sheet slides under them.
+    const header = walk.closest('.street')?.querySelector('.desktop-header-wrap')
+    const sheets = [...walk.querySelectorAll('[data-sheet]')]
+
     function update() {
       frame = 0
-      if (!lens || !walk) return
+      if (!walk) return
       const high = innerHeight
       const top = walk.getBoundingClientRect().top
       const out = top < high * .97
-      lens.goOutside(out)
       document.documentElement.toggleAttribute('data-walking', out)
+      header?.toggleAttribute('data-over-paper', sheets.some(sheet => {
+        const { top, bottom } = sheet.getBoundingClientRect()
+        return top < 90 && bottom > 0
+      }))
+      if (!lens) return
+      lens.goOutside(out)
       if (!out) {
         document.documentElement.style.removeProperty('--shade')
         if (lens.walking) { lens.walking = false; lens.place(keyOf('chai'), keyOf('chai'), 1); lens.dim(0) }
@@ -103,6 +112,7 @@ export function useWalk(root: RefObject<HTMLElement | null>) {
       document.removeEventListener('visibilitychange', ask)
       for (const video of films.values()) { video.pause(); video.removeAttribute('src'); video.load() }
       document.documentElement.removeAttribute('data-walking')
+      header?.removeAttribute('data-over-paper')
       document.documentElement.style.removeProperty('--shade')
       if (lens) { lens.walking = false; lens.goOutside(false); lens.dim(0) }
     }

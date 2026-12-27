@@ -204,7 +204,7 @@ button, a, select, input { touch-action: manipulation; }
   .author-line { margin-inline-start: 0; }
 }
 @media (max-width: 410px) {
-  .mobile-scene-suffix { display: none; }
+  .nav-rest { display: none; }
 }
 @media (max-width: 360px) {
   :root { --type-display: 1.75rem; --gutter: .9rem; }

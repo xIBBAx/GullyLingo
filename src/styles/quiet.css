@@ -6,7 +6,6 @@
 }
 .quiet-round > header { display: grid; gap: .7rem; align-content: start; }
 .quiet-round h1 { font: 400 var(--type-title)/1.15 var(--font-title); text-wrap: balance; }
-.quiet-round h1:focus { outline: none; }
 .quiet-round header p { max-inline-size: 34rem; text-wrap: pretty; }
 .quiet-voices { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem; }
 .quiet-voices li { display: grid; gap: .5rem; justify-items: start; }

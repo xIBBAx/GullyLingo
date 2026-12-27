@@ -132,9 +132,6 @@ button:disabled {
   display: flex;
   flex-direction: column;
 }
-.app-main:focus {
-  outline: none;
-}
 
 .mobile-header-shell {
   display: none;
@@ -1473,9 +1470,6 @@ button:disabled {
   font-size: var(--type-title);
   color: var(--ink);
 }
-.order-round h3:focus {
-  outline: none;
-}
 .order-round p[lang] {
   font-family: var(--font-title);
   font-size: var(--type-title);
@@ -2459,7 +2453,7 @@ dialog::backdrop {
 }
 
 
-.mobile-scene-suffix { white-space: pre; }
+.nav-rest { white-space: pre; }
 @media (min-width: 821px) and (max-width: 990px) {
   .cinema-header { padding-inline: 1.25rem; gap: 1rem; }
   .nav-tablist { gap: 0.875rem; }
@@ -2478,7 +2472,7 @@ dialog::backdrop {
   .mobile-nav-strip { padding-inline: 8px; }
   .mobile-nav-strip .nav-tablist { gap: 5px; }
   .mobile-nav-strip .nav-tab { font-size: var(--type-small); }
-  .mobile-scene-suffix { display: none; }
+  .nav-rest { display: none; }
 }
 
 .first-exchange a,

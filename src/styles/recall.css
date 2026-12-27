@@ -22,7 +22,6 @@
 .recall-head,
 .recall-settings { justify-content: space-between; }
 #recallHeading { scroll-margin-top: 1rem; }
-#recallHeading:focus { outline: none; }
 #recallHeading:focus-visible { color: var(--ink); }
 .recall-compact { display: none; }
 

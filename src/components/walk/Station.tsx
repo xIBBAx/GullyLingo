@@ -9,7 +9,7 @@ export function Station({ lang, onPocket }: { lang: LangCode; onPocket: (city: s
   const [city, setCity] = useState(() => pocketCityForLanguage(lang) ?? 'mumbai')
   const pack = getPocketPack(city)
   return (
-    <Stop id="station" scene="pocket" dark={0} title="Take six lines on the train">
+    <Stop id="station" scene="pocket" dark={0} sheet title="Take six lines on the train">
       <p className="ticket-city">Next stop <Choose label="City" quiet value={city} onChange={setCity}
         options={POCKET_CITIES.map(({ id, city: text }) => ({ value: id, text }))} /></p>
       <ol className="ticket-lines">

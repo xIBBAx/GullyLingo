@@ -188,11 +188,6 @@
 .lab-saved .lab-drawer-panel .subnav-btn { overflow-wrap: anywhere; }
 .lab-saved .lab-drawer-panel .subnav-tabs .subnav-btn.is-active { font-weight: 700; }
 .lab-saved .subnav-btn.is-active::after { display: none; }
-.lab-saved h2[tabindex="-1"]:focus-visible,
-#cityPractice :is(h2,h3)[tabindex="-1"]:focus-visible {
-  outline: none;
-  box-shadow: -.6rem 0 var(--paper), -.8rem 0 var(--ink);
-}
 .lab-saved h2[tabindex="-1"] { width: fit-content; }
 @media (max-width: 30rem) {
   .lab-saved .lab-return span { display: none; }

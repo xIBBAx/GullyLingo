@@ -7,7 +7,6 @@
 }
 .scanner-modal .scanner-modal-head { border-block-end: 0; padding-block-end: 1.2rem; }
 .scanner-modal .scanner-modal-sub { margin-block-start: .5rem; max-inline-size: 34rem; }
-.scanner-modal h2:focus { outline: none; }
 .scanner-sheet { display: grid; gap: 1.6rem; }
 .scanner-sheet > div { display: grid; gap: .8rem; align-content: start; min-inline-size: 0; }
 .scanner-sheet h3 { font: 400 var(--type-title)/1.2 var(--font-title); }

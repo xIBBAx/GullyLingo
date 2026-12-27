@@ -12,7 +12,6 @@
 }
 .sign-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
 .sign-head h2 { font: 400 var(--type-display)/1.1 var(--font-title); }
-.sign-head h2:focus { outline: none; }
 .tea-signs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.4rem .5rem; margin-block: 1.6rem 1.2rem; }
 .tea-signs button { display: grid; justify-items: start; gap: .1rem; padding: .3rem 0; text-align: start; }
 .tea-signs .tea-sign { font-size: 3rem; line-height: 1.32; white-space: nowrap; transition: color 140ms ease; }
