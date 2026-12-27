@@ -67,7 +67,7 @@ export function useStudyPlayback<K extends string>(watch: StopWatch, unavailable
       window.clearTimeout(timer)
       take?.onStop?.()
       cancelAnimationFrame(frame)
-      audio.onplaying = audio.onended = audio.onerror = null
+      audio.onplaying = audio.onended = audio.onerror = audio.onpause = null
       audio.pause()
       audio.removeAttribute('src')
       audio.load()
@@ -86,6 +86,13 @@ export function useStudyPlayback<K extends string>(watch: StopWatch, unavailable
         setMessage('Playing ' + label + '.')
       }
       audio.onerror = () => fail('This recording did not play. Tap play to try again.')
+      audio.onpause = () => {
+        // Media keys and calls can pause a clip without hiding this tab.
+        // A pause from cleanup or natural completion must not become a failure.
+        if (signal.aborted || !audio.paused || audio.ended || audio.error) return
+        if (document.hidden) stop()
+        else fail('Playback was interrupted. Try again.')
+      }
       audio.onended = () => {
         if (signal.aborted) return
         take?.onEnd?.()
@@ -99,7 +106,15 @@ export function useStudyPlayback<K extends string>(watch: StopWatch, unavailable
         : unavailable ?? 'The recordings could not be verified. You can read the timings, or refresh the saved clips when connected.')
     }
   }
-  return { play, stop, active, message, failed }
+  // Read the playback position at the input event. A wall clock would include
+  // time spent fetching, buffering and waiting for the browser to allow sound.
+  function position() {
+    const audio = player.current
+    if (!release.current || !audio || audio.paused || audio.seeking || audio.readyState < 2) return null
+    return audio.currentTime
+  }
+
+  return { play, stop, active, message, failed, position }
 }
 
 export async function readRecording(url: string, signal: AbortSignal) {

@@ -2,6 +2,8 @@
 
 **GullyLingo · Hindi listening exercise** · [Open the printable worksheet](https://xibbax.github.io/GullyLingo/mohan/)
 
+After the class has listened, open **Show answer key** and expand **For teachers**. Check only the sugar request, then add the price. Which reply changes your assessment? [See how to download a draft for Case C](AGENT_COVERAGE.md). The comparison runs on this device and stays off the printed handout.
+
 All three orders start with two cutting chais at ₹10 per cup. Which reply changes the bill?
 
 ## Predict the bill

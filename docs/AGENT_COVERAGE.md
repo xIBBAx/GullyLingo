@@ -25,7 +25,16 @@ node server/agent-coverage.mjs
 
 **Three of five requested checks received verdicts.** A failed check would also count as a returned verdict. An ungraded check was requested but has no returned grade. An outcome the test never asked about stays outside the denominator.
 
-For C, try adding an independent expectation such as “After confirming the two teas, Mohan quotes a total of twenty rupees.” This is a suggested test. The original grade covers sweetness alone.
+## Which check catches the mistake?
+
+Open **Show answer key** on the [worksheet](https://xibbax.github.io/GullyLingo/mohan/) and expand **For teachers**. This exercise stays off the printed sheet.
+
+1. Play replies B and C with **Sugar per cup** selected. In B, Mohan confirms one less sweet tea. In C, he confirms two. Both match the respective orders.
+2. Add **Total price**. Listen past *das-das* (ten each) in B for *bees* (twenty). In C, listen for *kul das* (ten in total). Both customers kept two teas, so C is ₹10 short. Clear **Sugar per cup** to isolate the price check.
+3. Ask what a missing price grade means. A requested a bill check and got no verdict for it. C only requested a sweetness check. A price verdict was never due for C.
+4. Select both checks and choose **Download unrun Case C draft (JSON)**. Read the two entries in `expected_behaviors`. They ask separate questions about the same order. Clear either check to compare a one-check draft, or clear both to remove the download.
+
+The [local comparison](../mohan/checks.js) uses the saved customer turns, the ₹10 menu and two specific Hindi replies. It cannot assess arbitrary speech. The JSON follows Sarvam’s [test suite request format](https://docs.sarvam.ai/api-reference/tests/create) with one case, the [original Case C scenario](../server/mohan-contrast.mjs) and only the chosen checks. It contains no learner answers, credentials, workspace IDs or results. The page never submits the file, creates a suite or runs a test. The original grades stay unchanged.
 
 The [report](../server/agent-coverage.mjs) reads reviewed public data for [A](../src/diagnostics.json) and [B and C](../src/mohan-orders.json). It checks the price words in the saved Hindi replies against the [menu](../src/vendor-dialogue.js) calculated from the customer’s turns. The public examples are fictional text simulations in Sarvam Voice Agents. Their voices were synthesized separately. These three examples cannot establish an error rate or test speech recognition. The offline report cannot authenticate a private workspace.
 

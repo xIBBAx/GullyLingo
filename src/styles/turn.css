@@ -1,0 +1,74 @@
+#turnPractice .turn-mark {
+  min-height: 52px;
+  width: 100%;
+  scroll-margin-block: 1rem;
+}
+#turnPractice .turn-mark[aria-disabled="true"] { cursor: default; }
+.turn-prompt { display: grid; grid-template-columns: minmax(0, 1fr); }
+.turn-prompt p { grid-area: 1 / 1; }
+.turn-prompt [aria-hidden] { visibility: hidden; }
+.turn-comparison { display: grid; gap: .6rem; min-height: calc(88px + .45rem); }
+.turn-comparison p { align-self: center; }
+.turn-comparison .btn-primary-arch { min-height: 48px; }
+#turnPractice .turn-mark:focus-visible,
+.turn-timer select:focus-visible {
+  outline: 3px solid var(--forest);
+  outline-offset: 3px;
+}
+#turnPractice .order-work .order-actions { gap: 0 1.5rem; }
+#turnPractice .text-tool {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+#turnTitle { scroll-margin-block: 1rem; }
+#turnPractice .order-choices button[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--forest);
+}
+#turnPractice .turn-line {
+  display: grid;
+  gap: .2rem;
+  align-items: start;
+}
+.turn-line p:first-child {
+  font: 400 var(--type-title)/1.25 var(--font-serif);
+}
+.turn-line p:last-of-type { font-size: var(--type-small); }
+#turnPractice .turn-timer { width: 100%; }
+.turn-timer label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .8rem;
+  margin-block: .8rem;
+}
+.turn-timer select {
+  color: var(--ink);
+  background: var(--paper-subtle);
+  min-height: 44px;
+  padding: .5rem 1rem;
+  border: 0;
+  max-width: 100%;
+  font: 700 var(--type-body)/1.4 var(--font-sans);
+}
+.turn-timer dl { margin-block: .8rem; }
+.turn-timer dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: .2rem;
+}
+.turn-timer dd { font-weight: 700; margin: 0; }
+@media (max-width: 820px) {
+  #turnPractice .stage-video, #turnPractice .stage-poster-img { object-position: 64% 20%; }
+  #turnPractice .order-work { gap: .55rem; }
+  #turnPractice .order-source { margin-block: .1rem; }
+}
+@media (max-height: 630px) and (max-width: 820px) {
+  #turnPractice .cinema-stage { padding-top: 4.5rem; min-height: 0; }
+  #turnPractice .order-caption { padding-block: 2.4rem 1rem; }
+}

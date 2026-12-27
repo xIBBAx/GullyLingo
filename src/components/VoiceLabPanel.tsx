@@ -10,6 +10,7 @@ import { CinematicStage } from '../stage/CinematicStage'
 import { BetaFieldReport } from './BetaFieldReport'
 import { PausePractice } from './PausePractice'
 import { FarePractice } from './FarePractice'
+import { TurnPractice } from './TurnPractice'
 import { languages } from '../languages.js'
 import { getLesson } from '../lesson.js'
 import { SCENES } from '../scenes.js'
@@ -496,11 +497,12 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     })
   }
 
-  if (activeSubTab === 'fare') {
+  if (activeSubTab === 'fare' || activeSubTab === 'turn') {
+    const Round = activeSubTab === 'turn' ? TurnPractice : FarePractice
     return (
       <div id="labView" className="cinema-experience is-practising" role="tabpanel" aria-labelledby="tab-lab">
         {headerOverlay}
-        <FarePractice key={labLang} lang={labLang} hints={hints} watch={watchAudioStop} />
+        <Round key={labLang} lang={labLang} hints={hints} watch={watchAudioStop} />
       </div>
     )
   }

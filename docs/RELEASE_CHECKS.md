@@ -2,6 +2,11 @@
 
 On 26 and 27 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## Captioned orders and replay timing
+
+- [4.7](https://github.com/xIBBAx/GullyLingo/commit/0a4c01d39719e1b14fcf8049924c22c4362021c0) added the two vertical films and [a grade report](AGENT_COVERAGE.md). All 251 local tests passed. The clean build matched all 584 files. I compared 107 files with the deployed site and tested both films at three widths. All ten chapter controls played the requested passage. English and Hindi each had 16 cues for the orders. English and Marathi each had 18 for the fare. Opening the pages did not load either movie before play.
+- In the next local build, I saved Pune with Hindi hints, closed Chromium, reopened the same profile without a network and played the comparison, my marked reply and the speaking cue from the 41-clip pack. There were no write requests. All 70 independent [sample comparisons](TURN_CUTOFF.md) passed. The tests also cover native playback interruption, blocked audio, a retry and the written alternative. These are browser and recording checks, with no assessment of a learner’s pronunciation.
+
 ## Two-cup orders and the fare in 4.5 and 4.6
 
 - [4.5](https://github.com/xIBBAx/GullyLingo/commit/afd861299bf8a9ff3d4f1b9499d18973b6f734d5) added two more reviewed simulations and a [printable worksheet](https://xibbax.github.io/GullyLingo/mohan/). All 223 local tests passed, including 68 order and agent tests. After an offline restart I played each customer and vendor line in the three cases and the suggested reply. I also tested replacing the learner’s line with a synthetic microphone input. The browser released all six test tracks and sent no recordings to the server.

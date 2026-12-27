@@ -95,10 +95,10 @@ function parseInitialParams(): {
   } else if (rawScene === 'report' || rawScene === 'pause') {
     topTab = 'lab'
     labSubTab = rawScene
-  } else if (rawScene === 'fare') {
+  } else if (rawScene === 'fare' || rawScene === 'turn') {
     topTab = 'lab'
     sceneId = 'auto'
-    labSubTab = 'fare'
+    labSubTab = rawScene
   } else if (rawScene === 'scanner') {
     topTab = 'chai'
     sceneId = 'chai'
@@ -108,7 +108,8 @@ function parseInitialParams(): {
     labSubTab = 'agent'
   }
 
-  const fallback = labSubTab === 'fare' ? 'mr' : SCENES[sceneId].defaultLang as LangCode
+  const ride = labSubTab === 'fare' || labSubTab === 'turn'
+  const fallback = ride ? 'mr' : SCENES[sceneId].defaultLang as LangCode
   const validLang = rawSpeak && Object.hasOwn(languages, rawSpeak) ? rawSpeak as LangCode : fallback
   const validHints = rawHints && (rawHints === 'en' || Object.hasOwn(languages, rawHints)) ? (rawHints as HintLangCode) : 'en'
 
@@ -117,7 +118,7 @@ function parseInitialParams(): {
   const pocket = topTab === 'pocket'
     ? getPocketPack(preferredCity(packFor(validLang), rawSpeak === validLang)) : null
   const lang = pocket ? pocket.lang as LangCode : validLang
-  return { topTab, sceneId, labSubTab, lang, hints: validHints, openScanner, explicitLanguage: Boolean(pocket) || labSubTab === 'fare' || rawSpeak === validLang }
+  return { topTab, sceneId, labSubTab, lang, hints: validHints, openScanner, explicitLanguage: Boolean(pocket) || ride || rawSpeak === validLang }
 }
 
 function voiceFilename(sId: SceneId, lCode: LangCode, idx: number, part: string, style: DeliveryMode): string {
@@ -943,7 +944,7 @@ export const App: React.FC = () => {
   )
 
   const streetPractice = topTab === 'lab' && labSubTab === 'agent'
-  const savedExercise = streetPractice || (topTab === 'lab' && labSubTab === 'fare')
+  const savedExercise = streetPractice || (topTab === 'lab' && (labSubTab === 'fare' || labSubTab === 'turn'))
   const connectionText = isLiveApi ? (savedExercise ? 'Online' : 'Live') : apiModeLabel === 'checking' ? 'Checking'
     : apiModeLabel === 'paused' ? 'Paused' : 'Offline'
   const connectionHint = isLiveApi ? (savedExercise ? 'Online. Open Voice Lab.' : 'Live Sarvam connection. Open Voice Lab.')
@@ -1234,7 +1235,7 @@ export const App: React.FC = () => {
               focusPractice={focusPractice}
               onChangeSubTab={sub => {
                 stopAudio()
-                if ([sub, labSubTab].some(tab => ['report', 'pause', 'fare'].includes(tab))) window.scrollTo(0, 0)
+                if ([sub, labSubTab].some(tab => ['report', 'pause', 'fare', 'turn'].includes(tab))) window.scrollTo(0, 0)
                 setLabSubTab(sub)
                 syncUrl(sub === 'prosody' ? 'lab' : sub, lang, hints)
               }}

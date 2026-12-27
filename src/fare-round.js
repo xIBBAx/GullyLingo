@@ -35,7 +35,7 @@ export function fareLines(lang) {
     reply: { text: row.model, roman: row.phonetic },
     native, twenty, extra,
     pauseMs: Math.round((run.end - run.start) * 1000 / 22050),
-    reaches350: run.end - run.start >= Math.round(.35 * 22050),
+    reaches350: run.end - run.start >= Math.round(350 * 22050 / 1000),
     driver: './voices/auto-' + lang + '-1-line-street.wav',
     learner: './voices/auto-' + lang + '-1-model-clear.wav'
   }

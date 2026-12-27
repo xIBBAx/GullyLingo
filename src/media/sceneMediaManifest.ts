@@ -62,7 +62,7 @@ export const SCENE_MEDIA_MANIFEST: Record<StageWorldId, SceneMediaEntry> = {
     city: 'Bengaluru',
     sceneNumber: '02',
     characterName: 'Driver',
-    ariaLabel: 'Auto-rickshaw driver Ravi smiling beside the black fare meter inside a sunlit yellow-and-black Bengaluru auto.',
+    ariaLabel: 'Ravi smiles beside the fare meter in a sunlit yellow-and-black auto-rickshaw.',
     posters: {
       desktop: {
         avif: './scenes/auto/poster-desktop.avif',

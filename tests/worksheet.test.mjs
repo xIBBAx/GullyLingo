@@ -46,7 +46,7 @@ test('the subpath entry, three exercises and seven fallback clips resolve to the
   const targets = [...html.matchAll(/<(a|script|link)\b[^>]*?\b(?:href|src)\s*=\s*["']([^"']+)["']/gi)]
   const links = tag => targets.filter(m => m[1] === tag)
     .map(m => new URL(m[2].replaceAll('&amp;', '&'), new URL('mohan/', root)))
-  for (const [tag, file] of [['script', 'sheet.js'], ['link', 'sheet.css']]) {
+  for (const [tag, file] of [['script', 'sheet.js'], ['script', 'checks.js'], ['link', 'sheet.css']]) {
     assert.ok(links(tag).some(link => link.href === new URL('mohan/' + file, root).href), file)
   }
   assert.match(read('mohan/sheet.css').toString(), /@media\s+print\b/)
@@ -65,8 +65,9 @@ test('the subpath entry, three exercises and seven fallback clips resolve to the
     assert.equal(createHash('sha256').update(read('public/' + path)).digest('hex'), sha256, path)
     return new URL(path, root).href
   })
-  // Each case plays the customer first, then Mohan. The suggested reply is last.
-  assert.deepEqual(actual, expected)
+  // Keep the seven original links in order. The teacher replays the same B and C replies.
+  assert.deepEqual(actual.slice(0, expected.length), expected)
+  assert.deepEqual(actual.slice(expected.length), [expected[3], expected[5]])
 })
 
 // Run the shipped click handler with only the form controls. No browser,

@@ -776,7 +776,11 @@ export const SceneDock: React.FC<SceneDockProps> = ({
             </button>
         <button type="button" id="openScannerBtn" className="text-tool" onClick={onOpenScanner}>Scan menu</button>
         <button type="button" id="openPractice" className="text-tool" onClick={onOpenPractice}>Street practice</button>
-        <a href="./watch/" className="text-tool" target="_blank" rel="noopener">Watch the film</a>
+        {sceneId === 'auto'
+          ? <a href="./watch/fare/" className="text-tool" target="_blank" rel="noopener">Watch The Fare</a>
+          : sceneId === 'chai'
+            ? <a href="./watch/bill/" className="text-tool" target="_blank" rel="noopener">Watch Check the Bill</a>
+            : <a href="./watch/" className="text-tool" target="_blank" rel="noopener">Watch the film</a>}
         <button type="button" id="help" className="text-tool" onClick={onOpenHelp}>Help</button>
         <span className="author-line">By <a href="https://ibrahimsultan.com/" target="_blank" rel="noopener">Ibrahim Sultan</a></span>
       </div>

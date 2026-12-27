@@ -54,7 +54,7 @@ test('the first image request matches each exercise at the phone and desktop cut
     runInNewContext(script, { URLSearchParams, innerWidth, document, navigator: { onLine: true }, location: { search } })
     return requests
   }
-  for (const [scene, world] of [['fare&speak=mr', 'auto'], ['agent&tea=both', 'chai'], ['pause', 'lab'], ['auto', 'auto']]) {
+  for (const [scene, world] of [['turn&speak=mr', 'auto'], ['fare&speak=mr', 'auto'], ['agent&tea=both', 'chai'], ['pause', 'lab'], ['auto', 'auto']]) {
     for (const [width, size] of [[320, 'mobile'], [820, 'mobile'], [821, 'desktop'], [1440, 'desktop']]) {
       assert.deepEqual(posters('?scene=' + scene, width), ['./scenes/' + world + '/poster-' + size + '.avif'])
     }

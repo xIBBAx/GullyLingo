@@ -8,7 +8,7 @@ import { languages } from '../languages.js'
 import { pocketCityForLanguage } from '../pocket-packs.js'
 import { readLessonClip } from './pocketOffline'
 import { useStudyPlayback, type StopWatch } from './useStudyPlayback'
-import { revealDetails } from './revealDetails'
+import { revealAnswers, revealDetails } from './revealDetails'
 import type { HintLangCode, LangCode } from '../types/gullylingo'
 
 interface Props {
@@ -53,11 +53,13 @@ export function FarePractice({ lang, hints, watch }: Props) {
   const title = question?.title ?? '₹20 above the meter.'
 
   function say(kind: Track) {
+    const after = kind === prompt && !complete
+      ? revealAnswers(document.querySelector('#farePractice .order-caption button')) : undefined
     if (kind === 'exchange') setCue('driver')
     void audio.play(kind, label[kind], async signal => {
       if (kind === 'reply') return { bytes: await readLessonClip(lines.learner, signal) }
       const driver = await readLessonClip(lines.driver, signal)
-      if (kind === 'full') return { bytes: driver }
+      if (kind === 'full') return { bytes: driver, onEnd: after }
       if (kind === 'exchange') {
         const reply = await readLessonClip(lines.learner, signal)
         const take = practiceExchange(driver, reply, 2000)
@@ -73,7 +75,7 @@ export function FarePractice({ lang, hints, watch }: Props) {
         }
       }
       const parts = fareClips(driver, lang)
-      return { bytes: kind === 'clause' ? parts.clause : parts.preview }
+      return { bytes: kind === 'clause' ? parts.clause : parts.preview, onEnd: after }
     })
   }
 
@@ -175,7 +177,9 @@ export function FarePractice({ lang, hints, watch }: Props) {
         <div className="order-more">
           <div className="order-actions">
             {step > 0 && <button type="button" className="order-text-button" onClick={() => change(0)}>Start again</button>}
-            <a className="text-tool" href={'./?scene=auto&speak=' + lang + '&hints=' + hints}>Try the full ride</a>
+            {step !== 1 && <a className="text-tool" href={'./?scene=turn&speak=' + lang + '&hints=' + hints}>Choose when to reply</a>}
+            {step > 0 && <a className="text-tool" href={'./?scene=auto&speak=' + lang + '&hints=' + hints}>Try the full ride</a>}
+            {step === 0 && <a className="text-tool" href="./watch/fare/">Watch the Marathi film</a>}
             <a className="text-tool" href={'./?scene=pocket&city=' + pocketCityForLanguage(lang) + '&hints=' + hints}>Get the offline pack</a>
           </div>
           {complete && <details className="repair-details" onToggle={revealDetails}>
@@ -185,7 +189,6 @@ export function FarePractice({ lang, hints, watch }: Props) {
               ? 'The opening clip stops after 350 ms of that silence. A listener who took that as the end of the sentence would miss the price.'
               : 'The opening clip stops at the end of this short pause. Ravi resumes before a 350 ms timer would expire.'}</p>
             <p>Five of the ten recordings of this line have a pause of at least 350 ms. The practice cue waits for the full request.</p>
-            <p><a href="./watch/fare/">Watch the Marathi exchange</a></p>
             <a href="https://github.com/xIBBAx/GullyLingo/blob/main/docs/INTERNAL_PAUSES.md">Check all ten recordings</a>
           </details>}
         </div>

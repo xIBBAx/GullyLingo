@@ -1,29 +1,27 @@
 import { SpeakerIcon } from './SpeakerIcon'
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { MohanReplay, type RehearsalAudio } from './MohanReplay'
-import { revealDetails } from './revealDetails'
+import { revealAnswers, revealDetails } from './revealDetails'
 import '../styles/order.css'
 import diagnostics from '../diagnostics.json'
 import { START_TEA, applyTeaReply } from '../order-repair.js'
 import { CHAI_PRICE } from '../vendor-dialogue.js'
 import orders from '../mohan-orders.json'
 
-type AudioProps = { play: (url: string, preserve?: boolean, onError?: (message: string) => void) => void }
-
-function useSavedVoice(start: AudioProps['play']) {
+function useSavedVoice(start: RehearsalAudio['play']) {
   const [error, setError] = useState('')
   const message = useRef<HTMLParagraphElement>(null)
   useLayoutEffect(() => {
     if (error) message.current?.scrollIntoView({ block: 'nearest' })
   }, [error])
-  const play = (url: string) => {
+  const play = (url: string, after?: () => void) => {
     setError('')
-    start(url, false, setError)
+    start(url, false, setError, after)
   }
   return { play, clear: () => setError(''), alert: error && <p ref={message} role="alert">{error}</p> }
 }
 
-function Clip({ name, label, play }: AudioProps & { name: string; label: string }) {
+function Clip({ name, label, play }: { play: (url: string) => void; name: string; label: string }) {
   return (
     <button type="button" className="practice-listen" onClick={() => play('./practice/chai-' + name + '.wav')}>
       {label}
@@ -92,8 +90,7 @@ function TestNotes({ tea }: { tea: Tea }) {
           {tea === 'both' && ' The test only graded sweetness. We added the question about the price as a suggested reply.'}</p>
       </>}
       <p>These words come from a Sarvam Voice Agents simulation. We generated the voices separately with Sarvam’s latest speech model. This exercise checks short written replies on this device.</p>
-        {tea !== 'one' && <p><a href="./watch/bill/" target="_blank" rel="noreferrer">Watch both two-cup orders in 37 seconds</a></p>}
-        <p><a href="./mohan/" target="_blank" rel="noreferrer">Compare all three bills on a worksheet</a></p>
+      <p><a href="./mohan/" target="_blank" rel="noreferrer">Compare all three bills on a worksheet</a></p>
       <p><a href="https://github.com/xIBBAx/GullyLingo/blob/main/docs/STREET_PRACTICE.md#sarvam-voice-agents" target="_blank" rel="noreferrer">See the tests and transcript excerpts</a></p>
     </details>
   )
@@ -166,7 +163,8 @@ export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio 
       return
     }
     heardMohan.current = true
-    play('./practice/chai-' + key + '.wav')
+    const after = phase === 0 && key === line.key ? revealAnswers(prompt.current) : undefined
+    play('./practice/chai-' + key + '.wav', after)
     setHearing(key)
     detach.current = watch(() => setHearing(''))
   }
@@ -333,6 +331,7 @@ export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio 
             <button type="button" className="order-text-button" onClick={() => reset(scene.next)}>
               Next order · {scripts[scene.next].label}
             </button>
+              {tea !== 'one' && <a href="./watch/bill/" className="text-tool" target="_blank" rel="noreferrer">Watch both orders</a>}
           </div>
           <TestNotes key={tea} tea={tea} />
         </div>
@@ -341,7 +340,7 @@ export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio 
   )
 }
 
-export function DubComparison({ play: start }: AudioProps) {
+export function DubComparison({ play: start }: Pick<RehearsalAudio, 'play'>) {
   const { play, alert } = useSavedVoice(start)
   return (
     <section className="practice-section" id="dubComparison" aria-labelledby="dubTitle">

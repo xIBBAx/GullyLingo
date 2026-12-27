@@ -2,15 +2,19 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
+import { parseArgs } from 'node:util'
 import { lessonFiles, voiceDigest } from './lesson-files.mjs'
 import timing from '../docs/lesson-timing.json' with { type: 'json' }
 import { getLesson } from '../src/lesson.js'
 import { POCKET_CITIES, getPocketPack } from '../src/pocket-packs.js'
 import { practiceExchange } from '../src/study-audio.js'
+import { classifyCutoff, cutoffCeiling } from '../src/turn-cutoff.js'
 import { matchesLessonClip } from '../src/lesson-integrity.js'
 import { fareBreaks, fareClips, measureInternalPause, previewInternalPause } from '../src/internal-pause.js'
 
-const folder = process.argv[2] ?? 'dist-site/voices'
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { 'print-cutoffs': { type: 'boolean' } } })
+assert.ok(positionals.length <= 1, 'Pass one folder containing the lesson WAVs')
+const folder = positionals[0] ?? 'dist-site/voices'
 const files = new Map(lessonFiles.map(path => [path, readFileSync(join(folder, basename(path)))]))
 assert.equal(voiceDigest(files), timing.summary.sortedSha256ListDigest, 'Unrecognised lesson audio')
 const audio = path => Uint8Array.from(files.get(path)).buffer
@@ -30,19 +34,22 @@ const prompts = new Map(rows.map(row => [row.file, row.frames]))
 // gap can make this shorter than the requested 7,718 frames.
 const pairs = POCKET_CITIES.flatMap(city => getPocketPack(city.id).phrases)
 assert.equal(new Set(pairs.map(p => p.vendorClip)).size, 60)
+assert.equal(new Set(pairs.map(p => p.modelClip)).size, 60)
 const comparisons = pairs.map(({ vendorClip, modelClip }) => {
   const q = audio(vendorClip)
   const turn = practiceExchange(q, audio(modelClip), 350)
   const questionEnd = Math.round(turn.questionEnd * 22050)
   const replyAt = Math.round(turn.replyAt * 22050)
   assert.equal(replyAt - questionEnd, target)
-  const pcm = new Int16Array(turn.audio, 44)
+  const pcm = new DataView(turn.audio, 44)
+  const zero = frame => pcm.getInt16(2 * frame, true) === 0
   let left = (q.byteLength - 44) / 2 - turn.trimEnd
   let right = left
-  while (left > 0 && pcm[left - 1] === 0) left--
-  while (right < pcm.length && pcm[right] === 0) right++
+  while (left > 0 && zero(left - 1)) left--
+  while (right < pcm.byteLength / 2 && zero(right)) right++
+  assert.ok(questionEnd <= left && right <= replyAt, vendorClip)
   const seam = right - left
-  return { vendorClip, questionEnd, replyAt, seam, inside: prompts.get(vendorClip),
+  return { vendorClip, modelClip, questionEnd, replyAt, seam, inside: prompts.get(vendorClip),
     stricter: measureInternalPause(q, 50)?.frames ?? 0 }
 })
 
@@ -92,4 +99,22 @@ assert.deepEqual(run, { start: 24398, end: 34515, frames: 10117, ms: 458.821 })
 assert.deepEqual([cutFrame, clauseStart, (source.byteLength - 44) / 2], [32116, 32310, 72470])
 const { questionEnd, replyAt, seam } = comparisons.find(c => c.vendorClip === vendorClip)
 assert.deepEqual([questionEnd, replyAt, seam], [69173, 76891, 5600])
-console.log(JSON.stringify({ counts, fares, pune: { vendorClip, run, questionEnd, replyAt, seam } }, null, 2))
+const table = Object.fromEntries(comparisons.map(({ vendorClip, modelClip, inside, stricter, seam }) =>
+  [vendorClip, { modelClip, inside20: inside, inside50: stricter, junction: seam }]))
+const measurements = Object.values(table)
+function compare(guard) {
+  const at350 = measurements.map(row => classifyCutoff(row, target, guard))
+  return { ...cutoffCeiling(measurements, guard), at350: {
+    inside: at350.filter(r => r.inside).length, junction: at350.filter(r => r.junction).length,
+    separates: at350.filter(r => r.separates).length
+  } }
+}
+if (values['print-cutoffs']) {
+  const entries = Object.entries(table).map(([file, row]) => '  ' + JSON.stringify(file) + ': ' + JSON.stringify(row))
+  console.log('{\n' + entries.join(',\n') + '\n}')
+} else {
+  const saved = JSON.parse(readFileSync(new URL('../src/turn-cutoff.json', import.meta.url), 'utf8'))
+  assert.deepEqual(table, saved, 'A Pocket pair or zero run changed. Inspect with --print-cutoffs.')
+  const cutoffs = { rateHz: 22050, gapFrames: target, guard20: compare(20), guard50: compare(50) }
+  console.log(JSON.stringify({ counts, cutoffs, fares, pune: { vendorClip, run, questionEnd, replyAt, seam } }, null, 2))
+}

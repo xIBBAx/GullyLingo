@@ -2,11 +2,11 @@
 
 Mohan quotes ₹10 twice. In the [first conversation](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) you change two teas to one. In the [second](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both) you ask for less sugar in both cups. A tea costs ₹10. Which bill would you question?
 
-**[Try the two-cup order](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both)** · [Watch Check the Bill in 37 seconds](https://xibbax.github.io/GullyLingo/watch/bill/) · [Explore all ten languages](https://xibbax.github.io/GullyLingo/)
+**[Try the two-cup order](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both)** · **[Choose when to answer Ravi](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr)** · [Watch Check the Bill in 37 seconds](https://xibbax.github.io/GullyLingo/watch/bill/)
 
 [![Mohan pours chai in Mumbai. एक ही कर दीजिए। Make that one. Try the Hindi exercise.](public/share.png)](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi)
 
-I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo to rehearse the next thirty seconds of a conversation. Listen for the word that changes what you owe, then try a reply. You can speak, type or tap. The guided rounds work without an account or a microphone. This is my Beta Testers entry for the Sarvam Year-End Hackathon 2026.
+I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built [GullyLingo](https://xibbax.github.io/GullyLingo/) to rehearse the next thirty seconds of a conversation. Listen for the word that changes what you owe, then try a reply. You can speak, type or tap. The guided rounds work without an account or a microphone. This is my Beta Testers entry for the Sarvam Year-End Hackathon 2026.
 
 ## One tea or one of two?
 
@@ -24,7 +24,13 @@ These are three text simulations with the same [Sarvam Voice Agents vendor](docs
 
 **[Try the listening worksheet](https://xibbax.github.io/GullyLingo/mohan/)** in English and Hindi. Enter the price you heard separately from the price you worked out. Check your answers on this device or print a copy. [See the test cases and audio](docs/MOHAN_HANDOUT.md).
 
+Open **Show answer key** and expand **For teachers**. Try checking only the sugar request in B and C, then add the price. The worksheet compares the two replies locally. You can download a new, unrun Case C test draft with the checks you chose.
+
 ## Has the driver finished?
+
+**[Choose when to answer Ravi](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr).** Tap **Listen to Ravi** and tap again when you’d answer. Play your timing back with both voices. Did your reply cover up the price? **Hear both timings** compares the same recordings in one tap. **Read instead** lets you choose a place in the transcript at your own pace.
+
+Why make this a lesson? In [60 recorded Pocket exchanges](docs/TURN_CUTOFF.md), I compared the longest qualifying pause inside each line with the pause between speakers. A timer that counted only zero samples could find the switch without cutting the first line in at most **26 of 60** pairs with one fixed setting. Try 180 ms and 350 ms in **Can a timer find your turn?** This tests one rule on a specific set of synthetic recordings. It says nothing about recognition accuracy on a live call.
 
 [Watch the 33-second film](https://xibbax.github.io/GullyLingo/watch/fare/) or [listen to Ravi in Marathi](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr). He says *Traffic khoop aahe* (“Traffic is heavy”) and pauses. Has he quoted a price yet? Hear the full sentence, then replay the last part. **वीस** (*vees*) means twenty. **जादा** (*jaada*) is the reason you’d pay it on top of the meter fare.
 
@@ -203,6 +209,8 @@ npm run check:pocket # Checks 360 files and 1,800 timed replays in dist-site
 npm run check:order  # Reverses the two tea requests and recovers the original audio
 npm run check:pause  # Checks every listening schedule and transcript
 npm run check:inside # After a site build, checks internal pauses, 20 fare excerpts and 60 joins
+npm run check:turn  # Compares 70 mixes and ten double takes with the original recordings
+npm run check:coverage # Reports exactly which of five saved agent checks received a verdict
 npm run check:integrity # Checks local WAVs against the client inventory
 npm run benchmark   # Prints PCM clip duration & -40 dBFS active span for local Hindi clips
 npm run field-study # Private collection with your own keys. May use credits.

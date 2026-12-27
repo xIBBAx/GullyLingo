@@ -17,7 +17,7 @@
       // that scene, so let its high priority image load without a second poster.
       if (view === 'pocket' && ['listen', 'reply'].includes(query.get('practice'))) return
       const world = ['lab', 'report', 'pause'].includes(view) ? 'lab'
-        : view === 'fare' ? 'auto'
+        : view === 'fare' || view === 'turn' ? 'auto'
         : ['auto', 'pharmacy', 'pocket'].includes(view) ? view : 'chai'
       const size = innerWidth <= 820 ? 'mobile' : 'desktop'
       const link = document.createElement('link')
