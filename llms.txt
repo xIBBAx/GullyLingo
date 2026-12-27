@@ -14,6 +14,9 @@
 
 ## Live App & Key Routes
 
+- [When would you reply?](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr) lets you choose when to speak and hear an example reply at your tap. Compare it with waiting for the price, or choose a reply point in the transcript. All ten languages use saved recordings. No microphone is required. [Timing and reproducibility](https://github.com/xIBBAx/GullyLingo/blob/main/docs/TURN_CUTOFF.md).
+- [Check the Hindi orders](https://xibbax.github.io/GullyLingo/mohan/) separates the quoted amount from the bill. Teachers can compare sweetness and price checks on two reviewed replies and download a draft for a new test. Downloading the draft runs no test.
+
 - [Check the Bill](https://xibbax.github.io/GullyLingo/watch/bill/) compares two Hindi Voice Agents simulations. Both passed the checks they were given. One quoted the wrong amount. The dialogue was voiced separately. The film includes a suggested way to question the bill.
 - [The Fare](https://xibbax.github.io/GullyLingo/watch/fare/) shows a Marathi learner listening through a pause to hear a ₹20 surcharge. Replay the final phrase and start a reply. Both films have chapter links, two caption tracks and transcripts.
 
