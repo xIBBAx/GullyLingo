@@ -2,6 +2,11 @@
 
 On 26 and 27 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## Two-cup orders and the fare in 4.5 and 4.6
+
+- [4.5](https://github.com/xIBBAx/GullyLingo/commit/afd861299bf8a9ff3d4f1b9499d18973b6f734d5) added two more reviewed simulations and a [printable worksheet](https://xibbax.github.io/GullyLingo/mohan/). All 223 local tests passed, including 68 order and agent tests. After an offline restart I played each customer and vendor line in the three cases and the suggested reply. I also tested replacing the learner’s line with a synthetic microphone input. The browser released all six test tracks and sent no recordings to the server.
+- [4.6](https://github.com/xIBBAx/GullyLingo/commit/7b03d062825f8557f8617a48dc1e1122a0c3f669) added the [fare exercise](INTERNAL_PAUSES.md). At 320 pixels wide the practice cue and retry message could be out of view. The fix passed 120 keyboard focus checks. I checked the live app at 320, 390 and 1,440 pixels. All 233 local tests passed. The independent build matched all 574 files, and the 97 files sampled from the live site matched the release.
+
 ## Listening and offline scenes in 4.4
 
 - [One small tea](VOICE_ORDER.md) uses the same two files in both directions. An independent render checks their original and adjusted PCM bytes, restores the original join and compares the two cue times with the browser mixer. Across 600 joins, the same 30 exceed 350 ms at −44, −40 and −36 dBFS.

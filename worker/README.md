@@ -7,7 +7,7 @@ Lightweight, zero-dependency Cloudflare Worker that gives public visitors and ju
 - **Strict Origin Allowlist & App Header:** Only accepts browser requests from `https://xibbax.github.io` and local dev ports with `X-GullyLingo: 1`.
 - **Deterministic KV Caching (`BUDGET_KV`):** Identical custom TTS phrases, grades, Prism checks, translations, and transliterations are cached for 7 days to reduce repeat requests. The local usage allowance still applies.
 - **Daily Global Budget Cap & Per-IP Rate Limits:** Tracks weighted daily credit units (`DAILY_UNIT_CAP = 600` / day) and per-IP rolling limits (`35 live requests / 10 min`, `6 photo scans / hour`, `25 custom TTS / hour`, `6 Cowork drills / hour`).
-- The public build offers 360 on-demand scene recordings and bundled sample cards. Saving a city in Pocket prepares 12 audio clips for offline replay. An unavailable live coach falls back to saved phrase matching, where available. A failed microphone check offers a recording comparison on the device.
+- The public build offers 360 on-demand scene recordings and bundled sample cards. Saving a city in Pocket prepares 35 recordings, or 41 with a second Indian language for hints. An unavailable live coach falls back to saved phrase matching, where available. A failed microphone check offers a recording comparison on the device.
 - The Worker filters model responses with `cleanTextGuard`. Scanner responses exclude provider job IDs and file URLs.
 
 ## Endpoints

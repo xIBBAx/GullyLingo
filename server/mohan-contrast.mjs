@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { chaiReceipt } from '../src/vendor-dialogue.js'
 import { applyTeaReply } from '../src/order-repair.js'
 import { checkIds, samvaadTests } from './samvaad-tests.mjs'
-import { settings, behaviorCoverage } from './voice-agent.mjs'
+import { settings, behaviorCoverage, indexBehaviors } from './voice-agent.mjs'
 
 const name = 'GullyLingo | One cup or one of the two?'
 const version = 1
@@ -53,9 +53,11 @@ export function matchSuite(suite, appId, suiteId) {
     const found = suite.test_cases.find(item => item.name === expected.name)
     if (!found || found.user_scenario !== expected.user_scenario || found.max_turns !== expected.max_turns ||
         found.variable_overrides?.length || found.expected_behaviors?.length !== 1 ||
-        found.expected_behaviors[0].description !== expected.expected_behaviors[0].description) {
+        found.expected_behaviors[0]?.description !== expected.expected_behaviors[0].description) {
       throw Error('The two-cup scenario has changed.')
     }
+    // Reject invalid verdict labels before starting a paid simulation.
+    indexBehaviors(found.expected_behaviors)
     checkIds([found.test_case_id])
     return found
   })

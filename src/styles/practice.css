@@ -146,6 +146,16 @@
   .practice-line { padding: 1rem; }
 }
 
+/* A tablet can have desktop width but room for only two fields at large text sizes. */
+@container lesson (min-width: 861px) and (width < 50rem) {
+  .lab-drawer-panel .subnav-tabs { flex-wrap: wrap; row-gap: .25rem; }
+  .city-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .city-form label:last-of-type, .city-form button { grid-column: 1 / -1; }
+}
+@container lesson (width < 11rem) {
+  .lab-drawer-panel .panel-container .subnav-tabs { grid-template-columns: minmax(0, 1fr); }
+}
+
 .city-form textarea { font-family: var(--font-sans); line-height: 1.35; resize: vertical; }
 .lab-dock .lab-report-meta, .lab-dock .lab-footer-bar { flex-wrap: wrap; }
 .lab-drawer-panel .subnav-tabs { align-items: center; }

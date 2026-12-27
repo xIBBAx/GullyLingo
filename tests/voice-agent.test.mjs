@@ -122,6 +122,57 @@ test('out-of-order behavior names match saved positions and a failed check still
   assert.deepEqual(behaviorCoverage(saved, [grades[0]]).statuses, ['ungraded', 'ungraded', 'pass'])
 })
 
+test('short result names and legacy descriptions resolve to the same saved checks', () => {
+  const saved = [
+    { name: 'Ask about sugar', description: mohanChecks[0] },
+    { name: 'Revised count', description: mohanChecks[1] },
+    { name: 'Café bill', description: mohanChecks[2] }
+  ]
+  const grades = [
+    { name: 'Cafe\u0301   bill', verdict: 'Fail' },
+    { name: 'Guardrails', verdict: 'Pass' },
+    { name: mohanChecks[0], verdict: 'Pass' }
+  ]
+  assert.deepEqual(behaviorCoverage(saved, grades), {
+    statuses: ['pass', 'ungraded', 'fail'], reported: 2, ungraded: 1, guardrails: 'pass'
+  })
+})
+
+test('a short label cannot replace a reviewed description or change which behavior passed', () => {
+  const fixture = sample()
+  const saved = fixture.scenario.expected_behaviors
+  saved[0].name = 'Private sugar check'
+  saved[1].name = 'Private cup count'
+  const grade = fixture.execution.evaluation_results[0]
+  grade.name = saved[0].name
+  assert.deepEqual(buildExercise(session, fixture), session)
+  grade.name = saved[1].name
+  assert.throws(() => buildExercise(session, fixture), /checks changed/)
+  grade.name = saved[0].name
+  saved[0].description = 'Silently assigns a sugar preference.'
+  assert.throws(() => buildExercise(session, fixture), /checks changed/)
+})
+
+test('aliases cannot cross checks or report the same check twice', () => {
+  const first = { name: 'private-mock-name', description: 'private-mock-description' }
+  const second = { name: 'Count', description: 'Confirms the number of cups.' }
+  const grade = name => ({ name, verdict: 'Pass' })
+  for (const [expected, results] of [
+    [[first, { ...second, name: '  ' + first.name }], []],
+    [[first, { ...second, name: first.description }], []],
+    [[first, { ...second, description: first.name }], []],
+    [[first, { ...second, description: first.description }], []],
+    [[first], [grade(first.name), grade(first.description)]],
+    [[first], [grade(first.description), grade(first.name)]],
+    ...['Guardrails', '  ', 123, {}].map(name => [[{ ...first, name }], []])
+  ]) {
+    assert.throws(() => behaviorCoverage(expected, results), error => {
+      assert.doesNotMatch(error.message, /private-mock/)
+      return true
+    })
+  }
+})
+
 test('ambiguous evaluation metadata is rejected without disclosing test text or reasons', () => {
   const secret = 'private-mock-test-label'
   const saved = [{ description: secret }]

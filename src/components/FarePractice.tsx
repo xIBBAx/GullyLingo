@@ -8,6 +8,7 @@ import { languages } from '../languages.js'
 import { pocketCityForLanguage } from '../pocket-packs.js'
 import { readLessonClip } from './pocketOffline'
 import { useStudyPlayback, type StopWatch } from './useStudyPlayback'
+import { revealDetails } from './revealDetails'
 import type { HintLangCode, LangCode } from '../types/gullylingo'
 
 interface Props {
@@ -177,13 +178,14 @@ export function FarePractice({ lang, hints, watch }: Props) {
             <a className="text-tool" href={'./?scene=auto&speak=' + lang + '&hints=' + hints}>Try the full ride</a>
             <a className="text-tool" href={'./?scene=pocket&city=' + pocketCityForLanguage(lang) + '&hints=' + hints}>Get the offline pack</a>
           </div>
-          {complete && <details className="repair-details">
+          {complete && <details className="repair-details" onToggle={revealDetails}>
             <summary>How long was the pause?</summary>
             <p>The {languages[lang][0]} recording has <strong>{lines.pauseMs} ms</strong> of digital silence after “{lines.opening.roman.slice(0, -1)}”.</p>
             <p>{lines.reaches350
               ? 'The opening clip stops after 350 ms of that silence. A listener who took that as the end of the sentence would miss the price.'
               : 'The opening clip stops at the end of this short pause. Ravi resumes before a 350 ms timer would expire.'}</p>
             <p>Five of the ten recordings of this line have a pause of at least 350 ms. The practice cue waits for the full request.</p>
+            <p><a href="./watch/fare/">Watch the Marathi exchange</a></p>
             <a href="https://github.com/xIBBAx/GullyLingo/blob/main/docs/INTERNAL_PAUSES.md">Check all ten recordings</a>
           </details>}
         </div>

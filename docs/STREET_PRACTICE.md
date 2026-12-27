@@ -46,6 +46,8 @@ The [two-cup excerpts](../src/mohan-orders.json) retain the source turn, role, e
 
 Each scenario here ran once. The prompts, utterances and checks vary. This small exercise identifies a missed outcome, without estimating how frequently it occurs or attributing it to a particular word. For future tests I would check cup count, sweetness per cup and total separately on **every** order. A reviewer also needs to see missing grades separately from failed checks.
 
+[Watch the two orders](https://xibbax.github.io/GullyLingo/watch/bill/) with Hindi and English captions. [Reproduce the grade comparison](AGENT_COVERAGE.md) from the three reviewed cases with `npm run check:coverage`. This report runs offline.
+
 ### Take the customer’s part
 
 After choosing **₹10**, select **Play the exchange**. You hear four passages from the table in order. You can stop at any point, or just read the text.
@@ -69,7 +71,7 @@ From the repository root with Node.js 22.12 or newer, run this offline using onl
 npm run check:agent
 ```
 
-[Sarvam documents one verdict per expected behavior](https://docs.sarvam.ai/api-reference/tests/best-practices) and a separate result for guardrails. [Our check](../server/voice-agent.mjs) matches each result to the saved description by name. The importer also checks the exact three approved descriptions in saved order and the agent version. A result such as “Never asks about sugar” cannot stand in for the first check. Its expected result in saved order is `pass, ungraded, ungraded`. An absent verdict stays ungraded. A reported failure counts as graded. A guardrails verdict stays separate even if the total number of rows looks right.
+[Sarvam documents one verdict per expected behavior](https://docs.sarvam.ai/api-reference/tests/best-practices) and a separate result for guardrails. [Our importer](../server/voice-agent.mjs) accepts a saved short name or full description. Each label must identify one check. It rejects repeated grades and overlapping labels before publication. The importer also checks the exact three approved descriptions in saved order and the agent version. A result such as “Never asks about sugar” cannot stand in for the first check. Its expected result in saved order is `pass, ungraded, ungraded`. An absent verdict stays ungraded. A reported failure counts as graded. A guardrails verdict stays separate even if the total number of rows looks right.
 
 The tests also simulate shuffled results, a failed behavior, duplicate names and a guardrails entry. These cases exercise the reader locally. Only the sugar verdict came from Mohan’s recorded run.
 

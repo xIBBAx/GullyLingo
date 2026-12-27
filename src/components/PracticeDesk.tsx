@@ -1,6 +1,7 @@
 import { SpeakerIcon } from './SpeakerIcon'
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { MohanReplay, type RehearsalAudio } from './MohanReplay'
+import { revealDetails } from './revealDetails'
 import '../styles/order.css'
 import diagnostics from '../diagnostics.json'
 import { START_TEA, applyTeaReply } from '../order-repair.js'
@@ -58,7 +59,7 @@ const scripts = {
     reply: 'Ek mein cheeni kam.',
     prompt: 'Ek mein…',
     clue: '“Ek mein” means in one of the two teas.',
-    lesson: '“Ek mein” changed the sugar in one cup. You still ordered two teas.',
+    lesson: '“Ek mein” changed the sugar in one cup. Samvaad checked the ₹' + menu('split') + ' total.',
     end: 'One regular, one with less sugar.',
     next: 'both'
   },
@@ -70,7 +71,7 @@ const scripts = {
     reply: 'Dono mein cheeni kam.',
     prompt: 'Dono mein…',
     clue: '“Dono” keeps both cups.',
-    lesson: 'Mohan got the sugar right. He quoted the price of just one tea.',
+    lesson: 'Mohan passed Samvaad’s sugar check. He priced one tea.',
     end: 'Two teas cost ₹' + menu('both') + '.',
     next: 'one'
   }
@@ -78,7 +79,7 @@ const scripts = {
 
 function TestNotes({ tea }: { tea: Tea }) {
   return (
-    <details className="repair-details">
+    <details className="repair-details" onToggle={revealDetails}>
       <summary>What Samvaad checked</summary>
       {tea === 'one' ? <>
         <p>First order · <span lang="hi">{exercise.order.text}</span></p>
@@ -91,7 +92,8 @@ function TestNotes({ tea }: { tea: Tea }) {
           {tea === 'both' && ' The test only graded sweetness. We added the question about the price as a suggested reply.'}</p>
       </>}
       <p>These words come from a Sarvam Voice Agents simulation. We generated the voices separately with Sarvam’s latest speech model. This exercise checks short written replies on this device.</p>
-      <p><a href="./mohan/" target="_blank" rel="noreferrer">Compare all three bills on a worksheet</a></p>
+        {tea !== 'one' && <p><a href="./watch/bill/" target="_blank" rel="noreferrer">Watch both two-cup orders in 37 seconds</a></p>}
+        <p><a href="./mohan/" target="_blank" rel="noreferrer">Compare all three bills on a worksheet</a></p>
       <p><a href="https://github.com/xIBBAx/GullyLingo/blob/main/docs/STREET_PRACTICE.md#sarvam-voice-agents" target="_blank" rel="noreferrer">See the tests and transcript excerpts</a></p>
     </details>
   )
@@ -139,7 +141,8 @@ export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio 
     const sheet = prompt.current?.closest('#chaiRepair')
     const action = phase === 2 ? sheet?.querySelector<HTMLButtonElement>('.replay-listening button') : prompt.current
     action?.focus({ preventScroll: true })
-    const target = phase === 1 ? sheet?.querySelector('.order-choices') : phase === 2 ? action : sheet?.querySelector('#repairTitle')
+    const target = phase === 1 ? sheet?.querySelector('.order-choices') : phase === 2
+      ? sheet?.querySelector('.replay-listening') : sheet?.querySelector('#repairTitle')
     const top = prompt.current?.closest('.order-caption')
     if (top && (top.getBoundingClientRect().top < 0 || top.getBoundingClientRect().bottom > window.innerHeight)) {
       top.scrollIntoView({ block: 'nearest' })
@@ -148,6 +151,9 @@ export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio 
     // next decision visible and the focused control within the viewport.
     if (target && target.getBoundingClientRect().bottom > window.innerHeight) {
       target.scrollIntoView({ block: 'nearest' })
+      if (phase === 2 && action && action.getBoundingClientRect().top < 0) {
+        action.scrollIntoView({ block: 'start' })
+      }
       if (phase === 1 && prompt.current && prompt.current.getBoundingClientRect().top < 0) {
         sheet?.querySelector<HTMLHeadingElement>('#repairTitle')?.focus({ preventScroll: true })
       }
@@ -241,7 +247,7 @@ export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio 
           <div aria-live="polite" aria-atomic="true">
             <p lang="hi-Latn">{line.roman}</p>
             <p lang="hi">{line.text}</p>
-            <p><strong>Mohan</strong> {line.english}</p>
+            <p><strong>{phase === 2 ? 'Mohan’s price quote' : 'Mohan'}</strong> {line.english}</p>
           </div>
         </div>
       )}

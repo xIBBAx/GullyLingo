@@ -10,6 +10,7 @@ video { aspect-ratio: 9 / 16; background: var(--paper); }
 video:not(:fullscreen)::cue {
   font-family: 'Atkinson Hyperlegible Next', 'Nirmala UI', 'Noto Sans', sans-serif;
   font-size: 1rem;
+  white-space: pre-wrap;
 }
 #status:not(:empty) { text-align: center; }
 #track-note a { min-height: 44px; padding-block: .65rem; }

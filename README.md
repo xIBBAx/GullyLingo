@@ -1,14 +1,12 @@
 # GullyLingo
 
-[Play in your browser](https://xibbax.github.io/GullyLingo/) · [Check Mohan’s bill](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both) · [Catch the fare](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr) · [Watch the one-minute film](https://xibbax.github.io/GullyLingo/watch/) · [Test your ear](https://xibbax.github.io/GullyLingo/?scene=pause)
+Mohan quotes ₹10 twice. In the [first conversation](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) you change two teas to one. In the [second](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both) you ask for less sugar in both cups. A tea costs ₹10. Which bill would you question?
 
-Two cups of chai cost ₹10 each. Mohan gets the sugar right and quotes ₹10 for both. How would you ask him to check the bill in Hindi?
+**[Try the two-cup order](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both)** · [Watch Check the Bill in 37 seconds](https://xibbax.github.io/GullyLingo/watch/bill/) · [Explore all ten languages](https://xibbax.github.io/GullyLingo/)
 
 [![Mohan pours chai in Mumbai. एक ही कर दीजिए। Make that one. Try the Hindi exercise.](public/share.png)](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi)
 
-I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo to rehearse the next thirty seconds of a conversation. Pick a street scene, hear the same line in two deliveries and try a reply. You can speak, type or tap. The guided rounds work without an account or a microphone. I built this for the Beta Testers track of the Sarvam Year-End Hackathon 2026.
-
-[Watch the one-minute film](https://xibbax.github.io/GullyLingo/watch/) to see the [order change](https://xibbax.github.io/GullyLingo/watch/?t=0), [two pauses](https://xibbax.github.io/GullyLingo/watch/?t=22) and [a Kannada lesson without a connection](https://xibbax.github.io/GullyLingo/watch/?t=38). In [Tea in Pune](https://xibbax.github.io/GullyLingo/watch/pune/), take 39 seconds to hear a Hindi order and try it in Marathi. In [One Small Tea](https://xibbax.github.io/GullyLingo/watch/order/), hear a one-second difference when two recordings trade places. All three films have chapter links, captions in three languages and a transcript.
+I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo to rehearse the next thirty seconds of a conversation. Listen for the word that changes what you owe, then try a reply. You can speak, type or tap. The guided rounds work without an account or a microphone. This is my Beta Testers entry for the Sarvam Year-End Hackathon 2026.
 
 ## One tea or one of two?
 
@@ -22,15 +20,29 @@ I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo to rehear
 
 These are three text simulations with the same [Sarvam Voice Agents vendor](docs/STREET_PRACTICE.md#what-samvaad-reported). The last test graded sweetness alone, so it passed. An independent menu check caught the wrong total. The app keeps the actual quote and adds a clearly labelled follow-up. I voiced the excerpts separately with Sarvam’s latest speech model.
 
+[Reproduce the comparison](docs/AGENT_COVERAGE.md) with `npm run check:coverage`. Across the three simulations Samvaad returned grades for **three of five requested checks**. Two requested checks in the first conversation had no grade. The last conversation never requested a price check. Those are different gaps, and each calls for a different fix.
+
 **[Try the listening worksheet](https://xibbax.github.io/GullyLingo/mohan/)** in English and Hindi. Enter the price you heard separately from the price you worked out. Check your answers on this device or print a copy. [See the test cases and audio](docs/MOHAN_HANDOUT.md).
 
 ## Has the driver finished?
 
-[Listen to Ravi in Marathi](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr). He says *Traffic khoop aahe* (“Traffic is heavy”) and pauses. Has he quoted a price yet? Hear the full sentence, then replay the last part. **वीस** (*vees*) means twenty. **जादा** (*jaada*) is the reason you’d pay it on top of the meter fare.
+[Watch the 33-second film](https://xibbax.github.io/GullyLingo/watch/fare/) or [listen to Ravi in Marathi](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr). He says *Traffic khoop aahe* (“Traffic is heavy”) and pauses. Has he quoted a price yet? Hear the full sentence, then replay the last part. **वीस** (*vees*) means twenty. **जादा** (*jaada*) is the reason you’d pay it on top of the meter fare.
 
 Choose **Practise with Ravi** and try the reply in the two-second gap. The screen follows the recording and cues you after the price. You can switch between ten languages and use another language for hints. [Try Kannada with Hindi hints](https://xibbax.github.io/GullyLingo/?scene=fare&speak=kn&hints=hi).
 
 In the Marathi recording, the silence inside Ravi’s sentence lasts **459 ms**. In the Kannada recording it lasts **175 ms**. [Five of these ten recordings](docs/INTERNAL_PAUSES.md) contain at least 350 ms of uninterrupted digital silence before the amount. Stopping on that much silence could lose the fare. GullyLingo uses the measured end of the request. These timings describe individual clips.
+
+## Short films
+
+All five films have chapter links, selectable captions and a transcript. The videos load when you choose to play them.
+
+| Film | What to listen for |
+|---|---|
+| [GullyLingo in one minute](https://xibbax.github.io/GullyLingo/watch/) | A changed order, a pause and an offline Kannada lesson |
+| [Check the Bill](https://xibbax.github.io/GullyLingo/watch/bill/) · 37s | Two Hindi orders with different sugar preferences and the same price due |
+| [The Fare](https://xibbax.github.io/GullyLingo/watch/fare/) · 33s | A Marathi phrase that changes what you pay |
+| [Tea in Pune](https://xibbax.github.io/GullyLingo/watch/pune/) · 39s | Hear the order in Hindi, then try it in Marathi |
+| [One Small Tea](https://xibbax.github.io/GullyLingo/watch/order/) · 26s | Swap the Punjabi and Odia voices to hear the wait change |
 
 ## More ways to practise
 

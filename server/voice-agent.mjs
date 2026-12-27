@@ -37,20 +37,32 @@ export async function readVoiceAgentRun(config, request = fetch) {
   return { scenario: suite.test_cases.find(t => t.test_case_id === caseId), run, execution }
 }
 
-// Join each returned verdict to its saved behaviour by name. The optional
-// guardrails result is suite-wide and cannot cover a missing behaviour.
-// Return positions and states only. The caller's labels may contain private data.
+// Sarvam can return the short name, while older results use the description.
+// Both labels must identify a single saved position, even for a partial run.
 // https://docs.sarvam.ai/api-reference/tests/best-practices
-export function behaviorCoverage(expected, results) {
-  ensure(Array.isArray(expected) && expected.length && Array.isArray(results),
-    'Expected saved behaviors and a list of evaluation results.')
-  const checks = new Map()
-  for (const item of expected) {
-    const name = normalized(item?.description)
-    ensure(typeof item?.description === 'string' && name && name !== 'Guardrails' && !checks.has(name),
-      'Missing, reserved or duplicate behavior description.')
-    checks.set(name, 'ungraded')
+export function indexBehaviors(expected) {
+  ensure(Array.isArray(expected) && expected.length, 'Expected saved behaviors.')
+  const positions = new Map()
+  for (const [index, item] of expected.entries()) {
+    ensure(typeof item?.description === 'string' && (item.name == null || typeof item.name === 'string'),
+      'Invalid behavior description or name.')
+    const labels = new Set([normalized(item.description)])
+    if (item.name != null) labels.add(normalized(item.name))
+    for (const label of labels) {
+      ensure(label && label.toLowerCase() !== 'guardrails' && !positions.has(label),
+        'Missing, reserved or ambiguous behavior label.')
+      positions.set(label, index)
+    }
   }
+  return positions
+}
+
+// Keep guardrails separate. Return positions and states only, since the
+// saved labels and the judge's explanations may contain private data.
+export function behaviorCoverage(expected, results) {
+  const positions = indexBehaviors(expected)
+  ensure(Array.isArray(results), 'Expected a list of evaluation results.')
+  const statuses = Array(expected.length).fill('ungraded')
   let guardrails = null
   for (const result of results) {
     const name = normalized(result?.name)
@@ -61,11 +73,11 @@ export function behaviorCoverage(expected, results) {
       ensure(guardrails === null, 'Duplicate guardrails result.')
       guardrails = verdict
     } else {
-      ensure(checks.get(name) === 'ungraded', 'Unexpected or repeated behavior result.')
-      checks.set(name, verdict)
+      const index = positions.get(name)
+      ensure(index !== undefined && statuses[index] === 'ungraded', 'Unexpected or repeated behavior result.')
+      statuses[index] = verdict
     }
   }
-  const statuses = [...checks.values()]
   const ungraded = statuses.filter(status => status === 'ungraded').length
   return { statuses, reported: statuses.length - ungraded, ungraded, guardrails }
 }

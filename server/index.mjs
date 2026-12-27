@@ -39,6 +39,20 @@ const types = {
   '.webmanifest': 'application/manifest+json; charset=utf-8'
 }
 
+const publicDirectories = new Set(['/watch', '/watch/pune', '/watch/order', '/watch/bill', '/watch/fare', '/mohan'])
+const filmFiles = new Set()
+for (const [film, tracks] of Object.entries({
+  'two-teas': ['en', 'hi', 'kn'],
+  'tea-in-pune': ['en', 'hi', 'mr'],
+  'one-small-tea': ['en', 'pa', 'or'],
+  'check-the-bill': ['en', 'hi'],
+  'the-fare': ['en', 'mr']
+})) {
+  for (const suffix of ['mp4', 'jpg', ...tracks.map(lang => lang + '.vtt')]) {
+    filmFiles.add('practice/' + film + '.' + suffix)
+  }
+}
+
 async function read(req, maxBytes) {
   let n = 0
   const parts = []
@@ -167,13 +181,14 @@ export function createServer({ assetRoot = new URL('../dist/', import.meta.url) 
       }
 
       if (!['GET', 'HEAD'].includes(req.method)) throw fault(405)
-      if (['/watch', '/watch/pune', '/watch/order', '/mohan'].includes(url.pathname)) {
+      if (publicDirectories.has(url.pathname)) {
         res.writeHead(308, { Location: url.pathname + '/' + url.search })
         return res.end()
       }
-      const rel = ['/watch/', '/watch/pune/', '/watch/order/', '/mohan/'].includes(url.pathname) ? url.pathname.slice(1) + 'index.html'
-        : url.pathname === '/' ? 'index.html' : url.pathname.slice(1)
-      if (!/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|practice\/(?:chai-[\w-]+\.wav|study\/[a-z]{2}-(?:native|codemix|p\d+-t\d+)\.wav|voice-lab-hindi\.(?:mp4|vtt)|two-teas\.(?:mp4|jpg|(?:en|hi|kn)\.vtt)|tea-in-pune\.(?:mp4|jpg|(?:en|hi|mr)\.vtt)|one-small-tea\.(?:mp4|jpg|(?:en|pa|or)\.vtt))|watch\/(?:(?:pune|order)\/)?index\.html|mohan\/index\.html|scenes\/[\w/-]+\.(?:avif|webp|png|jpg|webm|mp4)|index\.html|share\.png|icon\.svg|icon-192\.png|icon-512\.png|manifest\.webmanifest|sw\.js|robots\.txt|sitemap\.xml|llms\.txt)$/.test(rel)) throw fault(404)
+      const rel = url.pathname.slice(1) + (url.pathname.endsWith('/') ? 'index.html' : '')
+      const page = rel.endsWith('/index.html') && publicDirectories.has('/' + rel.slice(0, -'/index.html'.length))
+      if (!page && !filmFiles.has(rel) &&
+          !/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|practice\/(?:chai-[\w-]+\.wav|study\/[a-z]{2}-(?:native|codemix|p\d+-t\d+)\.wav|voice-lab-hindi\.(?:mp4|vtt))|scenes\/[\w/-]+\.(?:avif|webp|png|jpg|webm|mp4)|index\.html|share\.png|icon\.svg|icon-192\.png|icon-512\.png|manifest\.webmanifest|sw\.js|robots\.txt|sitemap\.xml|llms\.txt)$/.test(rel)) throw fault(404)
       const file = path.resolve(root, rel)
       if (!file.startsWith(root) || !types[path.extname(file)] || !fs.existsSync(file)) throw fault(404)
       if (file.endsWith('.mp4') || file.endsWith('.webm')) return serveVideo(req, res, file)

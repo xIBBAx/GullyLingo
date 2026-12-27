@@ -14,6 +14,9 @@
 
 ## Live App & Key Routes
 
+- [Check the Bill](https://xibbax.github.io/GullyLingo/watch/bill/) compares two Hindi Voice Agents simulations. Both passed the checks they were given. One quoted the wrong amount. The dialogue was voiced separately. The film includes a suggested way to question the bill.
+- [The Fare](https://xibbax.github.io/GullyLingo/watch/fare/) shows a Marathi learner listening through a pause to hear a ₹20 surcharge. Replay the final phrase and start a reply. Both films have chapter links, two caption tracks and transcripts.
+
 - [Listen for a fare in Marathi](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr) or [Kannada with Hindi hints](https://xibbax.github.io/GullyLingo/?scene=fare&speak=kn&hints=hi). The driver pauses before asking for ₹20 above the meter. Replay the last phrase and try a reply. All ten languages use their own recordings. [Read how the recordings were split](https://github.com/xIBBAx/GullyLingo/blob/main/docs/INTERNAL_PAUSES.md).
 - One-minute walkthrough with English, Hindi and Kannada captions, transcript and links to each exercise: https://xibbax.github.io/GullyLingo/watch/
 - [Tea in Pune](https://xibbax.github.io/GullyLingo/watch/pune/) follows a learner from Hindi into Marathi in 39 seconds. English, Hindi and Marathi captions, five chapters and an offline practice link.

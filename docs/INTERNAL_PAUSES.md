@@ -1,6 +1,6 @@
 # Has the driver named a price?
 
-[Try the exercise](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr) · [Compare Kannada with Hindi hints](https://xibbax.github.io/GullyLingo/?scene=fare&speak=kn&hints=hi)
+[Try the exercise](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr) · [Watch the 33-second Marathi film](https://xibbax.github.io/GullyLingo/watch/fare/) · [Compare Kannada with Hindi hints](https://xibbax.github.io/GullyLingo/?scene=fare&speak=kn&hints=hi)
 
 Listen to the [Marathi driver](https://xibbax.github.io/GullyLingo/voices/auto-mr-1-line-street.wav) in Pune’s fourth Pocket exchange. After **ट्रॅफिक खूप आहे** (*Traffic khoop aahe*, “Traffic is heavy”), the recording contains 459 ms of digital silence. The price comes next. **मीटरवर वीस रुपये जादा द्या** (*Metervar vees rupaye jaada dya*) means “Pay ₹20 extra on the meter.” Listen for *vees*, twenty.
 

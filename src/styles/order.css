@@ -171,7 +171,7 @@
   font-weight: 700;
   scroll-margin-block: 1rem;
 }
-.order-work [role="status"]:empty {
+.order-work [role="status"]:empty:not(.take-message) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -191,7 +191,13 @@
   background: var(--paper-subtle);
   align-content: start;
 }
-.mohan-replay, .replay-listening { scroll-margin-block: .75rem; }
+/* Both labels occupy the same cell so wrapping at 200% cannot move Stop. */
+.replay-listening button { display: grid; grid-template-columns: minmax(0, 1fr); }
+.replay-listening button:only-child { width: 100%; }
+.replay-listening button > span { grid-area: 1 / 1; }
+.replay-listening button > span[aria-hidden="true"] { visibility: hidden; }
+.mohan-replay, .replay-listening { scroll-margin-block: .85rem; }
+.mohan-replay .take-message { min-block-size: 1lh; }
 .cue-space p[lang="hi-Latn"] { font-weight: 700; }
 .replay-cue > p:last-child { color: var(--ink-muted); }
 .record-controls { gap: .5rem; }

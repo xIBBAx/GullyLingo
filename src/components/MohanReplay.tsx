@@ -38,6 +38,7 @@ export function MohanReplay({ play, stop, watch, lines, lastHint }: ReplayProps)
   const voice = lines[current?.index ?? partIndex]
   const isMine = current?.part === 'mine' && current.index === partIndex
   const speaker = (row: ExchangeLine) => row.key === 'check-bill' ? 'Suggested reply' : row.role === 'user' ? 'Customer' : 'Mohan'
+  const playing = (who: string, index: number) => 'Playing · ' + who + ' · ' + (index + 1) + ' of ' + lines.length
 
   useLayoutEffect(() => {
     // A hidden page must not keep a recording or resume it on return.
@@ -99,7 +100,6 @@ export function MohanReplay({ play, stop, watch, lines, lastHint }: ReplayProps)
       setStatus('Playback stopped.')
     } else {
       playPart(part, 0)
-      controls.current?.querySelector('.replay-listening')?.scrollIntoView({ block: 'nearest' })
     }
   }
 
@@ -140,18 +140,20 @@ export function MohanReplay({ play, stop, watch, lines, lastHint }: ReplayProps)
       <div className="replay-listening">
         <div className="replay-options" data-ready={Boolean(take.url)}>
           <button type="button" className="btn-primary-arch" disabled={active} onClick={() => toggle('example')}>
-            {current?.part === 'example' ? 'Stop example' : 'Play the exchange'}
+            <span aria-hidden={current?.part === 'example'}>Play the exchange</span>
+            <span aria-hidden={current?.part !== 'example'}>Stop example</span>
           </button>
           {take.url && <button type="button" data-my-line className="btn-primary-arch" disabled={active} onClick={() => toggle('mine')}>
-            {current?.part === 'mine' ? 'Stop my replay' : 'Play with my voice'}
+            <span aria-hidden={current?.part === 'mine'}>Play with my voice</span>
+            <span aria-hidden={current?.part !== 'mine'}>Stop my replay</span>
           </button>}
         </div>
         <div className="cue-space">
           {/* Reserve the tallest line at this width. Stop stays under a finger when
               a longer reply starts or personal audio replaces the example. */}
           <div className="cue-measure" aria-hidden="true">
-            {lines.map(row => <div key={row.key}>
-              <strong>{speaker(row)} · 2 of {lines.length}</strong>
+            {lines.map((row, index) => <div key={row.key}>
+              <strong>{playing(speaker(row), index)}</strong>
               <p lang="hi">{row.text}</p>
               <p lang="hi-Latn">{row.roman}</p>
               <p>{row.english}</p>
@@ -159,7 +161,7 @@ export function MohanReplay({ play, stop, watch, lines, lastHint }: ReplayProps)
           </div>
           <div className="replay-cue" aria-live="polite" aria-atomic="true">
             <strong>{current
-              ? (isMine ? 'You' : speaker(voice)) + ' · ' + (current.index + 1) + ' of ' + lines.length
+              ? playing(isMine ? 'You' : speaker(voice), current.index)
               : checkBill ? 'Your line · Suggested reply' : 'Your line'}</strong>
             {isMine ? <p>Your recording is playing.</p> : <>
               <p lang="hi">{voice.text}</p>

@@ -54,6 +54,7 @@ test('a changed test, extra cases, overrides or an unrelated agent block the run
     s => { s.test_cases.push(s.test_cases[0]) }, s => { s.test_cases[0].max_turns++ },
     s => { s.test_cases[0].test_case_id = 'case-1' }, s => { s.test_cases[0].user_scenario += 'other' },
     s => { s.test_cases[1].expected_behaviors[0].description = 'unrelated' },
+    s => { s.test_cases[0].expected_behaviors[0].name = 'Guardrails' },
     s => { s.test_cases[1].variable_overrides = [{ name: 'location', value: 'other' }] },
     s => { s.global_guardrails = ['other'] }
   ]) {
@@ -121,6 +122,16 @@ test('two named Samvaad checks pass while one spoken quote differs from the menu
     { key: 'split', verdict: 'pass', quote: 20, menu: 20, matches: true },
     { key: 'both', verdict: 'pass', quote: 10, menu: 20, matches: false }
   ])
+})
+
+test('short Samvaad labels preserve the independent bill check without entering the public review', async () => {
+  const { suite, results, client } = sample()
+  const label = 'private-quoted-total'
+  suite.test_cases[0].expected_behaviors[0].name = label
+  results[0].executions[0].evaluation_results[0].name = label
+  const review = await readContrast(client, refs)
+  assert.doesNotMatch(JSON.stringify(review), /private-/)
+  assert.deepEqual(verifyContrast(review, published).map(row => row.matches), [true, false])
 })
 
 test('an unfinished run cannot supply an answer and mismatched executions are rejected', async () => {

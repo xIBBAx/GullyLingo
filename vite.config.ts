@@ -6,7 +6,10 @@ export default defineConfig(({ mode }) => ({
   base: mode === 'pages' ? './' : '/',
   build: {
     target: 'es2022',
-    rolldownOptions: { input: ['index.html', 'watch/index.html', 'watch/pune/index.html', 'watch/order/index.html', 'mohan/index.html'] },
+    rolldownOptions: {
+      input: ['index.html', 'mohan/index.html', 'watch/index.html',
+        'watch/pune/index.html', 'watch/order/index.html', 'watch/bill/index.html', 'watch/fare/index.html']
+    },
     manifest: mode === 'pages' ? 'app-manifest.json' : false,
     sourcemap: false
   }
