@@ -1,4 +1,4 @@
-import{C as e,Q as t,V as n,et as r,nt as i,tt as a}from"./index-4cc1hMk8.js";var o=`#version 300 es
+import{C as e,Q as t,V as n,et as r,nt as i,tt as a}from"./index-DM8jLDIW.js";var o=`#version 300 es
 in vec2 at; out vec2 v;
 void main() { v = vec2(at.x * .5 + .5, .5 - at.y * .5); gl_Position = vec4(at, 0., 1.); }`,s=`#version 300 es
 precision highp float;
@@ -145,7 +145,7 @@ void main() {
   vGlow *= smoothstep(.1, .26, length((at - uClear) * vec2(uView.x / uView.y, 1.)));
   vZ = z; gl_Position = vec4(at.x * 2. - 1., 1. - at.y * 2., 0., 1.);
 }`,d=`#version 300 es
-precision mediump float;
+precision highp float;
 uniform sampler2D uDepth, uPicture; uniform vec4 uCover; uniform vec2 uView; uniform float uStrength, uPixel;
 in float vZ; in vec2 vAt; in float vGlow; out vec4 o;
 void main() {
