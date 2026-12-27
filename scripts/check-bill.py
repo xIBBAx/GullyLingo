@@ -106,8 +106,7 @@ def run(browser, home, size, listen, block_audio=False, speak="hi", name="Hindi"
             expect(page.locator("#billTitle [data-on]")).to_have_text("Last order. Is this bill right?")
             # Changing the language keeps the learner at the same order.
             page.locator(".lang-trigger:visible").click()
-            page.locator("#langDialog select").first.select_option("bn")
-            page.locator("#applyLang").click()
+            page.locator('.tea-signs [data-lang="bn"]').click()
             expect(page.locator(".order-source")).to_have_text("Order 3 of 3 in Bengali")
             expect(page.locator(".bill-lines > [data-on]")).to_contain_text("Hyan, duto cutting cha")
             if "speak=bn" not in page.url or "tea=split" not in page.url:

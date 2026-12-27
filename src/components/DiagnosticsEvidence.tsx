@@ -1,3 +1,4 @@
+import { Choose } from './Choose'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { diagnosticOrder, recordings, referencePhrase, scriptLabel } from '../diagnostics-evidence.js'
 import { readLessonClip } from './pocketOffline'
@@ -54,11 +55,8 @@ export function DiagnosticsEvidence({ code, onLanguageChange, watch, stop }: Pro
     <section id="diagnostics" className="practice-section" aria-labelledby="diagnosticsTitle">
       <h2 id="diagnosticsTitle" tabIndex={-1}>{question.title}</h2>
       <div className="practice-actions">
-        <label>Saved clip
-          <select value={code} onChange={event => onLanguageChange(event.currentTarget.value as LangCode)}>
-            {recordings.map(({ id, language }) => <option key={id} value={id}>{language}</option>)}
-          </select>
-        </label>
+        <Choose label="Saved clip in" value={code} onChange={next => onLanguageChange(next as LangCode)}
+          options={recordings.map(({ id, language }) => ({ value: id, text: language }))} />
         <button className="practice-listen" type="button" onClick={listen}>
           {audio.active ? 'Stop order' : 'Play order'}
         </button>

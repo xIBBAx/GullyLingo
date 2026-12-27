@@ -1,3 +1,4 @@
+import { Choose } from './Choose'
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import '../styles/practice.css'
 import { RepairRound, DubComparison } from './PracticeDesk'
@@ -640,14 +641,10 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
               </div>
               {showScenePicker && (
                 <div className="lab-inline-picker">
-                  <select aria-label="Choose scene" value={labScene} onChange={e => setLabScene(e.target.value as SceneId)}>
-                    <option value="chai">Chai Stall</option>
-                    <option value="auto">Auto Stand</option>
-                    <option value="pharmacy">Pharmacy</option>
-                  </select>
-                  <select aria-label="Choose turn" value={labStep} onChange={e => setLabStep(Number(e.target.value))}>
-                    {labRows.map((r, i) => <option key={i} value={i}>Turn {i + 1}: {r.title}</option>)}
-                  </select>
+                  <Choose label="Scene" quiet value={labScene} onChange={next => setLabScene(next as SceneId)}
+                    options={[{ value: 'chai', text: 'Chai Stall' }, { value: 'auto', text: 'Auto Stand' }, { value: 'pharmacy', text: 'Pharmacy' }]} />
+                  <Choose label="Line" quiet value={String(labStep)} onChange={next => setLabStep(Number(next))}
+                    options={labRows.map((r, i) => ({ value: String(i), text: r.title }))} />
                 </div>
               )}
             </form>
@@ -709,11 +706,8 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
                       : <p>This fictional conversation uses Sarvam for live replies and speech. Leave out personal details.</p>}
                   </header>
                   <div className="practice-actions">
-                    <select aria-label="Choose street vendor" value={agentScene} onChange={e => { onStopAudio(); setAgentScene(e.target.value as SceneId) }}>
-                      <option value="chai">Mohan · Mumbai Chai Stall</option>
-                      <option value="auto">Ravi · Bengaluru Auto Stand</option>
-                      <option value="pharmacy">Meera · Neighborhood Medicals</option>
-                    </select>
+                    <Choose label="Talk to" value={agentScene} onChange={next => { onStopAudio(); setAgentScene(next as SceneId) }}
+                      options={[{ value: 'chai', text: 'Mohan', note: 'tea' }, { value: 'auto', text: 'Ravi', note: 'auto' }, { value: 'pharmacy', text: 'Meera', note: 'pharmacy' }]} />
                     <button type="button" className="practice-listen" onClick={() => { onStopAudio(); resetVendor() }}>Start over</button>
                   </div>
                   {atCounter && (

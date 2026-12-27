@@ -1,3 +1,4 @@
+import { Choose } from './Choose'
 import { readLessonClip as clip } from './pocketOffline'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getPocketPack } from '../pocket-packs.js'
@@ -25,6 +26,13 @@ interface Props {
   onStage: (scene: RecallScene | null) => void
   onExit: () => void
 }
+
+const replyTimes = [
+  { value: '0', text: 'Until I’m ready' },
+  { value: '350', text: '0.35 seconds' },
+  { value: '2000', text: '2 seconds' },
+  { value: '5000', text: '5 seconds' }
+]
 
 // No microphone, recording, transcript or learner history. Progress lasts only
 // until the learner leaves this city, closes the exercise or refreshes.
@@ -297,22 +305,15 @@ export function PocketRecall({ pack, primary, fromHint, saving, listenFirst, hin
             <Goal className="recall-goal" lang={familiar ? hintLang : 'en'}>
               {familiar ? explanation?.goal : item.title}
             </Goal>
-            <label>Time to reply
-              <select className="pocket-select" value={pause} onChange={e => {
-                stop()
-                setPause(Number(e.target.value))
-                const url = new URL(location.href)
-                url.searchParams.set('gap', e.target.value)
-                history.replaceState(history.state, '', url)
-                setError('')
-                setRevealed(false)
-              }}>
-                <option value="0">Until I’m ready</option>
-                <option value="350">0.35 seconds</option>
-                <option value="2000">2 seconds</option>
-                <option value="5000">5 seconds</option>
-              </select>
-            </label>
+            <Choose label="Time to reply" value={String(pause)} options={replyTimes} onChange={next => {
+              stop()
+              setPause(Number(next))
+              const url = new URL(location.href)
+              url.searchParams.set('gap', next)
+              history.replaceState(history.state, '', url)
+              setError('')
+              setRevealed(false)
+            }} />
           </div>
           {item.scene === 'pharmacy' && (
             <p>Practice dialogue only. Ask a pharmacist about your medicine.</p>

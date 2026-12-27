@@ -1,0 +1,92 @@
+/* Everything the learner decides is marked with their own pen. */
+.pen { display: inline-block; flex: none; inline-size: 1.15em; block-size: 1.15em; overflow: visible; }
+.pen-way { stroke-dasharray: 1 1.4; stroke-dashoffset: 1.08; animation: pen-write 300ms cubic-bezier(.45, .05, .3, 1) 40ms forwards; }
+@keyframes pen-write { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .pen-way { animation: none; stroke-dashoffset: 0; } }
+
+/* A word you can swap for another. */
+.choose { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: .45em; max-inline-size: 100%; font-size: var(--type-body); }
+:is(h1, h2, h3) .choose { font-size: inherit; }
+.choose > button {
+  display: inline-flex;
+  align-items: center;
+  gap: .32em;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  color: var(--pen);
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.choose > button > span { min-inline-size: 0; overflow-wrap: anywhere; }
+.choose > button > .pen { inline-size: clamp(.7rem, .55em, 1.4rem); block-size: clamp(.7rem, .55em, 1.4rem); }
+.choose > button[aria-expanded="true"] { outline: none; }
+.choose > button:disabled { opacity: .55; cursor: default; }
+
+/* The list is a slip of paper that unrolls from that word. */
+.choose-list {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 60;
+  inline-size: max-content;
+  min-inline-size: 9rem;
+  max-inline-size: calc(100vw - 1rem);
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 0;
+  outline: 1px solid transparent;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--type-body)/1.3 var(--font-sans);
+  letter-spacing: normal;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 34%, transparent), 0 18px 34px -14px color-mix(in srgb, var(--ink) 55%, transparent);
+  animation: unroll 170ms cubic-bezier(.2, .7, .25, 1);
+}
+@keyframes unroll { from { clip-path: inset(var(--above) 0 var(--below)); } to { clip-path: inset(0 -2rem -3rem); } }
+.choose-list > [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  min-block-size: 2.75rem;
+  padding: 0 .85rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.choose-list > [data-active] { background: var(--paper-subtle); }
+.choose-list > [aria-selected="true"] { color: var(--pen); }
+.choose-list > [role="option"] > span:first-child { margin-inline-end: auto; }
+.choose-list .pen { inline-size: 1.3rem; block-size: 1.3rem; margin-block: -.4rem; }
+.choose-note { font: 400 var(--type-small)/1.3 var(--font-sans); letter-spacing: normal; }
+.choose-note { color: var(--ink-muted); }
+.choose-list > [aria-selected="true"] .choose-note { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .choose-list { animation: none; } }
+/* A mouse needs less room than a thumb. */
+@media (pointer: fine) { .choose-list > [role="option"] { min-block-size: 2.4rem; } }
+@media (forced-colors: active) { .choose-list > [data-active] { outline: 2px solid; outline-offset: -2px; } }
+
+.tick { display: inline-flex; align-items: center; gap: .65rem; min-block-size: 44px; cursor: pointer; }
+.tick-box { position: relative; flex: none; inline-size: 1.35rem; block-size: 1.35rem; color: var(--ink); }
+.tick-box > * { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; }
+.tick-box > input { opacity: 0; z-index: 1; cursor: pointer; }
+.tick-box > [data-mark="tick"] { inset: -34% -46% auto auto; inline-size: 142%; block-size: 142%; color: var(--pen); }
+.tick-box:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+/* The same mark points at anything that unfolds. */
+summary { list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary::before {
+  content: "";
+  display: inline-block;
+  inline-size: .74em;
+  block-size: .74em;
+  margin-inline-end: .5em;
+  background: var(--pen);
+  mask: url("../media/pen-turn.svg") center / contain no-repeat;
+  rotate: -90deg;
+  transition: rotate 160ms ease;
+}
+details[open] > summary::before { rotate: 0deg; }
+@media (prefers-reduced-motion: reduce) { summary::before { transition: none; } }

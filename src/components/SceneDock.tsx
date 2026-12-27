@@ -1,5 +1,6 @@
+import { Pen } from './Pen'
+import { Choose } from './Choose'
 import { Hear } from './Hear'
-import { Icon } from './Icon'
 import { Shelf, type ShelfObject } from './Shelf'
 import { errand } from '../errand.js'
 import '../styles/bill.css'
@@ -666,9 +667,8 @@ export const SceneDock: React.FC<SceneDockProps> = ({
 
             {abOpen && (
               <div className="inline-ab-box">
-                <select value={abStep} onChange={e => setAbStep(Number(e.target.value))} aria-label="Choose line to compare">
-                  {lesson.map((r, i) => <option key={i} value={i}>{i + 1}. {r.title}</option>)}
-                </select>
+                <Choose label="Line to compare" quiet value={String(abStep)} onChange={next => setAbStep(Number(next))}
+                  options={lesson.map((r, i) => ({ value: String(i), text: r.title }))} />
                 <div className="outcome-actions">
                   <button type="button" className="btn-secondary-arch btn-compact" onClick={e => playFrom(e.currentTarget, () => onPlayCompare(abStep, 'clear'))}>{compareLoading === 'clear' ? 'Cancel' : comparePlaying === 'clear' ? 'Stop' : 'Play'} Textbook</button>
                   <button type="button" className="btn-secondary-arch btn-compact" onClick={e => playFrom(e.currentTarget, () => onPlayCompare(abStep, 'street'))}>{compareLoading === 'street' ? 'Cancel' : comparePlaying === 'street' ? 'Stop' : 'Play'} Street</button>
@@ -726,13 +726,13 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   : isLiveApi ? 'Hold to speak or tap to record. Sends your reply to Sarvam.'
                     : 'Hold to speak or tap to practise on this device.'}
               >
-                <Icon name="speak" />
+                <Pen mark="voice" />
                 <span>{isRecording ? 'Stop listening' : micPending ? 'Cancel microphone' : 'Hold to speak'}</span>
             </button>
             <button type="button" id="type" className="text-tool" disabled={replyLocked}
               aria-expanded={!outcome && typingOpen}
               onClick={() => outcome ? editTranscript(outcome.text) : setTypingOpen(v => !v)}>
-              <Icon name="type" /><span>Type</span>
+              <Pen mark="nib" /><span>Type</span>
             </button>
           </div>
           {isLiveApi && <p id="reply-disclosure">{typingOpen && hasHint
@@ -763,7 +763,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
               className="text-tool"
               onClick={onSaveOfflinePack}
             >
-              <Icon name="save" /><span>{packSavedLabel}</span>
+              <Pen mark="pocket" /><span>{packSavedLabel}</span>
             </button>
         <button type="button" id="openScannerBtn" className="text-tool" onClick={onOpenScanner}>Scan menu</button>
         <button type="button" id="openPractice" className="text-tool" onClick={onOpenPractice}>Street practice</button>

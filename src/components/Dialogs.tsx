@@ -1,5 +1,9 @@
 import { Hear } from './Hear'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
+import { Choose, hintOptions } from './Choose'
+import { Pen } from './Pen'
+import { teaSigns } from '../tea-signs.js'
+import '../styles/signs.css'
 import { languages } from '../languages.js'
 import type { HintLangCode, LangCode } from '../types/gullylingo'
 
@@ -53,73 +57,45 @@ export const LanguageDialog: React.FC<LanguageDialogProps> = ({
   onApply
 }) => {
   const ref = useRef<HTMLDialogElement | null>(null)
-  const [draftLang, setDraftLang] = useState<LangCode>(practiceLang)
-  const [draftHints, setDraftHints] = useState<HintLangCode>(hintLang)
-
-  useEffect(() => {
-    setDraftLang(practiceLang)
-    setDraftHints(hintLang)
-  }, [practiceLang, hintLang, open])
 
   useEffect(() => {
     const dlg = ref.current
     if (!dlg) return
-    if (open && !dlg.open) dlg.showModal()
-    else if (!open && dlg.open) dlg.close()
+    if (open && !dlg.open) {
+      dlg.showModal()
+      // Start at the title, not on the button that leaves.
+      dlg.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true })
+    } else if (!open && dlg.open) dlg.close()
   }, [open])
 
   useEffect(() => attachLightDismiss(ref.current, onClose), [onClose])
 
   return (
-    <dialog ref={ref} id="langDialog" className="editorial-dialog" aria-labelledby="langTitle">
-      <div className="dialog-head">
-        <h2 id="langTitle">Languages</h2>
-        <button type="button" id="langClose" className="dialog-close" onClick={onClose} aria-label="Close language settings">
-          Close
-        </button>
+    <dialog ref={ref} id="langDialog" className="editorial-dialog sign-dialog" aria-labelledby="langTitle">
+      <div className="sign-head">
+        <h2 id="langTitle" tabIndex={-1}>Order tea in</h2>
+        <button type="button" id="langClose" className="modal-x-btn" onClick={onClose}>Close</button>
       </div>
-      <div className="dialog-body">
-        <label htmlFor="practiceLang">Practise speaking</label>
-        <select
-          id="practiceLang"
-          value={draftLang}
-          onChange={e => setDraftLang(e.target.value as LangCode)}
-        >
-          {Object.entries(languages).map(([code, [name, native]]) => (
-            <option key={code} value={code}>{name} · {native}</option>
-          ))}
-        </select>
-
-        <label htmlFor="hintLang">See hints in</label>
-        <select
-          id="hintLang"
-          value={draftHints}
-          onChange={e => setDraftHints(e.target.value as HintLangCode)}
-        >
-          <option value="en">English</option>
-          {Object.entries(languages).map(([code, [name, native]]) => (
-            <option key={code} value={code}>{name} · {native}</option>
-          ))}
-        </select>
-
-        <p className="dialog-note">
-          {streetPractice
-            ? 'Mohan’s saved order stays in Hindi. Changing the spoken language restarts the open conversation below it.'
-            : 'Changing the spoken language restarts the scene. All ten languages have recorded examples.'}
-        </p>
-
-        <button
-          type="button"
-          id="applyLang"
-          className="btn-primary-arch"
-          onClick={() => onApply(draftLang, draftHints)}
-        >
-          Apply languages
-        </button>
+      {/* Every sign says tea. Learners pick the one on their own street. */}
+      <div className="tea-signs" role="group" aria-labelledby="langTitle">
+        {Object.entries(languages as Record<string, string[]>).map(([code, [name]]) => (
+          <button key={code} type="button" data-lang={code} aria-pressed={code === practiceLang}
+            onClick={() => onApply(code as LangCode, hintLang)}>
+            <TeaSign lang={code as LangCode} />
+            <span>{name}{code === practiceLang && <Pen mark="tick" />}</span>
+          </button>
+        ))}
       </div>
+      <Choose id="hintLang" label="Show meanings in" value={hintLang} options={hintOptions}
+        onChange={next => onApply(practiceLang, next as HintLangCode)} />
+      {streetPractice && <p className="dialog-note">Mohan’s saved order stays in Hindi. A new language changes the open conversation below it.</p>}
     </dialog>
   )
 }
+
+/** The word for tea, lettered like a stall's sign. It is a picture of the language, so the name is always beside it. */
+export const TeaSign = ({ lang }: { lang: LangCode }) =>
+  <span className="tea-sign" lang={lang === 'od' ? 'or' : lang} aria-hidden="true">{teaSigns[lang]}</span>
 
 interface HelpDialogProps {
   open: boolean

@@ -1,3 +1,5 @@
+import { Tick } from './Tick'
+import { Choose, languageOptions } from './Choose'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import diagnostics from '../diagnostics.json'
 import { languages } from '../languages.js'
@@ -107,10 +109,7 @@ export function CityPractice({ isLive, lang, plan }: Planner) {
       <ol className="cowork-steps-list" aria-labelledby="coworkDrillHeading">
         {drill.steps.map((step, idx) => (
           <li key={idx}>
-            <label className="city-task">
-              <input type="checkbox" checked={done.includes(idx)} onChange={e => setDone(e.target.checked ? [...done, idx] : done.filter(x => x !== idx))} />
-              <span>{step}</span>
-            </label>
+            <Tick checked={done.includes(idx)} onChange={next => setDone(next ? [...done, idx] : done.filter(x => x !== idx))}>{step}</Tick>
           </li>
         ))}
       </ol>
@@ -120,18 +119,10 @@ export function CityPractice({ isLive, lang, plan }: Planner) {
         <summary>{isLive ? 'Plan your own drill' : 'Custom planner · Offline'}</summary>
         <p>Describe your errand. Leave out names, addresses and personal details.</p>
         <form id="coworkPlanForm" className="city-form" onSubmit={submit}>
-          <label>City
-            <select id="coworkCitySelect" value={city} disabled={busy}
-              onChange={e => setDraft({ city: e.target.value, lang: language, goal })}>
-              {cityList.map(c => <option key={c}>{c}</option>)}
-            </select>
-          </label>
-          <label>Spoken language
-            <select id="coworkLang" value={language} disabled={busy}
-              onChange={e => setDraft({ city, lang: e.target.value as LangCode, goal })}>
-              {Object.entries(languages).map(([id, value]) => <option key={id} value={id}>{value[0]}</option>)}
-            </select>
-          </label>
+          <Choose id="coworkCitySelect" label="City" value={city} disabled={busy} onChange={next => setDraft({ city: next, lang: language, goal })}
+            options={cityList.map(c => ({ value: c, text: c }))} />
+          <Choose id="coworkLang" label="Spoken in" value={language} disabled={busy} options={languageOptions}
+            onChange={next => setDraft({ city, lang: next as LangCode, goal })} />
           <label>Situation
             <textarea id="coworkGoalInput" value={goal} disabled={busy} required rows={3} maxLength={160}
               onChange={e => setDraft({ city, lang: language, goal: e.target.value })} />

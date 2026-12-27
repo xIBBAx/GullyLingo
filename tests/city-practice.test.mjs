@@ -1,24 +1,17 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import test from 'node:test'
-import { fileURLToPath } from 'node:url'
+import test, { after } from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { transformWithOxc } from 'vite'
+import { createServer } from 'vite'
 import diagnostics from '../src/diagnostics.json' with { type: 'json' }
 
 // Render only the practice section. No application shell or network is needed.
-const file = new URL('../src/components/CityPractice.tsx', import.meta.url)
-const compile = async url => (await transformWithOxc(await readFile(url, 'utf8'), fileURLToPath(url),
-  { jsx: { runtime: 'automatic' } })).code
-const asModule = code => 'data:text/javascript,' + encodeURIComponent(code)
-const code = (await compile(file))
-  .replace('"react"', JSON.stringify(import.meta.resolve('react')))
-  .replace('react/jsx-runtime', import.meta.resolve('react/jsx-runtime'))
-  .replace('"../diagnostics.json"', JSON.stringify(import.meta.resolve('../src/diagnostics.json')) + ' with { type: "json" }')
-  .replace('../languages.js', import.meta.resolve('../src/languages.js'))
-  .replace('./revealDetails', asModule(await compile(new URL('./revealDetails.ts', file))))
-const { CityPractice } = await import(asModule(code))
+const vite = await createServer({
+  configFile: false, appType: 'custom', logLevel: 'silent',
+  server: { middlewareMode: true, hmr: false, watch: null, ws: false }, optimizeDeps: { noDiscovery: true }
+})
+after(() => vite.close())
+const { CityPractice } = await vite.ssrLoadModule('/src/components/CityPractice.tsx')
 
 function render(lang, isLive = false) {
   const plan = () => assert.fail('Displaying a saved drill must not request a plan')

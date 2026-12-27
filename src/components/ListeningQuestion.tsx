@@ -1,5 +1,5 @@
+import { Choose, hintOptions } from './Choose'
 import { useEffect, useRef, useState } from 'react'
-import { languages } from '../languages.js'
 import { contrastTurns } from '../listen-first.js'
 import { guidesFor } from '../scene-hints'
 import type { HintLangCode, SceneId } from '../types/gullylingo'
@@ -52,13 +52,7 @@ export function ListeningQuestion({ item, lang, hints, primary, saving, playing,
     <div className="listen-question">
       <div className="recall-settings">
         <Heading id="listenQuestion" className="recall-goal">What did {vendor} say?</Heading>
-        <label>Meaning in
-          <select className="pocket-select" disabled={saving} value={hints} onChange={e => onHints(e.target.value as HintLangCode)}>
-            <option value="en">English</option>
-            {Object.entries(languages).map(([code, [name, native]]) =>
-              <option key={code} value={code}>{name} · {native}</option>)}
-          </select>
-        </label>
+        <Choose label="Meanings in" disabled={saving} value={hints} options={hintOptions} onChange={next => onHints(next as HintLangCode)} />
       </div>
       {item.scene === 'pharmacy' && <p>Fictional dialogue. Ask a pharmacist about your own medicine.</p>}
       <div className="recall-actions" ref={actions}>

@@ -3,7 +3,6 @@
 .pocket-dock { display: grid; gap: 1.6rem; }
 .pocket-place, .pocket-lines, .pocket-keep { display: grid; gap: 1rem; min-inline-size: 0; align-content: start; }
 .pocket-dock .pocket-heading { font: 400 var(--type-display)/1.1 var(--font-title); }
-.pocket-dock .pocket-options { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
 .pocket-dock .pocket-phrases-grid { border-block-start: 1px solid var(--hairline); }
 .pocket-dock .pocket-phrase-cell:nth-child(n) {
   display: flex;
@@ -29,6 +28,8 @@
     row-gap: 2.2rem;
   }
   .pocket-place { grid-area: place; }
+  /* Every city gets the second line, so a longer name never moves the page. */
+  .pocket-dock .pocket-heading .choose { display: flex; }
   .pocket-lines { grid-area: lines; }
   .pocket-keep { grid-area: keep; }
   .pocket-foot { grid-area: foot; }

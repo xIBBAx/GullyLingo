@@ -1,3 +1,4 @@
+import { Choose } from './Choose'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CinematicStage } from '../stage/CinematicStage'
 import { fareLines } from '../fare-round.js'
@@ -45,11 +46,8 @@ function TimerComparison() {
     <details className="repair-details turn-timer" onToggle={revealDetails}>
       <summary>Can a timer find your turn?</summary>
       <p>Try a silence timer on {pairsList.length} Pocket exchanges. This separate test leaves your replay unchanged.</p>
-      <label>Wait for
-        <select value={delay} onChange={e => setDelay(Number(e.target.value))}>
-          {timingChoices.map(ms => <option key={ms} value={ms}>{ms} ms</option>)}
-        </select>
-      </label>
+      <Choose label="Wait for" value={String(delay)} onChange={next => setDelay(Number(next))}
+        options={timingChoices.map(ms => ({ value: String(ms), text: ms + ' ms' }))} />
       <dl aria-live="polite" aria-atomic="true">
         <div><dt>Starts inside the first line</dt><dd>{counts.early}</dd></div>
         <div><dt>Starts between speakers</dt><dd>{counts.atTurn}</dd></div>

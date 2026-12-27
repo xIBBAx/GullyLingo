@@ -1,3 +1,4 @@
+import { Choose, languageOptions } from './Choose'
 import { menuUploadName } from '../api.js'
 import { matchesRupees, prepareMenuUpload, scannedRows, scannerPhrase } from '../menu-scanner.js'
 import React, { useEffect, useRef, useState } from 'react'
@@ -471,18 +472,11 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
 
         {scanState === 'ready' && visibleItems.length > 0 && (
           <div className="scanner-line">
-            <div className="scanner-say">
-              <h3>{isOrder ? 'Say it like this' : isFare ? 'Ask about the fare' : 'Ask about the price'}</h3>
-              <label htmlFor="scannerTargetLang" className="visually-hidden">Practice language</label>
-              <select id="scannerTargetLang" value={targetLang} onChange={e => {
-                setTargetLang(e.target.value as LangCode)
+            <h3>{isOrder ? 'Order it in' : isFare ? 'Ask the fare in' : 'Ask the price in'} <Choose id="scannerTargetLang"
+              label="Language" quiet value={targetLang} options={languageOptions} onChange={next => {
+                setTargetLang(next as LangCode)
                 setStatusMessage('')
-              }}>
-                {Object.entries(languages).map(([code, [name]]) => (
-                  <option key={code} value={code}>{name}</option>
-                ))}
-              </select>
-            </div>
+              }} /></h3>
             <p className="ordering-phrase-spoken" lang={tag(targetLang) + '-Latn'}>{displayPhrase.spoken}</p>
             <p lang={tag(targetLang)}>{displayPhrase.native}</p>
             <p className="ordering-phrase-eng">{displayPhrase.english}</p>

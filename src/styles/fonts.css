@@ -15,3 +15,13 @@
 @font-face { font-family: "Anek"; src: url("../fonts/anek-telugu.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0C00-0C7F; }
 @font-face { font-family: "Anek"; src: url("../fonts/anek-kannada.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0C80-0CFF; }
 @font-face { font-family: "Anek"; src: url("../fonts/anek-malayalam.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0D00-0D7F; }
+/* The word for tea on ten shop signs. One word to a file, about a kilobyte each. */
+@font-face { font-family: "Anek Sign"; src: url("../fonts/sign-devanagari.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0900-097F; }
+@font-face { font-family: "Anek Sign"; src: url("../fonts/sign-bangla.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0980-09FF; }
+@font-face { font-family: "Anek Sign"; src: url("../fonts/sign-gurmukhi.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0A00-0A7F; }
+@font-face { font-family: "Anek Sign"; src: url("../fonts/sign-gujarati.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0A80-0AFF; }
+@font-face { font-family: "Anek Sign"; src: url("../fonts/sign-odia.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0B00-0B7F; }
+@font-face { font-family: "Anek Sign"; src: url("../fonts/sign-tamil.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0B80-0BFF; }
+@font-face { font-family: "Anek Sign"; src: url("../fonts/sign-telugu.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0C00-0C7F; }
+@font-face { font-family: "Anek Sign"; src: url("../fonts/sign-kannada.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0C80-0CFF; }
+@font-face { font-family: "Anek Sign"; src: url("../fonts/sign-malayalam.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0D00-0D7F; }

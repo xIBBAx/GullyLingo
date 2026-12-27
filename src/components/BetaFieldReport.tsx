@@ -1,3 +1,4 @@
+import { Choose } from './Choose'
 import React, { useMemo, useState } from 'react'
 import { StudyListening, type PlaybackProps } from './StudyListening'
 import { CinematicStage } from '../stage/CinematicStage'
@@ -228,15 +229,8 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
             </div>
 
             <div className="report-filter-mobile">
-              <label htmlFor="reportFilterSelect" className="visually-hidden">Filter findings</label>
-              <select
-                id="reportFilterSelect"
-                className="pocket-select"
-                value={filter}
-                onChange={e => setFilter(e.target.value as ReportFilter)}
-              >
-                {FILTER_TABS.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
-              </select>
+              <Choose id="reportFilterSelect" label="Show" value={filter} onChange={next => setFilter(next as ReportFilter)}
+                options={FILTER_TABS.map(t => ({ value: t.id, text: t.label }))} />
             </div>
           </div>
 

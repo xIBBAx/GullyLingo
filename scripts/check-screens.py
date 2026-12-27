@@ -26,7 +26,8 @@ PROBE = """() => {
   return {
     nameless: controls.filter(e => !name(e) && !e.getAttribute('aria-labelledby') && !e.closest('label')).map(e => e.outerHTML.slice(0, 110)),
     squeezed: controls.filter(e => e.matches('button') && name(e).length > 3 && e.getBoundingClientRect().width < 24).map(name),
-    icons: [...document.querySelectorAll('button svg, a svg')].filter(e => seen(e) && !e.closest('.fare-meter, .audio-wave-wrap, .editorial-waveform') && !e.matches('.mark, .icon[data-icon=save], .icon[data-icon=speak], .icon[data-icon=type], .icon[data-icon=language], .icon[data-icon=close]')).length,
+    // Every mark inside a control is drawn by our own pen. Nothing borrowed.
+    icons: [...document.querySelectorAll('button svg, a svg')].filter(e => seen(e) && !e.closest('.fare-meter, .audio-wave-wrap, .editorial-waveform') && !e.matches('.mark, .pen[data-mark]')).length,
     overflow: document.documentElement.scrollWidth - innerWidth
   }
 }"""

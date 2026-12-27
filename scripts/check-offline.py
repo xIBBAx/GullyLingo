@@ -64,8 +64,8 @@ def saved_pair(page, home):
     for offline in (False, True):
         page.context.set_offline(offline)
         page.goto(home + "?scene=pocket")
-        expect(page.locator("#pocketCitySelect")).to_have_value("chennai")
-        expect(page.locator("#pocketHintSelect")).to_have_value("kn")
+        expect(page.locator("#pocketCitySelect")).to_have_attribute("data-value", "chennai")
+        expect(page.locator("#pocketHintSelect")).to_have_attribute("data-value", "kn")
         expect(page.get_by_role("button", name="Kannada to Tamil")).to_be_visible()
 
 
@@ -73,9 +73,9 @@ def explicit_hints(page, home):
     save_chennai(page, home)
     page.context.set_offline(True)
     page.goto(home + "?scene=pocket&hints=en")
-    expect(page.locator("#pocketCitySelect")).to_have_value("chennai")
+    expect(page.locator("#pocketCitySelect")).to_have_attribute("data-value", "chennai")
     expect(page.locator(".pocket-save-state")).to_contain_text("35/35")
-    expect(page.locator("#pocketHintSelect")).to_have_value("en")
+    expect(page.locator("#pocketHintSelect")).to_have_attribute("data-value", "en")
 
 
 def listen_first(page, home):

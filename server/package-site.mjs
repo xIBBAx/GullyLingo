@@ -146,7 +146,7 @@ fs.writeFileSync(swPath, swSrc)
 fs.unlinkSync(manifestPath)
 
 fs.mkdirSync(path.join(root, 'licenses'), { recursive: true })
-for (const f of ['Anek-OFL.txt', 'Phosphor-MIT.txt', 'PixiJS-MIT.txt', 'React-MIT.txt', 'GSAP-LICENSE.txt']) {
+for (const f of ['Anek-OFL.txt', 'PixiJS-MIT.txt', 'React-MIT.txt', 'GSAP-LICENSE.txt']) {
   const src = path.join('licenses', f)
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(root, 'licenses', f))
 }

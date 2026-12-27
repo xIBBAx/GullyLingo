@@ -1,3 +1,4 @@
+import { Choose } from './Choose'
 import { useEffect, useRef, useState } from 'react'
 import '../styles/study.css'
 import { pocketCityForLanguage } from '../pocket-packs.js'
@@ -156,21 +157,12 @@ export function StudyListening({ filter, pairCode, onSelect, isPlaying, play, st
           <em>{question ? 'Hear the pause' : filter === 'translation' ? 'How did the meaning change?' : 'What did the recognisers hear?'}</em>
         </h2>
         <div className="study-choice">
-          <label>Language
-            <select value={code} onChange={e => {
-              const next = e.target.value
-              select(question ? defaultTake(filter, next) : next + (mixed ? '-codemix' : '-native'))
-            }}>
-              {study.pairs.filter(p => options.some(o => o.code === p.code)).map(p =>
-                <option key={p.code} value={p.code}>{p.language}</option>)}
-            </select>
-          </label>
+          <Choose label="Language" value={code}
+            onChange={next => select(question ? defaultTake(filter, next) : next + (mixed ? '-codemix' : '-native'))}
+            options={study.pairs.filter(p => options.some(o => o.code === p.code)).map(p => ({ value: p.code, text: p.language }))} />
           {filter !== 'translation' && (
-            <label>Recording
-              <select value={id} onChange={e => select(e.target.value)}>
-                {options.filter(o => o.code === code).map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-              </select>
-            </label>
+            <Choose label="Recording" value={id} onChange={select}
+              options={options.filter(o => o.code === code).map(o => ({ value: o.id, text: o.label }))} />
           )}
         </div>
         {question && reply ? (

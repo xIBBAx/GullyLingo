@@ -1,3 +1,4 @@
+import { Choose } from './Choose'
 import { Shelf } from './Shelf'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { compareFares, fareRound, meterReadings } from '../fare-offers.js'
@@ -116,11 +117,8 @@ export function FareOffers({ lang, hints, watch }: Props) {
         <div className="order-work">
           {pick && <div className="fare-math turn-timer">
             <p>Change the meter reading to see where the prices meet.</p>
-            <label>Meter reading
-              <select aria-label="Meter reading" value={meter} onChange={e => setMeter(Number(e.target.value))}>
-                {meterReadings.map(amount => <option key={amount} value={amount}>₹{amount}</option>)}
-              </select>
-            </label>
+            <Choose label="Meter reading" value={String(meter)} onChange={next => setMeter(Number(next))}
+              options={meterReadings.map(amount => ({ value: String(amount), text: '₹' + amount }))} />
             <div id="offerTotals" aria-live="polite" aria-atomic="true">
               {round.steps.map((step, i) => <p key={step}>{labels[i]} · {step === 0 ? '₹150 flat'
                 : <>₹{meter} + ₹20 = ₹{current.totals[i]}</>}</p>)}

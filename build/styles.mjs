@@ -6,7 +6,7 @@ import { themeVariables } from '../src/theme.js'
 // fixed order. A new stylesheet has to be given a layer before it will build.
 export const LAYERS = ['app', 'round', 'frame', 'voice']
 const LAYER_OF = {
-  'frame.css': 'frame', 'voice.css': 'voice', 'bill.css': 'round', 'voice-line.css': 'round', 'quiet.css': 'round', 'pocket.css': 'round', 'scanner.css': 'round',
+  'frame.css': 'frame', 'voice.css': 'voice', 'bill.css': 'round', 'voice-line.css': 'round', 'choose.css': 'round', 'signs.css': 'round', 'quiet.css': 'round', 'pocket.css': 'round', 'scanner.css': 'round',
   'cinema-editorial.css': 'app', 'conversation.css': 'app', 'opening.css': 'app', 'order.css': 'app', 'pairs.css': 'app',
   'pause.css': 'app', 'practice.css': 'app', 'recall.css': 'app', 'study.css': 'app', 'turn.css': 'app',
   'diagnostics-evidence.css': 'app',

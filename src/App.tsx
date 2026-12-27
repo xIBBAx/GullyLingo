@@ -4,10 +4,10 @@ import { EditorialWaveform } from './components/EditorialWaveform'
 import { guidesFor } from './scene-hints'
 import { SceneDock } from './components/SceneDock'
 import { SceneFrame } from './components/SceneFrame'
-import { Icon } from './components/Icon'
+import { Pen } from './components/Pen'
 import { Mark } from './components/Mark'
 import { PACK_UPDATED, readLessonClip, countCachedUrls, preferredCity, refreshPracticeAudio, refreshSavedArtwork, rememberHints, savedHintsFor, saveCityPackOffline, saveOfflinePosters, type BeforeInstallPromptEvent } from './components/pocketOffline'
-import { HelpDialog, LanguageDialog } from './components/Dialogs'
+import { HelpDialog, LanguageDialog, TeaSign } from './components/Dialogs'
 import { MenuScannerModal } from './components/MenuScannerModal'
 
 import { makeCard } from './card.js'
@@ -1038,13 +1038,15 @@ export const App: React.FC = () => {
   }
 
   const packOpen = topTab === 'pocket'
-  const displayLanguage = packOpen ? getPocketPack(pocketCity).langName : languages[lang][0]
+  const shownLang = packOpen ? getPocketPack(pocketCity).lang as LangCode : lang
+  const displayLanguage = languages[shownLang][0]
   const languageHint = packOpen ? displayLanguage + ' pack. Choose a city.' : displayLanguage + '. Change language.'
   const openLanguage = () => {
     if (packOpen) {
-      const select = document.getElementById('pocketCitySelect')
-      select?.focus()
-      select?.scrollIntoView({ block: 'center' })
+      const city = document.getElementById('pocketCitySelect')
+      if (city && city.getBoundingClientRect().bottom > window.innerHeight) city.scrollIntoView({ block: 'center', behavior: 'instant' })
+      // Open the list once the page is still. A moving page closes it.
+      requestAnimationFrame(() => requestAnimationFrame(() => city?.click()))
       return
     }
     if (busy) return
@@ -1102,7 +1104,7 @@ export const App: React.FC = () => {
           aria-label={languageHint}
           onClick={openLanguage}
         >
-          <Icon name="language" /><span id="languageName">{displayLanguage}</span>
+          <TeaSign lang={shownLang} /><span id="languageName">{displayLanguage}</span><Pen mark="turn" />
         </button>
 
 
@@ -1142,7 +1144,7 @@ export const App: React.FC = () => {
               aria-label={languageHint}
               onClick={openLanguage}
             >
-              <Icon name="language" /><span>{displayLanguage}</span>
+              <TeaSign lang={shownLang} /><span>{displayLanguage}</span><Pen mark="turn" />
             </button>
             <button
               type="button"

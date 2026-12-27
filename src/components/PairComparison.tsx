@@ -1,3 +1,4 @@
+import { Choose } from './Choose'
 import { useEffect, useRef } from 'react'
 import fieldStudy from '../field-study.json'
 import { formatPoints, pairedStudy } from '../paired-study.js'
@@ -66,19 +67,10 @@ export function PairComparison({ selection, onChange, onOpen }: Props) {
       </h2>
       <p>Each language has two synthetic clips. Prism estimated whether a vendor would understand each transcript on the first try.</p>
       <div className="pair-controls">
-        <label>Transcripts
-          <select className="pocket-select" value={recognizer}
-            onChange={e => onChange({ code, recognizer: e.target.value as Selection['recognizer'] })}>
-            <option value="saaras">Saaras</option>
-            <option value="dictate">Dictate</option>
-          </select>
-        </label>
-        <label>Leave out
-          <select className="pocket-select" value={code}
-            onChange={e => onChange({ code: e.target.value, recognizer })}>
-            {sample.rows.map(item => <option key={item.code} value={item.code}>{item.language}</option>)}
-          </select>
-        </label>
+        <Choose label="Transcripts from" value={recognizer} onChange={next => onChange({ code, recognizer: next as Selection['recognizer'] })}
+          options={[{ value: 'saaras', text: 'Saaras' }, { value: 'dictate', text: 'Dictate' }]} />
+        <Choose label="Leave out" value={code} onChange={next => onChange({ code: next, recognizer })}
+          options={sample.rows.map(item => ({ value: item.code, text: item.language }))} />
       </div>
       <div className="pair-chart" role="status" aria-atomic="true">
         <strong>Mean score gap · mixed minus native</strong>

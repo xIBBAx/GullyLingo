@@ -31,8 +31,8 @@ test('Voice Lab opens the transcript for the selected practice language in every
     url.searchParams.set('speak', id)
     const html = render(url)
     const { question, row } = diagnosticOrder(id)
-    assert.deepEqual([...html.matchAll(/<option value="(\w+)" selected="">([^<]+)<\/option>/g)]
-      .map(match => match.slice(1)), [[id, language]])
+    // The saved clip on show is the one for the language being practised.
+    assert.match(html, new RegExp('<button[^>]*data-value="' + id + '"[^>]*role="combobox"[^>]*><span>' + language + '</span>'), id)
     assert.ok(html.includes(question.title), id)
     assert.ok(html.includes(row.original), id)
   }

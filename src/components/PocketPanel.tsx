@@ -1,10 +1,11 @@
-import { Icon } from './Icon'
+import { Pen } from './Pen'
+import { Tick } from './Tick'
+import { Choose, hintOptions } from './Choose'
 import { Hear } from './Hear'
 import '../styles/pocket.css'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CinematicStage } from '../stage/CinematicStage'
 import { POCKET_CITIES, getPocketPack } from '../pocket-packs.js'
-import { languages } from '../languages.js'
 import { guidesFor } from '../scene-hints'
 import { PocketRecall, type RecallScene } from './PocketRecall'
 import { CounterCardDialog } from './Dialogs'
@@ -298,36 +299,12 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
   const cityChoice = (
     <div key="city" className="pocket-place">
       <CityHeading className="dock-heading pocket-heading">
-        Six lines for {pack.city}
+        Six lines for <Choose id="pocketCitySelect" label="City" quiet value={cityId} disabled={saving} onChange={selectCity}
+          options={POCKET_CITIES.map(c => ({ value: c.id, text: c.city, note: available.includes(c.id) ? 'saved' : undefined }))} />
       </CityHeading>
+      {!listening && <Choose id="pocketHintSelect" label="Meanings in" value={hints} disabled={saving} options={hintOptions}
+        onChange={next => onHints(next as HintLangCode)} />}
 
-      <div className="pocket-options">
-        <div className="pocket-city-field">
-          <label htmlFor="pocketCitySelect" className="lab-field-label">Choose a city</label>
-          <select
-            id="pocketCitySelect"
-            className="pocket-select"
-            value={cityId}
-            disabled={saving}
-            onChange={e => selectCity(e.target.value)}
-          >
-            {POCKET_CITIES.map(c => (
-              <option key={c.id} value={c.id}>{c.city}{c.id !== cityId && available.includes(c.id) ? ' (saved)' : ''}</option>
-            ))}
-          </select>
-        </div>
-        {!listening && (
-          <div className="pocket-city-field">
-            <label htmlFor="pocketHintSelect" className="lab-field-label">Hints in</label>
-            <select id="pocketHintSelect" className="pocket-select" value={hints} disabled={saving}
-              onChange={e => onHints(e.target.value as HintLangCode)}>
-              <option value="en">English</option>
-              {Object.entries(languages).map(([code, [name, native]]) =>
-                <option key={code} value={code}>{name}{code !== hints && ` (${native})`}</option>)}
-            </select>
-          </div>
-        )}
-      </div>
     </div>
   )
   const keepOffline = (
@@ -364,7 +341,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
             else void handleSavePack()
           }}
         >
-          {!alternative && !fullySaved && <Icon name="save" />}
+          {!alternative && !fullySaved && <Pen mark="pocket" />}
           <span>
             {saving
               ? (saveProgress || 'Saving…')
@@ -480,13 +457,10 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
                   onClick={() => changePractice('listen')}>Listen first</button>
                 <button type="button" className="btn-ghost-link recall-open" ref={recallButton}
                   onClick={() => changePractice('recall')}>Practise from memory</button>
-                <label className="pocket-duet">
-                  <input type="checkbox" checked={bothSides} onChange={e => {
-                    stopAudio()
-                    setBothSides(e.target.checked)
-                  }} />
-                  Hear both sides
-                </label>
+                <Tick checked={bothSides} onChange={next => {
+                  stopAudio()
+                  setBothSides(next)
+                }}>Hear both sides</Tick>
               </div>
             </>
           )}
