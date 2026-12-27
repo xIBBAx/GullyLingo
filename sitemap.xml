@@ -45,4 +45,28 @@
     <loc>https://xibbax.github.io/GullyLingo/mohan/</loc>
     <lastmod>2026-12-27</lastmod>
   </url>
+  <url>
+    <loc>https://xibbax.github.io/GullyLingo/watch/bill/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://xibbax.github.io/GullyLingo/practice/check-the-bill.jpg</video:thumbnail_loc>
+      <video:title>Check the Bill · GullyLingo</video:title>
+      <video:description>Two teas cost ₹10 each. Mohan hears a change in the sugar order. Can you catch the mistake in his total and question it in Hindi?</video:description>
+      <video:content_loc>https://xibbax.github.io/GullyLingo/practice/check-the-bill.mp4</video:content_loc>
+      <video:duration>37</video:duration>
+      <video:publication_date>2026-12-27</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://xibbax.github.io/GullyLingo/watch/fare/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://xibbax.github.io/GullyLingo/practice/the-fare.jpg</video:thumbnail_loc>
+      <video:title>The Fare · GullyLingo</video:title>
+      <video:description>Ravi mentions traffic and pauses. Is ₹20 the whole fare or an extra charge? Listen for one word, then try a reply in Marathi.</video:description>
+      <video:content_loc>https://xibbax.github.io/GullyLingo/practice/the-fare.mp4</video:content_loc>
+      <video:duration>33</video:duration>
+      <video:publication_date>2026-12-27</video:publication_date>
+    </video:video>
+  </url>
 </urlset>
