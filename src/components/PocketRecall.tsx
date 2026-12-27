@@ -61,8 +61,8 @@ export function PocketRecall({ pack, primary, fromHint, saving, listenFirst, hin
   const hintLang = hints === 'od' ? 'or' : hints
   const familiar = fromHint ? item?.hint : null
   const feedback = meaning === 'matched' ? 'That’s right.'
-    : meaning === 'missed' ? 'Different meaning. We’ll keep this question for review.'
-      : 'Skipped. We’ll keep this question for review.'
+    : meaning === 'missed' ? 'Different meaning. Try again in review.'
+      : 'Skipped. Try again in review.'
 
   useEffect(() => {
     if (!listenFirst && !fromHint) return
@@ -70,7 +70,14 @@ export function PocketRecall({ pack, primary, fromHint, saving, listenFirst, hin
   }, [listenFirst, fromHint, item, speaker, onStage])
 
   useEffect(() => {
-    if (meaning) result.current?.focus()
+    const el = result.current
+    if (!meaning || !el) return
+    el.focus({ preventScroll: true })
+    // A long translation can wrap below the screen at large text sizes.
+    const box = el.getBoundingClientRect()
+    const top = Math.max(0, document.querySelector('.mobile-header-shell')?.getBoundingClientRect().bottom ?? 0) + 10
+    const overflow = box.bottom + 10 - window.innerHeight
+    if (box.top < top || overflow > 0) window.scrollBy(0, Math.min(box.top - top, Math.max(0, overflow)))
   }, [meaning])
 
   const stop = useCallback(() => {
@@ -143,7 +150,7 @@ export function PocketRecall({ pack, primary, fromHint, saving, listenFirst, hin
     return () => cancelAnimationFrame(frame)
   }, [revealed, active, error])
 
-  const play = async (kind: Play) => {
+  const play = async (kind: Play, onHeard?: () => void) => {
     stop()
     setError('')
     if (active === kind || !item) return
@@ -169,7 +176,7 @@ export function PocketRecall({ pack, primary, fromHint, saving, listenFirst, hin
       release.current = null
       window.clearTimeout(timer)
       request.abort()
-      audio.onended = audio.onerror = audio.ontimeupdate = audio.onplaying = null
+      audio.onended = audio.onerror = audio.ontimeupdate = audio.onplaying = audio.onpause = null
       audio.pause()
       audio.removeAttribute('src')
       audio.load()
@@ -198,9 +205,15 @@ export function PocketRecall({ pack, primary, fromHint, saving, listenFirst, hin
         } else setSpeaker(exchange && audio.currentTime >= exchange.questionEnd ? 'turn' : 'prompt')
       }
       audio.onplaying = () => { window.clearTimeout(timer); showPart() }
+      audio.onpause = () => {
+        if (!signal.aborted && audio.paused && !audio.ended && !audio.error) stop()
+      }
       audio.ontimeupdate = showPart
       audio.onended = () => {
         if (signal.aborted) return
+        // A crucial word can come after a pause. Only a complete listen
+        // unlocks the choices. Reading and skipping remain available.
+        if (kind === 'prompt') onHeard?.()
         if (timed) setRevealed(true)
         stop()
       }
@@ -271,7 +284,7 @@ export function PocketRecall({ pack, primary, fromHint, saving, listenFirst, hin
       ) : checking ? (
         <ListeningQuestion item={item} lang={lang} hints={hints} primary={primary} saving={saving}
           playing={active === 'prompt'} started={speaker === 'prompt'} error={error}
-          play={() => play('prompt')} onHints={onHints} onAnswer={answer} />
+          play={onHeard => play('prompt', onHeard)} onHints={onHints} onAnswer={answer} />
       ) : (
         <>
           {meaning && explanation && (

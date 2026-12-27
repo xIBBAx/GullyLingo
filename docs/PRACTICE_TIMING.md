@@ -8,7 +8,7 @@ One person needs to hear the exchange in quick succession. Another needs time to
 
 [Try Tamil with Kannada hints in Chennai](https://xibbax.github.io/GullyLingo/?scene=pocket&city=chennai&practice=listen&hints=kn). Ravi quotes a flat fare in the first exchange. In the second he asks for extra money on top of the meter. Can you tell which offer you heard?
 
-1. Choose **Play prompt** or **Read prompt**. Both reveal two possible meanings. **Meaning in** changes the language of the choices while the recording stays in Tamil.
+1. Choose **Play prompt**. The two meanings appear when the line finishes. You can also choose **Read prompt** at any time to see the line and both choices. **Meaning in** changes the language of the choices while the recording stays in Tamil.
 2. Pick the meaning you heard or choose **Skip question**. Check the explanation. Try a reply before selecting **Show reply** or playing the exchange.
 3. Mark **I remembered** or **Review later**. At the end, compare the number of meanings you matched with the number of replies you remembered. The first counts correct selections. The second is your own assessment.
 
@@ -60,6 +60,8 @@ Reconnect and resume. The [download code](../src/components/pocketOffline.ts) re
 Open the app from its home screen or the plain [Pocket shortcut](https://xibbax.github.io/GullyLingo/?scene=pocket) while offline. It looks for the preferred city’s six complete exchanges first, then another saved city. It restores that city’s last saved hint language when all six replies are available. A link naming a city, language or exercise takes priority. If that city is incomplete, you can still read its phrases or switch to a fully saved city when one is available. Clearing browser storage can remove saved audio.
 
 An automated test ran the local Pages build in Chromium at 390 × 844 pixels and saved all ten packs. After an offline reload, the browser decoded all 120 expected WAVs and completed both sides of all 60 exchanges. The test used 4× playback to check the controls. The timings below come from the original audio samples.
+
+You can also save a language from the opening lesson. Once it finishes, switch straight to the auto stand or pharmacy without reopening the app. Both scenes use the saved language. If you save a pair, opening **Pocket** from the home page or the installed shortcut brings back the familiar replies even while online. A link that already specifies a language, city, exercise or hints keeps those choices.
 
 ### Check the same order offline
 

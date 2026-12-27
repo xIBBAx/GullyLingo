@@ -2,6 +2,25 @@
 
 On 26 and 27 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## Listening through the pause in 4.15
+
+In the [fourth Pune question](https://xibbax.github.io/GullyLingo/?scene=pocket&city=pune&practice=listen), Ravi pauses before asking for ₹20 extra. In 4.14 an automated browser could choose the right meaning 253 ms into the line, before the second phrase began at about 1,565 ms. That tap cut off the rest of his voice.
+
+Now the choices appear when the prompt ends or when the learner chooses **Read prompt**. Stopping, hiding the tab or interrupting the first playback leaves the question open. After a complete play, the learner can replay as often as needed. Skipping still adds the item to review.
+
+### Keeping the saved language
+
+In a fresh browser, save Hindi from the opening lesson, disconnect and switch to Auto. Previously, that opened an unsaved Kannada line. Another path kept all 41 Chennai clips on disk but dropped the Kannada practice option when reopening Pocket online.
+
+| Automated check on the local Pages build | 4.14 | 4.15 |
+| --- | ---: | ---: |
+| Expected language, controls or playback at each step | 22/30 | 30/30 |
+| Offline plays that advanced | 6/12 | 12/12 |
+
+The playback observations are part of the same five journeys. In four more checks, the browser delayed looking up the saved Kannada replies. Choosing Marathi hints, changing city and leaving Pocket each took priority. When left alone, Pocket restored Chennai with all 41 clips. The tests used isolated Chromium profiles with external API calls blocked.
+
+To reproduce the key cases, run `python scripts/check-offline.py` after [building the Pages site](../README.md). This optional check needs Python, Playwright and its Chromium browser installed separately. It serves `dist-site` on loopback and uses fresh, muted browser contexts. It checks the Hindi scene switch, a saved pair, an explicit English link and listening versus reading. No account or API key is needed.
+
 ## A second tap should stop the clip in 4.13
 
 On the [opening screen](https://xibbax.github.io/GullyLingo/), I delayed the saved audio at 1366 × 768. With 4.12 a second tap near the lower edge of **Hear reply** sent the answer. Adding a loading message had moved **Reply to Mohan** under the same point. Choosing a different reply could also leave the original voice playing.

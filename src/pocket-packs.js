@@ -201,7 +201,7 @@ export function getPocketPack(cityId = 'bengaluru', hints = 'en') {
   return { ...city, langName, langNative, phrases, clipUrls, hintCode, hintName, hintClips, sceneClips, downloadClips }
 }
 
-// Only use this fallback on a bare offline launch. A shared link that names
+// Use this fallback when reopening a saved pack. A shared link that names
 // a city or a hint language must always keep the sender's selection.
 export async function restoredHints(cityId, choices, countClips) {
   for (const code of new Set(choices)) {

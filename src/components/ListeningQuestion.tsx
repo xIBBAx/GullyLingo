@@ -14,7 +14,7 @@ interface Props {
   playing: boolean
   started: boolean
   error: string
-  play: () => void
+  play: (onHeard: () => void) => void
   onHints: (lang: HintLangCode) => void
   onAnswer: (result: Meaning) => void
 }
@@ -23,7 +23,6 @@ export function ListeningQuestion({ item, lang, hints, primary, saving, playing,
   const [turns] = useState(() => contrastTurns(item))
   const [reading, setReading] = useState(false)
   const [ready, setReady] = useState(false)
-  useEffect(() => { if (started) setReady(true) }, [started])
   const group = useRef<HTMLDivElement>(null)
   const actions = useRef<HTMLDivElement>(null)
 
@@ -46,6 +45,8 @@ export function ListeningQuestion({ item, lang, hints, primary, saving, playing,
   const Heading = primary ? 'h2' : 'h3'
   const vendor = item.scene === 'auto' ? 'Ravi' : item.scene === 'chai' ? 'Mohan' : 'Meera'
   const tag = hints === 'od' ? 'or' : hints
+  const instruction = ready ? (error ? 'Audio unavailable. Choose the meaning.' : 'Choose the meaning.')
+    : error || (started ? 'Listen to the full prompt.' : playing ? 'Loading audio…' : 'Listen or read, then choose the meaning.')
 
   return (
     <div className="listen-question">
@@ -61,7 +62,7 @@ export function ListeningQuestion({ item, lang, hints, primary, saving, playing,
       </div>
       {item.scene === 'pharmacy' && <p>Fictional dialogue. Ask a pharmacist about your own medicine.</p>}
       <div className="recall-actions" ref={actions}>
-        <button type="button" className="btn-primary-arch" onClick={play}>
+        <button type="button" className="btn-primary-arch" onClick={() => play(() => setReady(true))}>
           {playing ? 'Stop audio' : 'Play prompt'}
         </button>
         <button type="button" className="btn-ghost-link" aria-expanded={reading}
@@ -75,9 +76,7 @@ export function ListeningQuestion({ item, lang, hints, primary, saving, playing,
           <p lang={lang + '-Latn'}>{item.vendorLatin}</p>
         </div>
       )}
-      <p className="recall-status" role="status">
-        {error || (ready ? 'Choose the meaning.' : playing ? 'Loading audio…' : 'Listen or read, then choose the meaning.')}
-      </p>
+      <p className="recall-status" role="status">{instruction}</p>
       {ready && (
         <div className="listen-choices" ref={group} role="group" aria-labelledby="listenQuestion">
           {turns.map(turn => (

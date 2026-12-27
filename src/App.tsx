@@ -3,7 +3,7 @@ import { CinematicStage } from './stage/CinematicStage'
 import { EditorialWaveform } from './components/EditorialWaveform'
 import { guidesFor } from './scene-hints'
 import { SceneDock } from './components/SceneDock'
-import { PACK_UPDATED, readLessonClip, countCachedUrls, preferredCity, refreshPracticeAudio, refreshSavedArtwork, rememberHints, saveCityPackOffline, saveOfflinePosters, type BeforeInstallPromptEvent } from './components/pocketOffline'
+import { PACK_UPDATED, readLessonClip, countCachedUrls, preferredCity, refreshPracticeAudio, refreshSavedArtwork, rememberHints, savedHintsFor, saveCityPackOffline, saveOfflinePosters, type BeforeInstallPromptEvent } from './components/pocketOffline'
 import { HelpDialog, LanguageDialog } from './components/Dialogs'
 import { MenuScannerModal } from './components/MenuScannerModal'
 
@@ -13,7 +13,7 @@ import { getLesson, sampleAnswer } from './lesson.js'
 import { languages } from './languages.js'
 import { SCENES, SCENE_IDS, getScene } from './scenes.js'
 import { createApiClient, base64WavToBlob, coachUnavailable } from './api.js'
-import { getPocketPack, pocketCityForLanguage } from './pocket-packs.js'
+import { canRestorePocket, getPocketPack, pocketCityForLanguage } from './pocket-packs.js'
 import checks from './examples.json'
 import type {
   DeepViewId,
@@ -146,6 +146,7 @@ export const App: React.FC = () => {
   const [labSubTab, setLabSubTab] = useState<LabSubTabId>(init.labSubTab)
   const [labPanel, setLabPanel] = useState<LabPanelId | null>(init.labPanel)
   const chosenLanguage = useRef<LangCode | null>(init.explicitLanguage ? init.lang : null)
+  const restorePocketHints = useRef(init.topTab === 'pocket' && canRestorePocket(location))
   const [lang, setLang] = useState<LangCode>(init.lang)
   const [hints, setHints] = useState<HintLangCode>(init.hints)
   const [step, setStep] = useState(0)
@@ -217,6 +218,7 @@ export const App: React.FC = () => {
   }, [lesson, sceneMeta, step, hints, lang, sceneId])
 
   const syncUrl = useCallback((nextView: string, nextLang: LangCode, nextHints: HintLangCode, city?: string, panel: LabPanelId | null = null) => {
+    restorePocketHints.current = false
     const u = new URL(location.href)
     u.searchParams.set('scene', nextView)
     setLabPanelLink(u, panel)
@@ -239,6 +241,23 @@ export const App: React.FC = () => {
     u.searchParams.set('hints', nextHints)
     history.replaceState(null, '', u)
   }, [])
+
+  // The installed Pocket shortcut and the Pocket tab on a bare home page
+  // should reopen the saved pair even when the connection is back. Check the
+  // six reply clips off the render path. A more recent selection always wins.
+  useEffect(() => {
+    if (topTab !== 'pocket' || !restorePocketHints.current || preferredCity('') !== pocketCity) return
+    const address = location.href
+    let live = true
+    void savedHintsFor(pocketCity).then(next => {
+      if (!live || !restorePocketHints.current || address !== location.href) return
+      restorePocketHints.current = false
+      if (next === 'en') return
+      setHints(next)
+      syncUrl('pocket', getPocketPack(pocketCity).lang as LangCode, next, pocketCity)
+    })
+    return () => { live = false }
+  }, [topTab, pocketCity, syncUrl])
 
   const pauseCoach = useCallback((error: unknown) => {
     if (!coachUnavailable(error)) return
@@ -789,6 +808,7 @@ export const App: React.FC = () => {
     resetTurn()
     tabToFocus.current = opts?.focusTab ? nextTab : null
     window.scrollTo(0, 0)
+    const reopenSavedPair = nextTab === 'pocket' && !chosenLanguage.current && canRestorePocket(location)
     const city = nextTab === 'pocket'
       ? preferredCity(packFor(lang), Boolean(chosenLanguage.current))
       : undefined
@@ -806,7 +826,8 @@ export const App: React.FC = () => {
     }
 
     if (nextTab === 'chai' || nextTab === 'auto' || nextTab === 'pharmacy') {
-      const nextLang = opts?.overrideLang || chosenLanguage.current || (nextTab !== sceneId ? SCENES[nextTab].defaultLang as LangCode : lang)
+      const keepLanguage = nextTab === sceneId || (!navigator.onLine && scenesSaved)
+      const nextLang = opts?.overrideLang || chosenLanguage.current || (keepLanguage ? lang : SCENES[nextTab].defaultLang as LangCode)
       setSceneId(nextTab)
       setLang(nextLang)
       setStep(0)
@@ -815,9 +836,10 @@ export const App: React.FC = () => {
       syncUrl(nextTab, nextLang, hints)
     } else {
       syncUrl(nextTab === 'lab' && opts?.subTab && opts.subTab !== 'prosody' ? opts.subTab : nextTab, cityLang ?? lang, hints, city)
+      restorePocketHints.current = reopenSavedPair
     }
 
-  }, [resetTurn, topTab, sceneId, lang, hints, syncUrl])
+  }, [resetTurn, topTab, sceneId, lang, hints, syncUrl, scenesSaved])
 
   const handleSaveOfflineFromDock = useCallback(async () => {
     if (packSavingDock) return
@@ -840,6 +862,7 @@ export const App: React.FC = () => {
         if (current() && done % 5 === 0) setNotice('Saving ' + pack.city + ' · ' + done + ' of ' + total + ' clips')
       }, hints)
       if (current()) {
+        chosenLanguage.current = lang
         setSaved({ city: pack.id, hintCode: pack.hintCode, base: true, scenes: true, all: true })
         setNotice('Saved ' + voices + ' for ' + pack.city + '. All ' + n + ' clips are ready.')
       }
