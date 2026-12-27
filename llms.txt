@@ -14,6 +14,7 @@
 
 ## Live App & Key Routes
 
+- [Try a Hindi tea order](https://xibbax.github.io/GullyLingo/?scene=agent&tea=split). Keep both teas and ask for less sugar in one. If the local checker needs clarification, compare three spoken replies without changing your order. [See the synthetic written reply evaluation](https://github.com/xIBBAx/GullyLingo/blob/main/docs/TEA_REPLIES.md).
 - [Compare two fares](https://xibbax.github.io/GullyLingo/?scene=turn&check=offers&speak=mr). Play or read two prices for one ride. Pick a fare, then change the meter reading to see when a different offer costs less. Includes scripts, romanisation and translated meanings. The recordings are in the ten city packs.
 - [When would you reply?](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr) lets you choose when to speak by tapping or reading. Compare the same reply at two points in the driver’s line in ten languages. The exercise includes an example and an optional on-device recording of up to eight seconds. [Timing and reproducibility](https://github.com/xIBBAx/GullyLingo/blob/main/docs/TURN_CUTOFF.md).
 - [Check the Hindi orders](https://xibbax.github.io/GullyLingo/mohan/) separates the quoted amount from the bill. Teachers can compare sweetness and price checks on two reviewed replies and download a draft for a new test. Downloading the draft runs no test.
