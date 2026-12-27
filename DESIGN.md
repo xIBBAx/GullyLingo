@@ -1,7 +1,7 @@
 ---
 name: GullyLingo
-description: A silver street, a plain page and one thing in colour, the thing you asked for.
-source: src/theme.js, src/styles/frame.css, src/styles/voice.css
+description: A silver street, a sheet of paper lying on it and one thing in colour, the thing you asked for.
+source: src/theme.js, src/styles/frame.css, src/styles/voice.css, src/stage/lens.ts, src/pen-marks.json
 ---
 
 ## The idea
@@ -18,13 +18,25 @@ Anek, by Ek Type in Mumbai, is one design drawn for Latin and all ten scripts he
 
 ## Composition
 
-`SceneFrame` holds one street, one page and the navigation. The page is on the learner’s side and the street fills the rest, to every edge. A page has a head, a middle and a shelf. The head and the shelf never move. Screens may style what is inside, but only `frame.css` places it.
+The street fills the screen and the lesson is a sheet of paper lying on it. A sheet has a head, a middle and a shelf. The head and the shelf never move. Screens may style what is inside, but only `frame.css` places the street, the sheet and the navigation.
+
+Scrolling walks down the street. The street stays, the paper passes. Every stop has one thing to do and stands in its own painting. A sheet that reaches the top slides into the shade under the navigation, so words never lie on words.
 
 `Shelf` is the edge of the counter. An object stands on it once the learner has asked for it. `Steady` shows alternatives in one cell, so changing words never moves a neighbour.
 
 ## Sound
 
 There are no speaker, play or pause icons. The words are the control, and they light up in reading order while they are said. Ravi’s pause is drawn from the recording.
+
+## The pen
+
+Everything the learner decides is in the same blue pen. The dropdown is a word in a sentence, written in blue. Its list opens with the chosen line exactly over the word you tapped. A tick, a ring and the arrows are strokes of that pen, drawn by `scripts/draw-pen.py` and kept in `src/pen-marks.json`. There are no borrowed icons.
+
+Languages are chosen from ten tea signs. You don’t need to know the name of a script to recognise the word on the stall you buy from.
+
+## The lens
+
+`src/stage/lens.ts` looks at a painting through a lens. It knows how far away everything is, so it can move a little, focus on the speaker and let the street behind them go soft. Light follows the recording that is playing. If a voice stops, the light stops. It never moves for its own sake, and a still picture tells the same story.
 
 ## Motion
 
@@ -36,4 +48,4 @@ GULLY LINGO fills the shape of Mohan’s kettle and the Y pours. GL is the short
 
 ## Avoid
 
-Cards, pills, gradients as decoration, glass panels, scores without evidence, confetti, and any object that doesn’t do a job.
+Cards, pills, borrowed icons, gradients as decoration, glass panels, scores without evidence, confetti, and any object that doesn’t do a job.

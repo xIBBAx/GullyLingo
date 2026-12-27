@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useWalk } from './useWalk'
 import { Signs } from './Signs'
 import { Sight } from './Sight'
@@ -22,13 +22,29 @@ interface Props {
   links: ReactNode
 }
 
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Go and stand at a stop, where its words are clear of the navigation. */
+function stand(walk: HTMLElement | null, id: string, behavior: ScrollBehavior = 'instant') {
+  const stop = walk?.querySelector<HTMLElement>(`[data-stop="${id}"]`)
+  const body = stop?.querySelector<HTMLElement>('.stop-body')
+  if (!stop || !body) return
+  const place = stop.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(stop).paddingTop)
+  const above = body.matches('[data-sheet]') ? Math.max(104, (innerHeight - body.offsetHeight) / 2) : 0
+  scrollTo({ top: place - above, behavior })
+}
+
 /** The rest of the street, from Mohan's stall to the station. Scroll to walk. */
 export function Walk({ api, isLive, lang, watch, onOrder, onPocket, onDoor, links }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const mood = useWalk(root)
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+  // A link such as ?at=say starts at that stop.
+  useLayoutEffect(() => {
+    const at = new URLSearchParams(location.search).get('at')
+    if (at && /^[a-z]+$/.test(at)) stand(root.current, at)
+  }, [])
   const door = (to: Door) => {
-    if (to === 'say') document.getElementById('stop-say')?.scrollIntoView({ block: 'center', behavior: calm() ? 'instant' : 'smooth' })
+    if (to === 'say') stand(root.current, 'say', calm() ? 'instant' : 'smooth')
     else onDoor(to)
   }
   return (

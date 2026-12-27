@@ -145,6 +145,16 @@ def main():
                 expect(page.locator(lands)).to_be_in_viewport(timeout=9000)
             print("PASS all eleven credits lead to the product they name")
 
+            # A link to a stop opens at that stop.
+            for stop in STOPS:
+                page.goto(home + "?at=" + stop)
+                page.locator(".walk").wait_for(timeout=15000)
+                page.wait_for_timeout(400)
+                spot = page.locator("#stop-" + stop).bounding_box()
+                if not 60 < spot["y"] < 700:
+                    raise AssertionError(f"?at={stop} left its title at {spot['y']:.0f}px")
+            print("PASS a link opens each stop")
+
             # A whole walk with the keyboard alone. Focus must never land out of sight.
             walk(page, home)
             page.evaluate("""() => { let n = 0; const roving = new Set()

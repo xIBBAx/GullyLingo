@@ -16,7 +16,7 @@ Help someone get through a short exchange. Practise an order, a correction, a fa
 
 ## Positioning
 
-The same line can be heard in textbook and conversational delivery. A learner can practise in a scene, compare a recording and take six questions and answers offline. The listening study makes the differences in timing audible and measurable. Three Hindi orders teach how a small change in wording affects the sugar, the number of cups or both. A bilingual worksheet asks the learner to check the price they heard. At the auto stand a pause hides a request for ₹20 extra. A learner can hear both parts, then rehearse a reply in any of the ten languages.
+The same line can be heard in textbook and conversational delivery. A learner can practise in a scene, compare a recording and take six questions and answers offline. The listening study makes the differences in timing audible and measurable. Three Hindi orders teach how a small change in wording affects the sugar, the number of cups or both. A bilingual worksheet asks the learner to check the price they heard. At the auto stand a pause hides a request for ₹20 extra. A learner can hear both parts, then rehearse a reply in any of the ten languages. Say anything takes a sentence of the learner’s own, writes and speaks it in another language, then shows what Sarvam heard when they say it back.
 
 ## Operating Context
 
@@ -26,6 +26,7 @@ A phone on the way to an errand or a browser at home. A learner can tap, type or
 
 - Ten city packs, ten spoken languages and three guided conversations. Offline access depends on saving a pack and the browser retaining its storage.
 - The optional customer recording in Street practice stays in browser memory. Playback replaces one line in the saved exchange. The other recorded lines stay in place.
+- The home page is a street with seven stops. Each one can be opened with a link and works without fast graphics, sound or motion.
 - Microphone and menu upload are optional. Live recognition, translation, new speech and generated drills need connectivity. Keep private credentials on the server.
 - The chai correction uses a recorded test conversation. Distinguish transcript observations from automated grades, recorded examples from live responses and self-checks from speech recognition.
 - Keep fictional prices and medical role-play distinct from real advice. Keep study findings tied to the actual recordings.
@@ -33,10 +34,12 @@ A phone on the way to an errand or a browser at home. A learner can tap, type or
 
 ## Brand Commitments
 
-Preserve the painted streets, the recurring characters and the original film masters. Keep the silver grade, the kettle mark and Anek. Write like a patient local speaker who understands the immediate errand.
+Preserve the painted streets, the recurring characters and the original film masters. Keep the silver grade, the kettle mark, the blue pen and Anek. Write like a patient local speaker who understands the immediate errand.
 
 ## Evidence on Hand
 
+- [What happens at each stop on the street](docs/STREET_WALK.md)
+- [Mohan’s bill in ten languages](docs/BILL_VOICES.md)
 - [Study recordings and method](docs/LISTENING_STUDY.md)
 - [Saved conversation and city drills](docs/STREET_PRACTICE.md)
 - [Timing method](docs/PRACTICE_TIMING.md)

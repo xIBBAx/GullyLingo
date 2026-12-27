@@ -1,6 +1,36 @@
 # Release checks
 
-On 26 and 27 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
+From 26 to 28 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
+
+## A street you walk down in 6.0
+
+The home page used to end under the first lesson. Now you can keep walking. [The seven stops](STREET_WALK.md) each let you do something with a Sarvam product, and the credits at the end open all eleven. Mohan’s three orders play in ten languages instead of one. Every dropdown, tick and arrow is the app’s own.
+
+| Local Pages build, phone at 1.6 Mbps, 150 ms delay and a 4x slower processor, median of five | 4.17 | 5.0 | 6.0 |
+| --- | ---: | ---: | ---: |
+| Street picture on the opening lesson | 3.08 s | 1.87 s | 1.96 s |
+| Layout shift while it loads | 0.001 | 0.0005 | 0.0008 |
+
+The walk, its shader and its recordings wait until the first screen has loaded and the browser is resting. Scrolling fetches them sooner.
+
+| Scrolling the whole street in Chrome on a GTX 1660 Ti | Frames a second | Longest frame |
+| --- | ---: | ---: |
+| 390, 768, 1707 and 3840 pixels across | 132 to 144 | 7 to 21 ms |
+
+I have not measured a phone. If the graphics are slow, if the reader asks for less motion or if data saving is on, the street uses still pictures.
+
+### What the new checks caught
+
+| Fault | What finds it now |
+| --- | --- |
+| The kettle turned white on its white sheet as soon as the street below had loaded | `check-screens.py` and `check-walk.py` read the real pixels behind every line of text and every logo, and want at least 3 to 1 |
+| On a small laptop one tab lay under the language name. With large text the navigation lay on the lesson | The same scripts look for lines that lie on each other. They cover 22 screens at seven sizes, ten languages and every stop |
+| A list closed the moment it opened, because the page was still finishing a scroll | `check-walk.py` picks from every list right after scrolling, at three sizes |
+| A Kannada shop sign came apart and Malayalam letters sat too far apart after I had cut the fonts down | `python scripts/check-lettering.py` shapes every word with the original font and with ours. Any difference fails |
+| Mohan jumped 30 pixels on phones when the film replaced the still picture | The stills are now cut from the film’s own frames |
+| “Just one”, in Punjabi, was heard as twenty-one | A recording for the bill is published only if Saaras writes down the right number |
+
+`check-walk.py` also opens all eleven product credits, opens each stop from its link and walks the street with the keyboard alone.
 
 ## A silver street and a bill you can judge in 5.0
 

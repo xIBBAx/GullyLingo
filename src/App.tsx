@@ -194,7 +194,8 @@ export const App: React.FC = () => {
     let idle = 0
     const go = () => setWalkReady(true)
     const rest = () => { idle = window.setTimeout(() => 'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 1500 }) : go(), 700) }
-    if (document.readyState === 'complete') rest()
+    if (new URLSearchParams(location.search).has('at')) go()
+    else if (document.readyState === 'complete') rest()
     else window.addEventListener('load', rest, { once: true })
     window.addEventListener('scroll', go, { once: true, passive: true })
     return () => { clearTimeout(idle); window.removeEventListener('load', rest); window.removeEventListener('scroll', go) }
@@ -264,6 +265,7 @@ export const App: React.FC = () => {
       u.searchParams.set('city', city)
     }
     if (nextView !== 'agent' && nextView !== 'bill') u.searchParams.delete('tea')
+    u.searchParams.delete('at')
     if (nextView !== 'turn') u.searchParams.delete('check')
     if (nextView !== 'turn' || u.searchParams.get('check') !== 'deal') u.searchParams.delete('meter')
     if (nextView !== 'report') {
