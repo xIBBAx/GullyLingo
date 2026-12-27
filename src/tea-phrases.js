@@ -4,7 +4,8 @@
 const alternatives = {
   both: 'donon donno donoo',
   mein: 'mey men',
-  sugar: 'cheenee shakar shakr shkr शकर सक्कर शक़्कर',
+  sugar: 'cheenee shakar shakr shkr शकर सक्कर शक़्कर मिठास mithaas mithas sweetness',
+  ki: 'का ka',
   less: 'km kamm',
   sweet: 'मीठी मीठा mithi meethi meetha mitha',
   light: 'हल्की हलकी halki',
@@ -24,7 +25,7 @@ const alternatives = {
   every: 'हर har each',
   but: 'पर लेकिन par lekin',
   bana: 'बना बनाओ बनाइए बनाना banao banana banaiye',
-  rakhiye: 'रख रखो रखियेगा rakho rakh rakhiyega',
+  rakhiye: 'रख रखो रखियेगा rakho rakh rakhiyega rakhiyo',
   lijiye: 'लीजिए लीजिये leejiye',
   kar: 'करके karke',
   dijiye: 'deejie dije dejie',
@@ -63,12 +64,14 @@ function low(line, scoped = false) {
   const body = trimVerb(line).replace(/ (?:hi|wali|ki)(?: hi)?$/, '').replace(/^(?:daily|usual) than /, '')
     .replace(/^(?:just )?thoda (?:si )?/, 'thoda ')
   if (scoped && /^(?:thoda )?less$/.test(body)) return true
-  return /^(?:(?:thoda )?(?:less (?:sugar|sweet)|sugar (?:thoda )?(?:less|light))|sugar (?:thoda )?reduce(?: dena| do| dijiye)?)$/.test(body)
+  return /^(?:(?:thoda )?(?:less (?:sugar|sweet)|(?:sugar|sweet) (?:thoda )?less|sugar (?:thoda )?light)|(?:sugar|sweet) (?:thoda )?reduce(?: dena| do| dijiye)?)$/.test(body)
 }
 
 /** @param {string} text */
 function count(text) {
-  const line = trimVerb(text).replace(/^(?:tea )?(?:now )?(?=(?:just )?(?:one|two|do|both)\b)/, '')
+  const wording = trimVerb(text.replace(/ now$/, ''))
+  if (/^(?:tea )?(?:now )?do$/.test(wording)) return 0
+  const line = wording.replace(/^(?:tea )?(?:now )?(?=(?:just )?(?:one|two|do|both)\b)/, '')
   const n = /^(?:just )?(one|two|do|both)(?: hi)?(?: cup)?(?: cutting)?(?: tea)?(?: hi| just)?$/.exec(line)
   return n ? n[1] === 'one' ? 1 : 2 : 0
 }
@@ -91,8 +94,14 @@ function contrast(line) {
   const part = serving.exec(line)
   if (!part) return
   const detail = trimVerb(part[2]).replace(/ hi$/, '')
-  const regular = /^(?:regular(?: sugar)?(?: hi theek hai)?|same|theek hai|usual make ho same|daily usual|full|usualAmount daily pour ho)$/.test(detail)
-  if (regular || low(part[2].replace(/^with /, ''), true)) return { slot: part[1], regular }
+  const scope = line.slice(0, line.length - part[2].length).trim()
+  // In "one tea less", less can subtract a serving. Allow "less" alone
+  // only when the request says which tea it goes in, as in "ek mein".
+  const inCup = scope.endsWith(' mein')
+  // "The same" could mean either the usual tea or the sweetness of the
+  // first cup. Require a clear reference to regular sugar.
+  const regular = /^(?:regular(?: sugar)?(?: hi theek hai)?|theek hai|usual make ho(?: same)?|daily usual|daily usualAmount|full|usualAmount daily pour ho)$/.test(detail)
+  if (regular || low(part[2].replace(/^with /, ''), inCup)) return { slot: part[1], regular }
 }
 
 /**
@@ -137,15 +146,17 @@ function interpret(line, pairOnly = false) {
  */
 export function completeTea(phrase, pairOnly = false) {
   if (!phrase || phrase.length > 240) return null
-  const cleaned = phrase.split(' ').map(x => forms.get(x) ?? x)
+  const words = phrase.split(' ').map(x => forms.get(x) ?? x)
     .filter(x => !['bhaiya', 'ji', 'please'].includes(x)).join(' ')
-    .replace(/^(?:order change (?:do|dijiye) )?(?:now )?(?:aap )?(?:mujhe )?/, '')
+    .replace(/^(?:order change (?:do|dijiye) )?(?:now )?(?:aap )?(?:mujhe )?(?:now )?/, '')
     .replace(/\bthoda si\b/g, 'thoda')
     .replace(/ haan (?=both\b)/, ' ')
-    .replace(/^(?:do|two)(?: cup| tea)? (?:nahi|ki jagah) (?=(?:just )?one\b)/, '')
     .replace(/^(?:one mein nahi|not in one) (?=both mein )/, '')
+  const cleaned = words.replace(/^(?:do|two)(?: cup| tea)? (?:nahi|ki jagah) (?=(?:just )?one\b)/, '')
   if (!cleaned || /(?:^| )(?:nahi|not|no|mat|मत|ya|या|or)(?: |$)/.test(cleaned)) return null
   const direct = interpret(cleaned, pairOnly)
+  // Having rejected two teas, the customer cannot then order a pair.
+  if (cleaned !== words && direct !== 'one') return null
   if (direct || pairOnly) return direct
 
   // A separately stated quantity must agree with the scope that follows.
@@ -157,6 +168,11 @@ export function completeTea(phrase, pairOnly = false) {
     if (/^one(?: tea)? removed (?:do|kar do|kar dena|kar dijiye)$/.test(first)) {
       const remaining = /^(?:other|rest)(?: wali)?(?: tea)? mein (.+)$/.exec(last)
       if (remaining && low(remaining[1])) return 'one'
+    }
+    const cancel = /^(first|other)(?: tea)? removed (?:do|kar do|kar dena|kar dijiye)$/.exec(first)
+    if (cancel) {
+      const keep = /^(first|other)(?: wali)?(?: tea)?(?: mein)? (.+)$/.exec(last)
+      if (keep && keep[1] !== cancel[1] && low(keep[2])) return 'one'
     }
   }
   return null

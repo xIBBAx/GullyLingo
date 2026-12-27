@@ -179,7 +179,7 @@ function applyShortReply(text, previous) {
     .replace(/^less sugar (in (?:one|both)(?: cup)?)$/, '$1 less sugar')
   if (!phrase) return unchanged
   // A final clause may explicitly leave the second cup at regular sweetness.
-  const scope = /^(?:(?:just )?one(?: hi)?(?: cup| tea)? mein|in (?:just )?one(?: cup)?|both(?: cup| tea)?(?: mein)?|in both(?: cup| tea)?)(?: (.*))?$/u.exec(phrase)
+  const scope = /^(?:(?:just )?one(?: hi)?(?: cup)?(?: cutting)?(?: tea)? mein|in (?:just )?one(?: cup)?|both(?: cup| tea)?(?: mein)?|in both(?: cup| tea)?)(?: (.*))?$/u.exec(phrase)
   let choice = previous.choice
   let lessSugar = previous.lessSugar
   let cups = previous.cups

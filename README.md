@@ -20,6 +20,10 @@ I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built [GullyLingo](https:/
 
 These are three text simulations with the same [Sarvam Voice Agents vendor](docs/STREET_PRACTICE.md#what-samvaad-reported). The last test graded sweetness alone, so it passed. An independent menu check caught the wrong total. The app keeps the actual quote and adds a clearly labelled follow-up. I voiced the excerpts separately with Sarvam’s latest speech model.
 
+**[Try your own wording](https://xibbax.github.io/GullyLingo/?scene=agent&tea=split).** Type `ek cutting chai mein cheeni kam`. The word *mein* (in) keeps two teas and changes the sugar in just one. If the app needs more detail, select **Compare spoken replies**. You can listen to all three examples before choosing one or rewriting your reply. The text stays on your device.
+
+I [tested the local checker](docs/TEA_REPLIES.md) on unfamiliar written phrases. The original recognised 4 of 51 complete orders. The first revision recognised 24. Both asked for clarification on all 17 ambiguous or incompatible requests. These are synthetic examples. The [full table](docs/tea-replies.json) includes the misses and the five exclusions.
+
 [Reproduce the comparison](docs/AGENT_COVERAGE.md) with `npm run check:coverage`. Across the three simulations Samvaad returned grades for **three of five requested checks**. Two requested checks in the first conversation had no grade. The last conversation never requested a price check. Those are different gaps, and each calls for a different fix.
 
 **[Try the listening worksheet](https://xibbax.github.io/GullyLingo/mohan/)** in English and Hindi. Enter the price you heard separately from the price you worked out. Check your answers on this device or print a copy. [See the test cases and audio](docs/MOHAN_HANDOUT.md).

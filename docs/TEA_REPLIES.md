@@ -1,4 +1,4 @@
-# Can Mohan tell which tea gets less sugar?
+# Can the app tell which tea gets less sugar?
 
 Two cutting chais are on order. Mohan asks about sugar. On **51 synthetic replies** specifying a complete change, GullyLingo 4.11 got **4** right. The first revised parser got **24** right, keeping all four and adding 20. It still missed **27**. Both versions deferred all **17** requests that needed clarification.
 
@@ -32,10 +32,18 @@ The overlap check normalised Unicode to NFC, folded case, collapsed whitespace a
 
 The development set guided implementation. Its scores stay separate. Across 35 complete orders, the original got 2 right and the revision got 32. Both deferred all 12 clarification cases and made zero wrong confirmations.
 
+## What changed after the first pass
+
+In [the lesson](https://xibbax.github.io/GullyLingo/?scene=agent&tea=split), try `ek cutting chai mein cheeni kam`. The word *mein* means “in”. Without it, the customer is changing the count. With it, the customer is talking about the sugar in one of the two teas. A separate review found that the original rule could drop the second tea if a serving included *cutting*. The [regression tests](../tests/tea-phrases.test.mjs) cover this distinction, conflicting counts and the difference between “less tea” and “less sugar”.
+
+After reading the misses, I updated the wording rules and tried the same replies again. **The 4.12 retest** completed 35/51 orders and deferred 16/51. All 17 cases requiring clarification still ended without confirmation. On the development set it completed 31/35 and deferred 12/12 requests needing clarification. It deliberately lost d23, where the reply could mean two different things. No included case produced a wrong confirmation on this retest.
+
+When the checker needs another detail, choose **Compare spoken replies**. Listen to the customer’s three versions, read the translations, then choose one or edit your text. Playing a clip does not place an order.
+
 ## Repeat the check offline
 
 Run `npm run check:tea` with Node 22.12 or later. The [checker](../scripts/check-tea.mjs) verifies the table digest, recounts both recorded runs and calls the current parser for each included text. It lists changes by ID. A lost answer includes a new deferral. A wrong or unsafe confirmation fails the check. [Tests](../tests/tea-baseline.test.mjs) verify the original counts and exclusions.
 
-The first candidate’s source hashes were frozen before opening the evaluation replies for tuning. The table includes those hashes and the original commit. It stores predictions, without a separate copy of the first candidate’s code. Once the misses were visible, any further run on these texts became a **retest**. The command prints that result separately and never rewrites the first pass.
+The first candidate’s source hashes were frozen before opening the evaluation replies for tuning. The table includes those hashes and the original commit. Once the misses were visible, any further run on these texts became a **retest**. The command prints that result separately and never rewrites the first pass.
 
-With the original Git history available locally, `npm run check:tea -- --verify-original` also checks the SHA-256 digest of the 4.11 source blob before replaying it and comparing every recorded original prediction. The default command needs neither Git nor a build.
+With local Git history, `npm run check:tea -- --verify-original` also checks the SHA-256 digests of the [4.11 parser](https://github.com/xIBBAx/GullyLingo/blob/d6b9189c5dd6c973328139adfde6962376a6254e/src/order-repair.js) and [the first candidate](https://github.com/xIBBAx/GullyLingo/tree/8254ec5bea3e926023111bd98a3b182105b5f489/src) before replaying all 115 included orders with each version. The default command needs neither Git nor a build.

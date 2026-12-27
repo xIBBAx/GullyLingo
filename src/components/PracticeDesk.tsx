@@ -12,7 +12,9 @@ function useSavedVoice(start: RehearsalAudio['play']) {
   const [error, setError] = useState('')
   const message = useRef<HTMLParagraphElement>(null)
   useLayoutEffect(() => {
-    if (error) message.current?.scrollIntoView({ block: 'nearest' })
+    if (!error) return
+    message.current?.scrollIntoView({ block: 'nearest' })
+    message.current?.closest('.tea-example')?.querySelector('button:focus')?.scrollIntoView({ block: 'nearest' })
   }, [error])
   const play = (url: string, after?: () => void) => {
     setError('')
@@ -122,6 +124,10 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange }: 
   const [alternate, setAlternate] = useState<Tea | null>(null)
   const [draft, setDraft] = useState('')
   const [typedHint, setTypedHint] = useState(false)
+  const [examples, setExamples] = useState(false)
+  const [previewKey, setPreviewKey] = useState('')
+  const compareButton = useRef<HTMLButtonElement>(null)
+  const exampleList = useRef<HTMLDivElement>(null)
   const heardMohan = useRef(false)
   const reply = useRef<HTMLInputElement>(null)
   const prompt = useRef<HTMLButtonElement>(null)
@@ -161,12 +167,23 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange }: 
     }
   }, [phase, tea, clue, typedHint])
 
-  const say = (key: string) => {
+  useLayoutEffect(() => {
+    if (!examples) return
+    const toggle = compareButton.current
+    const first = exampleList.current?.firstElementChild
+    if (!toggle || !first) return
+    if (first.getBoundingClientRect().bottom > window.innerHeight) {
+      toggle.scrollIntoView({ block: 'start' })
+    }
+  }, [examples])
+
+  const say = (key: string, preview = false) => {
     if (hearing === key) {
       stop()
       return
     }
-    heardMohan.current = true
+    setPreviewKey(preview ? key : '')
+    if (!preview) heardMohan.current = true
     const after = phase === 0 && key === line.key ? revealAnswers(prompt.current) : undefined
     play('./practice/chai-' + key + '.wav', after)
     setHearing(key)
@@ -183,6 +200,8 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange }: 
     setOrder(START_TEA)
     setDraft('')
     setClue('')
+    setExamples(false)
+    setTypedHint(false)
     setAlternate(null)
     if (phase === 0 && tea === next) reply.current?.focus()
     setPhase(0)
@@ -195,6 +214,7 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange }: 
     setOrderLink(next)
     setDraft('')
     setClue('')
+    setExamples(false)
     setAlternate(null)
     setPhase(1)
     if (heardMohan.current) say(scripts[next].lines[2].key)
@@ -203,18 +223,25 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange }: 
 
   const answer = (text: string, typed: boolean) => {
     if (!text.trim() || phase !== 0) return
+    if (examples) {
+      stop()
+      clear()
+      setExamples(false)
+    }
     const { order: next, result } = applyTeaReply(text, order)
     setOrder(next)
     if (result === tea) return checkBill(tea)
     setTypedHint(typed)
     setAlternate(result)
     if (result) setClue(scripts[result].clue + ' ' + scene.clue)
-    else if (next === order) setClue('I couldn’t check that reply. Try a shorter phrase or choose one below.')
+    else if (next === order) setClue('I couldn’t tell which order you meant. Try a shorter reply.')
     else if (!next.lessSugar && next.choice) setClue(scripts[next.choice].clue + ' Try “cheeni kam” for less sugar.')
     else setClue((next.lessSugar ? 'Less sugar, still two cups. ' : 'Two cups. ') + scene.clue)
     if (typed) {
       if (next !== order) setDraft('')
       else reply.current?.select()
+      reply.current?.focus({ preventScroll: true })
+    } else if (examples) {
       reply.current?.focus({ preventScroll: true })
     }
   }
@@ -235,6 +262,14 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange }: 
   }
   const feedback = <div ref={hint} className="repair-feedback" data-empty={!clue}>
     <p role="status" aria-atomic="true">{clue}</p>
+    {typedHint && phase === 0 && !alternate && clue && <button type="button" ref={compareButton}
+      className="order-text-button" aria-expanded={examples} aria-controls={examples ? 'teaExamples' : undefined}
+      onClick={() => {
+        stop()
+        clear()
+        setExamples(!examples)
+        compareButton.current?.focus({ preventScroll: true })
+      }}>{examples ? 'Show short replies' : 'Compare spoken replies'}</button>}
     {alternate && <button type="button" className="order-text-button" onClick={() => checkBill(alternate)}>
       Check that bill instead
     </button>}
@@ -279,7 +314,7 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange }: 
           </>}
         </div>
         <div className="order-work">
-          {alert}
+          {(!examples || !previewKey) && alert}
           {phase === 0 && (
             <form className="repair-compose" onSubmit={event => {
               event.preventDefault()
@@ -298,7 +333,32 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange }: 
               {typedHint && feedback}
             </form>
           )}
-          {phase === 0 ? <>
+          {phase === 0 && examples ? <>
+            <div id="teaExamples" role="group" aria-label="Spoken replies" ref={exampleList}>
+              {(['one', 'split', 'both'] as const).map(key => {
+                const sample = scripts[key].lines[1]
+                const label = scripts[key].label.toLowerCase()
+                const active = hearing === sample.key
+                return <div key={key} className="tea-example">
+                  <div className="order-actions">
+                    <button type="button" className="order-text-button tea-hear" aria-pressed={active}
+                      onClick={() => say(sample.key, true)}>
+                      <SpeakerIcon playing={active} />
+                      <span aria-hidden={active}>{'Hear ' + label}</span>
+                      <span aria-hidden={!active}>Stop example</span>
+                    </button>
+                    <button type="button" className="order-text-button tea-use" onClick={() => answer(sample.text, false)}>
+                      Use<span className="visually-hidden">{' ' + label}</span>
+                    </button>
+                  </div>
+                  {previewKey === sample.key && alert}
+                  <p lang="hi-Latn">{sample.roman}</p>
+                  <p lang="hi">{sample.text}</p>
+                  <p>{sample.english}</p>
+                </div>
+              })}
+            </div>
+          </> : phase === 0 ? <>
             <p className="reply-help">Or choose a reply</p>
             <div className="order-choices" role="group" aria-label="Choose a reply">
               {(['both', 'one', 'split'] as const).map(key => {

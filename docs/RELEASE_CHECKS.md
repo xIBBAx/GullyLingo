@@ -2,6 +2,12 @@
 
 On 26 and 27 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## Clarifying the tea order in 4.12
+
+I tested [the spoken replies](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both) on the local build. After an unclear reply, listening to an example kept the learner’s exact draft. At 390 pixels, a second tap at the same position once selected a reply when the label changed from play to stop. Separate columns now keep the button bounds fixed. I replayed the same two taps and confirmed the order stayed open and the audio stopped.
+
+The controls also stayed in place at 320 pixels and with text enlarged to 200%. A simulated audio failure left the written alternative available and put the error beside that example. The seven browser cases observed no write requests or microphone use. [The written reply evaluation](TEA_REPLIES.md) is a separate offline test.
+
 ## Comparing two fares in 4.11
 
 In [Compare two fares](https://xibbax.github.io/GullyLingo/?scene=turn&check=offers&speak=mr), I checked both starting readings and both ways of ordering the recordings on the local build. I checked all ten scripts and moved the meter through seven prices in each. At ₹130, the two offers cost ₹150. At ₹120 and ₹140 the cheaper offer changes. The first answer stays visible.

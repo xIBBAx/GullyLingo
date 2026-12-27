@@ -53,19 +53,35 @@ export function changes(rows, before, after) {
   return { changed, gained, lost }
 }
 
-async function verifyOriginal(sets) {
-  // Only the pinned, self-contained 4.11 source is eligible to execute.
+const firstPass = '8254ec5bea3e926023111bd98a3b182105b5f489'
+const moduleUrl = bytes => 'data:text/javascript;base64,' + bytes.toString('base64')
+
+function verifiedBlob(commit, name, hashes) {
   const bytes = execFileSync('git', ['--no-replace-objects', 'cat-file', 'blob',
-    table.original.commit + ':src/order-repair.js'], {
+    commit + ':src/' + name], {
     cwd: new URL('../', import.meta.url), windowsHide: true, maxBuffer: 64 * 1024,
     env: { ...process.env, GIT_NO_LAZY_FETCH: '1' }
   })
-  assert.equal(sha256(bytes), table.original.sha256['order-repair.js'], 'Unexpected 4.11 source')
-  const original = await import('data:text/javascript;base64,' + bytes.toString('base64'))
+  assert.equal(sha256(bytes), hashes[name], 'Unexpected archived source for ' + name)
+  return bytes
+}
+
+async function verifyOriginal(sets) {
+  // Both versions run entirely in memory after each file matches the digest
+  // recorded before the first evaluation. The checkout stays on its own branch.
+  const originalBytes = verifiedBlob(table.original.commit, 'order-repair.js', table.original.sha256)
+  const firstBytes = verifiedBlob(firstPass, 'order-repair.js', table.firstPass.sha256)
+  const grammar = verifiedBlob(firstPass, 'tea-phrases.js', table.firstPass.sha256)
+  const firstSource = firstBytes.toString('utf8').replace("'./tea-phrases.js'", "'" + moduleUrl(grammar) + "'")
+  const original = await import(moduleUrl(originalBytes))
+  const candidate = await import(moduleUrl(Buffer.from(firstSource)))
   for (const { rows } of sets) {
-    for (const row of rows) assert.equal(predict(original.applyTeaReply, row.text), row.original, row.id)
+    for (const row of rows) {
+      assert.equal(predict(original.applyTeaReply, row.text), row.original, row.id)
+      assert.equal(predict(candidate.applyTeaReply, row.text), row.firstPass, row.id)
+    }
   }
-  console.log('Verified all recorded original predictions against the 4.11 Git blob.')
+  console.log('Reproduced all 115 included predictions for both 4.11 and the frozen first pass.')
 }
 
 function report({ name, rows, excluded }) {

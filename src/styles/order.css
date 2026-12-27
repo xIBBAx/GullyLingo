@@ -140,6 +140,35 @@
 .order-actions { display: flex; gap: .15rem 1rem; align-items: center; flex-wrap: wrap; }
 .order-actions button { text-align: start; }
 .repair-feedback[data-empty="true"] { position: absolute; }
+#teaExamples, .tea-example {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: .25rem;
+}
+#teaExamples { gap: 1.2rem; }
+.tea-example .order-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: .65rem;
+}
+.tea-example .tea-hear {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+}
+.tea-example .tea-hear span { grid-area: 1 / 2; text-decoration: underline; }
+.tea-example .tea-hear span[aria-hidden="true"] { visibility: hidden; }
+.tea-example .tea-use { min-width: 44px; text-align: center; }
+.tea-example p[lang="hi-Latn"] { font: 400 var(--type-title)/1.23 var(--font-serif); }
+.tea-example p:last-child { color: var(--ink-muted); }
+.repair-feedback button, .tea-example button { scroll-margin-block: .8rem; }
+.repair-feedback button { margin-block-start: .4rem; }
+.repair-feedback button:focus-visible, .tea-example button:focus-visible {
+  outline: 3px solid var(--forest);
+  outline-offset: 3px;
+}
 .order-entry-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem 1.25rem; }
 .order-entry-label span { color: var(--ink-muted); font-size: var(--type-small); }
 .order-choices, .replay-listening button, #repairTitle { scroll-margin-block: .85rem; }
