@@ -81,4 +81,16 @@
       <video:publication_date>2026-12-27</video:publication_date>
     </video:video>
   </url>
+  <url>
+    <loc>https://xibbax.github.io/GullyLingo/watch/aapo/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://xibbax.github.io/GullyLingo/practice/aapo.jpg</video:thumbnail_loc>
+      <video:title>Can you hear aapo? · GullyLingo</video:title>
+      <video:description>Listen for the polite ending in a Gujarati tea order. When Mohan asks what you’d like, say the order before the example plays.</video:description>
+      <video:content_loc>https://xibbax.github.io/GullyLingo/practice/aapo.mp4</video:content_loc>
+      <video:duration>32</video:duration>
+      <video:publication_date>2026-12-27</video:publication_date>
+    </video:video>
+  </url>
 </urlset>
