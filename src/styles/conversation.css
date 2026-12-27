@@ -159,6 +159,9 @@ button, a, select, input { touch-action: manipulation; }
 }
 .text-tool:hover, .text-tool[aria-expanded="true"], .lesson-utilities a.text-tool:hover { text-decoration: underline; }
 .text-tool svg { flex: none; }
+.reply-toggle-label { display: grid; }
+.reply-toggle-label > span { grid-area: 1 / 1; }
+.reply-toggle-label > [aria-hidden] { visibility: hidden; }
 .choice-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .response-tools, .record-or-type { display: flex; gap: .5rem 1.3rem; align-items: center; flex-wrap: wrap; }
 .response-tools { margin-top: .375rem; }

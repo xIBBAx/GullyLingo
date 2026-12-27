@@ -43,6 +43,7 @@ interface CinematicStageProps {
   showSubtitle?: boolean
   stageVariant?: 'scene' | 'lab' | 'pocket'
   isPlayingAudio: boolean
+  loadingVoice?: boolean
   onToggleAudio?: () => void
   onStageHandle?: (handle: StageControllerHandle | null) => void
   headerOverlay?: React.ReactNode
@@ -90,6 +91,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   showSubtitle = true,
   stageVariant = 'scene',
   isPlayingAudio,
+  loadingVoice = false,
   onToggleAudio,
   onStageHandle,
   headerOverlay
@@ -526,7 +528,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
             onClick={onToggleAudio}
           >
             <span className="subtitle-icon" aria-hidden="true">
-              {isPlayingAudio ? (
+              {isPlayingAudio || loadingVoice ? (
                 <svg viewBox="0 0 24 24" width="18" height="18"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" /></svg>
               ) : (
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
@@ -544,7 +546,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
                 {subtitleMeaning && <span lang={meaningLang}>{subtitleMeaning}</span>}
               </span>
             </span>
-            <span className="visually-hidden">{isPlayingAudio ? 'Stop voice' : voiceLabel}</span>
+            <span className="visually-hidden">{loadingVoice ? 'Cancel loading voice' : isPlayingAudio ? 'Stop voice' : voiceLabel}</span>
           </button>
           {subtitleControls}
         </div>

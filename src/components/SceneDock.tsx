@@ -36,6 +36,7 @@ interface SceneDockProps {
   micPending: boolean
   isComparing: boolean
   playing: LessonPlayback | null
+  loading: LessonPlayback | null
   isLiveApi: boolean
   onOpenSaved: () => void
   notice: string
@@ -86,6 +87,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   micPending,
   isComparing,
   playing,
+  loading,
   isLiveApi,
   onOpenSaved,
   notice,
@@ -249,8 +251,8 @@ export const SceneDock: React.FC<SceneDockProps> = ({
     const delta = box.top - Math.min(anchor.top, innerHeight - box.height)
     if (Math.abs(delta) > .5) window.scrollBy({ top: delta, behavior: 'instant' })
     anchor.scroll = scrollY
-    if (!playing) voiceAnchor.current = null
-  }, [playing])
+    if (!playing && !loading) voiceAnchor.current = null
+  }, [playing, loading])
 
   const pick = (idx: number) => {
     if (idx === selectedOptIdx) return
@@ -354,12 +356,16 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   }
 
   const modelPlaying = playing?.part === 'model' ? playing.index : -1
+  const modelLoading = loading?.part === 'model' ? loading.index : -1
+  const pendingChoice = modelLoading === selected.index
+  const activeChoice = modelPlaying === selected.index
   const comparePlaying = playing?.part === 'line' && playing.index === abStep ? playing.mode : null
+  const compareLoading = loading?.part === 'line' && loading.index === abStep ? loading.mode : null
   const hasHint = hints !== 'en' && hints !== lang
   const replayActions = (
     <>
       <button type="button" id="example" className="btn-ghost-link" disabled={replyLocked} onClick={e => playFrom(e.currentTarget, () => onPlayExample(step))}>
-        {modelPlaying === step ? 'Stop phrase' : 'Hear phrase'}
+        {modelLoading === step ? 'Cancel load' : modelPlaying === step ? 'Stop phrase' : 'Hear phrase'}
       </button>
       {hasLocalRecording && (
         <button type="button" id="shadow" className="btn-ghost-link" disabled={replyLocked} onClick={onShadowCompare}>
@@ -442,9 +448,14 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   <button type="button" className="text-tool" id="hearChoice"
                     onClick={e => playFrom(e.currentTarget, () => onPlayExample(selected.index))} disabled={replyLocked}>
                     <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="currentColor">
-                      <path d="M5 3.4 16.5 10 5 16.6Z" />
+                      {pendingChoice || activeChoice
+                        ? <rect x="4" y="4" width="12" height="12" />
+                        : <path d="M5 3.4 16.5 10 5 16.6Z" />}
                     </svg>
-                    {modelPlaying === selected.index ? 'Stop reply' : 'Hear reply'}
+                    <span className="reply-toggle-label">
+                      <span aria-hidden="true">Hear reply</span>
+                      <span>{pendingChoice ? <>Cancel<span className="visually-hidden"> loading reply</span></> : activeChoice ? 'Stop reply' : 'Hear reply'}</span>
+                    </span>
                   </button>
                   <button type="button" className="text-tool choice-toggle" id="chooseReply"
                     aria-controls="replyOptions" aria-expanded={showChoices} disabled={replyLocked}
@@ -619,7 +630,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                     <strong lang={practiceTag}>{r.phonetic}</strong>
                     <span className="finish-native" lang={tag(lang)}>{r.model}</span>
                   </span>
-                  <span className="finish-play-cue">{modelPlaying === i ? 'Stop' : 'Listen'}</span>
+                  <span className="finish-play-cue">{modelLoading === i ? 'Cancel' : modelPlaying === i ? 'Stop' : 'Listen'}</span>
                 </button>
               ))}
             </div>
@@ -660,8 +671,8 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   {lesson.map((r, i) => <option key={i} value={i}>{i + 1}. {r.title}</option>)}
                 </select>
                 <div className="outcome-actions">
-                  <button type="button" className="btn-secondary-arch btn-compact" onClick={e => playFrom(e.currentTarget, () => onPlayCompare(abStep, 'clear'))}>{comparePlaying === 'clear' ? 'Stop' : 'Play'} Textbook</button>
-                  <button type="button" className="btn-secondary-arch btn-compact" onClick={e => playFrom(e.currentTarget, () => onPlayCompare(abStep, 'street'))}>{comparePlaying === 'street' ? 'Stop' : 'Play'} Street</button>
+                  <button type="button" className="btn-secondary-arch btn-compact" onClick={e => playFrom(e.currentTarget, () => onPlayCompare(abStep, 'clear'))}>{compareLoading === 'clear' ? 'Cancel' : comparePlaying === 'clear' ? 'Stop' : 'Play'} Textbook</button>
+                  <button type="button" className="btn-secondary-arch btn-compact" onClick={e => playFrom(e.currentTarget, () => onPlayCompare(abStep, 'street'))}>{compareLoading === 'street' ? 'Cancel' : comparePlaying === 'street' ? 'Stop' : 'Play'} Street</button>
                   {clearMs && streetMs && (
                     <span className="ab-delta">
                       Textbook {clearMs} ms · Street {streetMs} ms (Δ {streetMs - clearMs >= 0 ? '+' : ''}{streetMs - clearMs} ms)
@@ -746,6 +757,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
         </div>
       )}
 
+      <span className="visually-hidden" role="status">{loading ? 'Loading voice…' : ''}</span>
       {notice && <p id="notice" className="lesson-notice" role="status">{notice}</p>}
       {step === 0 && !outcome && !finished && !replyLocked && !typingOpen && !packSaving && (
         sceneId === 'chai' ? (

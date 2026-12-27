@@ -32,6 +32,12 @@ Open **Show answer key** and expand **For teachers**. Try checking only the suga
 
 **[See both checks run](https://xibbax.github.io/GullyLingo/mohan/#retest)**. I used that draft in a fresh conversation with the same agent. This time Mohan confirmed less sugar in both cups and quoted ₹20. [Both checks passed](docs/AGENT_COVERAGE.md#the-two-check-follow-up). The dialogue changed too, so we can’t credit the extra check for the different answer.
 
+## Can the right price depend on one word?
+
+“Bas ek cup, meetha kam rakhiyo” asks for just **one** tea with less sugar. Sarvam Prism picked two with 0.867 confidence. I checked because [a rule that ignored the transcript could match all 40 targets](docs/PRISM_CONTROL.md) in my earlier study.
+
+I kept the scene fixed and changed only the request. Prism recognised 11 of 12 complete orders and asked for clarification on three of four other replies. The local checker recognised nine and asked again on all four. These are 16 synthetic texts, already seen during local development. [See every disagreement, the original choices and the offline scoring command](docs/TEA_INTENTS.md).
+
 ## Which ride costs less?
 
 **[Compare two fares in Marathi](https://xibbax.github.io/GullyLingo/?scene=turn&check=offers&speak=mr)** or [try Tamil with Kannada hints](https://xibbax.github.io/GullyLingo/?scene=turn&check=offers&speak=ta&hints=kn). Play both offers and choose the cheaper ride. **Read both** lets you work from the script and its romanisation. After your pick, change the meter reading. Can you make the prices match?
@@ -240,6 +246,7 @@ npm run check:turn  # Compares 70 mixes and ten double takes with the original r
 npm run check:cue   # Reproduces six cue rules on 90 recorded prompts
 npm run check:coverage # Shows which of seven checks in four agent conversations received a verdict
 node scripts/prism-control.mjs # Compares the 40 intent decisions with two rules that ignore the words
+node scripts/tea-intents.mjs --score docs/tea-intent-answers.json # Rescores a single scene with 16 different replies
 npm run check:integrity # Checks local WAVs against the client inventory
 npm run benchmark   # Prints PCM clip duration & -40 dBFS active span for local Hindi clips
 npm run field-study # Private collection with your own keys. May use credits.

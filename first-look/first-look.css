@@ -1,0 +1,85 @@
+@import '@fontsource/newsreader/latin-400.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
+
+:root {
+  --paper: #fbf6eb;
+  --ink: #132e24;
+  --green: #194d39;
+  --serif: Newsreader, Georgia, serif;
+  color: var(--ink);
+  background: var(--paper);
+  font: 400 100%/1.43 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  font-synthesis: none;
+}
+* { box-sizing: border-box }
+body, h1, h2, p, blockquote { margin: 0 }
+[hidden] { display: none !important }
+.page {
+  width: min(40rem, 100% - 9vw);
+  margin-inline: auto;
+  padding-block: clamp(1.5rem, 6vh, 4.5rem) 3rem;
+  overflow-wrap: anywhere;
+}
+.brand, h1, h2 { font: 400 1.5rem/1.1 var(--serif); text-wrap: balance }
+.brand { margin-bottom: clamp(1.75rem, 5vh, 4rem); color: var(--green); letter-spacing: -.035em }
+h1 { font-size: 2.625rem; letter-spacing: -.025em }
+h2 { margin-top: 2rem }
+.lead, label, blockquote { font-size: 1.125rem }
+p:not(.brand):not(:empty), form, blockquote, .actions { margin-top: 1rem }
+form { margin-top: 1.5rem }
+label {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  margin-top: 1.3rem;
+  padding-block: .4rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+input { margin: .12em 0 0; flex: none; width: 1.35rem; height: 1.35rem; accent-color: var(--green) }
+a, button, summary {
+  font: inherit;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  cursor: pointer;
+}
+summary { padding-block: .65rem; min-block-size: 44px }
+button, .primary, .actions a, #skip a {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  min-height: 44px;
+}
+button, .primary {
+  border: 0;
+  padding: .65rem 1.125rem;
+  border-radius: 5px;
+  background: var(--green);
+  color: var(--paper);
+  text-decoration: none;
+}
+button:disabled { cursor: wait }
+.plain { padding-inline: 0; color: var(--green); background: none; text-decoration: underline }
+.actions, .tools { display: flex; align-items: center; gap: .4rem 1.25rem; flex-wrap: wrap }
+#manual { margin-top: 1.35rem }
+#manual[open] p:first-of-type { margin-top: .25rem }
+#feedback, #copyState { color: var(--green); font-weight: 700 }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 3px }
+a:hover, button:hover, summary:hover { text-decoration: underline; text-decoration-thickness: .12em }
+#session { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) }
+.tools { padding: .375rem 3vw; justify-content: space-between }
+#surface { position: relative; overflow: hidden; isolation: isolate; background: var(--paper) }
+iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: none }
+video { display: block; width: 100%; max-height: 42vh; margin-block: 1.25rem; background: var(--ink) }
+blockquote { font-family: var(--serif); line-height: 1.42 }
+@media (max-width: 22rem) {
+  h1 { font-size: 1.5rem }
+  .brand { font-size: 1.125rem }
+  .tools { column-gap: .45rem }
+  .tools button { padding-inline: .6rem }
+}
+@media (forced-colors: active) {
+  button, .primary { outline: 1px solid ButtonText }
+}

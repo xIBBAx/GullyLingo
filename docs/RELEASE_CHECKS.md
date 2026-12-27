@@ -2,6 +2,16 @@
 
 On 26 and 27 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## A second tap should stop the clip in 4.13
+
+On the [opening screen](https://xibbax.github.io/GullyLingo/), I delayed the saved audio at 1366 × 768. With 4.12 a second tap near the lower edge of **Hear reply** sent the answer. Adding a loading message had moved **Reply to Mohan** under the same point. Choosing a different reply could also leave the original voice playing.
+
+I held the recording back and replayed the same taps. In 4.13 the control keeps its position, says **Cancel** while loading and stops on a second tap. Selecting another phrase cancels the previous audio, including a response that arrives late. The local checks covered 11 cases, including narrow screens, 200% text, the vendor’s line and the outcome screen.
+
+[First look](https://xibbax.github.io/GullyLingo/first-look/) is a separate, optional screen recording page for adult volunteers. It only loads the practice frame after permission, verification of the selected tab and a successful crop to the app. If the browser cannot do that, it offers manual instructions. Opening the normal lesson never requests screen access. A volunteer reviews a silent preview and decides whether to save and send a copy. The recorder has no upload endpoint.
+
+The [automated privacy checks](../tests/first-look.test.mjs) use simulated media APIs. They cover consent, rejected sources, interruptions and clearing the preview. They cannot establish native screen-picker behaviour or what a person would do on their first visit.
+
 ## Clarifying the tea order in 4.12
 
 I tested [the spoken replies](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both) on the local build. After an unclear reply, listening to an example kept the learner’s exact draft. At 390 pixels, a second tap at the same position once selected a reply when the label changed from play to stop. Separate columns now keep the button bounds fixed. I replayed the same two taps and confirmed the order stayed open and the audio stopped.

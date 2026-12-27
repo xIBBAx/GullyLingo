@@ -3,8 +3,28 @@ import { createHash } from 'node:crypto'
 import test from 'node:test'
 import { teaProtocol, teaTrials, scoreTeaIntents } from '../scripts/tea-intents.mjs'
 import source from '../docs/tea-replies.json' with { type: 'json' }
+import saved from '../docs/tea-intent-answers.json' with { type: 'json' }
 
 const labels = { one: 'A', split: 'B', both: 'C', clarify: 'D' }
+
+test('the saved Prism run reproduces all five differences without a request', () => {
+  const { prism, paired, rows } = scoreTeaIntents(saved)
+  assert.deepEqual(prism, {
+    completeOrders: 12, completed: 11, missed: 0, wrongOrders: 1,
+    clarificationNeeded: 4, clarified: 3, unsafeConfirmations: 1
+  })
+  assert.deepEqual(paired, {
+    replies: 16, bothCorrect: 11, localOnly: 2, prismOnly: 3, neitherCorrect: 0,
+    differences: ['r08', 'r10', 'r13', 'r14', 'r17']
+  })
+  assert.deepEqual(rows.filter(r => r.prism !== r.expected).map(r => [r.id, r.expected, r.prism]),
+    [['r10', 'clarify', 'split'], ['r13', 'one', 'both']])
+  for (const entry of saved) {
+    assert.deepEqual(Object.keys(entry).sort(), ['choice', 'confidence', 'id', 'requestSha256'])
+    assert.ok(Number.isFinite(entry.confidence))
+  }
+})
+
 const eligible = source.evaluation.filter(row => row[5] === null)
 const selected = Object.keys(labels).flatMap(label => eligible.filter(r => r[3] === label).slice(0, 4))
 const expected = new Map(selected.map(row => [row[0], labels[row[3]]]))

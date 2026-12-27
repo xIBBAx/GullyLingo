@@ -154,6 +154,7 @@ export const App: React.FC = () => {
   const [busy, setBusy] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
   const [playback, setPlayback] = useState<LessonPlayback | 'custom' | null>(null)
+  const [loadingClip, setLoadingClip] = useState<LessonPlayback | null>(null)
   const isPlayingAudio = playback !== null
   const lessonPlayback = playback === 'custom' ? null : playback
   const [isComparing, setIsComparing] = useState(false)
@@ -361,6 +362,7 @@ export const App: React.FC = () => {
       }
     }
     activeClipKeyRef.current = null
+    setLoadingClip(null)
     setPlayback(null)
     setIsComparing(false)
     setAudioProgress(0)
@@ -509,7 +511,9 @@ export const App: React.FC = () => {
     try {
       let blobUrl = part === 'mine' ? localReplyUrlRef.current : clipsMapRef.current.get(key)
       if (!blobUrl) {
-        setNotice('Loading voice…')
+        // Keep loading on the button. Inserting a status row here can move
+        // Submit under a finger that is trying to cancel a slow request.
+        setLoadingClip({ part, index, mode: style })
         const blob = await fetchAudioBlob(overrideScene, overrideLang, index, part, style)
         if (ticket !== audioSeqRef.current) return undefined
         const ab = await blob.arrayBuffer()
@@ -539,6 +543,7 @@ export const App: React.FC = () => {
       await p.play()
       if (ticket !== audioSeqRef.current) return undefined
       setNotice(playbackNote)
+      setLoadingClip(null)
       setPlayback({ part, index, mode: style })
       if (part !== 'mine' && !preserveAnim) setAnimState('speaking')
       startProgressTicker()
@@ -1150,10 +1155,11 @@ export const App: React.FC = () => {
               subtitleMeaning={caption.meaning}
               meaningLang={caption.meaningLang}
               subtitleControls={delivery}
-              voiceDisabled={locked && !isPlayingAudio}
+              voiceDisabled={locked && !isPlayingAudio && !loadingClip}
+              loadingVoice={Boolean(loadingClip)}
               isPlayingAudio={isPlayingAudio}
               onToggleAudio={() => {
-                if (isPlayingAudio) stopAudio()
+                if (isPlayingAudio || loadingClip) stopAudio()
                 else if (isConfirmation && activeRow.questionOnly) playClip('model', step, 'clear', sceneId, lang)
                 else if (isConfirmation) playClip('response', step, 'street', sceneId, lang)
                 else playQuestion()
@@ -1173,6 +1179,7 @@ export const App: React.FC = () => {
               micPending={micPending}
               isComparing={isComparing}
               playing={lessonPlayback}
+              loading={loadingClip}
               isLiveApi={isLiveApi}
               onOpenSaved={() => setNotice('')}
               notice={notice}
@@ -1185,7 +1192,10 @@ export const App: React.FC = () => {
               packSavedLabel={packSavedLabel}
               durationsMap={durationsMapRef.current}
               onOpenPractice={() => selectTopTab('lab', { subTab: 'agent' })}
-              onSelectOption={idx => setSelectedOptIdx(idx)}
+              onSelectOption={idx => {
+                if (isComparing || lessonPlayback?.part === 'model' || loadingClip?.part === 'model') stopAudio()
+                setSelectedOptIdx(idx)
+              }}
               onSubmitPhrase={submitReply}
               onMicPointerDown={startLiveRecording}
               onMicPointerUp={cancel => {

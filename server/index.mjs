@@ -39,7 +39,7 @@ const types = {
   '.webmanifest': 'application/manifest+json; charset=utf-8'
 }
 
-const publicDirectories = new Set(['/watch', '/watch/pune', '/watch/order', '/watch/bill', '/watch/fare', '/watch/turn', '/watch/aapo', '/watch/reply', '/mohan'])
+const publicDirectories = new Set(['/watch', '/watch/pune', '/watch/order', '/watch/bill', '/watch/fare', '/watch/turn', '/watch/aapo', '/watch/reply', '/mohan', '/first-look'])
 const filmFiles = new Set()
 for (const [film, tracks] of Object.entries({
   'two-teas': ['en', 'hi', 'kn'],

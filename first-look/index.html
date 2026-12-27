@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; media-src blob:; img-src 'self'; frame-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>A first look at GullyLingo</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="./first-look.css">
+  <script type="module" src="./first-look.js"></script>
+</head>
+<body>
+<main>
+  <section class="page" id="intro" aria-labelledby="heading">
+    <p class="brand">GullyLingo</p>
+    <h1 id="heading" tabindex="-1">Your first minute</h1>
+    <p class="lead">I’m Ibrahim. For Sarvam’s Stranger Test, I’d love to see what you try first. If you get stuck, that helps me see what to fix.</p>
+    <p id="feedback" role="status" tabindex="-1"></p>
+    <form id="setup" hidden>
+      <p id="scope">Choose <strong>This Tab</strong> in the browser. The recorder captures just the app, without sound, camera or mic. Leave personal details out. Stop anytime within 60 seconds.</p>
+      <p>You can review the clip here and decide whether to share it. The recorder doesn’t upload anything. Switching tabs discards an unfinished recording.</p>
+      <label><input type="checkbox" id="consent" autocomplete="off" required>
+        <span>I’m 18 or older, new to GullyLingo and happy to record this tab.</span>
+      </label>
+      <div class="actions">
+        <button type="submit" id="start" aria-describedby="scope">Choose this tab</button>
+        <a href="../">Try without recording</a>
+      </div>
+    </form>
+    <details id="manual">
+      <summary>Using your phone or another recorder?</summary>
+      <p>Only take part if you’re 18 or older, new to GullyLingo and happy to record your screen. Turn on Do Not Disturb, hide personal details and leave the mic and camera off.</p>
+      <p>Start a short screen recording, then <a href="../" target="_blank" rel="noopener noreferrer">open GullyLingo in a new tab</a>. Stop whenever you like. Check the video before sending it.</p>
+      <p>To volunteer, send it privately to Ibrahim where you saw the invitation. Say what surprised you, if you needed help and whether he can share it with Sarvam via a link anyone with the link can view. You can always keep the clip to yourself.</p>
+    </details>
+    <p id="skip"><a href="../">Open GullyLingo without recording</a></p>
+  </section>
+  <section id="session" hidden aria-label="First look">
+    <div class="tools">
+      <strong id="remaining" role="timer">Preparing</strong>
+      <button id="stop" type="button">Stop</button>
+    </div>
+    <div id="surface"></div>
+  </section>
+  <section class="page" id="review" hidden aria-labelledby="reviewHeading">
+    <p class="brand">GullyLingo</p>
+    <h1 id="reviewHeading" tabindex="-1">See what you caught</h1>
+    <p id="reviewNote">This silent clip is only on this device. Check it for personal details. Closing this page clears this preview.</p>
+    <video id="preview" controls playsinline muted aria-label="Your silent screen recording"></video>
+    <div class="actions">
+      <a class="primary" id="download" download="GullyLingo-first-look.webm">Save video</a>
+      <button class="plain" id="discard" type="button">Discard preview</button>
+    </div>
+    <h2>Want to share it?</h2>
+    <p>Send the saved clip privately to Ibrahim where you saw the invitation. What surprised you? Did you need any help? No name needed.</p>
+    <p>Only if you agree, include this with your clip.</p>
+    <blockquote id="permission">This was my first try. I’m happy for Ibrahim to share this clip with Sarvam using a link that anyone with the link can view.</blockquote>
+    <button class="plain" id="copy" type="button" hidden>Copy permission text</button>
+    <p id="copyState" role="status"></p>
+  </section>
+</main>
+</body>
+</html>
