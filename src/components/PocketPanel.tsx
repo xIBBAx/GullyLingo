@@ -1,5 +1,6 @@
 import { Icon } from './Icon'
 import { Hear } from './Hear'
+import '../styles/pocket.css'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CinematicStage } from '../stage/CinematicStage'
 import { POCKET_CITIES, getPocketPack } from '../pocket-packs.js'
@@ -294,17 +295,11 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
 
   const exerciseFirst = recalling && narrow
   const CityHeading = exerciseFirst ? 'h2' : 'h1'
-  const cityControls = (
-    <div key="city" className="dock-left pocket-dock-left">
+  const cityChoice = (
+    <div key="city" className="pocket-place">
       <CityHeading className="dock-heading pocket-heading">
-        Take {pack.langName} offline.
+        Six lines for {pack.city}
       </CityHeading>
-      <p className="pocket-sub">{isOffline && !current ? 'Your six exchanges and three practice scenes.'
-        : isOffline && !hintsSaved && !listening
-        ? 'Read the ' + pack.hintName + ' line and try it in ' + pack.langName + '.'
-        : pack.hintCode && !listening
-        ? `Listen in ${pack.hintName}, then say it in ${pack.langName}.`
-        : 'Save six exchanges before you lose signal.'}</p>
 
       <div className="pocket-options">
         <div className="pocket-city-field">
@@ -317,7 +312,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
             onChange={e => selectCity(e.target.value)}
           >
             {POCKET_CITIES.map(c => (
-              <option key={c.id} value={c.id}>{c.city}{c.id !== cityId && available.includes(c.id) ? ' · saved' : ''}</option>
+              <option key={c.id} value={c.id}>{c.city}{c.id !== cityId && available.includes(c.id) ? ' (saved)' : ''}</option>
             ))}
           </select>
         </div>
@@ -328,23 +323,27 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
               onChange={e => onHints(e.target.value as HintLangCode)}>
               <option value="en">English</option>
               {Object.entries(languages).map(([code, [name, native]]) =>
-                <option key={code} value={code}>{name}{code !== hints && ` · ${native}`}</option>)}
+                <option key={code} value={code}>{name}{code !== hints && ` (${native})`}</option>)}
             </select>
           </div>
         )}
       </div>
-
+    </div>
+  )
+  const keepOffline = (
+    <div key="save" className="pocket-keep">
+      <h2 className="pocket-list-title">Take {pack.langName} offline</h2>
       <p className={`pocket-save-state ${fullySaved ? 'is-saved' : ''}`} role="status">
         <span>
           {!current ? 'Checking saved audio…'
-            : fullySaved ? 'Saved offline (' + savedClips + '/' + totalClips + ' clips) · All three scenes'
+            : fullySaved ? 'Saved offline (' + savedClips + '/' + totalClips + ' clips) with all three scenes'
             : citySaved && !hintsSaved
               ? pack.langName + ' saved. ' + cachedHints + ' of 6 ' + pack.hintName + ' replies saved.'
               : citySaved
                 ? 'Six exchanges saved. ' + (isOffline ? 'Reconnect to add all three scenes.' : 'Add the rest of the scene audio.')
                 : isOffline ? 'You can read these phrases. Reconnect to save the audio.'
                   : savedClips ? savedClips + ' of ' + totalClips + ' clips saved. Resume to finish.'
-                    : 'Six exchanges and three scenes · ' + audioSize(pack.downloadClips, pack.lang) + ' of audio'}
+                    : 'Six exchanges and three scenes, ' + audioSize(pack.downloadClips, pack.lang) + ' to save'}
         </span>
       </p>
 
@@ -407,8 +406,8 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
 
       {/* FULL-WIDTH WARM-PAPER POCKET SURVIVAL DOCK (MATCHING DEFINITIVE DESKTOP & MOBILE MOCKUPS) */}
       <section className={recalling ? 'editorial-dock pocket-dock is-recalling' : 'editorial-dock pocket-dock'} aria-label="Pocket survival kit">
-        {!exerciseFirst && cityControls}
-        <div key="phrases" className="dock-right pocket-dock-right">
+        {!exerciseFirst && cityChoice}
+        <div key="phrases" className="pocket-lines">
           {recalling ? (
             <PocketRecall pack={pack} primary={exerciseFirst} fromHint={fromHint}
               key={fromHint ? cityId + hints : cityId}
@@ -416,26 +415,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
               onExit={() => changePractice(null)} />
           ) : (
             <>
-              <div className="pocket-list-header">
-                <h2 className="pocket-list-title">{pack.city} phrases</h2>
-                <div className="pocket-drills">
-                  {pack.hintName && (
-                    <button type="button" className="btn-ghost-link recall-open" ref={replyButton}
-                      onClick={() => changePractice('reply')}>{pack.hintName} to {pack.langName}</button>
-                  )}
-                  <button type="button" className="btn-ghost-link recall-open" ref={listenButton}
-                    onClick={() => changePractice('listen')}>Listen first</button>
-                  <button type="button" className="btn-ghost-link recall-open" ref={recallButton}
-                    onClick={() => changePractice('recall')}>Practise from memory</button>
-                </div>
-                <label className="pocket-duet">
-                  <input type="checkbox" checked={bothSides} onChange={e => {
-                    stopAudio()
-                    setBothSides(e.target.checked)
-                  }} />
-                  Hear both sides
-                </label>
-              </div>
+              <h2 className="visually-hidden">{pack.langName} lines</h2>
 
               {bothSides && (
                 <p className="pocket-context">Listen for the question, then try the reply. The stops and prices belong to the practice scene.</p>
@@ -447,7 +427,6 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
                   const isThisPlaying = isPlayingClip && playingClipUrl === item.modelClip
                   return (
                     <article key={`${cityId}-${idx}`} className="pocket-phrase-cell">
-                      <span className="col-num" aria-hidden="true">0{idx + 1}</span>
                       <div className="pocket-cell-copy">
                         {bothSides && (
                           <div className={isThisPlaying && speaker === 'prompt' ? 'pocket-speaking' : ''}>
@@ -477,7 +456,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
                           type="button"
                           className="show-big-btn"
                           onClick={() => { stopAudio(); setPlayError(null); setBigCard({
-                            headerLabel: `${pack.langName} · ${pack.city}${item.scene === 'pharmacy' ? ' · Practice dialogue' : ''}`,
+                            headerLabel: `${pack.langName} for ${pack.city}${item.scene === 'pharmacy' ? '. Practice only.' : ''}`,
                             nativeText: item.sayNative,
                             phoneticText: item.sayPhonetic,
                             meaning, meaningLang,
@@ -492,11 +471,32 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
                   )
                 })}
               </div>
+              <div className="pocket-drills">
+                {pack.hintName && (
+                  <button type="button" className="btn-ghost-link recall-open" ref={replyButton}
+                    onClick={() => changePractice('reply')}>{pack.hintName} to {pack.langName}</button>
+                )}
+                <button type="button" className="btn-ghost-link recall-open" ref={listenButton}
+                  onClick={() => changePractice('listen')}>Listen first</button>
+                <button type="button" className="btn-ghost-link recall-open" ref={recallButton}
+                  onClick={() => changePractice('recall')}>Practise from memory</button>
+                <label className="pocket-duet">
+                  <input type="checkbox" checked={bothSides} onChange={e => {
+                    stopAudio()
+                    setBothSides(e.target.checked)
+                  }} />
+                  Hear both sides
+                </label>
+              </div>
             </>
           )}
+        </div>
+        {exerciseFirst && cityChoice}
+        {keepOffline}
+        <div key="foot" className="pocket-foot">
           {tipsOpen && (
             <div className="editorial-tips pocket-tips-drawer">
-              <p><strong>{pack.city} ({pack.area})</strong> · {pack.greeting}</p>
+              <p><strong>{pack.city} ({pack.area})</strong> {pack.greeting}</p>
               <p>{pack.fareTip}</p>
               <p>{pack.upiTip}</p>
               <p>In India, dial <strong>112</strong> for police, fire or an ambulance.
@@ -511,7 +511,6 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
               <button type="button" className="colophon-link" onClick={() => setTipsOpen(v => !v)}>
                 {tipsOpen ? 'Hide local tips' : 'Local tips & 112'}
               </button>
-              <span className="colophon-dot" aria-hidden="true">·</span>
               <button
                 type="button"
                 id="pocketPracticeBtn"
@@ -522,16 +521,15 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
               </button>
             </div>
             <span className="dock-colophon">
-              10 Indian languages · By <a href="https://ibrahimsultan.com/" target="_blank" rel="noopener">Ibrahim Sultan</a>
+              By <a href="https://ibrahimsultan.com/" target="_blank" rel="noopener">Ibrahim Sultan</a>
             </span>
           </div>
         </div>
-        {exerciseFirst && cityControls}
       </section>
 
       <CounterCardDialog
         open={Boolean(bigCard)}
-        headerLabel={bigCard?.headerLabel || `${pack.langName} · ${pack.city}`}
+        headerLabel={bigCard?.headerLabel || `${pack.langName} for ${pack.city}`}
         nativeText={bigCard?.nativeText || ''}
         phoneticText={bigCard?.phoneticText || ''}
         meaning={bigCard?.meaning || ''}

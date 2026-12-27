@@ -55,8 +55,7 @@
   background: var(--hover-wash);
   padding-inline: 16px;
 }
-.recall .btn-ghost-link,
-.pocket-list-header .recall-open {
+.recall .btn-ghost-link {
   min-block-size: 44px;
   color: var(--ink);
   font: 700 var(--type-body)/1.3 var(--font-sans);
@@ -114,7 +113,6 @@
   max-width: 100%;
   text-overflow: ellipsis;
 }
-.pocket-dock .pocket-list-header { gap: .45rem 1rem; }
 .pocket-drills {
   display: flex;
   flex-wrap: wrap;
@@ -163,7 +161,6 @@
   .listen-choices .btn-secondary-arch { padding: .75rem; min-block-size: 3.25rem; }
   .listen-question, .listen-choices { gap: .625rem; }
   .pocket-drills { justify-content: space-between; flex-basis: 100%; gap: 0 .5rem; }
-  .pocket-list-header { gap: .25rem .75rem; }
 }
 
 @media (max-width: 360px) {

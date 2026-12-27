@@ -4,6 +4,8 @@ import { RepairRound, DubComparison } from './PracticeDesk'
 import { Hear } from './Hear'
 import { SceneFrame } from './SceneFrame'
 import { VendorExample } from './VendorExample'
+import { WhoFinished } from './WhoFinished'
+import { revealDetails } from './revealDetails'
 import { counterQuestion, counterTurn, counterTextLang } from '../counter-dialogue.js'
 import { CityPractice } from './CityPractice'
 import { requestPracticeAudio } from './pocketOffline'
@@ -206,7 +208,6 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   const [customBusy, setCustomBusy] = useState(false)
   const [statusMsg, setStatusMsg] = useState('')
   const benchStatus = useRef<HTMLParagraphElement>(null)
-  const [verdict, setVerdict] = useState<'clear' | 'street' | null>(null)
   const [liveWavePair, setLiveWavePair] = useState<{ clear: LabWaveDisplay; street: LabWaveDisplay } | null>(null)
   const [decodedSceneWaves, setDecodedSceneWaves] = useState<Record<string, LabWaveDisplay>>({})
   const customClipsRef = useRef<{ clear: string | null; street: string | null }>({ clear: null, street: null })
@@ -255,7 +256,6 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     setStatusMsg('')
     setUsingCustomAudio(false)
     setLiveWavePair(null)
-    setVerdict(null)
     setCustomBusy(false)
   }
 
@@ -593,157 +593,84 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
         headerOverlay={headerOverlay}
       />}
 
-      {!drawerOpen && (
-        <section className="editorial-dock lab-dock" aria-label="Voice Lab console">
-          <div className="dock-left lab-dock-left">
-            <h1 className="dock-heading lab-heading">Hear the difference.</h1>
-            <div className="lab-shortcuts">
-              <button type="button" className="text-tool" onClick={() => openReportSection('agent')}>Street practice</button>
-              <button type="button" className="text-tool" id="openPause" onClick={() => onChangeSubTab('pause')}>Test your ear</button>
-              <button type="button" className="text-tool" onClick={() => openReportSection('turn')}>Time your reply</button>
-              <button type="button" className="text-tool" onClick={() => openReportSection('prosody')}>Dubbing</button>
-              <button type="button" className="text-tool" onClick={() => openReportSection('diagnostics')}>Transcripts</button>
-              <button type="button" className="text-tool" id="viewReportBtn" onClick={() => openReportSection('report')}>Beta report</button>
-            </div>
+      {!drawerOpen && (<>
+        <WhoFinished key={labLang} lang={labLang} watch={watchAudioStop} onReply={() => openReportSection('turn')} />
 
-          <form id="customVoiceForm" className="lab-phrase-form" onSubmit={handleCompareVoices}>
-            <label htmlFor="customPhraseInput" className="lab-field-label">
-              Custom phrase <span>{languages[labLang][0]} · Up to 120 characters</span>
-            </label>
-            {sceneInput && displayedPrompt.questionOnly && (
-              <p id="labQuote">Sample dialogue only. Ask a pharmacist about your own medicine.</p>
-            )}
-            <textarea
-              aria-describedby={sceneInput && displayedPrompt.questionOnly ? 'labQuote' : undefined}
-              id="customPhraseInput"
-              className="lab-textarea"
-              rows={2}
-              maxLength={120}
-              value={customPhrase}
-              lang={tag(labLang)}
-              onChange={e => resetComparison(e.target.value)}
-              placeholder="Ek cutting chai, please."
-            />
-
-            <div className="lab-compare-row">
-              <button type="submit" id="synthCustomBtn" className="btn-primary-arch" disabled={!customPhrase.trim()}>
-                <Hear on={Boolean(comparing)} play="Compare voices" stop="Stop comparison" />
-              </button>
-
-
-              <button type="button" className="lab-scene-link" onClick={handleUseScenePhrase}>
-                Use scene phrase
-              </button>
-            </div>
-          </form>
-
-          {showScenePicker && (
-            <div className="lab-inline-picker">
-              <select aria-label="Choose scene" value={labScene} onChange={e => setLabScene(e.target.value as SceneId)}>
-                <option value="chai">Chai Stall</option>
-                <option value="auto">Auto Stand</option>
-                <option value="pharmacy">Pharmacy</option>
-              </select>
-              <select aria-label="Choose turn" value={labStep} onChange={e => setLabStep(Number(e.target.value))}>
-                {labRows.map((r, i) => <option key={i} value={i}>Turn {i + 1}: {r.title}</option>)}
-              </select>
-            </div>
-          )}
-
-          <p ref={benchStatus} id="customBenchStatus" className="dock-notice" role="status" aria-atomic="true">{playbackStatus}</p>
-        </div>
-
-        <div className="dock-right lab-dock-right">
-          {!hasPair && (
-            <p className="lab-source-note" role="status">{customBusy
-              ? 'Preparing your comparison. The waveforms show the scene prompt.'
-              : !isLive || statusMsg
-                ? 'The waveforms show the recorded scene. Select Use scene phrase to hear it.'
-                : 'The waveforms show the recorded scene. Select Compare voices to hear your own words.'}</p>
-          )}
+        <section className="lab-more" aria-labelledby="deliveryTitle">
+          <h2 id="deliveryTitle">Textbook or street?</h2>
+          <p lang={tag(labLang)}>{customPhrase}</p>
           <div className="lab-compare-grid">
-
-            <article className="lab-delivery-col">
-              <h2 className="delivery-title"><em>Textbook</em></h2>
-              <p className="delivery-sub">Clear, neutral delivery</p>
-              <div className="lab-wave-row">
-                <button
-                  type="button"
-                  id="labPlayClear"
-                  disabled={!hasPair || customBusy}
-                  className={`wave-play-btn ${playing('clear') ? 'is-playing' : ''}`}
-                  onClick={() => handlePlayDelivery('clear')}
-                  aria-label={playing('clear') ? 'Stop Textbook delivery' : 'Play Textbook delivery'}
-                >
-                  <Hear on={playing('clear')} />
+            {([['clear', 'labPlayClear', clearDisplay, 'Slow and careful'], ['street', 'labPlayStreet', streetDisplay, 'How a vendor says it']] as const).map(([kind, id, wave, meaning]) => (
+              <article className="lab-delivery-col" key={kind}>
+                <p><strong>{voiceName(kind)}</strong> <span>{meaning}</span></p>
+                <LabWaveSvg data={wave} label={`${voiceName(kind)} voice, ${(wave.clipMs / 1000).toFixed(2)} seconds`} />
+                <button type="button" id={id} className="order-text-button" disabled={!hasPair || customBusy} onClick={() => handlePlayDelivery(kind)}>
+                  <Hear on={playing(kind)} play={'Hear ' + voiceName(kind)} />
                 </button>
-                <LabWaveSvg data={clearDisplay} label={`Textbook measured waveform, ${clearDisplay.clipMs}ms total, ${clearDisplay.silenceMs}ms silence`} />
-              </div>
-              <div className="lab-metrics-row">
-                <span>Duration <strong>{clearDisplay.clipMs} ms</strong></span>
-                <span>Silence <strong>{clearDisplay.silenceMs} ms</strong></span>
-              </div>
-            </article>
-
-            <article className="lab-delivery-col">
-              <h2 className="delivery-title"><em>Street</em></h2>
-              <p className="delivery-sub">Conversational delivery</p>
-              <div className="lab-wave-row">
-                <button
-                  type="button"
-                  id="labPlayStreet"
-                  disabled={!hasPair || customBusy}
-                  className={`wave-play-btn ${playing('street') ? 'is-playing' : ''}`}
-                  onClick={() => handlePlayDelivery('street')}
-                  aria-label={playing('street') ? 'Stop Street delivery' : 'Play Street delivery'}
-                >
-                  <Hear on={playing('street')} />
+              </article>
+            ))}
+          </div>
+          <details onToggle={revealDetails}>
+            <summary>Try your own words</summary>
+            <form id="customVoiceForm" className="lab-phrase-form" onSubmit={handleCompareVoices}>
+              <label htmlFor="customPhraseInput" className="lab-field-label">
+                Something you want to say in {languages[labLang][0]}
+              </label>
+              {sceneInput && displayedPrompt.questionOnly && (
+                <p id="labQuote">Sample dialogue only. Ask a pharmacist about your own medicine.</p>
+              )}
+              <textarea
+                aria-describedby={sceneInput && displayedPrompt.questionOnly ? 'labQuote' : undefined}
+                id="customPhraseInput"
+                className="lab-textarea"
+                rows={2}
+                maxLength={120}
+                value={customPhrase}
+                lang={tag(labLang)}
+                onChange={e => resetComparison(e.target.value)}
+                placeholder="Ek cutting chai, please."
+              />
+              <div className="lab-compare-row">
+                <button type="submit" id="synthCustomBtn" className="btn-primary-arch" disabled={!customPhrase.trim()}>
+                  <Hear on={Boolean(comparing)} play="Hear both" />
                 </button>
-                <LabWaveSvg data={streetDisplay} label={`Street measured waveform, ${streetDisplay.clipMs}ms total, ${streetDisplay.silenceMs}ms silence`} />
+                <button type="button" className="order-text-button" aria-expanded={showScenePicker} onClick={handleUseScenePhrase}>
+                  Use a scene phrase
+                </button>
               </div>
-              <div className="lab-metrics-row">
-                <span>Duration <strong>{streetDisplay.clipMs} ms</strong></span>
-                <span>Silence <strong>{streetDisplay.silenceMs} ms</strong></span>
-              </div>
-            </article>
-          </div>
+              {showScenePicker && (
+                <div className="lab-inline-picker">
+                  <select aria-label="Choose scene" value={labScene} onChange={e => setLabScene(e.target.value as SceneId)}>
+                    <option value="chai">Chai Stall</option>
+                    <option value="auto">Auto Stand</option>
+                    <option value="pharmacy">Pharmacy</option>
+                  </select>
+                  <select aria-label="Choose turn" value={labStep} onChange={e => setLabStep(Number(e.target.value))}>
+                    {labRows.map((r, i) => <option key={i} value={i}>Turn {i + 1}: {r.title}</option>)}
+                  </select>
+                </div>
+              )}
+            </form>
+          </details>
+          <p ref={benchStatus} id="customBenchStatus" role="status" aria-atomic="true">{playbackStatus}</p>
+        </section>
 
-          {/* Speech vs Silence Legend */}
-          <div className="lab-legend-row" aria-hidden="true">
-            <span className="legend-rule" />
-            <span className="legend-item"><i className="legend-dash is-speech" /> Speech</span>
-            <span className="legend-item"><i className="legend-dash is-silence" /> Silence</span>
-            <span className="legend-rule" />
-          </div>
-
-          {/* Bottom Bar: Beta Field Report | 44 clips · 10 Indian languages | View report || Listener verdict [Textbook] [Street] */}
-          <div className="lab-footer-bar">
-            <p className="lab-source-count">Field report · 44 clips in 10 languages</p>
-            <div className="lab-verdict-group" role="group" aria-label="Listener verdict">
-              <span>Which is clearer?</span>
-              <button
-                type="button"
-                className={`verdict-choice-btn ${verdict === 'clear' ? 'is-selected' : ''}`}
-                disabled={!hasPair || customBusy}
-                aria-pressed={verdict === 'clear'}
-                onClick={() => { setVerdict('clear'); setStatusMsg('You chose Textbook as clearer for this phrase.') }}
-              >
-                Textbook
-              </button>
-              <button
-                type="button"
-                className={`verdict-choice-btn ${verdict === 'street' ? 'is-selected' : ''}`}
-                disabled={!hasPair || customBusy}
-                aria-pressed={verdict === 'street'}
-                onClick={() => { setVerdict('street'); setStatusMsg('You chose Street as clearer for this phrase.') }}
-              >
-                Street
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-      )}
+        <section className="lab-more" aria-labelledby="moreTitle">
+          <h2 id="moreTitle">More to try</h2>
+          <ul className="lab-tools">
+            {([
+              ['', 'Street practice', 'Order tea in your own words', () => openReportSection('agent')],
+              ['', 'Time your reply', 'Come in when Ravi has finished', () => openReportSection('turn')],
+              ['openPause', 'Test your ear', 'Hear which reply starts later', () => onChangeSubTab('pause')],
+              ['', 'Dubbing', 'One order in Hindi and Tamil', () => openReportSection('prosody')],
+              ['', 'Transcripts', 'What each Sarvam model heard', () => openReportSection('diagnostics')],
+              ['viewReportBtn', 'Beta report', 'What we found while testing', () => openReportSection('report')]
+            ] as const).map(([id, name, about, open]) => (
+              <li key={name}><button type="button" id={id || undefined} onClick={open}><strong>{name}</strong><span>{about}</span></button></li>
+            ))}
+          </ul>
+        </section>
+      </>)}
 
       {drawerOpen && (
         <section className="editorial-panel lab-drawer-panel" aria-label="Practice and listening tools">

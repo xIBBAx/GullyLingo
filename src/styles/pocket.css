@@ -1,0 +1,41 @@
+/* Pocket is for standing in a street. The lines come first, then ways to
+   practise them, then saving. The order on the page is the reading order. */
+.pocket-dock { display: grid; gap: 1.6rem; }
+.pocket-place, .pocket-lines, .pocket-keep { display: grid; gap: 1rem; min-inline-size: 0; align-content: start; }
+.pocket-dock .pocket-heading { font: 400 var(--type-display)/1.1 var(--font-title); }
+.pocket-dock .pocket-options { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+.pocket-dock .pocket-phrases-grid { border-block-start: 1px solid var(--hairline); }
+.pocket-dock .pocket-phrase-cell:nth-child(n) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .2rem 1rem;
+  padding: .7rem 0;
+  border-inline: 0;
+}
+.pocket-dock .pocket-cell-copy { flex: 1 1 10rem; }
+.pocket-dock .pocket-cell-controls { gap: 1rem; margin-inline-start: auto; }
+.pocket-dock .pocket-drills { display: flex; flex-wrap: wrap; justify-content: start; gap: 0 1.6rem; align-items: center; }
+.pocket-dock .pocket-drills button { min-block-size: 44px; padding-inline: 0; font-weight: 700; }
+.pocket-dock .pocket-foot { display: grid; gap: 1rem; }
+.pocket-dock .pocket-footer-bar { display: flex; flex-flow: row wrap; justify-content: space-between; text-align: start; gap: 0 1.6rem; padding: 0; }
+.pocket-dock .pocket-footer-links { display: flex; flex-wrap: wrap; gap: 0 1.6rem; }
+.pocket-dock .pocket-cta-stack { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .75rem; margin: 0; }
+.pocket-dock .pocket-cta-stack button { min-block-size: 3.25rem; padding: .5rem .75rem; }
+@media (min-width: 821px) {
+  .pocket-dock {
+    grid-template: "place lines" auto "keep lines" 1fr "foot foot" auto / minmax(20rem, 31%) minmax(0, 1fr);
+    column-gap: clamp(2.5rem, 5vw, 7rem);
+    row-gap: 2.2rem;
+  }
+  .pocket-place { grid-area: place; }
+  .pocket-lines { grid-area: lines; }
+  .pocket-keep { grid-area: keep; }
+  .pocket-foot { grid-area: foot; }
+  .pocket-dock .pocket-duet { margin-inline-start: auto; }
+  .pocket-dock .pocket-phrases-grid { column-gap: clamp(2rem, 4vw, 5rem); }
+}
+@media (max-width: 820px) {
+  .pocket-dock { padding-block: 1.2rem 2rem; }
+  .pocket-dock .pocket-heading { font-size: var(--type-title); }
+}

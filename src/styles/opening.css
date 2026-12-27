@@ -83,7 +83,6 @@
   #playView .delivery-player { flex-wrap: wrap; }
 }
 @container lesson (width < 54em) and (min-width: 821px) {
-  #labView > .lab-dock { grid-template-columns: minmax(0, 1fr); }
   #playView .lesson-console, .street-round .order-sheet { grid-template-columns: minmax(0,1fr); grid-template-rows: auto; }
   .lesson-response.is-finished, .street-round .order-work, .street-round .order-more { grid-column: 1; grid-row: auto; }
   #playView .record-or-type { flex-wrap: wrap; }
@@ -129,14 +128,4 @@
   #playView .record-or-type :is(#type, #mic) { flex: 0 1 auto; }
   #playView .cinema-stage :is(.stage-video,.stage-poster-img),
   .street-round .cinema-stage :is(.stage-video,.stage-poster-img) { object-position: 73% 28%; }
-}
-@container voice-dock (width < 16em) {
-  .lab-shortcuts { grid-template-columns: minmax(0, 1fr); }
-  .lab-compare-row :is(#synthCustomBtn, .lab-scene-link) {
-    min-width: 0;
-    max-width: 100%;
-    padding-inline: .4rem;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
 }

@@ -1,6 +1,6 @@
 /* Where things go. This file owns the place of the street, the page and the
    navigation on every screen. Other stylesheets may only style what is inside. */
-.app-shell:has(.scene-frame, #labView > .lab-dock) { container: lesson / inline-size; }
+.app-shell:has(.scene-frame) { container: lesson / inline-size; }
 .scene-frame { display: flex; flex-direction: column; flex: 1 1 auto; }
 
 /* The place you are in is solid. The others wait in the background. */
@@ -14,7 +14,8 @@
 .steady { display: inline-grid; }
 div.steady { display: grid; }
 .steady > * { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
-.steady > [data-on] { visibility: visible; opacity: 1; transition: opacity 180ms ease; }
+/* Inherit, so a cell inside a hidden cell can never catch a tap. */
+.steady > [data-on] { visibility: inherit; opacity: 1; transition: opacity 180ms ease; }
 
 /* Stopping the picture is a quiet line of words at the edge of the street. */
 .stage-motion-toggle {

@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { languages } from '../languages.js'
 import scannedCardsData from '../scanned-cards.json'
 import type { LangCode, SceneId } from '../types/gullylingo'
+import '../styles/scanner.css'
 
 const tag = (code: string) => (code === 'od' ? 'or' : code)
 
@@ -107,6 +108,8 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
       setAttempt('')
       setStatusMessage('')
       dlg.showModal()
+      // Start at the title, not on the button that leaves.
+      dlg.querySelector<HTMLElement>('#scannerModalTitle')?.focus({ preventScroll: true })
     }
     else if (!open && dlg.open) {
       scanSeq.current++
@@ -325,7 +328,7 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
       const u = URL.createObjectURL(blob)
       onPlayBlobUrl(u)
       setTimeout(() => URL.revokeObjectURL(u), 30000)
-      setStatusMessage(`Played live (${latencyMs} ms${cache === 'hit' ? ' · cache hit' : ''}).`)
+      setStatusMessage(`Played live in ${latencyMs} ms${cache === 'hit' ? ' from cache' : ''}.`)
     } catch (err) {
       if (ticket !== speechSeq.current) return
       setStatusMessage((err as { status?: number }).status === 429
@@ -337,6 +340,7 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
   }
 
   const visibleItems = activeCard.items
+  const scanned = cameraActive || Boolean(previewUrl)
   const alternatives = visibleItems.filter(item => item.name !== selectedItem?.name).slice(0, 2)
   const choices = [...alternatives]
   if (selectedItem) choices.splice((selectedItemIdx + 1) % (choices.length + 1), 0, selectedItem)
@@ -359,11 +363,10 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
     <dialog ref={dialogRef} id="menuScannerDialog" className="editorial-dialog scanner-modal" aria-labelledby="scannerModalTitle">
       <div className="scanner-modal-head">
         <div>
-          <h2 id="scannerModalTitle">{round === 'browse' ? 'Scan a street menu' :
+          <h2 id="scannerModalTitle" tabIndex={-1}>{round === 'browse' ? 'Scan a street menu' :
             isOrder ? 'Practise your order' : isFare ? 'Check a fare' : 'Check a price'}</h2>
-          <p className="scanner-modal-sub">{round === 'browse'
-            ? 'Try a saved board or scan a price list. Live scans send the image or PDF to Sarvam. PDFs keep embedded details.'
-            : languages[targetLang][0]}</p>
+          <p className="scanner-modal-sub">{round !== 'browse' ? 'In ' + languages[targetLang][0]
+            : scanned ? 'Tap an item to learn how to ask for it.' : 'Sarvam Document AI read this sample board. Tap an item to learn how to ask for it.'}</p>
         </div>
         <button type="button" className="modal-x-btn" onClick={() => { stopCamera(); onClose() }}>
           Close
@@ -409,7 +412,7 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
                     placeholder="₹" onChange={e => setPrice(e.target.value)} />
                   <button type="submit" className="btn-primary-arch">Check price</button>
                 </form>
-              ) : <p className="ordering-phrase-box"><bdi>{selectedItem.name}</bdi> · ₹{selectedItem.price}</p>}
+              ) : <p className="ordering-phrase-box"><bdi>{selectedItem.name}</bdi> costs ₹{selectedItem.price}.</p>}
             </>
           )}
           <p role="status">{attempt || statusMessage}</p>
@@ -419,153 +422,92 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
             <button type="button" className="lab-view-report-btn" onClick={() => {
               setRound('browse')
               setStatusMessage('')
-              requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLButtonElement>('.extracted-row.is-selected')?.focus())
+              requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLButtonElement>('.menu-card [aria-pressed="true"]')?.focus())
             }}>{isOrder ? 'Back to menu' : 'Back to prices'}</button>
             {round === 'done' && <button type="button" className="btn-primary-arch"
               onClick={() => onContinue(activeCard.sceneId || 'chai', targetLang)}>Practise a scene</button>}
           </div>
         </section>
-      ) : <div className="scanner-modal-grid">
-        {/* LEFT COLUMN: Menu Photo Preview + Upload / Use camera / Try sample */}
-        <div className="scanner-left">
-          <h3 className="scanner-col-title">{cameraActive || previewUrl ? 'Your scan' :
-            isFare ? 'Sample fares' : isOrder ? 'Sample menu' : 'Sample prices'}</h3>
-
-          <div className="menu-photo-frame">
-            {cameraActive ? (
-              <div className="camera-live-wrap">
-                <video ref={videoRef} playsInline muted className="camera-video" />
-                <button type="button" className="btn-primary-arch btn-xs camera-snap-btn" onClick={handleCaptureCameraFrame}>
-                  Capture menu photo
-                </button>
-              </div>
-            ) : previewUrl && pdf ? (
-              <p>PDF menu selected</p>
-            ) : previewUrl ? (
-              <img src={previewUrl} alt="Uploaded street menu" className="menu-preview-img" />
-            ) : (
-              /* Authentic warm weathered paper board visual for verified pre-scanned Document AI samples */
-              <div className="sample-menu-board" aria-label={`Sample board: ${activeCard.title}`}>
-                <div className="sample-paper-slip">
-                  {visibleItems.map((it, idx) => (
-                    <div key={idx} className="sample-slip-row">
-                      <span>{shortLabels.get(it.name) ?? it.name}</span>
-                      <span>₹{it.price}</span>
-                    </div>
-                  ))}
+      ) : <div className="scanner-sheet">
+        <div className="scanner-menu">
+          {scanned && (
+            <div className="menu-photo-frame">
+              {cameraActive ? (
+                <div className="camera-live-wrap">
+                  <video ref={videoRef} playsInline muted className="camera-video" />
+                  <button type="button" className="btn-primary-arch btn-xs camera-snap-btn" onClick={handleCaptureCameraFrame}>
+                    Capture menu photo
+                  </button>
                 </div>
-              </div>
-            )}
-          </div>
-
-          <input ref={fileInputRef} id="menuFile" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" hidden onChange={handleFileChange} />
-          <input ref={camInputRef} type="file" accept="image/*" capture="environment" hidden onChange={handleFileChange} />
-
-          <div className="scanner-photo-actions">
-            <button type="button" className="btn-secondary-arch btn-xs" onClick={() => fileInputRef.current?.click()}>
-              <span>Upload photo</span>
-            </button>
-            <button type="button" className="btn-secondary-arch btn-xs" onClick={handleOpenCamera}>
-              <span>Use camera</span>
-            </button>
-            <button type="button" className="lab-view-report-btn" onClick={handleTrySample}>
-              Try sample
-            </button>
-          </div>
-        </div>
-
-        {/* RIGHT COLUMN: Extracted Items + Language Selector + Your Ordering Phrase + Hear Live + Start Round */}
-        <div className="scanner-right">
-          <div className="scanner-right-head">
-            <div>
-              <h3 className="scanner-col-title">Extracted items</h3>
-              <p className={`doc-ai-status is-${scanState}`} role="status">
-                {scanState === 'loading' && 'Scanning with Document AI…'}
-                {scanState === 'ready' && (
-                  <>
-                    Document AI · {activeCard.items.length} {activeCard.items.length === 1 ? 'item' : 'items'} found
-                  </>
-                )}
-                {scanState === 'empty' && 'No priced items found'}
-                {scanState === 'error' && 'Scan could not complete'}
-              </p>
+              ) : pdf ? (
+                <p>PDF menu selected</p>
+              ) : (
+                <img src={previewUrl ?? ''} alt="Your menu" className="menu-preview-img" />
+              )}
             </div>
-            <label htmlFor="scannerTargetLang" className="visually-hidden">Practice language</label>
-            <select
-              id="scannerTargetLang"
-              className="scanner-lang-select"
-              disabled={scanState === 'loading'}
-              value={targetLang}
-              onChange={e => {
-                setTargetLang(e.target.value as LangCode)
-                if (scanState === 'ready') setStatusMessage('')
-              }}
-            >
-              {Object.entries(languages).map(([code, [name]]) => (
-                <option key={code} value={code}>{name}</option>
-              ))}
-            </select>
-          </div>
-
-          {scanState === 'loading' && (
-            <div className="scanner-state-box">Reading board layout blocks and prices via Sarvam Document AI…</div>
           )}
 
+          {scanState === 'loading' && <p role="status">Reading your menu with Sarvam Document AI…</p>}
+
           {(scanState === 'empty' || scanState === 'error') && (
-            <div className="scanner-state-box is-warn">
-              <p>{statusMessage}</p>
-              <button type="button" className="btn-secondary-arch btn-xs" onClick={handleTrySample}>
-                Load verified sample menu
-              </button>
+            <div className="scanner-state-box">
+              <p role="status">{statusMessage}</p>
+              <button type="button" className="btn-secondary-arch" onClick={handleTrySample}>Use a sample menu</button>
             </div>
           )}
 
           {scanState === 'ready' && visibleItems.length > 0 && (
-            <>
-              <div className="extracted-list" role="group" aria-label="Extracted menu items">
-                {visibleItems.map((item, idx) => {
-                  const selected = idx === selectedItemIdx
-                  return (
-                    <button
-                      key={`${activeCard.id}-${idx}`}
-                      type="button"
-                      aria-pressed={selected}
-                      className={`extracted-row ${selected ? 'is-selected' : ''}`}
-                      onClick={() => { setSelectedItemIdx(idx); setStatusMessage('') }}
-                    >
-                      <bdi>{item.name}</bdi>
-                      <span className="extracted-price">₹{item.price}</span>
-                    </button>
-                  )
-                })}
-              </div>
-
-              <div className="ordering-phrase-section">
-                <h4 className="scanner-col-title">{isOrder ? 'Your ordering phrase' :
-                  isFare ? 'Ask about the fare' : 'Ask about the price'}</h4>
-                <div className="ordering-phrase-box">
-                  <p className="ordering-phrase-spoken" lang={tag(targetLang) + '-Latn'}><em>{displayPhrase.spoken}</em></p>
-                  <p className="ordering-phrase-native" lang={tag(targetLang)}>{displayPhrase.native}</p>
-                  <p className="ordering-phrase-eng">{displayPhrase.english}</p>
-                </div>
-              </div>
-
-              {statusMessage && <p className="dock-notice" role="status">{statusMessage}</p>}
-
-              <div className="scanner-cta-row">
-                <button type="button" className="btn-secondary-arch" disabled={hearing} onClick={handleHearLive}>
-                  <span>{hearing ? 'Speaking…' : 'Hear live'}</span>
+            <div className="menu-card" role="group" aria-label={isFare ? 'Fares' : isOrder ? 'Menu' : 'Prices'}>
+              {visibleItems.map((item, idx) => (
+                <button key={`${activeCard.id}-${idx}`} type="button" aria-pressed={idx === selectedItemIdx}
+                  onClick={() => { setSelectedItemIdx(idx); setStatusMessage('') }}>
+                  <bdi>{scanned ? item.name : shortLabels.get(item.name) ?? item.name}</bdi>
+                  <span>₹{item.price}</span>
                 </button>
-                <button
-                  type="button"
-                  className="btn-primary-arch"
-                  onClick={startRound}
-                >
-                  {isOrder ? 'Start ordering round' : isFare ? 'Start fare round' : 'Start price round'}
-                </button>
-              </div>
-            </>
+              ))}
+            </div>
           )}
+        </div>
+
+        {scanState === 'ready' && visibleItems.length > 0 && (
+          <div className="scanner-line">
+            <div className="scanner-say">
+              <h3>{isOrder ? 'Say it like this' : isFare ? 'Ask about the fare' : 'Ask about the price'}</h3>
+              <label htmlFor="scannerTargetLang" className="visually-hidden">Practice language</label>
+              <select id="scannerTargetLang" value={targetLang} onChange={e => {
+                setTargetLang(e.target.value as LangCode)
+                setStatusMessage('')
+              }}>
+                {Object.entries(languages).map(([code, [name]]) => (
+                  <option key={code} value={code}>{name}</option>
+                ))}
+              </select>
+            </div>
+            <p className="ordering-phrase-spoken" lang={tag(targetLang) + '-Latn'}>{displayPhrase.spoken}</p>
+            <p lang={tag(targetLang)}>{displayPhrase.native}</p>
+            <p className="ordering-phrase-eng">{displayPhrase.english}</p>
+            {statusMessage && <p className="dock-notice" role="status">{statusMessage}</p>}
+            <div className="scanner-cta-row">
+              <button type="button" className="btn-primary-arch" onClick={startRound}>
+                {isOrder ? 'Practise this order' : isFare ? 'Practise this fare' : 'Practise this price'}
+              </button>
+              {isLive && <button type="button" className="btn-secondary-arch" disabled={hearing} onClick={handleHearLive}>
+                {hearing ? 'Speaking…' : 'Hear it'}
+              </button>}
+            </div>
+          </div>
+        )}
+
+        <div className="scanner-own">
+          <h3>Use your own menu</h3>
+          <p>Your photo or PDF goes to Sarvam to be read. A PDF can carry hidden details such as its author.</p>
+          <input ref={fileInputRef} id="menuFile" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" hidden onChange={handleFileChange} />
+          <input ref={camInputRef} type="file" accept="image/*" capture="environment" hidden onChange={handleFileChange} />
+          <div className="scanner-photo-actions">
+            <button type="button" className="btn-secondary-arch" onClick={() => fileInputRef.current?.click()}>Upload photo</button>
+            <button type="button" className="btn-secondary-arch" onClick={handleOpenCamera}>Use camera</button>
+          </div>
+          {!cameraActive && <button type="button" className="order-text-button" onClick={handleTrySample}>Show another sample</button>}
         </div>
       </div>}
     </dialog>
