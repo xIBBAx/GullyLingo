@@ -50,6 +50,7 @@ interface VoiceLabPanelProps {
   onChangeSubTab: (sub: LabSubTabId, panel?: LabPanelId) => void
   defaultScene: SceneId
   defaultLang: LangCode
+  onLanguageChange: (next: LangCode) => void
   hints: HintLangCode
   headerOverlay?: React.ReactNode
   isPlayingAudio: boolean
@@ -175,6 +176,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   onChangeSubTab,
   defaultScene,
   defaultLang,
+  onLanguageChange,
   hints,
   headerOverlay,
   isPlayingAudio,
@@ -264,6 +266,13 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     if (activeSubTab === 'report') {
       window.scrollTo(0, 0)
       if (initialSection.current !== 'report') document.querySelector<HTMLElement>('.report-title')?.focus({ preventScroll: true })
+    }
+    if (activeSubTab === 'turn' && initialSection.current !== 'turn') {
+      const title = document.getElementById('turnTitle')
+      title?.focus({ preventScroll: true })
+      if (title && title.getBoundingClientRect().bottom > innerHeight) {
+        title.scrollIntoView({ block: 'start', behavior: 'instant' })
+      }
     }
     setCustomBusy(false)
     setPlayback(null)
@@ -581,8 +590,10 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
             <div className="lab-shortcuts">
               <button type="button" className="text-tool" onClick={() => openReportSection('agent')}>Street practice</button>
               <button type="button" className="text-tool" id="openPause" onClick={() => onChangeSubTab('pause')}>Test your ear</button>
-              <button type="button" className="text-tool" id="viewReportBtn" onClick={() => openReportSection('report')}>View report</button>
+              <button type="button" className="text-tool" onClick={() => openReportSection('turn')}>When to reply</button>
               <button type="button" className="text-tool" onClick={() => openReportSection('prosody')}>Dubbing</button>
+              <button type="button" className="text-tool" onClick={() => openReportSection('diagnostics')}>Transcripts</button>
+              <button type="button" className="text-tool" id="viewReportBtn" onClick={() => openReportSection('report')}>View report</button>
             </div>
 
           <form id="customVoiceForm" className="lab-phrase-form" onSubmit={handleCompareVoices}>
@@ -750,7 +761,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
             {activeSubTab === 'prosody' && (
               <div className="lab-stack">
                 {panel === 'diagnostics'
-                  ? <DiagnosticsEvidence watch={watchAudioStop} stop={onStopAudio} />
+                  ? <DiagnosticsEvidence code={labLang} onLanguageChange={onLanguageChange} watch={watchAudioStop} stop={onStopAudio} />
                   : <DubComparison play={onPlayBlobUrl} />}
                 <div className="subnav-tabs lab-related" role="group" aria-label="More practice">
                   {toolLinks(true)}

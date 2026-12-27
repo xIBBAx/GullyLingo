@@ -61,6 +61,12 @@ Open the app from its home screen or the plain [Pocket shortcut](https://xibbax.
 
 An automated test ran the local Pages build in Chromium at 390 × 844 pixels and saved all ten packs. After an offline reload, the browser decoded all 120 expected WAVs and completed both sides of all 60 exchanges. The test used 4× playback to check the controls. The timings below come from the original audio samples.
 
+### Check the same order offline
+
+With Chennai saved, open **Voice Lab → Transcripts** and choose **Play order**. Listen for *Oru chinna tea kodunga*. Compare the Tamil order with the two recognizers’ shared transcript. The player uses the first customer recording already in the pack.
+
+Changing **Saved clip** or the language at the top changes both the exercise and its link. [Open this example with Tamil speech and Kannada hints](https://xibbax.github.io/GullyLingo/?scene=lab&panel=diagnostics&speak=ta&hints=kn). A reload keeps those settings. If you choose a language without a saved recording, the text comparison still works. Return to a saved language or reconnect and choose **Play order** again.
+
 ## From a speech finding to a working change
 
 The [44-clip study](LISTENING_STUDY.md) found long quiet edges on short synthetic questions. I checked for the same pattern in a separate set of 360 lesson clips from Sarvam’s latest TTS model. Each of the three scenes has three turns, ten languages and four recordings per turn. No new synthesis was needed.

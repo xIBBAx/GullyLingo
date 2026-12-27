@@ -950,7 +950,8 @@ export const App: React.FC = () => {
   )
 
   const streetPractice = topTab === 'lab' && labSubTab === 'agent'
-  const savedExercise = streetPractice || (topTab === 'lab' && (labSubTab === 'fare' || labSubTab === 'turn'))
+  const savedExercise = streetPractice || (topTab === 'lab' &&
+    (labSubTab === 'fare' || labSubTab === 'turn' || labPanel === 'diagnostics' || labPanel === 'dubbing'))
   const connectionText = isLiveApi ? (savedExercise ? 'Online' : 'Live') : apiModeLabel === 'checking' ? 'Checking'
     : apiModeLabel === 'paused' ? 'Paused' : 'Offline'
   const connectionHint = isLiveApi ? (savedExercise ? 'Online. Open Voice Lab.' : 'Live Sarvam connection. Open Voice Lab.')
@@ -964,6 +965,27 @@ export const App: React.FC = () => {
       if (apiModeLabel === 'paused') setNotice('')
       void checkConnection()
     }
+  }
+
+  // A transcript is the recorded opening order for the current language.
+  // Both language selectors must restore the same clip after an offline reload.
+  function applyLanguage(nextLang: LangCode, nextHints: HintLangCode) {
+    chosenLanguage.current = nextLang
+    if (nextHints !== hints) {
+      dockSaveVersion.current++
+      if (packSavingDock) setNotice('')
+    }
+    setLang(nextLang)
+    setHints(nextHints)
+    rememberHints(nextHints)
+    setLangDialogOpen(false)
+    if (nextLang !== lang) {
+      resetTurn()
+      setStep(0)
+      setSelectedOptIdx(0)
+      setFinished(false)
+    }
+    syncUrl(topTab === 'lab' && labSubTab !== 'prosody' ? labSubTab : topTab, nextLang, nextHints, undefined, labPanel)
   }
 
   const packOpen = topTab === 'pocket'
@@ -1249,6 +1271,7 @@ export const App: React.FC = () => {
               }}
               defaultScene={sceneId}
               defaultLang={lang}
+              onLanguageChange={next => applyLanguage(next, hints)}
               isPlayingAudio={isPlayingAudio}
               headerOverlay={
                 <div className="desktop-header-wrap">
@@ -1314,27 +1337,7 @@ export const App: React.FC = () => {
         practiceLang={lang}
         hintLang={hints}
         onClose={() => setLangDialogOpen(false)}
-        onApply={(nextLang, nextHints) => {
-          chosenLanguage.current = nextLang
-          const reset = nextLang !== lang
-          if (nextHints !== hints) {
-            dockSaveVersion.current++
-            if (packSavingDock) setNotice('')
-          }
-          setLang(nextLang)
-          setHints(nextHints)
-          rememberHints(nextHints)
-          setLangDialogOpen(false)
-          if (reset) {
-            resetTurn()
-            setStep(0)
-            setSelectedOptIdx(0)
-            setOutcome(null)
-            setFinished(false)
-            setAnimState('idle')
-          }
-          syncUrl(topTab === 'lab' && labSubTab !== 'prosody' ? labSubTab : topTab, nextLang, nextHints, undefined, labPanel)
-        }}
+        onApply={applyLanguage}
       />
 
       <HelpDialog

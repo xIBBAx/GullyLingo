@@ -48,6 +48,8 @@ I also tested a [cue that listens as the sentence plays](docs/TURN_STUDY.md). Ca
 
 The 105B coach understood the Saaras version as a tea order. Prism estimated first-try understanding at 32.4% for that transcript and 94.7% for the original Gujarati. These are model estimates for two texts. [See the saved comparison](BENCHMARK.md#3-when-the-gujarati-script-changed) or switch between ten recordings in **Transcripts**.
 
+To try this offline, [save a city in Pocket](docs/PRACTICE_TIMING.md#save-a-city-for-offline-practice) and open **Voice Lab → Transcripts**. A saved Chennai lesson opens the Tamil order. **Saved clip** changes the practice language and the link together. You can switch to **When to reply** in the same language.
+
 ## Short films
 
 All six films have chapter links, selectable captions and a transcript. The videos load when you choose to play them.

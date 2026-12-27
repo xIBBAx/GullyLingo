@@ -3,17 +3,31 @@ import { diagnosticOrder, recordings, referencePhrase, scriptLabel } from '../di
 import { readLessonClip } from './pocketOffline'
 import { revealDetails } from './revealDetails'
 import { useStudyPlayback, type StopWatch } from './useStudyPlayback'
+import type { LangCode } from '../types/gullylingo'
 import '../styles/diagnostics-evidence.css'
 
 const percent = (value: number) => (value * 100).toFixed(1) + '%'
 
-export function DiagnosticsEvidence({ watch, stop }: { watch: StopWatch; stop: () => void }) {
-  const [code, setCode] = useState('gu')
+interface Props {
+  code: LangCode
+  onLanguageChange: (next: LangCode) => void
+  watch: StopWatch
+  stop: () => void
+}
+
+export function DiagnosticsEvidence({ code, onLanguageChange, watch, stop }: Props) {
   const [picked, setPicked] = useState('')
   const result = useRef<HTMLDivElement>(null)
   const { row, tag, question, pair, clip, saarasTag, saarasReading, dictateReading, coachAccepted, transcriptPrism } = diagnosticOrder(code)
   const audio = useStudyPlayback<string>(watch, 'Audio unavailable. Compare the written lines or reconnect and try again.')
   const roman = tag + '-Latn'
+
+  // Keep the selector mounted for keyboard users. A change from either
+  // selector cancels the previous clip and clears only that order’s answer.
+  useLayoutEffect(() => {
+    audio.stop()
+    setPicked('')
+  }, [code, audio.stop])
 
   function listen() {
     if (audio.active) return audio.stop()
@@ -41,11 +55,7 @@ export function DiagnosticsEvidence({ watch, stop }: { watch: StopWatch; stop: (
       <h2 id="diagnosticsTitle" tabIndex={-1}>{question.title}</h2>
       <div className="practice-actions">
         <label>Saved clip
-          <select value={code} onChange={event => {
-            audio.stop()
-            setPicked('')
-            setCode(event.target.value)
-          }}>
+          <select value={code} onChange={event => onLanguageChange(event.currentTarget.value as LangCode)}>
             {recordings.map(({ id, language }) => <option key={id} value={id}>{language}</option>)}
           </select>
         </label>
