@@ -2,7 +2,9 @@
 
 Mohan quotes ₹10 twice. In the [first conversation](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) you change two teas to one. In the [second](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both) you ask for less sugar in both cups. A tea costs ₹10. Which bill would you question?
 
-**[Try the two-cup order](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both)** · **[Choose when to answer Ravi](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr)** · [Watch Check the Bill in 37 seconds](https://xibbax.github.io/GullyLingo/watch/bill/)
+**[Watch the 1:54 demo](https://xibbax.github.io/GullyLingo/watch/listen/)** · **[Try the two-cup order](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both)** · **[Choose when to answer Ravi](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr)**
+
+Choose **Pause for two questions** in the demo to work out both prices before the answers appear. The scripted walkthrough has captions in English, Hindi and Marathi, plus a [transcript](https://xibbax.github.io/GullyLingo/watch/listen/#transcript-text). For just the tea orders, [watch Check the Bill in 37 seconds](https://xibbax.github.io/GullyLingo/watch/bill/).
 
 [![Mohan pours chai in Mumbai. एक ही कर दीजिए। Make that one. Try the Hindi exercise.](public/share.png)](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi)
 

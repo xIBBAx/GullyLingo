@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => ({
     rolldownOptions: {
       input: ['index.html', 'first-look/index.html', 'mohan/index.html', 'watch/index.html',
         'watch/pune/index.html', 'watch/order/index.html', 'watch/bill/index.html', 'watch/fare/index.html',
-        'watch/turn/index.html', 'watch/aapo/index.html', 'watch/reply/index.html']
+        'watch/turn/index.html', 'watch/aapo/index.html', 'watch/reply/index.html', 'watch/listen/index.html']
     },
     manifest: mode === 'pages' ? 'app-manifest.json' : false,
     sourcemap: false

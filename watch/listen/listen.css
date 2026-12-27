@@ -1,0 +1,55 @@
+@import '../watch.css';
+
+[hidden] { display: none !important; }
+h1 { text-wrap: balance; }
+#transcript-text { scroll-margin-top: 7rem; }
+#synopsis, #question { display: grid; justify-items: start; gap: 1rem; }
+#synopsis p { max-width: 38ch; }
+.interrupt {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  min-height: 48px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.interrupt input {
+  accent-color: var(--forest);
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  margin: 0;
+  flex: none;
+}
+#question h2 { font: 700 var(--lead)/1.4 'Atkinson Hyperlegible Next', sans-serif; letter-spacing: 0; }
+#question #choices, .actions { display: flex; flex-flow: row wrap; align-items: center; gap: .8rem; }
+#question button { min-height: 48px; font-weight: 700; }
+#choices button { border: 1px solid var(--forest); padding: .5rem 1rem; text-decoration: none; }
+#choices [aria-pressed="true"] { background: var(--forest); color: var(--paper); }
+#choices button:hover { text-decoration: underline; }
+#reason:empty { display: none; }
+#replay { padding: .45rem; }
+.chapters h3 { font-size: var(--lead); }
+.chapters button { display: block; padding-block: .5rem; min-height: 48px; }
+.chapters section { display: grid; align-content: start; justify-items: start; gap: .4rem; }
+.chapters p { margin: 0; }
+.chapters .lesson { display: inline-block; font-weight: 700; padding-block: .55rem; }
+.credits { margin-block: 2.5rem; }
+.credits h2 { margin-bottom: .75rem; }
+.credits p, details p { overflow-wrap: anywhere; }
+@media (min-width: 63.001rem) {
+  .screening { grid-template-columns: minmax(0, 2.05fr) minmax(19rem, 1fr); }
+  .intro { gap: .8rem; }
+}
+@media (max-width: 63rem) {
+  .intro { grid-template-columns: 1fr; }
+  .intro .primary { grid-area: auto; justify-self: start; margin: 0; }
+  .chapters { grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
+}
+@media (max-width: 45rem) {
+  .intro { gap: .65rem; }
+  .chapter-block { margin-top: 2rem; }
+  .chapters { grid-template-columns: minmax(0, 1fr); }
+  #choices button { padding-inline: .75rem; }
+  .chapters section { gap: .15rem; }
+  #question { gap: .7rem; margin-block: .25rem; scroll-margin-block: 1rem; }
+}

@@ -105,4 +105,16 @@
       <video:publication_date>2026-12-27</video:publication_date>
     </video:video>
   </url>
+  <url>
+    <loc>https://xibbax.github.io/GullyLingo/watch/listen/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://xibbax.github.io/GullyLingo/practice/listen.jpg</video:thumbnail_loc>
+      <video:title>What did you hear? · GullyLingo</video:title>
+      <video:description>Check a chai bill in Hindi and an auto fare in Marathi. Pause for two questions, then try the replies yourself.</video:description>
+      <video:content_loc>https://xibbax.github.io/GullyLingo/practice/listen.mp4</video:content_loc>
+      <video:duration>114</video:duration>
+      <video:publication_date>2026-12-27</video:publication_date>
+    </video:video>
+  </url>
 </urlset>
