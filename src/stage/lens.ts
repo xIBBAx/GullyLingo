@@ -1,0 +1,642 @@
+import { coverWindow, ease } from './lens-scenes.js'
+import { voiceLevel } from '../voice-level.js'
+import { openDoor } from './lens-door.js'
+
+/**
+ * The lens turns each painting into a place. It reads the depth of the picture
+ * and draws it through a moving camera, so near things pass in front of far
+ * things. Focus moves to whoever has the turn, a lamp follows the pointer, and
+ * the light on a face swells with the voice.
+ *
+ * It draws over the ordinary video. If anything here fails, the video is simply
+ * still there. One lens serves every page, so it can walk from one painting into
+ * the next.
+ */
+const VERTEX = `#version 300 es
+in vec2 at; out vec2 v;
+void main() { v = vec2(at.x * .5 + .5, .5 - at.y * .5); gl_Position = vec4(at, 0., 1.); }`
+
+const FRAGMENT = `#version 300 es
+precision highp float;
+uniform sampler2D uPicture, uReaction, uDepth, uBefore, uBeforeDepth;
+uniform vec4 uCover, uBeforeCover;
+uniform vec2 uCamera, uView;
+uniform float uMix, uFocus, uAperture, uZoom, uTime, uWalk, uTexels, uDark;
+uniform vec3 uLamp, uFace;
+in vec2 v; out vec4 o;
+
+float depth(vec2 p) { return texture(uDepth, p).r; }
+vec3 picture(vec2 p, float lod) {
+  vec3 a = textureLod(uPicture, p, lod).rgb;
+  return uMix > .002 ? mix(a, textureLod(uReaction, p, lod).rgb, uMix) : a;
+}
+float noise(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+
+// Walk a ray from the near side until it meets the painting's surface.
+vec2 march(vec2 p, vec2 shift, out float d) {
+  const int STEPS = 24;
+  float dz = 1. / float(STEPS), z = 1.;
+  vec2 q = p;
+  for (int i = 0; i < STEPS; i++) { q = p + shift * (z - uFocus); d = depth(q); if (d >= z) break; z -= dz; }
+  float a = max(z, 0.), b = z + dz;
+  for (int i = 0; i < 4; i++) { float m = .5 * (a + b); q = p + shift * (m - uFocus); if (depth(q) >= m) a = m; else b = m; }
+  q = p + shift * (a - uFocus); d = depth(q); return q;
+}
+
+vec3 focused(vec2 p, float d, float turn) {
+  float blur = max(0., abs(d - uFocus) - .05) * uAperture;
+  if (blur < .6) return picture(p, 0.);
+  vec2 px = uCover.zw / uView;
+  float lod = max(0., log2(blur * uTexels * .5));
+  vec3 sum = picture(p, lod); float all = 1.;
+  float a = turn * 6.2831853;
+  for (int i = 0; i < 12; i++) {
+    a += 2.39996323;
+    float r = sqrt((float(i) + .6) / 12.);
+    vec2 q = p + vec2(cos(a), sin(a)) * r * blur * px;
+    float e = depth(q);
+    // Something sharp in front must not smear into the soft part behind it.
+    float w = e > d + .06 ? smoothstep(0., 1., max(0., abs(e - uFocus) - .05) * uAperture / blur) : 1.;
+    vec3 t = picture(q, lod);
+    // Bright spots stay bright when they go soft, as they do in a real lens.
+    w *= 1. + 1.6 * smoothstep(.72, 1., t.g);
+    sum += t * w; all += w;
+  }
+  return sum / all;
+}
+
+float near(vec2 s, float d, vec3 light, float reach, out vec3 to) {
+  to = vec3((light.xy - s) * vec2(uView.x / uView.y, 1.), .2 + .34 * (1. - d));
+  return 1. / (1. + reach * dot(to, to));
+}
+
+vec3 look(vec2 at, float grain, out vec2 p, out float d) {
+  vec2 s = (at - .5) / uZoom + .5;
+  p = march(uCover.xy + s * uCover.zw, uCamera * uCover.zw, d);
+  return focused(p, d, grain);
+}
+
+void main() {
+  float grain = noise(gl_FragCoord.xy + fract(uTime) * 61.);
+  float d; vec2 p;
+  vec3 c = look(v, grain, p, d);
+  // Where something near meets something far, look four times and blend, or the
+  // outline of a sleeve would break into steps as the camera moves.
+  vec2 dx = dFdx(v), dy = dFdy(v);
+  if (fwidth(d) > .018) {
+    vec2 q; float e;
+    c += look(v + dx * .38 + dy * .14, grain, q, e);
+    c += look(v - dx * .14 + dy * .38, grain, q, e);
+    c += look(v - dx * .38 - dy * .14, grain, q, e);
+    c += look(v + dx * .14 - dy * .38, grain, q, e);
+    c *= .2;
+  }
+
+  vec2 e = vec2(2.6 / 1280., 2.6 / 720.);
+  vec2 g = vec2(depth(p + vec2(e.x, 0.)) - depth(p - vec2(e.x, 0.)), depth(p + vec2(0., e.y)) - depth(p - vec2(0., e.y)));
+  // The brushwork itself catches the light too.
+  float l = dot(picture(p, 1.), vec3(.333));
+  g += .17 * vec2(dot(picture(p + vec2(e.x, 0.), 1.), vec3(.333)) - l, dot(picture(p + vec2(0., e.y), 1.), vec3(.333)) - l);
+  vec3 n = normalize(vec3(-g * 8., 1.));
+  vec3 to;
+  // The pointer is a lantern. The street around it falls back a little.
+  float pool = near(v, d, uLamp, 8., to);
+  float lit = max(dot(n, normalize(to)), 0.);
+  c *= mix(1., .74 + .5 * pool, uLamp.z);
+  c += c * (1.2 - c) * uLamp.z * pool * 1.9 * lit;
+  // A voice lights the face it comes from.
+  pool = near(v, d, uFace, 6., to);
+  lit = max(dot(n, normalize(to)), 0.);
+  c *= mix(1., .8 + .4 * pool, min(1., uFace.z));
+  c += c * (1.15 - c) * uFace.z * pool * 1.7 * lit;
+  // Dusk. The far end of the street goes first.
+  c *= 1. - uDark * (.62 + .3 * (1. - d));
+
+  if (uWalk < 1.) {
+    // Walk through the old painting. What is near goes past first.
+    float t = uWalk;
+    float was = texture(uBeforeDepth, uBeforeCover.xy + v * uBeforeCover.zw).r;
+    vec2 centre = vec2(.5, .54);
+    vec2 q = centre + (v - centre) / (1. + t * t * (.3 + 3.4 * was));
+    float soft = 1. + 34. * t * t * was;
+    vec3 old = vec3(0.); float turn = grain * 6.2831853;
+    for (int i = 0; i < 8; i++) { turn += .78539816; old += texture(uBefore, vec2(q.x, 1. - q.y) + vec2(cos(turn), sin(turn)) * soft / uView).rgb; }
+    old /= 8.;
+    // The new one arrives from its far end, and what is near you comes last.
+    float order = .1 + .5 * d + .14 * was + (grain - .5) * .05;
+    float come = smoothstep(order, order + .28, t);
+    c = mix(old, c, come) + come * (1. - come) * .26;
+  }
+  o = vec4(c + (grain - .5) * .016, 1.);
+}`
+
+const DUST_VERTEX = `#version 300 es
+in vec4 seed;
+uniform vec2 uCamera, uView; uniform float uTime, uFocus, uZoom, uPixel;
+out float vZ; out vec2 vAt; out float vGlow;
+void main() {
+  float z = .08 + .9 * seed.z;
+  vec2 drift = vec2(sin(uTime * .11 + seed.w * 6.28) * .03 + uTime * .0035 * (seed.w - .35), -uTime * .0045 * (.4 + seed.w) + cos(uTime * .17 + seed.x * 9.) * .012);
+  vec2 at = fract(seed.xy + drift) * 1.12 - .06;
+  vAt = at; at -= uCamera * 1.1 * (z - uFocus); at = (at - .5) * uZoom + .5;
+  float off = abs(z - uFocus);
+  gl_PointSize = uPixel * (1.6 + 2.4 * z + 13. * off * off) * uView.y / 760.;
+  vGlow = (.55 + .45 * sin(uTime * (.4 + seed.w) + seed.x * 20.)) / (1. + 9. * off);
+  vZ = z; gl_Position = vec4(at.x * 2. - 1., 1. - at.y * 2., 0., 1.);
+}`
+
+const DUST_FRAGMENT = `#version 300 es
+precision mediump float;
+uniform sampler2D uDepth, uPicture; uniform vec4 uCover; uniform vec2 uView; uniform float uStrength, uPixel;
+in float vZ; in vec2 vAt; in float vGlow; out vec4 o;
+void main() {
+  vec2 p = uCover.xy + vAt * uCover.zw;
+  // A speck behind the counter is hidden by the counter.
+  if (texture(uDepth, p).r > vZ + .02) discard;
+  float r = length(gl_PointCoord - .5) * 2.;
+  float dark = 1. - textureLod(uPicture, p, 5.).r;
+  float a = smoothstep(1., .1, r) * vGlow * uStrength * (.25 + dark);
+  o = vec4(vec3(a), a);
+}`
+
+type Source = HTMLVideoElement | HTMLImageElement
+export interface LensView {
+  /** Changes whenever the painting changes. */
+  key: string
+  still: HTMLImageElement
+  depth: string
+  /** How the page crops the picture, or null to frame the person in it. */
+  position: readonly number[] | null
+  face: readonly number[]
+  near: readonly number[]
+}
+
+/** One painting on the lens: its picture, its depth and what is in focus. */
+interface Plate {
+  view: LensView
+  video: HTMLVideoElement | null
+  reaction: HTMLVideoElement | null
+  picture: WebGLTexture
+  react: WebGLTexture
+  depth: WebGLTexture
+  hasDepth: boolean
+  source: Source | null
+  stamp: { picture: string; react: string }
+  mix: number
+  focus: number
+  cover: number[]
+  used: number
+}
+
+const size = (source: Source) => source instanceof HTMLVideoElement
+  ? { width: source.videoWidth, height: source.videoHeight } : { width: source.naturalWidth, height: source.naturalHeight }
+const ready = (source: Source | null): source is Source => Boolean(source) && size(source!).width > 0
+  && (source instanceof HTMLVideoElement ? source.readyState >= 2 : (source as HTMLImageElement).complete)
+
+const depths = new Map<string, Promise<HTMLImageElement>>()
+/** Fetch a depth map early, for a painting somebody is about to walk to. */
+export function loadDepth(url: string) {
+  let image = depths.get(url)
+  if (!image) {
+    image = new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image()
+      img.onload = () => resolve(img)
+      img.onerror = () => { depths.delete(url); reject(Error('No depth for this painting')) }
+      img.src = url
+    })
+    depths.set(url, image)
+  }
+  return image
+}
+const WALK = 1250
+
+export class Lens {
+  readonly canvas = document.createElement('canvas')
+  private gl: WebGL2RenderingContext
+  private main: WebGLProgram
+  private dust: WebGLProgram
+  private uniforms = new Map<string, WebGLUniformLocation | null>()
+  private quad: WebGLVertexArrayObject
+  private specks: WebGLVertexArrayObject
+  private behind: { texture: WebGLTexture; buffer: WebGLFramebuffer; width: number; height: number }
+  private host: HTMLElement | null = null
+  private plates = new Map<string, Plate>()
+  private now: Plate | null = null
+  private before: Plate | null = null
+  private walk = 1
+  private walkFrom = 0
+  private scrubbing = false
+  private walkAim = 1
+  private ticket = 0
+  private frame = 0
+  private last = 0
+  private time = Math.random() * 40
+  private settled = 0
+  private camera = [0, 0]
+  private aim = [0, 0]
+  private focusOn: 'face' | 'near' = 'face'
+  private aperture = 0
+  private lamp = [.5, .4, 0]
+  private lampAim = [.5, .4]
+  private lampOn = 0
+  private voice = 0
+  private dark = 0
+  private darkAim = 0
+  private running = false
+  private visible = true
+  private scale = 1
+  private slow = 0
+  private count = 0
+  private watcher: IntersectionObserver
+  private resizer: ResizeObserver
+  /** Called when this device cannot keep up, so the page can go back to the video. */
+  onTooHeavy = () => {}
+
+  constructor() {
+    const gl = this.canvas.getContext('webgl2', {
+      alpha: false, antialias: false, depth: false, stencil: false,
+      powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !location.search.includes('renderer=lens')
+    })
+    if (!gl) throw Error('No fast WebGL2 on this device')
+    this.gl = gl
+    this.canvas.className = 'stage-lens'
+    this.canvas.setAttribute('aria-hidden', 'true')
+    this.main = this.program(VERTEX, FRAGMENT, 'at')
+    this.dust = this.program(DUST_VERTEX, DUST_FRAGMENT, 'seed')
+    this.quad = this.buffer(new Float32Array([-1, -1, 3, -1, -1, 3]), 2)
+    const seeds = new Float32Array(130 * 4)
+    // A fixed scatter. The same specks drift through every painting.
+    for (let i = 0, n = .5; i < seeds.length; i++) { n = (n * 16807.13 + .3719) % 1; seeds[i] = n }
+    this.specks = this.buffer(seeds, 4)
+    this.behind = { texture: this.texture(false), buffer: gl.createFramebuffer()!, width: 0, height: 0 }
+    this.watcher = new IntersectionObserver(entries => { this.visible = entries.at(-1)!.isIntersecting; this.wake() })
+    this.resizer = new ResizeObserver(() => { this.fit(); if (!this.running) this.draw(0) })
+    this.canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); this.release(); this.onTooHeavy() })
+    document.addEventListener('visibilitychange', () => this.wake())
+    window.addEventListener('pointermove', event => {
+      if (event.pointerType === 'touch') return
+      const box = this.canvas.getBoundingClientRect()
+      this.look(event.clientX / innerWidth * 2 - 1, event.clientY / innerHeight * 2 - 1)
+      const x = (event.clientX - box.left) / box.width
+      const y = (event.clientY - box.top) / box.height
+      // Over a sheet of paper the lantern is put down.
+      const onStreet = event.target instanceof Element && Boolean(event.target.closest('.cinema-stage, .desktop-header-wrap')) && !event.target.closest('button, a')
+      this.lampOn = onStreet && x > 0 && x < 1 && y > 0 && y < 1 ? 1 : 0
+      if (this.lampOn) { if (this.lamp[2] < .02) { this.lamp[0] = x; this.lamp[1] = y } this.lampAim = [x, y] }
+    }, { passive: true })
+    document.documentElement.addEventListener('pointerleave', () => { this.lampOn = 0; this.look(0, 0) })
+    window.addEventListener('deviceorientation', event => {
+      if (typeof event.gamma !== 'number' || typeof event.beta !== 'number') return
+      this.look(Math.max(-1, Math.min(1, event.gamma / 24)), Math.max(-1, Math.min(1, (event.beta - 48) / 26)))
+    }, { passive: true })
+  }
+
+  look(x: number, y: number) { this.aim = [x, y] }
+  focusTo(on: 'face' | 'near') { this.focusOn = on }
+  /** 0 is day, 1 is as dark as the street gets. */
+  dim(to: number) { this.darkAim = to; if (!this.running) this.dark = to }
+  get showing() { return this.now?.view.key ?? '' }
+
+  /** The stage that wants the lens, and the full-screen street behind the page. */
+  private home: HTMLElement | null = null
+  private street: HTMLElement | null = null
+  private outside = false
+  /** While a visitor is walking, the lesson may not pull the street back. */
+  walking = false
+
+  attach(host: HTMLElement) { this.home = host; this.choose() }
+  /** Offer the street behind the page. On a wide screen the lens lives there. */
+  offer(street: HTMLElement | null) { this.street = street; if (!street) this.walking = false; this.choose() }
+  /** On a phone the lens follows the visitor out of the lesson and back. */
+  goOutside(out: boolean) { if (this.outside !== out) { this.outside = out; this.choose() } }
+
+  private choose() {
+    const street = this.street?.isConnected ? this.street : null
+    const next = street && (street.clientWidth > 820 || this.outside || !this.home) ? street : this.home
+    // The lesson's own picture steps aside when the street behind it is alive.
+    document.documentElement.toggleAttribute('data-street', Boolean(next && next === street))
+    if (next) this.enter(next)
+  }
+
+  /** Put the lens into a stage. It keeps its last picture until the next one is ready. */
+  private enter(host: HTMLElement) {
+    if (this.host === host) return
+    this.host = host
+    host.append(this.canvas)
+    this.watcher.disconnect(); this.watcher.observe(host)
+    this.resizer.disconnect(); this.resizer.observe(host)
+    this.fit()
+  }
+
+  /** Leave a stage, but remember what was on it. */
+  release(host?: HTMLElement) {
+    if (host && host === this.home) this.home = null
+    else if (host) return
+    if (host && this.street?.isConnected && this.walking) return
+    this.host = null
+    document.documentElement.removeAttribute('data-street')
+    this.pause()
+    this.watcher.disconnect(); this.resizer.disconnect()
+    this.canvas.remove()
+    this.leftAt = performance.now()
+  }
+  private leftAt = 0
+
+  /** Have a painting ready before it is needed. */
+  async prepare(view: LensView, video: HTMLVideoElement | null = null, reaction: HTMLVideoElement | null = null) {
+    let plate = this.plates.get(view.key)
+    if (!plate) {
+      plate = {
+        view, video, reaction, picture: this.texture(true), react: this.texture(true), depth: this.texture(false), hasDepth: false,
+        source: null, stamp: { picture: '', react: '' }, mix: 0, focus: view.face[2], cover: [0, 0, 1, 1], used: performance.now()
+      }
+      this.plates.set(view.key, plate)
+      this.forget()
+    }
+    plate.view = view
+    plate.used = performance.now()
+    if (video && plate.video !== video) { plate.video = video; plate.stamp.picture = '' }
+    if (plate.reaction !== reaction) { plate.reaction = reaction; if (reaction) plate.stamp.react = '' }
+    const [depth] = await Promise.all([loadDepth(view.depth), view.still.decode().catch(() => {})])
+    if (!plate.hasDepth) { this.upload(plate.depth, depth, true); plate.hasDepth = true }
+    return plate
+  }
+
+  /** Show a painting. If another one is on the glass, walk from it to this one. */
+  async show(view: LensView, video: HTMLVideoElement | null, reaction: HTMLVideoElement | null) {
+    const ticket = ++this.ticket
+    let plate: Plate
+    try { plate = await this.prepare(view, video, reaction) } catch { if (ticket === this.ticket) this.release(); return }
+    if (ticket !== this.ticket || !this.host || this.walking) return
+    this.scrubbing = false
+    if (this.now !== plate) {
+      const recent = this.now?.source && performance.now() - Math.max(this.leftAt, this.last) < 4000
+      this.before = recent ? this.now : null
+      this.walk = this.before ? 0 : 1
+      this.walkFrom = performance.now()
+      if (!this.before) { this.settled = 0; this.aperture = 0; this.camera = [0, 0] }
+      this.now = plate
+    } else if (this.before && this.walk < 1) { this.walk = 1 }
+    this.fit()
+    this.start()
+  }
+
+  /** Stand somewhere between two paintings. The page's scroll position decides where. */
+  place(from: string, to: string, at: number) {
+    const a = this.plates.get(from), b = this.plates.get(to)
+    if (!a?.hasDepth || !b?.hasDepth || !this.host || !(a.source || this.feed(a)) || !(b.source || this.feed(b))) return false
+    this.ticket++
+    this.scrubbing = true
+    const changed = this.now !== b || this.before !== a
+    // Going on, start at the beginning of the next stretch. Going back, at its end.
+    if (changed) this.walk = from === to ? 1 : this.now === a ? 0 : this.now === b ? this.walk : at
+    if (this.before && this.now !== a && this.before === b) this.walk = 1
+    this.before = a; this.now = b
+    this.walkAim = from === to ? 1 : at
+    a.used = b.used = performance.now()
+    if (changed) this.fit()
+    if (!this.running) this.start()
+    return true
+  }
+
+  pause() { this.running = false; cancelAnimationFrame(this.frame) }
+  start() { this.running = true; this.slow = this.count = 0; this.wake() }
+
+  private wake() {
+    cancelAnimationFrame(this.frame)
+    this.last = 0
+    if (this.running && this.visible && !document.hidden && this.host) this.frame = requestAnimationFrame(this.tick)
+  }
+
+  private tick = (now: number) => {
+    const dt = this.last ? Math.min(.1, (now - this.last) / 1000) : 1 / 60
+    this.last = now
+    this.pace(dt)
+    if (!this.running) return
+    this.draw(dt)
+    this.frame = requestAnimationFrame(this.tick)
+  }
+
+  // Smooth motion matters more than a fine grid. Drop the resolution first and
+  // hand the stage back to the video if that is not enough.
+  private pace(dt: number) {
+    if (dt > 1 / 38) this.slow++; else this.slow = Math.max(0, this.slow - .5)
+    if (++this.count < 50 || this.slow < 34) return
+    this.slow = this.count = 0
+    if (this.scale > .55) { this.scale -= .22; this.fit() } else { this.release(); this.onTooHeavy() }
+  }
+
+  // A handful of paintings stay on the card. The one seen longest ago goes first.
+  private forget() {
+    while (this.plates.size > 6) {
+      const old = [...this.plates.values()].filter(p => p !== this.now && p !== this.before).sort((a, b) => a.used - b.used)[0]
+      if (!old) return
+      for (const texture of [old.picture, old.react, old.depth]) this.gl.deleteTexture(texture)
+      this.plates.delete(old.view.key)
+    }
+  }
+
+  private fit() {
+    if (!this.host) return
+    const { clientWidth: w, clientHeight: h } = this.host
+    if (!w || !h) return
+    const wide = w / h > 1.2
+    const dense = Math.min(devicePixelRatio || 1, 2) * this.scale
+    const k = Math.min(dense, 2560 / w, 1600 / h)
+    const W = Math.round(w * k), H = Math.round(h * k)
+    if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H }
+    for (const plate of [this.now, this.before]) if (plate?.source) plate.cover = coverWindow({ width: w, height: h }, size(plate.source), this.host === this.home ? plate.view.position : wide ? plate.view.position : null, plate.view.face)
+  }
+
+  private draw(dt: number) {
+    const { gl, now, host } = this
+    if (!now || !host || gl.isContextLost() || !this.feed(now)) return
+    const wide = host.clientWidth, high = host.clientHeight
+    if (!wide || !high) return
+    this.time += dt
+    if (!this.scrubbing && this.walk < 1) {
+      const t = Math.min(1, (performance.now() - this.walkFrom) / WALK)
+      this.walk = t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2
+    }
+    if (this.scrubbing) this.walk = Math.abs(this.walkAim - this.walk) < .0008 ? this.walkAim : ease(this.walk, this.walkAim, 9, dt)
+    const walking = this.walk < 1 && this.before && this.before !== now && (this.feed(this.before) || this.before.source)
+    this.settled = Math.min(1, this.settled + dt * .9)
+    const sway = [Math.sin(this.time * .23) * .34 + Math.sin(this.time * .11 + 1) * .2, Math.cos(this.time * .19) * .3]
+    this.camera[0] = ease(this.camera[0], this.aim[0] + sway[0], 3.2, dt)
+    this.camera[1] = ease(this.camera[1], this.aim[1] * .75 + sway[1], 3.2, dt)
+    const level = voiceLevel()
+    this.voice = ease(this.voice, level, level > this.voice ? 24 : 6, dt)
+    this.dark = ease(this.dark, this.darkAim, 3.4, dt)
+    this.aperture = ease(this.aperture, (this.focusOn === 'near' ? 24 : level > .02 ? 24 : 17) * high / 760, 1.4, dt)
+    this.lamp[0] = ease(this.lamp[0], this.lampAim[0], 7, dt)
+    this.lamp[1] = ease(this.lamp[1], this.lampAim[1], 7, dt)
+    this.lamp[2] = ease(this.lamp[2], this.lampOn, 3.4, dt)
+    for (const plate of walking ? [now, this.before!] : [now]) {
+      plate.mix = ease(plate.mix, ready(plate.reaction) ? 1 : 0, 9, dt)
+      plate.focus = ease(plate.focus, this.focusOn === 'near' ? plate.view.near[2] : plate.view.face[2], 3, dt)
+    }
+    if (walking) {
+      this.target()
+      this.paint(this.before!, wide, high, 1)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    }
+    this.paint(now, wide, high, walking ? this.walk : 1)
+    this.scatter(now, wide, high, walking ? Math.abs(this.walk * 2 - 1) : 1)
+  }
+
+  private paint(plate: Plate, wide: number, high: number, walk: number) {
+    const { gl } = this
+    // The camera only moves once the picture has settled into place.
+    const s = this.settled * this.settled * (3 - 2 * this.settled)
+    const [x, y, w, h] = plate.cover
+    const spot = this.focusOn === 'near' ? plate.view.near : plate.view.face
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height)
+    gl.disable(gl.BLEND)
+    gl.useProgram(this.main)
+    gl.bindVertexArray(this.quad)
+    const before = this.before ?? plate
+    ;([['uPicture', plate.picture], ['uReaction', plate.react], ['uDepth', plate.depth],
+      ['uBefore', walk < 1 ? this.behind.texture : plate.picture], ['uBeforeDepth', before.depth]] as const).forEach(([name, texture], i) => {
+      gl.activeTexture(gl.TEXTURE0 + i)
+      gl.bindTexture(gl.TEXTURE_2D, texture)
+      gl.uniform1i(this.where(this.main, name), i)
+    })
+    gl.activeTexture(gl.TEXTURE0)
+    const set = (name: string, ...n: number[]) => this.set(this.main, name, n)
+    set('uCover', x, y, w, h)
+    set('uBeforeCover', ...before.cover)
+    set('uCamera', this.camera[0] * .036 * s, this.camera[1] * .024 * s)
+    set('uView', wide, high)
+    set('uMix', plate.mix)
+    set('uFocus', plate.focus)
+    set('uAperture', this.aperture * s)
+    // A new street starts a step further away and walks up to you.
+    set('uZoom', 1 + .075 * s - .06 * (1 - walk) * s)
+    set('uTime', this.time)
+    set('uWalk', walk)
+    set('uTexels', w * size(plate.source!).width / wide)
+    set('uDark', this.dark)
+    set('uLamp', this.lamp[0], this.lamp[1], this.lamp[2] * s)
+    set('uFace', (spot[0] - x) / w, (spot[1] - y) / h, this.voice)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.bindVertexArray(null)
+  }
+
+  private scatter(plate: Plate, wide: number, high: number, strength: number) {
+    const { gl } = this
+    const s = this.settled * this.settled
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.ONE, gl.ONE)
+    gl.useProgram(this.dust)
+    gl.bindVertexArray(this.specks)
+    ;([['uPicture', plate.picture], ['uDepth', plate.depth]] as const).forEach(([name, texture], i) => {
+      gl.activeTexture(gl.TEXTURE0 + i)
+      gl.bindTexture(gl.TEXTURE_2D, texture)
+      gl.uniform1i(this.where(this.dust, name), i)
+    })
+    gl.activeTexture(gl.TEXTURE0)
+    const set = (name: string, ...n: number[]) => this.set(this.dust, name, n)
+    set('uCover', ...plate.cover)
+    set('uCamera', this.camera[0] * .036 * s, this.camera[1] * .024 * s)
+    set('uView', wide, high)
+    set('uTime', this.time); set('uFocus', plate.focus); set('uZoom', 1 + .075 * s)
+    set('uPixel', this.canvas.width / wide)
+    set('uStrength', .5 * s * strength * (1 - .7 * this.dark))
+    gl.drawArrays(gl.POINTS, 0, 130)
+    gl.bindVertexArray(null)
+  }
+
+  // Send a video frame to the graphics card only when there is a new one.
+  private feed(plate: Plate) {
+    const source = ready(plate.video) ? plate.video : ready(plate.view.still) ? plate.view.still : null
+    if (!source) return false
+    if (source !== plate.source) { plate.source = source; plate.stamp.picture = ''; this.fit() }
+    const stamp = (from: Source) => from instanceof HTMLVideoElement ? from.src + from.currentTime : from.currentSrc
+    if (plate.stamp.picture !== stamp(source)) { plate.stamp.picture = stamp(source); this.upload(plate.picture, source) }
+    if (ready(plate.reaction) && plate.stamp.react !== stamp(plate.reaction)) {
+      plate.stamp.react = stamp(plate.reaction)
+      this.upload(plate.react, plate.reaction)
+    }
+    return true
+  }
+
+  private upload(texture: WebGLTexture, source: Source, depth = false) {
+    const { gl } = this
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    if (depth) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, source)
+    else { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source); gl.generateMipmap(gl.TEXTURE_2D) }
+  }
+
+  // The painting being left is drawn off screen first, still alive.
+  private target() {
+    const { gl, behind, canvas } = this
+    if (behind.width !== canvas.width || behind.height !== canvas.height) {
+      behind.width = canvas.width; behind.height = canvas.height
+      gl.bindTexture(gl.TEXTURE_2D, behind.texture)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, canvas.width, canvas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, behind.buffer)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, behind.texture, 0)
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, behind.buffer)
+  }
+
+  private where(program: WebGLProgram, name: string) {
+    const key = (program === this.main ? 'm' : 'd') + name
+    if (!this.uniforms.has(key)) this.uniforms.set(key, this.gl.getUniformLocation(program, name))
+    return this.uniforms.get(key)!
+  }
+  private set(program: WebGLProgram, name: string, n: number[]) {
+    const at = this.where(program, name)
+    if (n.length === 1) this.gl.uniform1f(at, n[0])
+    else if (n.length === 2) this.gl.uniform2f(at, n[0], n[1])
+    else if (n.length === 3) this.gl.uniform3f(at, n[0], n[1], n[2])
+    else this.gl.uniform4f(at, n[0], n[1], n[2], n[3])
+  }
+  private program(vertex: string, fragment: string, input: string) {
+    const { gl } = this
+    const program = gl.createProgram()!
+    for (const [type, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
+      const shader = gl.createShader(type)!
+      gl.shaderSource(shader, text); gl.compileShader(shader)
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error('Lens: ' + gl.getShaderInfoLog(shader))
+      gl.attachShader(program, shader)
+    }
+    gl.bindAttribLocation(program, 0, input)
+    gl.linkProgram(program)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error('Lens: ' + gl.getProgramInfoLog(program))
+    return program
+  }
+  private buffer(data: Float32Array, width: number) {
+    const { gl } = this
+    const array = gl.createVertexArray()!
+    gl.bindVertexArray(array)
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(0, width, gl.FLOAT, false, 0, 0)
+    gl.bindVertexArray(null)
+    return array
+  }
+  private texture(mips: boolean) {
+    const { gl } = this
+    const texture = gl.createTexture()!
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([12, 14, 16]))
+    if (mips) gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT)
+    return texture
+  }
+}
+
+let shared: Lens | null | undefined
+/** The one lens, or null where the device has no fast graphics. */
+export function getLens(): Lens | null {
+  if (shared === undefined) {
+    try { shared = new Lens() } catch { shared = null }
+    if (shared) openDoor(shared)
+  }
+  return shared
+}

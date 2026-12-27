@@ -1,3 +1,4 @@
+import { followVoice } from '../voice-level.js'
 import { Pen } from './Pen'
 import { Tick } from './Tick'
 import { Choose, hintOptions } from './Choose'
@@ -204,7 +205,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
     setPlayError(null)
     if (playingClipUrl === reply) return
     const ticket = audioTicket.current
-    const audio = audioRef.current ??= new Audio()
+    const audio = audioRef.current ??= followVoice(new Audio())
     setPlayingClipUrl(reply)
     const fail = () => {
       if (ticket !== audioTicket.current) return

@@ -1,0 +1,191 @@
+{
+ "note": "Written for this page. Sarvam translated each line back and listened to each recording. No native speaker has reviewed them yet.",
+ "english": [
+  "Do you have something for a cough?",
+  "A little less spicy, please.",
+  "Where does this bus go?",
+  "Can you write that down?"
+ ],
+ "languages": {
+  "hi": [
+   [
+    "खाँसी के लिए कुछ है?",
+    "Khaansi ke liye kuchh hai?"
+   ],
+   [
+    "मिर्ची थोड़ी कम डालिए, प्लीज़।",
+    "Mirchi thodi kam daaliye, please."
+   ],
+   [
+    "यह बस कहाँ जाती है?",
+    "Yeh bus kahaan jaati hai?"
+   ],
+   [
+    "क्या आप ये लिख देंगे?",
+    "Kya aap ye likh denge?"
+   ]
+  ],
+  "mr": [
+   [
+    "खोकल्यासाठी काही आहे का?",
+    "Khoklyasaathi kaahi aahe ka?"
+   ],
+   [
+    "तिखट थोडं कमी करा, प्लीज.",
+    "Tikhat thoda kami kara, please."
+   ],
+   [
+    "ही बस कुठे जाते?",
+    "Hi bus kuthe jaate?"
+   ],
+   [
+    "हे लिहून द्याल का?",
+    "He lihun dyaal ka?"
+   ]
+  ],
+  "ta": [
+   [
+    "இருமலுக்கு ஏதாவது மருந்து இருக்கா?",
+    "Irumalukku edhaavadhu marundhu irukkaa?"
+   ],
+   [
+    "காரம் கொஞ்சம் கம்மியா போடுங்க.",
+    "Kaaram konjam kammiya podunga."
+   ],
+   [
+    "இந்த பஸ் எங்க போகுது?",
+    "Indha bus enga pogudhu?"
+   ],
+   [
+    "அதை எழுதித் தர முடியுமா?",
+    "Adhai ezhudhi thara mudiyumaa?"
+   ]
+  ],
+  "kn": [
+   [
+    "ಕೆಮ್ಮಿಗೆ ಏನಾದರೂ ಇದೆಯಾ?",
+    "Kemmige enaadaroo ideyaa?"
+   ],
+   [
+    "ಖಾರ ಸ್ವಲ್ಪ ಕಡಿಮೆ ಹಾಕಿ, ಪ್ಲೀಸ್.",
+    "Khaara swalpa kadime haaki, please."
+   ],
+   [
+    "ಈ ಬಸ್ ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತೆ?",
+    "Ee bus ellige hogutte?"
+   ],
+   [
+    "ಅದನ್ನ ಬರೆದು ಕೊಡ್ತೀರಾ?",
+    "Adanna baredu kodteera?"
+   ]
+  ],
+  "te": [
+   [
+    "దగ్గుకి ఏదైనా మందు ఉందా?",
+    "Dagguki edaina mandu undaa?"
+   ],
+   [
+    "కారం కొంచెం తక్కువ వేయండి, ప్లీజ్.",
+    "Kaaram konchem takkuva veyandi, please."
+   ],
+   [
+    "ఈ బస్ ఎక్కడికి వెళ్తుంది?",
+    "Ee bus ekkadiki velthundi?"
+   ],
+   [
+    "అది రాసి ఇస్తారా?",
+    "Adi raasi istaaraa?"
+   ]
+  ],
+  "ml": [
+   [
+    "ചുമയ്ക്ക് എന്തെങ്കിലും മരുന്നുണ്ടോ?",
+    "Chumaykku enthenkilum marunnundo?"
+   ],
+   [
+    "എരിവ് കുറച്ച് മതി, പ്ലീസ്.",
+    "Erivu kurachu mathi, please."
+   ],
+   [
+    "ഈ ബസ് എങ്ങോട്ടാ പോകുന്നത്?",
+    "Ee bus engottaa pokunnathu?"
+   ],
+   [
+    "അതൊന്ന് എഴുതി തരാമോ?",
+    "Athonnu ezhuthi tharaamo?"
+   ]
+  ],
+  "bn": [
+   [
+    "কাশির জন্য কিছু আছে?",
+    "Kaashir jonno kichhu ache?"
+   ],
+   [
+    "ঝাল একটু কম দিন, প্লিজ।",
+    "Jhaal ektu kom din, please."
+   ],
+   [
+    "এই বাসটা কোথায় যায়?",
+    "Ei bus-ta kothay jaay?"
+   ],
+   [
+    "ওটা একটু লিখে দেবেন?",
+    "Ota ektu likhe deben?"
+   ]
+  ],
+  "gu": [
+   [
+    "ઉધરસ માટે કંઈ છે?",
+    "Udhras maate kai chhe?"
+   ],
+   [
+    "તીખું થોડું ઓછું રાખજો, પ્લીઝ.",
+    "Teekhu thodu ochhu raakhjo, please."
+   ],
+   [
+    "આ બસ ક્યાં જાય છે?",
+    "Aa bus kyaan jaay chhe?"
+   ],
+   [
+    "એ લખી આપશો?",
+    "E lakhi aapsho?"
+   ]
+  ],
+  "pa": [
+   [
+    "ਖੰਘ ਲਈ ਕੁਝ ਹੈ ਜੀ?",
+    "Khangh layi kujh hai ji?"
+   ],
+   [
+    "ਮਿਰਚ ਥੋੜ੍ਹੀ ਘੱਟ ਪਾਇਓ ਜੀ।",
+    "Mirch thodi ghatt paayo ji."
+   ],
+   [
+    "ਇਹ ਬੱਸ ਕਿੱਥੇ ਜਾਂਦੀ ਹੈ?",
+    "Eh bus kitthe jaandi hai?"
+   ],
+   [
+    "ਇਹ ਲਿਖ ਦਿਓਗੇ ਜੀ?",
+    "Eh likh deoge ji?"
+   ]
+  ],
+  "od": [
+   [
+    "କାଶ ପାଇଁ କିଛି ଅଛି କି?",
+    "Kaasha paain kichhi achhi ki?"
+   ],
+   [
+    "ଲଙ୍କା ଟିକେ କମ୍ ପକାନ୍ତୁ, ପ୍ଲିଜ୍।",
+    "Lanka tike kam pakantu, please."
+   ],
+   [
+    "ଏହି ବସ୍ କୁଆଡ଼େ ଯାଏ?",
+    "Ehi bus kuaade jaae?"
+   ],
+   [
+    "ସେଇଟା ଲେଖି ଦେବେ କି?",
+    "Seita lekhi debe ki?"
+   ]
+  ]
+ }
+}

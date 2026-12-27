@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { followVoice } from '../voice-level.js'
 
 export type StopWatch = (onStop: () => void) => () => void
 
 interface Take {
   bytes: ArrayBuffer
+  /** Below 1 is slower. The pitch of the voice stays the same. */
+  rate?: number
   onEnd?: () => void
   onStop?: () => void
   onTime?: (seconds: number) => void
@@ -39,7 +42,7 @@ export function useStudyPlayback<K extends string>(watch: StopWatch, unavailable
   async function play(key: K, label: string, prepare: (signal: AbortSignal) => Promise<Take>) {
     stop()
     if (active === key) return
-    const audio = player.current ??= new Audio()
+    const audio = player.current ??= followVoice(new Audio())
     const request = new AbortController()
     const { signal } = request
     const detach = watch(stop)
@@ -99,6 +102,7 @@ export function useStudyPlayback<K extends string>(watch: StopWatch, unavailable
         stop()
       }
       audio.src = url
+      audio.playbackRate = take.rate ?? 1
       await audio.play()
     } catch (err) {
       fail(err instanceof Error && err.name === 'NotAllowedError'

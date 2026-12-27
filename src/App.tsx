@@ -5,8 +5,10 @@ import { guidesFor } from './scene-hints'
 import { SceneDock } from './components/SceneDock'
 import { SceneFrame } from './components/SceneFrame'
 import { Pen } from './components/Pen'
+import { Street } from './components/walk/Street'
+import { followMicrophone, followVoice } from './voice-level.js'
 import { Mark } from './components/Mark'
-import { PACK_UPDATED, readLessonClip, countCachedUrls, preferredCity, refreshPracticeAudio, refreshSavedArtwork, rememberHints, savedHintsFor, saveCityPackOffline, saveOfflinePosters, type BeforeInstallPromptEvent } from './components/pocketOffline'
+import { PACK_UPDATED, readLessonClip, countCachedUrls, preferredCity, refreshPracticeAudio, refreshSavedArtwork, rememberHints, savedHintsFor, saveCityPackOffline, saveOfflinePosters, type BeforeInstallPromptEvent, rememberCity } from './components/pocketOffline'
 import { HelpDialog, LanguageDialog, TeaSign } from './components/Dialogs'
 import { MenuScannerModal } from './components/MenuScannerModal'
 
@@ -57,6 +59,10 @@ const PocketPanel = lazy<typeof import('./components/PocketPanel').PocketPanel>(
 const VoiceLabPanel = lazy<typeof import('./components/VoiceLabPanel').VoiceLabPanel>(() => import('./components/VoiceLabPanel')
   .then(m => ({ default: m.VoiceLabPanel }), () => unavailable('Voice Lab')))
 
+// The rest of the street loads while the learner reads the first line. If it
+// cannot, the lesson is complete without it.
+const Walk = lazy<typeof import('./components/walk/Walk').Walk>(() => import('./components/walk/Walk')
+  .then(m => ({ default: m.Walk }), () => ({ default: (() => null) as unknown as typeof import('./components/walk/Walk').Walk })))
 const BillCheck = lazy<typeof import('./components/BillCheck').BillCheck>(() => import('./components/BillCheck')
   .then(m => ({ default: m.BillCheck }), () => unavailable('Mohan’s bill')))
 
@@ -178,6 +184,14 @@ export const App: React.FC = () => {
   const [apiModeLabel, setApiModeLabel] = useState('checking')
   const [animState, setAnimState] = useState<SceneAnimState>('idle')
   const [finished, setFinished] = useState(false)
+  const [walkReady, setWalkReady] = useState(false)
+  useEffect(() => {
+    // Never compete with the first screen. A scroll means they are on their way.
+    const go = () => setWalkReady(true)
+    const timer = window.setTimeout(go, 1200)
+    window.addEventListener('scroll', go, { once: true, passive: true })
+    return () => { clearTimeout(timer); window.removeEventListener('scroll', go) }
+  }, [])
   const [langDialogOpen, setLangDialogOpen] = useState(false)
   const [helpDialogOpen, setHelpDialogOpen] = useState(false)
   const [scannerModalOpen, setScannerModalOpen] = useState(init.openScanner)
@@ -442,7 +456,7 @@ export const App: React.FC = () => {
   }, [stopAudio, stopRecording])
 
   const ensurePlayer = () => {
-    if (!playerRef.current) playerRef.current = new Audio()
+    if (!playerRef.current) playerRef.current = followVoice(new Audio())
     const player = playerRef.current
     const ticket = audioSeqRef.current
     // An audio interruption can pause a clip while the tab remains visible.
@@ -732,6 +746,8 @@ export const App: React.FC = () => {
       }
       setMicPending(false)
       stopAudio()
+      // The street listens too. Its light follows the learner's voice.
+      const stopMeter = followMicrophone(stream)
       // A hidden tab or an opened dialog cancels autoplay, even if the check finishes later.
       const playbackTicket = audioSeqRef.current
       if (animResetTimerRef.current) clearTimeout(animResetTimerRef.current)
@@ -745,6 +761,7 @@ export const App: React.FC = () => {
       rec.onstop = async () => {
         if (timeoutId) clearTimeout(timeoutId)
         stream?.getTracks().forEach(t => t.stop())
+        stopMeter()
         if (recorderRef.current === rec) recorderRef.current = null
         if (version !== turnVersion.current || (recorderRef.current && recorderRef.current !== rec)) return
         setIsRecording(false)
@@ -1193,7 +1210,7 @@ export const App: React.FC = () => {
           </SceneFrame>
         )}
 
-        {isPlayableScene && !billOpen && (
+        {isPlayableScene && !billOpen && (<Street>
           <SceneFrame id="playView" role="tabpanel" aria-labelledby={`tab-${sceneId}`}
             header={<div className="desktop-header-wrap">{renderDesktopHeader(true)}</div>}>
             <CinematicStage
@@ -1319,7 +1336,41 @@ export const App: React.FC = () => {
               onOpenScanner={() => { stopAudio(); stopRecording(true); setScannerModalOpen(true) }}
             />
           </SceneFrame>
-        )}
+          {sceneId === 'chai' && walkReady && (
+            <Suspense fallback={null}>
+              <Walk api={apiRef.current} isLive={isLiveApi} lang={lang} watch={watchAudio}
+                onOrder={next => {
+                  window.scrollTo({ top: 0, behavior: 'instant' })
+                  applyLanguage(next, hints)
+                }}
+                onPocket={city => {
+                  rememberCity(city)
+                  chosenLanguage.current = getPocketPack(city).lang as LangCode
+                  setLang(chosenLanguage.current)
+                  selectTopTab('pocket')
+                }}
+                onDoor={door => {
+                  stopAudio()
+                  if (door === 'mohan') { setBillOpen(true); window.scrollTo(0, 0); syncUrl('bill', lang, hints) }
+                  else if (door === 'coach') window.scrollTo({ top: 0, behavior: 'smooth' })
+                  else if (door === 'scanner') setScannerModalOpen(true)
+                  else if (door === 'report') selectTopTab('lab', { subTab: 'report' })
+                  else {
+                    const panel = { transcripts: 'diagnostics', dubbing: 'dubbing', errands: 'city' }[door as 'transcripts' | 'dubbing' | 'errands'] as LabPanelId
+                    selectTopTab('lab', { subTab: panel === 'city' ? 'agent' : 'prosody' })
+                    setLabPanel(panel)
+                    syncUrl(panel === 'city' ? 'agent' : 'lab', lang, hints, undefined, panel)
+                  }
+                }}
+                links={<nav className="end-links" aria-label="More from GullyLingo">
+                  <button type="button" onClick={() => selectTopTab('lab', { subTab: 'report' })}>Beta report</button>
+                  <a href="./watch/" target="_blank" rel="noopener">Films</a>
+                  <a href="https://github.com/xIBBAx/GullyLingo" target="_blank" rel="noopener">Source</a>
+                  <button type="button" onClick={() => setHelpDialogOpen(true)}>Help</button>
+                </nav>} />
+            </Suspense>
+          )}
+        </Street>)}
 
         {topTab === 'lab' && (
           <Suspense fallback={<section className="editorial-panel"><div className="panel-container"><p className="dock-kicker">Loading Voice Lab…</p></div></section>}>

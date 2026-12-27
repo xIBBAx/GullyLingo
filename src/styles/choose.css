@@ -4,6 +4,9 @@
 @keyframes pen-write { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .pen-way { animation: none; stroke-dashoffset: 0; } }
 
+.live-voice { display: inline-flex; }
+.live-voice path { transform-origin: 50% 50%; transform-box: view-box; }
+
 /* A word you can swap for another. */
 .choose { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: .45em; max-inline-size: 100%; font-size: var(--type-body); }
 :is(h1, h2, h3) .choose { font-size: inherit; }

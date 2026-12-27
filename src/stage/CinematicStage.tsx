@@ -3,6 +3,8 @@ import type { SceneAnimState, SceneRendererKind, StageControllerHandle, StageWor
 import { posterSet } from '../media/posters.js'
 import { getSceneMedia, resolveVideoPlate, wantsSharpLoop } from '../media/sceneMediaManifest'
 import type { LivingSceneEngine } from './pixiSceneEngine'
+import type { Lens } from './lens'
+import { LENS_SCENES, depthMap, readPosition } from './lens-scenes.js'
 import { Spoken } from '../components/Hear'
 import { Steady } from '../components/Steady'
 
@@ -63,6 +65,9 @@ function releaseVideo(video: HTMLVideoElement | null) {
 
 // A device that drops frames on the 1440p loop keeps the 720p one for the visit.
 let sharpLoopTooHeavy = false
+// The same goes for the lens. Once it is running, every stage shares it.
+let lensTooHeavy = false
+let sharedLens: Lens | null = null
 
 function prefersReducedMotionNow(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -111,6 +116,9 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   const reactionVideoRef = useRef<HTMLVideoElement | null>(null)
   const posterImgRef = useRef<HTMLImageElement | null>(null)
   const engineRef = useRef<LivingSceneEngine | null>(null)
+  const lensHostRef = useRef<HTMLDivElement | null>(null)
+  const [lens, setLens] = useState<Lens | null>(sharedLens)
+  const [lensOff, setLensOff] = useState(lensTooHeavy)
 
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth <= 820 : false
@@ -315,6 +323,46 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     }, 3000)
     return () => clearInterval(timer)
   }, [sharp, baseVideoReady, effectiveReduced, baseSrcKey])
+
+  // The lens loads after the picture is already moving, so it can never delay it.
+  const lensAllowed = !stillOnly && !forceCanvas2D && !lensOff && !videoFailed
+  useEffect(() => {
+    if (!lensAllowed || lens || !baseVideoReady) return
+    let live = true
+    const boot = () => void import('./lens').then(({ getLens }) => {
+      sharedLens = getLens()
+      if (live) setLens(sharedLens)
+    }).catch(() => {})
+    const canIdle = 'requestIdleCallback' in window
+    const idle = canIdle ? requestIdleCallback(boot, { timeout: 1500 }) : window.setTimeout(boot, 400)
+    return () => {
+      live = false
+      if (canIdle) cancelIdleCallback(idle)
+      else clearTimeout(idle)
+    }
+  }, [lensAllowed, lens, baseVideoReady])
+
+  useLayoutEffect(() => {
+    const host = lensHostRef.current
+    if (!lens || !host || !lensAllowed) return
+    lens.onTooHeavy = () => { lensTooHeavy = true; setLensOff(true) }
+    lens.attach(host)
+    return () => lens.release(host)
+  }, [lens, lensAllowed])
+
+  useEffect(() => {
+    const still = posterImgRef.current
+    if (!lens || !lensAllowed || !still) return
+    if (userPaused) { lens.pause(); return }
+    const points = LENS_SCENES[sceneId][isMobile ? 'mobile' : 'desktop']
+    void lens.show({
+      key: plateKey, still, depth: depthMap(sceneId, isMobile ? 'mobile' : 'desktop'),
+      position: readPosition(getComputedStyle(still).objectPosition), ...points
+    }, baseVideoReady ? baseVideoRef.current : null, reactionVideoReady ? reactionVideoRef.current : null)
+  }, [lens, lensAllowed, userPaused, plateKey, sceneId, isMobile, baseSrcKey, baseVideoReady, reactionVideoReady, targetSrcKey])
+
+  // Focus moves to whoever has the turn.
+  useEffect(() => { lens?.focusTo(animState === 'listening' ? 'near' : 'face') }, [lens, animState])
 
   // A keyed video must release its network stream without reloading child sources.
   useEffect(() => {
@@ -532,6 +580,9 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
           }}
         />
       )}
+
+      {/* The lens draws the same picture with depth, above the video it reads. */}
+      <div ref={lensHostRef} className="stage-lens-host" aria-hidden="true" />
 
       {/* Subtle warm sky veil across upper edge so the floating desktop header stays effortless to read */}
       <div className="stage-sky-veil" aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { followVoice } from '../voice-level.js'
 import { Choose } from './Choose'
 import { readLessonClip as clip } from './pocketOffline'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -164,7 +165,7 @@ export function PocketRecall({ pack, primary, fromHint, saving, listenFirst, hin
     if (active === kind || !item) return
     rememberControl()
     if (kind === 'round') setRevealed(false)
-    const audio = player.current ??= new Audio()
+    const audio = player.current ??= followVoice(new Audio())
     const request = new AbortController()
     const { signal } = request
     let url: string | undefined

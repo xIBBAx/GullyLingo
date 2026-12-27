@@ -1,3 +1,4 @@
+import { LiveVoice } from './LiveVoice'
 import { Pen } from './Pen'
 import { Choose } from './Choose'
 import { Hear } from './Hear'
@@ -726,7 +727,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   : isLiveApi ? 'Hold to speak or tap to record. Sends your reply to Sarvam.'
                     : 'Hold to speak or tap to practise on this device.'}
               >
-                <Pen mark="voice" />
+                <LiveVoice on={isRecording} />
                 <span>{isRecording ? 'Stop listening' : micPending ? 'Cancel microphone' : 'Hold to speak'}</span>
             </button>
             <button type="button" id="type" className="text-tool" disabled={replyLocked}

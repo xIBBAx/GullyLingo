@@ -1,5 +1,6 @@
 /* Where things go. This file owns the place of the street, the page and the
    navigation on every screen. Other stylesheets may only style what is inside. */
+:root { --sheet-shadow: 0 2px 3px color-mix(in srgb, var(--night) 40%, transparent), 0 26px 60px -18px color-mix(in srgb, var(--night) 72%, transparent); }
 .app-shell:has(.scene-frame) { container: lesson / inline-size; }
 .scene-frame { display: flex; flex-direction: column; flex: 1 1 auto; }
 
@@ -9,6 +10,10 @@
 .icon { inline-size: 1.15em; block-size: 1.15em; flex: none; }
 .mark { display: block; block-size: 100%; inline-size: auto; }
 .brand-wordmark { display: block; block-size: 2.5rem; }
+
+/* The painting, seen through the lens. */
+.stage-lens-host, .stage-lens { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.stage-lens-host { z-index: 4; pointer-events: none; }
 
 /* Alternatives share one cell, so changing words never moves a neighbour. */
 .steady { display: inline-grid; }
@@ -104,69 +109,79 @@ a.shelf > .shelf-thing { animation: none; }
   .finish-play-cue { grid-column: 2; }
 }
 
-/* The page near the learner, the street beyond it, up to every edge. */
+/* The street fills the screen. The lesson is a sheet of paper lying on it. */
 @container lesson (min-width: 64em) and (min-width: 821px) {
   .scene-frame {
-    --page: minmax(26.5rem, 37.5%);
+    --edge: clamp(.9rem, 1.35vw, 2rem);
+    --page: clamp(26.5rem, 31.5vw, 44rem);
+    --beside: calc(var(--page) + 2 * var(--edge));
+    --type-display: clamp(2.6rem, 3.25vw, 5rem);
     display: grid;
-    grid-template:
-      "bar street" auto
-      "page street" minmax(min-content, 1fr)
-      "foot foot" auto / var(--page) minmax(0, 1fr);
+    grid-template: minmax(100svh, auto) auto / var(--beside) minmax(0, 1fr);
     min-block-size: 100svh;
-    --foot: 0rem;
   }
-  .scene-frame:has(> .lesson-utilities) { --foot: 3.6rem; }
   .scene-frame > .street-round { display: contents; }
   .scene-frame > * { grid-column: 1 / -1; min-inline-size: 0; }
-  .scene-frame > .desktop-header-wrap { grid-area: 1 / 1 / 2 / -1; }
-  .scene-frame :is(.lesson-console, .order-sheet) { grid-area: page; }
-  .scene-frame > .lesson-utilities { grid-area: foot; min-block-size: var(--foot); }
+  .scene-frame > .desktop-header-wrap { grid-area: 1 / 1 / 2 / -1; align-self: start; pointer-events: none; }
+  .scene-frame > .desktop-header-wrap :is(a, button) { pointer-events: auto; }
+  /* A last line of quiet links, along the foot of the picture. */
+  .scene-frame > .lesson-utilities { grid-area: 1 / 2 / 2 / 3; align-self: end; position: relative; z-index: 7; padding: 0 clamp(1.25rem, 3vw, 4rem) .7rem 1.6rem; color: var(--paper); }
+  .scene-frame > .lesson-utilities :is(.text-tool, .author-line, .author-line a) { color: color-mix(in srgb, var(--paper) 78%, transparent); }
+  .scene-frame > .lesson-utilities :is(.text-tool:hover, .author-line a) { color: var(--paper); }
+  .scene-frame .stage-motion-toggle { inset-block-end: 4rem; }
   .scene-frame .cinema-stage {
-    grid-area: street;
+    grid-area: 1 / 1 / 2 / -1;
     position: sticky;
     inset-block-start: 0;
     /* Sized by the window alone. A longer page must never resize the street. */
     align-self: start;
-    block-size: calc(100svh - var(--foot));
-    min-block-size: max-content;
+    block-size: 100svh;
+    min-block-size: 0;
     max-block-size: none;
-    padding-block-start: 12rem;
+    padding-block-start: 0;
   }
-  .scene-frame .cinema-stage :is(.stage-video, .stage-poster-img) { object-position: var(--subject, 100% 34%); }
-  .scene-frame .stage-auto { --subject: 80% 16%; }
-  .scene-frame .stage-pharmacy { --subject: 78% 34%; }
+  .scene-frame .cinema-stage :is(.stage-video, .stage-poster-img) { object-position: var(--subject, 50% 34%); }
+  .scene-frame .stage-auto { --subject: 50% 16%; }
 
   .scene-frame :is(.lesson-console, .order-sheet) {
+    grid-area: 1 / 1 / 2 / 2;
+    position: relative;
+    z-index: 2;
     /* Top, middle, shelf. The first line never moves between turns or scenes. */
     display: flex;
     flex-direction: column;
     align-items: stretch;
     justify-content: start;
     gap: 1.25rem;
-    inline-size: 100%;
-    margin: 0;
-    padding: clamp(1rem, 9svh, 7rem) clamp(1.8rem, 3vw, 4rem) clamp(1.25rem, 4svh, 2.5rem) var(--gutter);
+    inline-size: auto;
+    align-self: start;
+    min-block-size: min(calc(100svh - 2 * var(--edge)), 47rem);
+    margin: var(--edge);
+    padding: 7.4rem clamp(1.5rem, 2.1vw, 2.8rem) clamp(1.1rem, 2.6svh, 1.8rem);
+    background: var(--paper);
+    box-shadow: var(--sheet-shadow);
   }
   .scene-frame .shelf { margin-block-start: auto; }
   .scene-frame :is(.lesson-response.is-finished, .order-work, .order-more) { grid-column: 1; grid-row: auto; }
 
   .scene-frame > .desktop-header-wrap .cinema-header {
-    grid-template-columns: max(26.5rem, 37.5%) auto minmax(0, 1fr);
+    grid-template-columns: var(--beside) auto minmax(0, 1fr);
     gap: 0;
     padding-inline: 0 clamp(1.25rem, 3vw, 4rem);
     background: none;
   }
-  .scene-frame > .desktop-header-wrap .brand-wordmark { margin-inline-start: var(--gutter); }
-  .cinema-header .brand-wordmark { block-size: 4.6rem; margin-block: .35rem -1.4rem; }
-  .scene-frame > .desktop-header-wrap .header-nav { margin-inline-start: clamp(1.25rem, 3vw, 4rem); }
+  .scene-frame > .desktop-header-wrap .brand-wordmark { margin-inline-start: calc(var(--edge) + clamp(1.5rem, 2.1vw, 2.8rem)); }
+  .cinema-header .brand-wordmark { block-size: 4.6rem; margin-block: calc(var(--edge, 0rem) + .5rem) -1.4rem; }
+  .scene-frame > .desktop-header-wrap .header-nav { margin-inline-start: 1.6rem; }
   .scene-frame > .desktop-header-wrap :is(.nav-tab, .lang-trigger, .live-status) { --bar: var(--paper); }
-  .scene-frame > .desktop-header-wrap::before {
+  /* The shade behind the navigation belongs to the street, under the paper. */
+  .scene-frame .cinema-stage::before {
     content: "";
     position: absolute;
-    inset: 0 0 auto max(26.5rem, 37.5%);
-    block-size: 7.5rem;
-    background: linear-gradient(to bottom, color-mix(in srgb, var(--night) 82%, transparent), color-mix(in srgb, var(--night) 52%, transparent) 45%, transparent);
+    inset: 0 0 auto;
+    z-index: 5;
+    block-size: 9rem;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--night) 82%, transparent), color-mix(in srgb, var(--night) 46%, transparent) 45%, transparent);
     pointer-events: none;
   }
 
@@ -175,9 +190,9 @@ a.shelf > .shelf-thing { animation: none; }
     flex-flow: column;
     align-items: stretch;
     gap: 1rem;
-    padding: 7rem clamp(1.25rem, 3vw, 4rem) 1.75rem;
+    padding: 7rem clamp(1.25rem, 3vw, 4rem) 4.9rem calc(var(--beside) + 1.6rem);
   }
-  .scene-frame .order-caption { padding-inline: clamp(1.25rem, 3vw, 4rem); }
+  .scene-frame .order-caption { padding-inline: calc(var(--beside) + 1.6rem) clamp(1.25rem, 3vw, 4rem); padding-block-end: 4.4rem; }
   .scene-frame .order-caption p:first-child { font-size: var(--type-title); }
 
   #playView .lesson-instruction { gap: 1.5rem; padding: 0; }
@@ -194,8 +209,8 @@ a.shelf > .shelf-thing { animation: none; }
   .scene-frame > .desktop-header-wrap #livePillText { display: none; }
 }
 @media (min-width: 64em) and (max-height: 800px) {
-  .scene-frame .lesson-console { gap: .75rem; padding-block: 1rem 1.1rem; }
-  .scene-frame .lesson-console :is(.col-phrase, .outcome-title) { font-size: 2.125rem; }
+  .scene-frame .lesson-console { gap: .75rem; padding-block: 6.6rem 1rem; }
+  .scene-frame .lesson-console :is(.col-phrase, .outcome-title) { font-size: 2.6rem; }
   .scene-frame .lesson-console .outcome-panel { gap: .3rem; }
   #playView .lesson-instruction { gap: .8rem; }
   #playView .lesson-response .dialogue-col { gap: .35rem; }
