@@ -238,7 +238,8 @@ npm run check:pause  # Checks every listening schedule and transcript
 npm run check:inside # After a site build, checks internal pauses, 20 fare excerpts and 60 joins
 npm run check:turn  # Compares 70 mixes and ten double takes with the original recordings
 npm run check:cue   # Reproduces six cue rules on 90 recorded prompts
-npm run check:coverage # Reports exactly which of five saved agent checks received a verdict
+npm run check:coverage # Shows which of seven checks in four agent conversations received a verdict
+node scripts/prism-control.mjs # Compares the 40 intent decisions with two rules that ignore the words
 npm run check:integrity # Checks local WAVs against the client inventory
 npm run benchmark   # Prints PCM clip duration & -40 dBFS active span for local Hindi clips
 npm run field-study # Private collection with your own keys. May use credits.

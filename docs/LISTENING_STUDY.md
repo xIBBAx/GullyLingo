@@ -22,7 +22,9 @@ Try another language in the recording selector. For the two longer prompts per l
 
 [Try leaving out Malayalam](https://xibbax.github.io/GullyLingo/?scene=report&compare=ml-saaras). Choose **Open native clip** or **Open mixed clip** to hear the two recordings. Use **Transcripts** to switch between Saaras and Dictate. **Leave out** changes which pair is omitted from the second average. It keeps all ten pairs in the first.
 
-Prism answered two questions about each transcript. First, it chose one of four possible meanings. It chose the intended meaning for all 40 transcripts, including the Bengali line with “Sugar Comb”. Separately, Prism estimated whether a vendor would understand the transcript on the first try. That score can be low even when the chosen meaning is right. It does not grade pronunciation or compare the transcript word for word with the input.
+Prism answered two questions about each transcript. First, it chose one of four meanings. All 40 recorded decisions matched the requested intent, including the Bengali line with “Sugar Comb”. But all ten prompts used a predictable target for each scene. [A rule that ignored the transcript also got 40/40](PRISM_CONTROL.md). Those choices alone tell us little about understanding.
+
+In a separate question, Prism estimated whether a vendor would understand each transcript on the first try. That score can be low even when the chosen meaning is right. It does not grade pronunciation or compare the transcript word for word with the input.
 
 | Transcript source | Native mean | Mixed mean | Mixed minus native | Without Malayalam | Without Bengali |
 | --- | ---: | ---: | ---: | ---: | ---: |
