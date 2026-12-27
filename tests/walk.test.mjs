@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, statSync } from 'node:fs'
-import { LENS_SCENES, coverWindow, depthMap, ease, readPosition } from '../src/stage/lens-scenes.js'
+import { LENS_SCENES, coverWindow, depthMap, drawnInSoftware, ease, readPosition, steadyScale } from '../src/stage/lens-scenes.js'
 import { envelopeOf } from '../src/voice-level.js'
 import { keepsSounds, sameWords } from '../src/say-guard.js'
 import { languages } from '../src/languages.js'
@@ -40,6 +40,22 @@ test('the camera moves the same distance at any frame rate', () => {
   for (let i = 0; i < 30; i++) slow = ease(slow, 1, 3, 1 / 30)
   for (let i = 0; i < 144; i++) fast = ease(fast, 1, 3, 1 / 144)
   near(slow, fast, 1e-6)
+})
+
+test('a slow device gets a smaller picture, and a very slow one gets the film at once', () => {
+  assert.equal(steadyScale(1, 1 / 144), 1)
+  assert.equal(steadyScale(1, 1 / 60), 1)
+  // 30 frames a second: draw about half the points and it runs smoothly again.
+  const smaller = steadyScale(1, 1 / 30)
+  assert.ok(smaller > .6 && smaller < .8)
+  assert.equal(steadyScale(smaller, 1 / 60), smaller)
+  // It always takes a real step, and never more than two before it gives up.
+  assert.ok(steadyScale(smaller, 1 / 36) <= smaller - .12)
+  assert.equal(steadyScale(.55, 1 / 30), 0)
+  // 6.0 took two minutes to notice a computer that managed two frames a second.
+  assert.equal(steadyScale(1, 1 / 2), 0)
+  for (const name of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0)))', 'llvmpipe (LLVM 15.0.7, 256 bits)', 'Microsoft Basic Render Driver']) assert.ok(drawnInSoftware(name), name)
+  for (const name of ['ANGLE (NVIDIA GeForce GTX 1660 Ti Direct3D11)', 'Apple GPU', 'Adreno (TM) 740', 'Mali-G78', 'Intel(R) UHD Graphics 620']) assert.ok(!drawnInSoftware(name), name)
 })
 
 test('the light can follow a voice, and silence is dark', () => {

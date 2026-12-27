@@ -13,11 +13,19 @@ The home page used to end under the first lesson. Now you can keep walking. [The
 
 The walk, its shader and its recordings wait until the first screen has loaded and the browser is resting. Scrolling fetches them sooner.
 
-| Scrolling the whole street in Chrome on a GTX 1660 Ti | Frames a second | Longest frame |
-| --- | ---: | ---: |
-| 390, 768, 1707 and 3840 pixels across | 132 to 144 | 7 to 21 ms |
+| Chrome on a 144 Hz screen, 6.0.1 | Pointer moving | Walking the whole street | Longest frame |
+| --- | ---: | ---: | ---: |
+| Graphics built into the processor (Intel UHD), 1920 × 1080 | 111 frames a second | 82 | 83 ms |
+| The same, 2560 × 1440 | 71 | 65 | 118 ms |
+| GTX 1660 Ti, 2560 × 1440 | 145 | 129 | 49 ms |
 
 I have not measured a phone. If the graphics are slow, if the reader asks for less motion or if data saving is on, the street uses still pictures.
+
+### A slow computer told me I was wrong
+
+6.0 went out with a promise that slow devices would get still pictures. Then I opened the public page on a machine with no graphics card. It drew two frames a second for two minutes, and Mohan’s order took twice as long to play. The old rule counted slow frames, and a very slow machine takes minutes to draw enough of them to count.
+
+6.0.1 judges by the clock. That machine now gets the film before the first word is spoken. The street is also drawn in two passes, with the soft parts at half size. On built-in laptop graphics 6.0 had to shrink the picture to 1046 pixels and then gave up during the walk. 6.0.1 keeps all 1901.
 
 ### What the new checks caught
 
@@ -28,6 +36,7 @@ I have not measured a phone. If the graphics are slow, if the reader asks for le
 | A list closed the moment it opened, because the page was still finishing a scroll | `check-walk.py` picks from every list right after scrolling, at three sizes |
 | A Kannada shop sign came apart and Malayalam letters sat too far apart after I had cut the fonts down | `python scripts/check-lettering.py` shapes every word with the original font and with ours. Any difference fails |
 | Mohan jumped 30 pixels on phones when the film replaced the still picture | The stills are now cut from the film’s own frames |
+| On phones the words beside Ravi’s pause fell on his voice, one under the other | `check-walk.py` measures them against the drawn voice, and looks for crossed words after every tap |
 | “Just one”, in Punjabi, was heard as twenty-one | A recording for the bill is published only if Saaras writes down the right number |
 
 `check-walk.py` also opens all eleven product credits, opens each stop from its link and walks the street with the keyboard alone.

@@ -72,8 +72,12 @@ function releaseVideo(video: HTMLVideoElement | null) {
 
 // A device that drops frames on the 1440p loop keeps the 720p one for the visit.
 let sharpLoopTooHeavy = false
-// The same goes for the lens. Once it is running, every stage shares it.
-let lensTooHeavy = false
+// The same goes for the lens, and a reload does not have to find out again.
+// Once it is running, every stage shares it.
+const HEAVY = 'gullylingo-lens-heavy'
+const wasHeavy = () => { try { return sessionStorage.getItem(HEAVY) === '1' } catch { return false } }
+const rememberHeavy = () => { try { sessionStorage.setItem(HEAVY, '1') } catch { /* Private mode. It will find out again. */ } }
+let lensTooHeavy = typeof window !== 'undefined' && wasHeavy()
 let sharedLens: Lens | null = null
 
 function prefersReducedMotionNow(): boolean {
@@ -352,7 +356,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   useLayoutEffect(() => {
     const host = lensHostRef.current
     if (!lens || !host || !lensAllowed) return
-    lens.onTooHeavy = () => { lensTooHeavy = true; setLensOff(true) }
+    lens.onTooHeavy = () => { lensTooHeavy = true; rememberHeavy(); setLensOff(true) }
     lens.attach(host)
     return () => lens.release(host)
   }, [lens, lensAllowed])

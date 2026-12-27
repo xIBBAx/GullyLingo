@@ -94,7 +94,7 @@
 .silence .voice-line[data-playing]::before { border-color: var(--pen-on-dark); }
 .hasty {
   position: absolute;
-  inset-inline-end: 0;
+  inset-inline-start: calc(var(--gone) * 100%);
   inset-block-start: -2.6rem;
   padding-inline-start: .6rem;
   block-size: calc(50% + 2.6rem);
@@ -104,6 +104,8 @@
   opacity: 0;
   transition: opacity 300ms ease 300ms;
 }
+/* Late in the line there is more room for the words on the other side of the mark. */
+.hasty[data-late] { inset-inline: auto calc(100% - var(--gone) * 100%); padding-inline: 0 .6rem; border-inline-width: 0 2px; border-inline-end-style: solid; border-inline-end-color: var(--pen-on-dark); text-align: end; }
 .silence[data-told] .hasty { opacity: 1; }
 .silence-clock { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; font: 400 clamp(5rem, 15vw, 17rem)/1 var(--font-title); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
 .silence-price { position: absolute; inset: auto 0 calc(100% - .6rem) auto; opacity: 0; translate: 0 1.2rem; font: 400 clamp(5rem, 13vw, 15rem)/.8 var(--font-title); letter-spacing: -.05em; color: var(--paper); transition: opacity 420ms ease, translate 620ms cubic-bezier(.2, .7, .2, 1); }
@@ -224,7 +226,7 @@
 .credit-roll > div:nth-child(12), .credit-author { margin-block-start: 3.5rem; }
 .credit-author dd { font-size: clamp(1.8rem, 3.2vw, 4rem); }
 .credit-author a { color: inherit; font-weight: 400; }
-.credit-end { display: grid; justify-items: center; gap: 2.2rem; }
+.credit-end { display: grid; justify-items: center; align-content: center; gap: 2.2rem; min-block-size: 100svh; }
 .credit-end .mark { block-size: clamp(12rem, 38svh, 26rem); }
 .end-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem 2.2rem; }
 .end-links > * { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--paper); font-weight: 700; }
@@ -235,7 +237,7 @@
   .stop-body { padding: 1.4rem var(--gutter) 1.6rem; align-content: safe end; min-block-size: calc(100svh - var(--head)); }
   /* The navigation stays on top of a phone, so a held stop starts below it. */
   .stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-heard) .stop-body { inset-block-start: var(--head); }
-  .stop-silence .stop-body { align-content: space-between; gap: 0; }
+  .stop-silence .stop-body { gap: .9rem; }
   .sign-wall { gap: .9rem 1.5rem; justify-content: start; }
   .sign-order { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
   .sign-order > :is(.steady, p, .stop-actions) { grid-area: auto; }
@@ -243,10 +245,11 @@
   .silence { margin-block-start: 0; gap: .35rem; }
   .silence .voice-line { block-size: clamp(5.4rem, 14svh, 8rem); }
   .silence-line { margin-block: 3rem .2rem; }
-  .silence-price { position: static; display: block; margin-block-start: .5rem; text-align: end; font-size: clamp(4.4rem, 24vw, 6.5rem); }
+  .silence-price { inset: calc(100% + 1.1rem) 0 auto auto; font-size: clamp(3.4rem, 18vw, 6.5rem); }
   .silence-clock { inset: 0 0 auto; font-size: 27vw; }
-  .hasty { inset-block-start: -2.7rem; block-size: 5.4rem; font-size: var(--type-small); padding-inline-end: max(0rem, 100% - 11rem); line-height: 1.25; }
-  .silence .stop-actions { gap: .4rem 1.4rem; }
+  .hasty { inset-block-start: -2.7rem; block-size: 5.4rem; max-inline-size: 11rem; font-size: var(--type-small); line-height: 1.25; }
+  /* One under the other. The price takes the other half of the first row. */
+  .silence .stop-actions { display: grid; justify-items: start; gap: .4rem; }
   .stop-say .stop-body, .stop-station .stop-body {
     inline-size: auto;
     margin-inline: 0;
@@ -261,7 +264,8 @@
   .stop-heard { --cup: 12.6vw; }
   .counter { inset: auto 0 2svh; inline-size: 100%; }
   .counter-bill { inset: auto var(--gutter) calc(var(--cup) * 3 + 2svh) auto; }
-  .stop-heard .stop-body { align-content: start; }
+  /* A short phone needs the room for the teas. */
+  .stop-heard .stop-body { padding-block-start: max(1.2rem, 22svh - 6.9rem); }
   .heard-words { gap: .7rem; }
   .credit-roll > div { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1rem; }
   .credit-roll dt { font-size: var(--type-small); }

@@ -47,18 +47,26 @@ def at(page, stop):
     return page.locator(".stop-" + stop)
 
 
+def clear(page, moment):
+    page.wait_for_timeout(700)
+    if pairs := stacked(page):
+        raise AssertionError(f"{moment}: words on words, {pairs}")
+
+
 def use(page):
     signs = at(page, "signs")
     expect(signs.locator(".sign-wall button")).to_have_count(10)
     signs.locator('[data-lang="bn"]').click()
     expect(signs.locator(".sign-order .steady > [data-on]").first).to_contain_text("Ekta chhoto cha din.")
     expect(signs.get_by_role("button", name="Order in Bengali")).to_be_visible()
+    clear(page, "a sign is chosen")
 
     sight = at(page, "sight")
     sight.get_by_role("button", name="Ask it to look").click()
     for line in ("On the right, a man stands at a tea stall", "Above the shop hangs a board", "On the left is a road"):
         expect(sight.locator(".sight > .steady > [data-on]")).to_contain_text(line, timeout=15000)
     expect(sight.locator(".sight > .steady > [data-on]")).to_contain_text("It wrote all of that by itself", timeout=15000)
+    clear(page, "the painting is described")
 
     silence = at(page, "silence")
     expect(silence.locator(".silence-price")).to_have_css("opacity", "0")
@@ -66,6 +74,12 @@ def use(page):
     expect(silence.locator(".silence")).to_have_attribute("data-part", "quiet", timeout=9000)
     expect(silence.locator(".silence-price")).to_have_css("opacity", "1", timeout=9000)
     expect(silence.get_by_role("button", name="Hear him again")).to_be_visible(timeout=9000)
+    clear(page, "Ravi has said the price")
+    # The mark sits above the drawn voice and beside its own line, in any language.
+    mark, drawn = silence.locator(".hasty").bounding_box(), silence.locator(".voice-line").bounding_box()
+    words = page.evaluate("() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.hasty')); const b = r.getBoundingClientRect(); return [b.left, b.bottom, b.right] }")
+    if words[1] > drawn["y"] + 6 or words[0] < 0 or words[2] > page.viewport_size["width"]:
+        raise AssertionError(f"The hurried mark lies on the voice: {words} {drawn} {mark}")
 
     say = at(page, "say")
     expect(say.locator(".say-answer .spoken-line")).to_have_text("Khaansi ke liye kuchh hai?")
@@ -78,6 +92,7 @@ def use(page):
     say.locator("#sayInput").fill("Is there a lift?")
     say.get_by_role("button", name="How do I say it?").click()
     expect(say.locator(".say-note")).to_contain_text("The live service is resting")
+    clear(page, "Say anything has answered")
 
     heard = at(page, "heard")
     expect(heard.locator(".counter img[data-here]")).to_have_count(1)
@@ -85,6 +100,7 @@ def use(page):
     expect(heard.locator(".counter img[data-here]")).to_have_count(21, timeout=9000)
     expect(heard.locator(".counter-bill [data-on]")).to_have_text("₹210")
     expect(heard.locator(".heard-words")).to_contain_text("4 of our 6 takes")
+    clear(page, "twenty-one teas")
     heard.get_by_role("button", name="Hear the safer way").click()
     expect(heard.locator(".counter img[data-here]")).to_have_count(1, timeout=9000)
 
@@ -93,6 +109,9 @@ def use(page):
     page.get_by_role("option", name="Chennai").click()
     expect(station.locator(".ticket-lines li")).to_have_count(6)
     expect(station.locator(".ticket-lines li").first).to_contain_text("Anna, meter podunga, please.")
+    clear(page, "a ticket for Chennai")
+    page.evaluate("scrollTo({ top: 1e7, behavior: 'instant' })")
+    clear(page, "the end of the street")
 
 
 def main():

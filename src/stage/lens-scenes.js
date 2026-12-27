@@ -39,5 +39,21 @@ export function readPosition(value) {
   return parts.length === 2 && parts.every(Number.isFinite) ? parts : [.5, .5]
 }
 
+/**
+ * How finely to draw next, from how long a usual frame takes. 1 is full size and
+ * 0 means this device is better off with the plain film. It answers in time, not
+ * in frames, because a very slow device takes minutes to draw a hundred frames.
+ * @param {number} scale
+ * @param {number} seconds
+ */
+export function steadyScale(scale, seconds) {
+  if (seconds <= 1 / 40) return scale
+  if (seconds > .085 || scale <= .56) return 0
+  return Math.max(.55, Math.min(scale - .12, scale * Math.sqrt(.017 / seconds)))
+}
+
+/** Drawing in software is never worth it, whatever the browser says about it. */
+export const drawnInSoftware = name => /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name)
+
 /** Move towards a target at a rate that does not depend on the frame rate. */
 export const ease = (from, to, rate, dt) => to + (from - to) * Math.exp(-rate * dt)

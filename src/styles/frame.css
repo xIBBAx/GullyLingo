@@ -146,7 +146,7 @@ a.shelf > .shelf-thing { animation: none; }
   .street > .desktop-header-wrap :is(a, button) { pointer-events: auto; }
   .street > .desktop-header-wrap .brand-wordmark { transition: opacity 260ms ease, translate 260ms ease; }
   [data-walking] .street > .desktop-header-wrap .brand-wordmark { opacity: 0; translate: 0 -1rem; visibility: hidden; }
-  /* A sheet of paper slides under the shade of the awning, never under bare words. */
+  /* Paper and titles slide under the shade of the awning, never under bare words. */
   .street > .desktop-header-wrap::before {
     content: "";
     position: absolute;
@@ -156,7 +156,9 @@ a.shelf > .shelf-thing { animation: none; }
     opacity: 0;
     transition: opacity 200ms ease;
   }
-  .street > .desktop-header-wrap[data-over-paper]::before { opacity: 1; }
+  .street > .desktop-header-wrap[data-passing]::before,
+  /* Without the lens the pictures bring no shade of their own. */
+  [data-walking]:not([data-street]) .street > .desktop-header-wrap::before { opacity: 1; }
 }
 @media (min-width: 821px) {
   /* The lesson's own picture makes way for the street behind it. */

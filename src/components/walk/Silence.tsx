@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type RefObject } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { Hear } from '../Hear'
 import { Steady } from '../Steady'
 import { Stop } from './Stop'
@@ -25,6 +25,7 @@ export function Silence({ lang, watch, mood }: { lang: LangCode; watch: StopWatc
   const audio = useStudyPlayback<'ravi'>(watch, 'This recording is unavailable. Reconnect and try again.')
   const latin = (spoken === 'od' ? 'or' : spoken) + '-Latn'
   const told = heard || part === 'after'
+  const gone = voice.from + HASTY / voice.seconds
 
   function hear() {
     void audio.play('ravi', 'Ravi', async signal => ({
@@ -53,7 +54,7 @@ export function Silence({ lang, watch, mood }: { lang: LangCode; watch: StopWatc
           <DrawnVoice ref={line} voice={voice} heard={told} unfinished
             label={told ? `Ravi speaks, stays silent for ${voice.pauseMs} milliseconds, then asks for ₹20 more.` : 'Ravi speaks, then goes quiet.'}
             quiet={told ? (voice.pauseMs / 1000).toFixed(2) + ' s of nothing' : 'quiet'} />
-          <span className="hasty" style={{ insetInlineStart: (voice.from + HASTY / voice.seconds) * 100 + '%' }}>
+          <span className="hasty" data-late={gone > .55 || undefined} style={{ '--gone': gone } as CSSProperties}>
             A hurried app stops listening here
           </span>
           <span className="silence-clock" aria-hidden="true"><span ref={clock}>0.00</span></span>
