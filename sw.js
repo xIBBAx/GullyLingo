@@ -1,7 +1,7 @@
 // Each release installs as a unit. An interrupted update leaves the previous
 // HTML and its matching bundles intact. City recordings survive all upgrades.
 const SHELL_PREFIX = 'gullylingo-shell-'
-const SHELL_CACHE = SHELL_PREFIX + 'a9c5d2cdef39aac0'
+const SHELL_CACHE = SHELL_PREFIX + '86f2b5c760871bbd'
 const POCKET_CACHE = 'gullylingo-pocket-v1'
 const SHELL_FILES = [
   './index.html',
@@ -10,31 +10,40 @@ const SHELL_FILES = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  "./assets/index-DOQZvReO.js",
-  "./assets/index-DfYwOz71.css",
+  "./assets/index-9Sjd5jUM.js",
+  "./assets/index-8PrFORhq.css",
   "./assets/modulepreload-polyfill-BnyTyFZV.js",
-  "./assets/PocketPanel-Ior7g7du.js",
-  "./assets/PocketPanel-CLy3KOhm.css",
+  "./assets/PocketPanel-CQiZvAKK.js",
+  "./assets/PocketPanel-BBjjKKsy.css",
   "./assets/listen-first-BAriUmXq.js",
-  "./assets/VoiceLabPanel-CPSf7rv-.js",
-  "./assets/VoiceLabPanel-CDmPcW2O.css",
+  "./assets/VoiceLabPanel-cFjcx8Ll.js",
+  "./assets/VoiceLabPanel-CGwxJpw7.css",
+  "./assets/order-BsonRfCN.js",
+  "./assets/order-UoJSfSo2.css",
   "./assets/vendor-dialogue-D4BynXQa.js",
-  "./assets/index-BqrrJm0n.js",
-  "./assets/index-Caa_Z6gj.css",
-  "./assets/atkinson-hyperlegible-next-latin-400-normal-FfmJh7DR.woff2",
-  "./assets/atkinson-hyperlegible-next-latin-700-normal-Dpiyiu63.woff2",
-  "./assets/newsreader-latin-400-italic-CEihAR-f.woff2",
-  "./assets/newsreader-latin-400-normal-BFBkh4jY.woff2",
-  "./assets/newsreader-latin-700-normal-rIgV_oaK.woff2",
-  "./assets/noto-sans-bengali-bengali-wght-normal-ClmTIVcr.woff2",
-  "./assets/noto-sans-devanagari-devanagari-wght-normal-DLJbwLm2.woff2",
-  "./assets/noto-sans-gujarati-gujarati-wght-normal-C1ZCR2dR.woff2",
-  "./assets/noto-sans-gurmukhi-gurmukhi-wght-normal-S8tIJcbK.woff2",
-  "./assets/noto-sans-kannada-kannada-wght-normal-CdFj8rrf.woff2",
-  "./assets/noto-sans-malayalam-malayalam-wght-normal-qcynNhUc.woff2",
-  "./assets/noto-sans-oriya-oriya-wght-normal-BMXemEtO.woff2",
-  "./assets/noto-sans-tamil-tamil-wght-normal-D1EP2TUl.woff2",
-  "./assets/noto-sans-telugu-telugu-wght-normal-TRb9oAe1.woff2"
+  "./assets/BillCheck-CdbyIb1R.js",
+  "./assets/index-qg7ZOdQ7.js",
+  "./assets/index-BmTUIYCa.css",
+  "./assets/anek-bangla-BsKHBRAw.woff2",
+  "./assets/anek-devanagari-4L1RH8jv.woff2",
+  "./assets/anek-gujarati-yaDGd7JL.woff2",
+  "./assets/anek-gurmukhi-dUZF3c96.woff2",
+  "./assets/anek-kannada-LCRo4Jvl.woff2",
+  "./assets/anek-malayalam-BOz0G5ZQ.woff2",
+  "./assets/anek-odia-Dqw7vbCp.woff2",
+  "./assets/anek-spoken-BcHpUHDy.woff2",
+  "./assets/anek-tamil-BBkE8ozJ.woff2",
+  "./assets/anek-telugu-CwPj3dTg.woff2",
+  "./assets/anek-text-Cx-C7lSu.woff2",
+  "./assets/anek-title-CKZlUVoq.woff2",
+  "./assets/chai-glass-132-CAxtbB-M.webp",
+  "./assets/chai-glass-248-Dm6nAfoj.webp",
+  "./assets/chai-glass-C4-DqPwm.webp",
+  "./assets/marks-CgOLPDDQ.svg",
+  "./assets/meter-192-Bc7Hg2oR.webp",
+  "./assets/meter-420-ByiKb3bx.webp",
+  "./assets/strip-300-CU0VtA4g.webp",
+  "./assets/strip-547-C1ioebk8.webp"
 ]
 const root = new URL('./', self.location.href)
 const appShell = new Set(SHELL_FILES.map(file => new URL(file, root).href))
@@ -204,6 +213,13 @@ self.addEventListener('fetch', event => {
     event.respondWith(caches.open(SHELL_CACHE).then(async cache =>
       (await cache.match(url.href + '?previous', { ignoreVary: true })) || fetch(req)
     ))
+    return
+  }
+
+  // The sharper picture is never stored. Use the saved one offline.
+  if (/^scenes\/[a-z]+\/poster-(?:mobile|desktop)-2x\.avif$/.test(path)) {
+    event.respondWith(fetch(req).catch(async () =>
+      (await caches.match(url.href.replace('-2x.', '.'), { ignoreVary: true })) || Response.error()))
     return
   }
 

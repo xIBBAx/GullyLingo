@@ -14,6 +14,7 @@
 
 ## Live App & Key Routes
 
+- [Did Mohan get the bill right?](https://xibbax.github.io/GullyLingo/?scene=bill) plays three short Hindi tea orders. Hear or read each one, decide whether the price is right, then see the itemised bill and replay the word that changed it. One saved Sarvam Voice Agents simulation quoted ₹10 for two ₹10 teas and still passed the check it was given.
 - [What did you hear?](https://xibbax.github.io/GullyLingo/watch/listen/) is a 114-second scripted walkthrough with optional questions, English, Hindi and Marathi captions, and a transcript. Follow the Hindi bill and the Marathi fare into the live exercises.
 - [Try a Hindi tea order](https://xibbax.github.io/GullyLingo/?scene=agent&tea=split). Keep both teas and ask for less sugar in one. If the local checker needs clarification, compare three spoken replies without changing your order. [See the synthetic written reply evaluation](https://github.com/xIBBAx/GullyLingo/blob/main/docs/TEA_REPLIES.md).
 - [Compare two fares](https://xibbax.github.io/GullyLingo/?scene=turn&check=offers&speak=mr). Play or read two prices for one ride. Pick a fare, then change the meter reading to see when a different offer costs less. Includes scripts, romanisation and translated meanings. The recordings are in the ten city packs.

@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#fbf6eb",
-  "theme_color": "#194d39",
+  "background_color": "#f4f5f5",
+  "theme_color": "#14171a",
   "lang": "en-IN",
   "categories": [
     "education",
@@ -42,10 +42,10 @@
       "description": "Rehearse a question and reply from a city you saved."
     },
     {
-      "name": "Change Mohan’s chai order",
-      "short_name": "Mohan",
-      "url": "./?scene=agent&speak=hi",
-      "description": "Practise a Hindi correction and replay your part."
+      "name": "Check Mohan’s bill",
+      "short_name": "The bill",
+      "url": "./?scene=bill",
+      "description": "Hear a Hindi tea order and decide whether his price is right."
     },
     {
       "name": "Bengaluru Auto Fare",
