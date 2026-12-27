@@ -1,5 +1,6 @@
 // The two details in Mohan's saved exercises. This checks short written replies,
 // not pronunciation or open conversation. Never send a learner's text away.
+import { completeTea } from './tea-phrases.js'
 /** @typedef {{ cups: number, lessSugar: boolean }} Order */
 /** @type {Readonly<Order>} */
 export const INITIAL_ORDER = Object.freeze({ cups: 2, lessSugar: false })
@@ -51,8 +52,11 @@ for (const [word, forms] of Object.entries(variants)) {
   for (const form of forms.split(' ')) words.set(form.normalize('NFC'), word)
 }
 
-/** @param {string} text */
-function normalise(text) {
+/**
+ * @param {string} text
+ * @param {boolean} [allowPair] The two-serving grammar separately verifies both sides.
+ */
+function normalise(text, allowPair = false) {
   const parts = text.normalize('NFC').toLowerCase()
     .replace(/[,।॥.!，…]+/gu, ' , ')
     .trim().split(/\s+/u).map(part => words.get(part) ?? part)
@@ -60,7 +64,7 @@ function normalise(text) {
   while ([',', 'bhaiya', 'please', 'ji'].includes(parts[parts.length - 1])) parts.pop()
   const line = parts.join(' ')
   // "One less sugar" might count sugar, not cups. "One, less sugar" separates them.
-  if (/^(?:just )?(?:one|two|three|do) (?:less|sugar) /.test(line)) return ''
+  if (!allowPair && /^(?:just )?(?:one|two|three|do) (?:less|sugar) /.test(line)) return ''
   return line.replace(/(?: ,)+ /g, ' ').replace(/\bcup of tea\b/g, 'cup tea')
 }
 
@@ -154,6 +158,20 @@ export const START_TEA = Object.freeze({ ...INITIAL_ORDER, choice: null })
  * @returns {{ order: Readonly<TeaTurn>, result: TeaChoice | null }}
  */
 export function applyTeaReply(text, previous = START_TEA) {
+  const short = applyShortReply(text, previous)
+  if (short.order !== previous || typeof text !== 'string' || text.length > 200) return short
+  const phrase = normalise(text)
+  const choice = completeTea(phrase || normalise(text, true), !phrase)
+  if (!choice) return short
+  return { order: { cups: choice === 'one' ? 1 : 2, lessSugar: true, choice }, result: choice }
+}
+
+/**
+ * @param {string} text
+ * @param {Readonly<TeaTurn>} previous
+ * @returns {{ order: Readonly<TeaTurn>, result: TeaChoice | null }}
+ */
+function applyShortReply(text, previous) {
   const unchanged = { order: previous, result: null }
   if (typeof text !== 'string' || text.length > 200) return unchanged
   const phrase = normalise(text)

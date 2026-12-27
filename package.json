@@ -18,6 +18,7 @@
     "check:pocket": "node scripts/check-pocket.mjs",
     "check:agent": "node --test tests/voice-agent.test.mjs tests/mohan-contrast.test.mjs tests/agent-coverage.test.mjs tests/worksheet.test.mjs tests/worksheet-checks.test.mjs tests/worksheet-trial.test.mjs tests/vendor-receipt.test.mjs tests/order-repair.test.mjs tests/practice.test.mjs tests/counter-dialogue.test.mjs tests/vendor-example.test.mjs tests/local-take.test.mjs tests/private-reply.test.mjs",
     "check:coverage": "node server/agent-coverage.mjs",
+    "check:tea": "node scripts/check-tea.mjs",
     "check:study": "node scripts/study-recordings.mjs",
     "field-study": "node server/run-field-study.mjs",
     "start": "node server/index.mjs",
