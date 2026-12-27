@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { StudyListening, type PlaybackProps } from './StudyListening'
 import { CinematicStage } from '../stage/CinematicStage'
 import fieldStudy from '../field-study.json'
+import studyIndex from '../study-index.json'
 import { questionId } from '../study-audio.js'
 import { PairComparison, requestedPair, type Selection } from './PairComparison'
 import { buildFieldReportMarkdown } from '../field-report.js'
@@ -153,6 +154,9 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
   }
 
   const showTimingChart = filter === 'all' || filter === 'timing'
+  const hindi = silenceRanges.find(row => row.code === 'hi')
+  const hindiTake = hindi && questionId(hindi.code, hindi.peakRun)
+  const hindiPause = hindiTake && (studyIndex as Record<string, { skippedMs: number }>)[hindiTake]
   const showCodemixChart = filter === 'all' || filter === 'codemix'
   const selectClip = (take: string) => {
     const code = showCodemixChart && clipLanguage(take)
@@ -242,7 +246,13 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
               {showTimingChart && (
                 <figure className="report-chart-col timing-figure" data-picture="" aria-labelledby="timingChartTitle">
                   <h2 id="timingChartTitle" className="chart-heading"><em>Quiet edges in short prompts</em></h2>
-                  <p>How much of the file falls before and after speech? Each range covers six takes. Choose a language to hear the take with the largest share of quiet time.</p>
+                  {hindiTake && hindiPause && <>
+                    <p>In one Hindi recording, trimming the silence at the end brought the reply forward by {(hindiPause.skippedMs / 1000).toFixed(2)} seconds. The words stayed the same.</p>
+                    <button type="button" id="hearHindiPause" className="text-tool" onClick={() => setFilter(filter, hindiTake)}>
+                      Hear the Hindi pause
+                    </button>
+                  </>}
+                  <p>Each language has six takes. The bars show the share of time before and after speech. Pick a language to hear the take with the largest share.</p>
                   <div className="range-chart" role="group" aria-label="Share of time outside the speech span">
                     {silenceRanges.map(item => {
                       const leftPct = Math.max(0, Math.min(100, (item.minPct / 60) * 100))

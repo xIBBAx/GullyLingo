@@ -39,7 +39,7 @@ const types = {
   '.webmanifest': 'application/manifest+json; charset=utf-8'
 }
 
-const publicDirectories = new Set(['/watch', '/watch/pune', '/watch/order', '/watch/bill', '/watch/fare', '/watch/turn', '/watch/aapo', '/mohan'])
+const publicDirectories = new Set(['/watch', '/watch/pune', '/watch/order', '/watch/bill', '/watch/fare', '/watch/turn', '/watch/aapo', '/watch/reply', '/mohan'])
 const filmFiles = new Set()
 for (const [film, tracks] of Object.entries({
   'two-teas': ['en', 'hi', 'kn'],
@@ -48,7 +48,8 @@ for (const [film, tracks] of Object.entries({
   'check-the-bill': ['en', 'hi'],
   'the-fare': ['en', 'mr'],
   'your-turn': ['en', 'mr'],
-  aapo: ['en', 'gu']
+  aapo: ['en', 'gu'],
+  'your-voice': ['en', 'mr']
 })) {
   for (const suffix of ['mp4', 'jpg', ...tracks.map(lang => lang + '.vtt')]) {
     filmFiles.add('practice/' + film + '.' + suffix)

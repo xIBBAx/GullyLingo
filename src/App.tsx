@@ -227,6 +227,7 @@ export const App: React.FC = () => {
       u.searchParams.set('city', city)
     }
     if (nextView !== 'agent') u.searchParams.delete('tea')
+    if (nextView !== 'turn') u.searchParams.delete('check')
     if (nextView !== 'report') {
       u.searchParams.delete('listen')
       u.searchParams.delete('study')

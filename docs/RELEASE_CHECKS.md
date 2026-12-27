@@ -2,6 +2,24 @@
 
 On 26 and 27 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## Comparing two fares in 4.11
+
+In [Compare two fares](https://xibbax.github.io/GullyLingo/?scene=turn&check=offers&speak=mr), I checked both starting readings and both ways of ordering the recordings on the local build. I checked all ten scripts and moved the meter through seven prices in each. At ₹130, the two offers cost ₹150. At ₹120 and ₹140 the cheaper offer changes. The first answer stays visible.
+
+An interrupted or hidden recording left the listening check unfinished. **Read both** still worked when the server returned an error. I installed Pune with Hindi hints, closed Chromium and reopened it offline. Both offers played from the saved pack and the Hindi explanations worked. [Run the price and recording tests](../tests/fare-offers.test.mjs) with `node --test tests/fare-offers.test.mjs`.
+
+## Recording and replay in 4.10
+
+- [4.10](https://github.com/xIBBAx/GullyLingo/commit/b036255cf712f31f9a4d0550b19fd26b73f254a8) added optional recording to [the reply exercise](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr). All 298 local tests passed. The clean checkout ran 297 because one test needs the restored audio collection. All 595 build files matched. The 33 files checked on the published site matched the release.
+- On the published site I fed synthetic lesson audio into Chromium’s simulated microphone in Marathi at 390 pixels and Tamil at 320 pixels. The browser waited for **Record my reply** before asking for microphone access. In each language I played the same take twice, once during the pause and once after the price. I checked erasing, cancelling and keyboard focus. Both test tracks ended in each run and I observed no write requests. These checks used no personal microphone or human speaker.
+- I saved Pune with Hindi hints from the published site, restarted Chromium offline and played both timings, a reply at a point I chose and the speaking cue. The saved pack kept its 41 recordings. I also checked [the Gujarati listening film](https://xibbax.github.io/GullyLingo/watch/aapo/) at 320, 390 and 1,440 pixels. None of those pages fetched the movie before play.
+
+## Your Voice film on a local build
+
+[Your Voice](https://xibbax.github.io/GullyLingo/watch/reply/) shows the 4.10 recording controls in 45 seconds. A simulated microphone supplies one synthetic Marathi reply. Listen for the ₹20 extra during the replay at 24.750 seconds and again at 32.292 seconds. [Your Turn](https://xibbax.github.io/GullyLingo/watch/turn/) uses the built-in reply and an automated tap.
+
+I checked the new film page locally in Chromium at 320, 390 and 1,440 pixels. All six chapter links opened paused and the keyboard controls played each passage. The English and Marathi tracks each displayed the expected 20 cues. The transcript and self-check worked with scripts disabled. Two-line captions can cover part of the decorative heading on a small screen. The price and simulated microphone notice stayed visible. The Marathi instructions have not had an independent language review.
+
 ## Captioned orders and replay timing
 
 - [4.7](https://github.com/xIBBAx/GullyLingo/commit/0a4c01d39719e1b14fcf8049924c22c4362021c0) added the two vertical films and [a grade report](AGENT_COVERAGE.md). All 251 local tests passed. The clean build matched all 584 files. I compared 107 files with the deployed site and tested both films at three widths. All ten chapter controls played the requested passage. English and Hindi each had 16 cues for the orders. English and Marathi each had 18 for the fare. Opening the pages did not load either movie before play.

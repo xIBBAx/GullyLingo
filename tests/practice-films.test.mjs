@@ -30,6 +30,11 @@ const films = [
     slug: 'aapo', stem: 'practice/aapo', lang: 'gu', duration: 32,
     start: [0, 2.917, 16.25, 22.25, 26], exercise: 'lab&amp;panel=diagnostics&amp;speak=gu',
     sha: 'e4139e026ab7ba5cae0d89d8a5e01daee412b62ac3bc5ae98c4fd2bbe33a59f8'
+  },
+  {
+    slug: 'reply', stem: 'practice/your-voice', lang: 'mr', duration: 45,
+    start: [0, 5.5, 13.5, 24.75, 32.292, 39.75], exercise: 'turn&amp;speak=mr',
+    sha: '04d2f6ef9ead202b445c737f0c4e22a861e8e9fad88465073b1ea4268b87104a'
   }
 ]
 
@@ -121,12 +126,29 @@ for (const { slug, stem, lang, duration, start, exercise, sha } of films) {
       // The Hindi replay card and caption appear on frame 696. Audio starts on 697.
       const starts = slug === 'bill' ? [0, 15417, 24667, 29000, 32500] : start.map(t => Math.round(t * 1000))
       for (const value of starts) assert.ok(edges.includes(value))
-      assert.equal(cues.length, { bill: 16, fare: 18, turn: 13, aapo: 13 }[slug])
+      assert.equal(cues.length, { bill: 16, fare: 18, turn: 13, aapo: 13, reply: 20 }[slug])
       if (timeline) assert.deepEqual(edges, timeline)
       timeline = edges
     }
   })
 }
+
+test('Your Voice identifies its simulated input and keeps the two plays tied to the same reply', () => {
+  const page = text('watch/reply/index.html')
+  const intro = page.match(/<div class="intro">([\s\S]*?)<\/div>/)[1]
+  const mr = fareLines('mr')
+  assert.match(intro, /simulated microphone.*synthetic Marathi reply/i)
+  assert.match(page, /No person was recorded or scored/)
+  assert.match(page, /href="\.\.\/turn\/"/)
+  assert.match(page, /href="\?t=24\.75#player"/)
+  assert.ok(page.includes('<span lang="mr-Latn">' + mr.reply.roman + '</span>'))
+  for (const start of ['0:25', '0:32']) {
+    const replay = page.split('<h3>' + start + ' · ')[1].split('<h3>')[0]
+    for (const line of [mr.full, mr.reply]) assert.ok(replay.includes(line.text))
+  }
+  assert.match(text('public/practice/your-voice.en.vtt'), /simulated mic[\s\S]*synthetic Marathi line/i)
+  assert.match(text('public/practice/your-voice.mr.vtt'), /कृत्रिम माइक[\s\S]*कृत्रिम मराठी आवाज/)
+})
 
 test('local film routes preserve chapter queries, support seeking and only serve matching tracks', async t => {
   process.env.SARVAM_ENV_FILE = 'tests/absent.test.env'

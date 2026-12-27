@@ -178,6 +178,7 @@ export function FarePractice({ lang, hints, watch }: Props) {
           <div className="order-actions">
             {step > 0 && <button type="button" className="order-text-button" onClick={() => change(0)}>Start again</button>}
             {step !== 1 && <a className="text-tool" href={'./?scene=turn&speak=' + lang + '&hints=' + hints}>Choose when to reply</a>}
+            {complete && <a className="text-tool" href={'./?scene=turn&check=offers&speak=' + lang + '&hints=' + hints}>Compare two fares</a>}
             {step > 0 && <a className="text-tool" href={'./?scene=auto&speak=' + lang + '&hints=' + hints}>Try the full ride</a>}
             {step === 0 && <a className="text-tool" href="./watch/fare/">Watch the Marathi film</a>}
             <a className="text-tool" href={'./?scene=pocket&city=' + pocketCityForLanguage(lang) + '&hints=' + hints}>Get the offline pack</a>

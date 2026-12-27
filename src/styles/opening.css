@@ -92,7 +92,7 @@
     min-height: max-content;
     max-height: calc(100svh - 4rem);
   }
-  :is(#playView,#farePractice,#turnPractice) .stage-auto :is(.stage-video,.stage-poster-img) { object-position: 72% 16%; }
+  :is(#playView,#farePractice,#turnPractice,#fareOffers) .stage-auto :is(.stage-video,.stage-poster-img) { object-position: 72% 16%; }
   #playView .stage-pharmacy :is(.stage-video,.stage-poster-img) { object-position: 71% 34%; }
   #playView .stage-chai :is(.stage-video,.stage-poster-img),
   #chaiRepair .cinema-stage :is(.stage-video,.stage-poster-img) { object-position: 75% 34%; }

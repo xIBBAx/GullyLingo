@@ -78,6 +78,13 @@
 .study-method p { max-width: 78ch; margin: 8px 0; }
 .study-status { color: var(--forest); min-height: 1.5em; }
 #studyListenTitle { width: fit-content; scroll-margin-top: 1rem; }
+#hearHindiPause {
+  align-self: start;
+  min-height: 44px;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
 #studyListenTitle:focus:not(:focus-visible) { outline: 0; }
 
 @media (max-width: 1020px) {

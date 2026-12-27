@@ -590,10 +590,10 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
             <div className="lab-shortcuts">
               <button type="button" className="text-tool" onClick={() => openReportSection('agent')}>Street practice</button>
               <button type="button" className="text-tool" id="openPause" onClick={() => onChangeSubTab('pause')}>Test your ear</button>
-              <button type="button" className="text-tool" onClick={() => openReportSection('turn')}>When to reply</button>
+              <button type="button" className="text-tool" onClick={() => openReportSection('turn')}>Time your reply</button>
               <button type="button" className="text-tool" onClick={() => openReportSection('prosody')}>Dubbing</button>
               <button type="button" className="text-tool" onClick={() => openReportSection('diagnostics')}>Transcripts</button>
-              <button type="button" className="text-tool" id="viewReportBtn" onClick={() => openReportSection('report')}>View report</button>
+              <button type="button" className="text-tool" id="viewReportBtn" onClick={() => openReportSection('report')}>Beta report</button>
             </div>
 
           <form id="customVoiceForm" className="lab-phrase-form" onSubmit={handleCompareVoices}>

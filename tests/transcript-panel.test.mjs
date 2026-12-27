@@ -21,7 +21,7 @@ test('Voice Lab opens the transcript for the selected practice language in every
   }))
   const url = new URL('https://example.org/GullyLingo/?scene=lab&speak=ta')
   const start = render(url)
-  for (const label of ['Transcripts', 'When to reply']) assert.ok(start.includes('>' + label + '</button>'))
+  for (const label of ['Transcripts', 'Time your reply', 'Beta report']) assert.ok(start.includes('>' + label + '</button>'))
   url.searchParams.set('panel', 'diagnostics')
   for (const { id, language } of recordings) {
     url.searchParams.set('speak', id)

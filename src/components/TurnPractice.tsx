@@ -12,6 +12,7 @@ import { useStudyPlayback, type StopWatch } from './useStudyPlayback'
 import { revealDetails } from './revealDetails'
 import { SpeakerIcon } from './SpeakerIcon'
 import { TurnRecording } from './TurnRecording'
+import { FareOffers } from './FareOffers'
 import type { HintLangCode, LangCode } from '../types/gullylingo'
 import '../styles/turn.css'
 
@@ -30,10 +31,10 @@ const pairsList = Object.values(pairs)
 const limit = cutoffCeiling(pairsList).maxSeparated
 const timingChoices = [100, 180, 250, 300, 350, 500]
 const guidance = {
-  listen: 'Tap once to listen and again when you’d answer. Hear a recorded reply at that point.',
-  playing: 'Listening to Ravi. Tap when you’d start your reply.',
-  marked: 'Turn marked. Keep listening for the rest of Ravi’s line.',
-  waiting: 'Ravi has finished. Take your time. The replay will leave a short gap.'
+  listen: 'Tap to listen. Tap again when you’d reply, then hear it back.',
+  playing: 'Ravi is speaking. Tap when you’d reply.',
+  marked: 'Turn marked. Listen for the rest of Ravi’s line.',
+  waiting: 'Ravi has finished. Try a short pause before your reply.'
 }
 
 function TimerComparison() {
@@ -73,7 +74,12 @@ function feedback(choice: Choice) {
   ]
 }
 
-export function TurnPractice({ lang, hints, watch }: Props) {
+export function TurnPractice(props: Props) {
+  const offers = typeof location !== 'undefined' && new URLSearchParams(location.search).get('check') === 'offers'
+  return offers ? <FareOffers {...props} /> : <TimingPractice {...props} />
+}
+
+function TimingPractice({ lang, hints, watch }: Props) {
   const lines = useMemo(() => fareLines(lang), [lang])
   const known = hints !== 'en' && hints !== lang
   const familiar = useMemo(() => known ? fareLines(hints) : null, [hints, known])
@@ -91,6 +97,7 @@ export function TurnPractice({ lang, hints, watch }: Props) {
   const [voicing, setVoicing] = useState(false)
   const [second, setSecond] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
+  const work = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const replayButton = useRef<HTMLButtonElement>(null)
   const comparisonStop = useRef<HTMLButtonElement>(null)
@@ -166,10 +173,33 @@ export function TurnPractice({ lang, hints, watch }: Props) {
   }, [voice, lines.driver, watch])
 
   useLayoutEffect(() => {
-    if (previous.current === view) return
+    if (previous.current === view) {
+      // On short phones the first action row can start just below the fold.
+      // Wait for the tab's scroll reset. Never move past the opening artwork.
+      const frame = requestAnimationFrame(() => {
+        if (scrollY > 0 || innerHeight > 660 || innerWidth > 820) return
+        const box = work.current?.getBoundingClientRect()
+        const title = heading.current?.getBoundingClientRect()
+        const nav = document.querySelector('.mobile-nav-strip')?.getBoundingClientRect()
+        if (!box || !title || !nav?.height || box.bottom <= innerHeight) return
+        const by = Math.max(box.bottom + 4 - innerHeight, nav.top)
+        if (by <= nav.bottom && title.top > by) window.scrollBy({ top: by, behavior: 'instant' })
+      })
+      return () => cancelAnimationFrame(frame)
+    }
     previous.current = view
-    heading.current?.focus({ preventScroll: true })
-    heading.current?.scrollIntoView({ block: 'nearest' })
+    const title = heading.current
+    if (!title) return
+    title.focus({ preventScroll: true })
+    title.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    // Keep the result and the controls together on short screens. If the
+    // translation or enlarged type needs more room, keep the heading visible.
+    const targets = view === 'review'
+      ? [work.current?.querySelector<HTMLElement>(':scope > .order-actions'), voiceButton.current, replayButton.current?.parentElement]
+      : [work.current]
+    const top = title.getBoundingClientRect().top
+    const target = targets.find(el => el && el.getBoundingClientRect().bottom - top <= innerHeight - 16)
+    target?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
   }, [view])
 
   useLayoutEffect(() => {
@@ -345,7 +375,7 @@ export function TurnPractice({ lang, hints, watch }: Props) {
                 <p aria-live="polite">{explaining}</p>
               </div>}
         </div>
-        <div className="order-work">
+        <div className="order-work" ref={work}>
           {review ? <>
             <div className="fare-reply">
               <h2>Try this reply</h2>
@@ -391,7 +421,10 @@ export function TurnPractice({ lang, hints, watch }: Props) {
         </div>
         {review && <div className="order-more">
           <p>Ravi pauses for <strong>{lines.pauseMs} ms</strong> after “{lines.opening.roman.slice(0, -1)}”. The price comes next.</p>
-          {lang === 'mr' && <a className="text-tool" href="./watch/turn/">Watch the two replies in 29 seconds</a>}
+          <div className="order-actions">
+            <a className="text-tool" href={'./?scene=turn&check=offers&speak=' + lang + '&hints=' + hints}>Compare two fares</a>
+            {lang === 'mr' && <a className="text-tool" href="./watch/turn/">Watch the two replies in 29 seconds</a>}
+          </div>
           <TimerComparison />
         </div>}
       </div>

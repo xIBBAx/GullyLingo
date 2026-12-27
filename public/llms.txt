@@ -14,12 +14,14 @@
 
 ## Live App & Key Routes
 
+- [Compare two fares](https://xibbax.github.io/GullyLingo/?scene=turn&check=offers&speak=mr). Play or read two prices for one ride. Pick a fare, then change the meter reading to see when a different offer costs less. Includes scripts, romanisation and translated meanings. The recordings are in the ten city packs.
 - [When would you reply?](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr) lets you choose when to speak by tapping or reading. Compare the same reply at two points in the driver’s line in ten languages. The exercise includes an example and an optional on-device recording of up to eight seconds. [Timing and reproducibility](https://github.com/xIBBAx/GullyLingo/blob/main/docs/TURN_CUTOFF.md).
 - [Check the Hindi orders](https://xibbax.github.io/GullyLingo/mohan/) separates the quoted amount from the bill. Teachers can compare sweetness and price checks on two reviewed replies and download a draft for a new test. Downloading the draft runs no test.
 
 - [Check the Bill](https://xibbax.github.io/GullyLingo/watch/bill/) compares two Hindi Voice Agents simulations. Both passed the checks they were given. One quoted the wrong amount. The dialogue was voiced separately. The film includes a suggested way to question the bill.
 - [The Fare](https://xibbax.github.io/GullyLingo/watch/fare/) shows a Marathi learner listening through a pause to hear a ₹20 surcharge. Replay the final phrase and start a reply.
-- [Your Turn](https://xibbax.github.io/GullyLingo/watch/turn/) shows a tap during a Marathi sentence and plays a recorded reply before and after the price.
+- [Your Turn](https://xibbax.github.io/GullyLingo/watch/turn/) shows an automated tap during a Marathi sentence. Hear the example reply during the pause and after the price.
+- [Your Voice](https://xibbax.github.io/GullyLingo/watch/reply/) shows how to record, replay and erase a reply in 45 seconds. A simulated microphone supplies one synthetic Marathi line. Listen for the ₹20 extra during the two replays. The film has English and Marathi captions and a transcript. No human speaker was tested.
 - [Can you hear aapo?](https://xibbax.github.io/GullyLingo/watch/aapo/) compares two transcripts of a Gujarati tea order and gives you time to answer the vendor. Each of these films includes chapter links, two caption tracks and a transcript.
 
 - [Listen for a fare in Marathi](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr) or [Kannada with Hindi hints](https://xibbax.github.io/GullyLingo/?scene=fare&speak=kn&hints=hi). The driver pauses before asking for ₹20 above the meter. Replay the last phrase and try a reply. All ten languages use their own recordings. [Read how the recordings were split](https://github.com/xIBBAx/GullyLingo/blob/main/docs/INTERNAL_PAUSES.md).

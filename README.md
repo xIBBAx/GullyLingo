@@ -28,6 +28,12 @@ Open **Show answer key** and expand **For teachers**. Try checking only the suga
 
 **[See both checks run](https://xibbax.github.io/GullyLingo/mohan/#retest)**. I used that draft in a fresh conversation with the same agent. This time Mohan confirmed less sugar in both cups and quoted ₹20. [Both checks passed](docs/AGENT_COVERAGE.md#the-two-check-follow-up). The dialogue changed too, so we can’t credit the extra check for the different answer.
 
+## Which ride costs less?
+
+**[Compare two fares in Marathi](https://xibbax.github.io/GullyLingo/?scene=turn&check=offers&speak=mr)** or [try Tamil with Kannada hints](https://xibbax.github.io/GullyLingo/?scene=turn&check=offers&speak=ta&hints=kn). Play both offers and choose the cheaper ride. **Read both** lets you work from the script and its romanisation. After your pick, change the meter reading. Can you make the prices match?
+
+Ravi quotes one flat price and one amount on top of the meter. The order of the two recordings and the opening meter reading vary independently. Your first answer stays put while you explore the arithmetic. [The tests](tests/fare-offers.test.mjs) check both orders, the break-even price and the recordings in all ten city packs. These are practice prices.
+
 ## Has the driver finished?
 
 **[Choose when to answer Ravi](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr).** Tap **Listen to Ravi** and tap again when you’d answer. Play your timing back with both voices. Did your reply cover up the price? **Hear both timings** compares the same recordings in one tap. **Read instead** lets you choose a place in the transcript at your own pace.
@@ -50,11 +56,11 @@ I also tested a [cue that listens as the sentence plays](docs/TURN_STUDY.md). Ca
 
 The 105B coach understood the Saaras version as a tea order. Prism estimated first-try understanding at 32.4% for that transcript and 94.7% for the original Gujarati. These are model estimates for two texts. [See the saved comparison](BENCHMARK.md#3-when-the-gujarati-script-changed) or switch between ten recordings in **Transcripts**.
 
-To try this offline, [save a city in Pocket](docs/PRACTICE_TIMING.md#save-a-city-for-offline-practice) and open **Voice Lab → Transcripts**. A saved Chennai lesson opens the Tamil order. **Saved clip** changes the practice language and the link together. You can switch to **When to reply** in the same language.
+To try this offline, [save a city in Pocket](docs/PRACTICE_TIMING.md#save-a-city-for-offline-practice) and open **Voice Lab → Transcripts**. A saved Chennai lesson opens the Tamil order. **Saved clip** changes the practice language and the link together. You can switch to **Time your reply** in the same language.
 
 ## Short films
 
-All seven films have chapter links, selectable captions and a transcript. The videos load when you choose to play them.
+All eight films have chapter links, selectable captions and a transcript. The videos load when you choose to play them.
 
 | Film | What to listen for |
 |---|---|
@@ -62,6 +68,7 @@ All seven films have chapter links, selectable captions and a transcript. The vi
 | [Check the Bill](https://xibbax.github.io/GullyLingo/watch/bill/) · 37s | Two Hindi orders with different sugar preferences and the same price due |
 | [Can you hear aapo?](https://xibbax.github.io/GullyLingo/watch/aapo/) · 32s | Two transcripts of one Gujarati order. Can you hear the polite ending and say it back? |
 | [Your Turn](https://xibbax.github.io/GullyLingo/watch/turn/) · 29s | The same reply twice. Does it drown out the price? |
+| [Your Voice](https://xibbax.github.io/GullyLingo/watch/reply/) · 45s | A simulated mic shows how you can time a reply, hear it twice and discard it. English and Marathi captions. |
 | [The Fare](https://xibbax.github.io/GullyLingo/watch/fare/) · 33s | A Marathi phrase that changes what you pay |
 | [Tea in Pune](https://xibbax.github.io/GullyLingo/watch/pune/) · 39s | Hear the order in Hindi, then try it in Marathi |
 | [One Small Tea](https://xibbax.github.io/GullyLingo/watch/order/) · 26s | Swap the Punjabi and Odia voices to hear the wait change |
