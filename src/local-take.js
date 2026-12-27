@@ -5,7 +5,7 @@ export const TAKE_LIMIT_SECONDS = 8
 
 function browserCapture() {
   return {
-    request: () => navigator.mediaDevices.getUserMedia({ audio: true }),
+    request: audio => navigator.mediaDevices.getUserMedia({ audio }),
     recorder: stream => new MediaRecorder(stream),
     url: blob => URL.createObjectURL(blob),
     revoke: url => URL.revokeObjectURL(url),
@@ -18,6 +18,7 @@ function browserCapture() {
 export function localTake(notify, device = browserCapture()) {
   let active
   let saved = ''
+  let source = null
 
   function closeStream(session) {
     const stream = session.stream
@@ -55,6 +56,7 @@ export function localTake(notify, device = browserCapture()) {
     if (session) release(session)
     if (saved) device.revoke(saved)
     saved = ''
+    source = null
   }
 
   function discard() {
@@ -86,13 +88,14 @@ export function localTake(notify, device = browserCapture()) {
     }
   }
 
-  async function start() {
+  /** @param {boolean | MediaTrackConstraints} [audio] */
+  async function start(audio = true) {
     if (active || device.hidden()) return
     const session = {}
     active = session
     publish('requesting')
     try {
-      const stream = await device.request()
+      const stream = await device.request(audio)
       session.stream = stream
       if (active !== session || device.hidden()) {
         if (active === session) cancel()
@@ -109,11 +112,16 @@ export function localTake(notify, device = browserCapture()) {
       media.onstop = () => {
         if (active !== session) return
         if (device.hidden()) return cancel()
+        if (!session.ending && stream.active === false) {
+          return fail(session, 'The microphone stopped early. Record again or use the example.')
+        }
         if (!parts.length) return fail(session, 'No audio was captured. Try recording once more.')
         try {
-          const url = device.url(new Blob(parts, { type: media.mimeType || parts[0].type }))
+          const blob = new Blob(parts, { type: media.mimeType || parts[0].type })
+          const url = device.url(blob)
           if (saved) device.revoke(saved)
           saved = url
+          source = blob
         } catch {
           fail(session, 'This browser could not play back the recording. You can still use the example.')
           return
@@ -132,5 +140,7 @@ export function localTake(notify, device = browserCapture()) {
     }
   }
 
-  return { start, finish, cancel, discard, dispose }
+  // A local mixer can decode the same object without fetching a blob URL.
+  // Never put the recording itself in the status events.
+  return { start, finish, cancel, discard, dispose, blob: () => source }
 }

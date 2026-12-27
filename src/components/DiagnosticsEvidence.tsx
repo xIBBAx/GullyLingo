@@ -90,6 +90,9 @@ export function DiagnosticsEvidence({ code, onLanguageChange, watch, stop }: Pro
           </p>}
         </>}
       </div>
+      {picked && code === 'gu' && <a className="text-tool" href="./watch/aapo/?t=22.25#player">
+        Answer Mohan in Gujarati · Watch from 0:22
+      </a>}
       <details key={code} onToggle={revealDetails}>
         <summary>What did the models measure?</summary>
         <p>Both recognizers heard the same synthetic recording. Dictate also received tea stall vocabulary.

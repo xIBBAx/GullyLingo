@@ -11,6 +11,7 @@ import { readLessonClip } from './pocketOffline'
 import { useStudyPlayback, type StopWatch } from './useStudyPlayback'
 import { revealDetails } from './revealDetails'
 import { SpeakerIcon } from './SpeakerIcon'
+import { TurnRecording } from './TurnRecording'
 import type { HintLangCode, LangCode } from '../types/gullylingo'
 import '../styles/turn.css'
 
@@ -61,8 +62,8 @@ function TimerComparison() {
 }
 
 function feedback(choice: Choice) {
-  if (choice === 'pause') return ['The price comes later.', 'An answer in the pause runs over the second half of Ravi’s line.']
-  if (choice === 'after') return ['You waited for the fare.', 'Hear the example reply with a short pause after the price.']
+  if (choice === 'pause') return ['The price comes later.', 'An answer in the pause can cover the price. Listen for what you miss.']
+  if (choice === 'after') return ['You waited for the fare.', 'Hear the reply with a short pause after the price.']
   if (choice.phase === 'edge') return ['Right at the end.', 'Your tap fell within a fraction of a second of Ravi’s last sound.']
   const time = (Math.abs(choice.offsetMs) / 1000).toFixed(1) + ' s'
   if (choice.phase === 'after') return ['You waited for the fare.', 'You marked your turn about ' + time + ' after Ravi finished.']
@@ -82,6 +83,11 @@ export function TurnPractice({ lang, hints, watch }: Props) {
   const [playing, setPlaying] = useState(false)
   const [waiting, setWaiting] = useState(false)
   const [marked, setMarked] = useState(false)
+  const [voice, setVoice] = useState<'example' | 'checking' | 'missing' | 'personal'>('example')
+  const personal = voice === 'personal'
+  const canRecord = typeof OfflineAudioContext !== 'undefined' && typeof MediaRecorder !== 'undefined' &&
+    !!navigator.mediaDevices?.getUserMedia
+  const voiceButton = useRef<HTMLButtonElement>(null)
   const [voicing, setVoicing] = useState(false)
   const [second, setSecond] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -102,7 +108,7 @@ export function TurnPractice({ lang, hints, watch }: Props) {
   const otherTag = known ? tag(hints) : 'en'
   const city = getPocketPack(pocketCityForLanguage(lang)).city
   const [title, detail] = feedback(choice)
-  const early = choice === 'pause' || (typeof choice !== 'string' && choice.offsetMs < -120)
+  const early = choice === 'pause' || (typeof choice !== 'string' && (choice.phase === 'opening' || choice.phase === 'price'))
   const point = typeof choice === 'string' ? choice : choice.frame
   const alternate = early ? 'after' : 'pause'
   const header = review
@@ -119,6 +125,7 @@ export function TurnPractice({ lang, hints, watch }: Props) {
 
   function move(next: View, selection?: Choice) {
     audio.stop()
+    setVoice('example')
     setWaiting(false)
     setMarked(false)
     tapped.current = null
@@ -126,6 +133,37 @@ export function TurnPractice({ lang, hints, watch }: Props) {
     if (selection !== undefined) setChoice(selection)
     setView(next)
   }
+
+  // A written answer can reach review offline without ever playing Ravi.
+  // Verify the driver before offering a microphone the learner cannot use.
+  useLayoutEffect(() => {
+    if (voice !== 'checking') return
+    const request = new AbortController()
+    const cancel = () => {
+      request.abort()
+      setVoice('example')
+    }
+    const hide = () => { if (document.hidden) cancel() }
+    document.addEventListener('visibilitychange', hide)
+    const detach = watch(cancel)
+    const timer = window.setTimeout(() => {
+      request.abort()
+      setVoice('missing')
+    }, 10000)
+    void readLessonClip(lines.driver, request.signal).then(bytes => {
+      if (request.signal.aborted) return
+      clips.current.set(lines.driver, bytes)
+      setVoice('personal')
+    }).catch(() => {
+      if (!request.signal.aborted) setVoice('missing')
+    })
+    return () => {
+      request.abort()
+      window.clearTimeout(timer)
+      detach()
+      document.removeEventListener('visibilitychange', hide)
+    }
+  }, [voice, lines.driver, watch])
 
   useLayoutEffect(() => {
     if (previous.current === view) return
@@ -139,9 +177,9 @@ export function TurnPractice({ lang, hints, watch }: Props) {
       restoreReplayFocus.current = false
       replayButton.current?.focus({ preventScroll: true })
     }
-    if (audio.failed) error.current?.scrollIntoView({ block: 'nearest' })
+    if (audio.failed || voice === 'missing') error.current?.scrollIntoView({ block: 'nearest' })
     if (marking) button.current?.scrollIntoView({ block: 'nearest' })
-  }, [audio.failed, marking, comparing])
+  }, [audio.failed, marking, comparing, voice])
 
   function voiceClock(cutoff: number) {
     let last: boolean | undefined
@@ -192,6 +230,7 @@ export function TurnPractice({ lang, hints, watch }: Props) {
   function mark() {
     if (waiting) return move('review', 'after')
     if (!marking) return begin()
+    if (!playing) return
     const seconds = audio.position()
     if (seconds === null || !timing.current || tapped.current) return
     const chosen = markTurn(timing.current, Math.min(seconds, turnSeconds(timing.current.length)))
@@ -202,17 +241,26 @@ export function TurnPractice({ lang, hints, watch }: Props) {
 
   function listenToLine() {
     if (audio.active) return audio.stop()
+    setVoice('example')
     const path = review ? lines.driver : './voices/auto-' + lang + '-0-model-clear.wav'
     void audio.play('request', review ? 'Ravi’s line' : 'your opening line', async signal => ({
       bytes: await read(path, signal)
     }))
   }
 
-  function replay(track: 'chosen' | 'other', position: number | 'pause' | 'after') {
+  function replay(track: 'chosen' | 'other', position: number | 'pause' | 'after', recording?: ArrayBuffer) {
+    if (!recording) setVoice('example')
     void audio.play(track, 'both voices', async signal => {
-      const [driver, reply] = await Promise.all([read(lines.driver, signal), read(lines.learner, signal)])
+      const [driver, reply] = await Promise.all([read(lines.driver, signal), recording ?? read(lines.learner, signal)])
+      signal.throwIfAborted()
       const mix = renderTurn(driver, reply, lang, position)
-      return { bytes: mix.bytes, onTime: voiceClock(turnSeconds(mix.questionEnd)), onStop: () => setVoicing(false) }
+      return {
+        bytes: mix.bytes, onTime: voiceClock(turnSeconds(mix.questionEnd)),
+        onStop: () => {
+          if (recording) new Uint8Array(mix.bytes).fill(0)
+          setVoicing(false)
+        }
+      }
     })
   }
 
@@ -245,6 +293,14 @@ export function TurnPractice({ lang, hints, watch }: Props) {
   const action = marked ? 'Turn marked' : waiting ? 'Use a short pause' : playing ? 'Answer now' : marking ? 'Opening audio…' : 'Listen to Ravi'
   const primaryReplay = point === 'pause' ? 'Play in the pause' : point === 'after' ? 'Play after the fare' : 'Play my timing'
   const otherReplay = early ? 'Play after the fare' : 'Play in the pause'
+  function replayButtons(recording?: ArrayBuffer) {
+    return <div className="order-choices">
+      <button ref={replayButton} type="button" aria-pressed={audio.active === 'chosen'} className="btn-secondary-arch"
+        onClick={() => replay('chosen', point, recording)}>{audio.active === 'chosen' ? 'Stop playback' : primaryReplay}</button>
+      <button type="button" aria-pressed={audio.active === 'other'} className="btn-secondary-arch"
+        onClick={() => replay('other', alternate, recording)}>{audio.active === 'other' ? 'Stop playback' : otherReplay}</button>
+    </div>
+  }
   const explaining = waiting ? guidance.waiting : marked ? guidance.marked : playing ? guidance.playing : guidance.listen
 
   function writtenLine(part: 'opening' | 'clause') {
@@ -269,6 +325,7 @@ export function TurnPractice({ lang, hints, watch }: Props) {
         headerOverlay={
           <div className="order-caption">
             <button type="button" aria-label={audio.active ? 'Stop audio' : review ? 'Hear Ravi’s full line' : 'Hear your opening line'}
+              disabled={personal && !audio.active}
               onClick={listenToLine}><SpeakerIcon playing={Boolean(audio.active)} /></button>
             <div>
               <p lang={native + '-Latn'}>{header.roman}</p>
@@ -299,13 +356,17 @@ export function TurnPractice({ lang, hints, watch }: Props) {
             {comparing ? <div className="turn-comparison">
               <p role="status">{second ? '2 of 2 · After the fare' : '1 of 2 · In the pause'}</p>
               <button ref={comparisonStop} type="button" className="btn-primary-arch" onClick={audio.stop}>Stop comparison</button>
-            </div> : <div className="order-choices">
-              <button ref={replayButton} type="button" aria-pressed={audio.active === 'chosen'} className="btn-secondary-arch"
-                onClick={() => replay('chosen', point)}>{audio.active === 'chosen' ? 'Stop playback' : primaryReplay}</button>
-              <button type="button" aria-pressed={audio.active === 'other'} className="btn-secondary-arch"
-                onClick={() => replay('other', alternate)}>{audio.active === 'other' ? 'Stop playback' : otherReplay}</button>
-            </div>}
+            </div> : personal ? <TurnRecording stop={audio.stop} watch={watch} onExit={() => {
+              audio.stop()
+              setVoice('example')
+              requestAnimationFrame(() => voiceButton.current?.focus())
+            }}>{replayButtons}</TurnRecording> : replayButtons()}
             <div className="order-actions">
+              {canRecord && !personal && !comparing && <button ref={voiceButton} type="button" className="order-text-button"
+                onClick={() => {
+                  audio.stop()
+                  setVoice(voice === 'checking' ? 'example' : clips.current.has(lines.driver) ? 'personal' : 'checking')
+                }}>{voice === 'checking' ? 'Cancel audio check' : 'Use my voice'}</button>}
               <button type="button" className="order-text-button" onClick={() => move('listen')}>Try again</button>
               <a className="text-tool" href={'./?scene=fare&speak=' + lang + '&hints=' + hints}>Practise the fare</a>
             </div>
@@ -323,7 +384,9 @@ export function TurnPractice({ lang, hints, watch }: Props) {
               <button type="button" className="order-text-button" onClick={() => move('read')}>Read instead</button>
             </div>
           </>}
-          {audio.failed ? <p ref={error} role="alert">{audio.message}</p>
+          {voice === 'missing' ? <p ref={error} role="alert">Ravi’s audio is unavailable. Reconnect and try again, or save the {city} pack for offline practice.</p>
+            : voice === 'checking' ? <p role="status">Checking Ravi’s audio…</p>
+            : audio.failed ? <p ref={error} role="alert">{audio.message}</p>
             : !comparing && <span className="visually-hidden" role="status">{audio.message}</span>}
         </div>
         {review && <div className="order-more">

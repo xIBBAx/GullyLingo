@@ -4,6 +4,9 @@
   scroll-margin-block: 1rem;
 }
 #turnPractice .turn-mark[aria-disabled="true"] { cursor: default; }
+.turn-recording { display: grid; gap: .75rem; scroll-margin-block: 1rem; }
+.turn-recording [role="status"] { font-weight: 700; scroll-margin-block: 1rem; }
+#turnPractice .order-caption button:disabled { opacity: .65; cursor: default; }
 .turn-prompt { display: grid; grid-template-columns: minmax(0, 1fr); }
 .turn-prompt p { grid-area: 1 / 1; }
 .turn-prompt [aria-hidden] { visibility: hidden; }

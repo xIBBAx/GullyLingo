@@ -6,13 +6,42 @@
 
 You’ve asked Ravi to go by the meter. Select **Listen to Ravi**. Press the same button again when you would start speaking. Let him finish. **Play my timing** places an example reply at your tap. If you answered early, try **Play after the fare** and listen for the words you missed. The two voices come from the same files in both takes.
 
-**Hear both timings** plays two takes back to back. First the passenger speaks halfway through the pause after “Traffic is heavy.” Then the passenger waits for the fare. **Read instead** lets you choose between the same two points in a transcript. There is no time limit for the written exercise. No microphone, recognition or score is involved.
+**Hear both timings** plays two examples back to back. First the passenger speaks halfway through the pause after “Traffic is heavy.” Then the passenger waits for the fare. **Read instead** lets you choose between the same two points in a transcript. Both paths work without a microphone. Take as long as you like to choose a written line.
 
 The [player](../src/components/TurnPractice.tsx) reads the audio position when you press the button. Loading time does not count. Audio output and input devices can add latency. The app describes taps within 120 ms of the measured end as close to the end. Use the result to compare recordings. Device latency makes it unsuitable for scoring reaction time. After the two-second marking window, **Use a short pause** selects the second example instead of assigning an invented time to your tap.
 
 The [mixer](../src/turn-audio.js) aligns the first measured active frame of the answer with the marked frame of the prompt. It keeps both files intact, including the quiet edges. For very early taps the whole mix shifts forward to make room for the start of the answer. Each input stays at half amplitude. The second example leaves 7,718 frames between the measured voices. The comparison places exactly one second of digital silence between the two complete takes.
 
 Save the matching [city pack](https://xibbax.github.io/GullyLingo/?scene=pocket&city=pune) before disconnecting. Your tap and the temporary mixes stay in this tab. Changing the speaking language starts a new exercise.
+
+## Replay your own reply
+
+Choose **Use my voice** on the result screen. Only **Record my reply** asks for microphone access. After Ravi has finished, say one sentence with a short pause on either side. Press **Stop recording** within eight seconds or let it stop automatically. Replay the same sentence at your chosen point and at the alternative. Listen for the amount in Ravi’s voice.
+
+The [recorder](../src/components/TurnRecording.tsx) decodes the take locally at 22,050 Hz. The [audio check](../src/private-reply.js) looks for the first clear sound in blocks of 221 samples. It rejects very quiet takes, clipping, abrupt edges and ambiguous starts. Where an outer margin is at least a quarter of a second long, it can drop quiet blocks while keeping at least 12 blocks beside the voice. It keeps every pause inside the reply. The two replays share that one prepared recording.
+
+This is a listening exercise. A cough can set the starting point. A quiet first syllable can shift it later. The app does not identify the words, score pronunciation or measure how quickly you spoke. Record again or switch to the example at any time.
+
+The recording stays in memory. Hiding the tab, leaving the exercise or choosing **Erase and use example** stops any active microphone, releases temporary audio links and clears the prepared reply. This exercise works without contacting the online speech coach.
+
+### Check the mix
+
+Run `npm run site:public` to build the site and run the checks. Repeat just this [sample comparison](../scripts/check-private-replies.mjs) with `npm run check:replies`. It uses the published audio and never opens a microphone.
+
+The check kept the retained samples identical in all 90 clear example replies. For the ten fare replies, it tried eight conditions and three starting points per accepted take. The three points were the start of the file, the middle of the pause and 7,718 frames after Ravi’s last measured sound. All 20,925,336 output samples in 174 mixes matched the expected sum of the two aligned tracks divided by two, truncated toward zero.
+
+| Test input | Accepted out of ten | Largest shift of the first active block |
+| --- | ---: | ---: |
+| Original mono | 10 | 0 ms |
+| Same signal on both channels | 10 | 0 ms |
+| Quiet padding | 10 | 1.59 ms |
+| Padded at 0.8× with noise up to ±0.001 | 10 | 1.59 ms |
+| Padded at 0.8× with noise up to ±0.004 | 0 | No clear start |
+| Padded at −20 dB | 8 | 71.75 ms |
+| Padded at −30 dB | 0 | Too quiet |
+| Padded at 0.45× with two isolated peaks above full scale | 10 | 31.66 ms |
+
+Each padded trial adds 700 ms before the recording and 600 ms after it. The shift compares the first measured block with the original after subtracting that padding. All inputs here are synthetic. Real rooms, devices and voices can behave differently.
 
 ## A separate timer test with 60 Pocket exchanges
 

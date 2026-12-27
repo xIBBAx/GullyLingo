@@ -32,6 +32,8 @@ Open **Show answer key** and expand **For teachers**. Try checking only the suga
 
 **[Choose when to answer Ravi](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr).** Tap **Listen to Ravi** and tap again when you’d answer. Play your timing back with both voices. Did your reply cover up the price? **Hear both timings** compares the same recordings in one tap. **Read instead** lets you choose a place in the transcript at your own pace.
 
+**Try your own voice.** After Ravi finishes, choose **Use my voice** and **Record my reply**. Say your line once. Listen to that same line at two different moments in the conversation. The [local mixer](docs/TURN_CUTOFF.md#replay-your-own-reply) places the first clear sound at each point. It works with a saved city pack offline. The app clears the recording when you leave the exercise or hide the tab.
+
 Why make this a lesson? In [60 recorded Pocket exchanges](docs/TURN_CUTOFF.md), I compared the longest qualifying pause inside each line with the pause between speakers. A timer that counted only zero samples could find the switch without cutting the first line in at most **26 of 60** pairs with one fixed setting. Try 180 ms and 350 ms in **Can a timer find your turn?** This tests one rule on a specific set of synthetic recordings. It says nothing about recognition accuracy on a live call.
 
 [Watch the 33-second film](https://xibbax.github.io/GullyLingo/watch/fare/) or [listen to Ravi in Marathi](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr). He says *Traffic khoop aahe* (“Traffic is heavy”) and pauses. Has he quoted a price yet? Hear the full sentence, then replay the last part. **वीस** (*vees*) means twenty. **जादा** (*jaada*) is the reason you’d pay it on top of the meter fare.
@@ -52,12 +54,13 @@ To try this offline, [save a city in Pocket](docs/PRACTICE_TIMING.md#save-a-city
 
 ## Short films
 
-All six films have chapter links, selectable captions and a transcript. The videos load when you choose to play them.
+All seven films have chapter links, selectable captions and a transcript. The videos load when you choose to play them.
 
 | Film | What to listen for |
 |---|---|
 | [GullyLingo in one minute](https://xibbax.github.io/GullyLingo/watch/) | A changed order, a pause and an offline Kannada lesson |
 | [Check the Bill](https://xibbax.github.io/GullyLingo/watch/bill/) · 37s | Two Hindi orders with different sugar preferences and the same price due |
+| [Can you hear aapo?](https://xibbax.github.io/GullyLingo/watch/aapo/) · 32s | Two transcripts of one Gujarati order. Can you hear the polite ending and say it back? |
 | [Your Turn](https://xibbax.github.io/GullyLingo/watch/turn/) · 29s | The same reply twice. Does it drown out the price? |
 | [The Fare](https://xibbax.github.io/GullyLingo/watch/fare/) · 33s | A Marathi phrase that changes what you pay |
 | [Tea in Pune](https://xibbax.github.io/GullyLingo/watch/pune/) · 39s | Hear the order in Hindi, then try it in Marathi |

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
+import { getLesson } from '../src/lesson.js'
+import { diagnosticOrder } from '../src/diagnostics-evidence.js'
 import { fareLines } from '../src/fare-round.js'
 import orders from '../src/mohan-orders.json' with { type: 'json' }
 
@@ -23,6 +25,11 @@ const films = [
     slug: 'turn', stem: 'practice/your-turn', lang: 'mr', duration: 29,
     start: [0, 3.75, 12, 18.125, 25.375], exercise: 'turn&amp;speak=mr',
     sha: '6fb91239d32a4ae0ee864acff0282ca821dfe12f766a38b65909c1af92515cbf'
+  },
+  {
+    slug: 'aapo', stem: 'practice/aapo', lang: 'gu', duration: 32,
+    start: [0, 2.917, 16.25, 22.25, 26], exercise: 'lab&amp;panel=diagnostics&amp;speak=gu',
+    sha: 'e4139e026ab7ba5cae0d89d8a5e01daee412b62ac3bc5ae98c4fd2bbe33a59f8'
   }
 ]
 
@@ -77,9 +84,19 @@ for (const { slug, stem, lang, duration, start, exercise, sha } of films) {
   test(slug + ' transcript uses the actual lesson and the caption tracks share a continuous timeline', () => {
     const script = page.match(/<details id="transcript">([\s\S]+?)<\/details>/)[1]
     const mr = fareLines('mr')
-    const lines = lang === 'mr' ? [mr.opening, mr.full, mr.reply] : [
-      ...orders.split.lines.slice(1), ...orders.both.lines.slice(1), orders.suggestedReply
-    ]
+    const gu = getLesson('gu', 'chai')[0]
+    const lines = lang === 'gu'
+      ? [gu.model, gu.line, gu.response].map(text => ({ text }))
+      : lang === 'mr' ? [mr.opening, mr.full, mr.reply] : [
+          ...orders.split.lines.slice(1), ...orders.both.lines.slice(1), orders.suggestedReply
+        ]
+    if (lang === 'gu') {
+      const saved = diagnosticOrder(lang)
+      assert.ok(script.includes('<span lang="gu-Deva">' + saved.row.saarasHeard + '</span>'))
+      for (const reading of [saved.saarasReading, saved.dictateReading]) {
+        assert.ok(script.includes('<span lang="gu-Latn">' + reading + '</span>'))
+      }
+    }
     for (const line of lines) assert.ok(script.includes('<span lang="' + lang + '">' + line.text + '</span>'))
     const ms = stamp => Math.round(stamp.split(':').reduce((n, v) => n * 60 + Number(v), 0) * 1000)
     assert.equal(page.match(/<track kind="captions"/g)?.length, 2)
@@ -104,7 +121,7 @@ for (const { slug, stem, lang, duration, start, exercise, sha } of films) {
       // The Hindi replay card and caption appear on frame 696. Audio starts on 697.
       const starts = slug === 'bill' ? [0, 15417, 24667, 29000, 32500] : start.map(t => Math.round(t * 1000))
       for (const value of starts) assert.ok(edges.includes(value))
-      assert.equal(cues.length, { bill: 16, fare: 18, turn: 13 }[slug])
+      assert.equal(cues.length, { bill: 16, fare: 18, turn: 13, aapo: 13 }[slug])
       if (timeline) assert.deepEqual(edges, timeline)
       timeline = edges
     }

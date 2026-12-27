@@ -11,9 +11,10 @@ function rehearsal() {
   const device = {
     background: false,
     hidden: () => device.background,
-    request() {
+    request(audio) {
       return new Promise((resolve, reject) => {
         requests.push({
+          audio,
           grant() {
             const tracks = [0, 1].map(() => ({
               readyState: 'live', stops: 0,
@@ -91,11 +92,25 @@ function assertStopped(stream) {
   }
 }
 
+test('a disconnected microphone cannot turn a partial recording into a completed reply', async () => {
+  const r = rehearsal()
+  const media = await r.record()
+  media.chunk('only the beginning')
+  media.stream.active = false
+  media.end()
+  assert.match(r.last().message, /microphone stopped early/)
+  assert.equal(r.last().state, 'idle')
+  assert.equal(r.take.blob(), null)
+  assert.equal(r.urls.size, 0)
+  r.released()
+})
+
 test('one request and one stop capture only nonempty chunks, including the final asynchronous chunk', async () => {
   const r = rehearsal()
   const ready = r.take.start()
   r.take.start()
   assert.equal(r.requests.length, 1)
+  assert.equal(r.requests[0].audio, true)
   assert.equal(r.timers.size, 0)
   const stream = r.requests[0].grant()
   await ready
@@ -114,8 +129,37 @@ test('one request and one stop capture only nonempty chunks, including the final
   media.end()
   assert.deepEqual(r.events.map(e => e.state), ['requesting', 'recording', 'finishing', 'idle'])
   const blob = r.urls.get(r.last().url)
+  assert.strictEqual(r.take.blob(), blob)
   assert.equal(blob.type, 'audio/webm')
   assert.equal(await blob.text(), 'first last')
+  r.released()
+})
+
+test('only a complete recording is available for local playback and discarding releases it', async () => {
+  const r = rehearsal()
+  const first = await r.record()
+  first.chunk('first reply')
+  assert.equal(r.take.blob(), null)
+  first.end()
+  assert.equal(await r.take.blob().text(), 'first reply')
+  const next = await r.record()
+  next.chunk('second reply')
+  next.end()
+  assert.equal(await r.take.blob().text(), 'second reply')
+  assert.equal(r.urls.size, 1)
+  r.take.discard()
+  assert.equal(r.take.blob(), null)
+  assert.equal(r.urls.size, 0)
+  r.released()
+})
+
+test('timed replies can request a steady input level without changing the ordinary recorder', async () => {
+  const r = rehearsal()
+  const ready = r.take.start({ autoGainControl: false })
+  assert.deepEqual(r.requests[0].audio, { autoGainControl: false })
+  r.take.cancel()
+  r.requests[0].grant()
+  await ready
   r.released()
 })
 
