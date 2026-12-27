@@ -121,13 +121,21 @@ const found = fs.readdirSync(practiceDir).filter(name => /^chai-.*\.wav$/i.test(
 if (found.length !== exercises.length || exercises.some(name => !found.includes(name))) {
   throw Error('Expected eleven conversation clips and two dubbing clips in practice/')
 }
+// Every line Mohan's bill can speak must ship, and nothing else may.
+const bills = Object.entries(JSON.parse(fs.readFileSync('server/bill-hashes.json', 'utf8')))
+const billFiles = fs.readdirSync(practiceDir).filter(name => /^bill-.*\.wav$/i.test(name))
+if (billFiles.length !== bills.length || bills.some(([name]) => !billFiles.includes(name))) {
+  throw Error('The bill recordings do not match server/bill-hashes.json')
+}
+const billHashes = new Map(bills)
 const practiceHashes = {}
-for (const name of exercises) {
+for (const name of [...exercises, ...billHashes.keys()]) {
   const bytes = fs.readFileSync(path.join(practiceDir, name))
   if (bytes.length <= 44 || bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WAVE' ||
       bytes.readUInt32LE(4) + 8 !== bytes.length) throw Error('Check practice/' + name)
   fingerprint.update(name).update(bytes)
   practiceHashes[name] = createHash('sha256').update(bytes).digest('hex')
+  if (billHashes.has(name) && billHashes.get(name) !== practiceHashes[name]) throw Error('Changed recording practice/' + name)
 }
 const revision = fingerprint.digest('hex').slice(0, 16)
 const swSrc = worker

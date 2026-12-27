@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, statSync } from 'node:fs'
-import { BILL_ORDERS, billRounds, billStart, isCorrect, splitCue } from '../src/bill-round.js'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { BILL_ORDERS, billClip, billLine, billRounds, billRoundsIn, billStart, isCorrect, splitCue } from '../src/bill-round.js'
+import { languages } from '../src/languages.js'
 import { CHAI_PRICE } from '../src/vendor-dialogue.js'
 
 const json = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'))
@@ -39,6 +41,43 @@ test('each deciding word appears in the customer line of the saved conversation'
     assert.equal(round.lines.at(-1).role, 'assistant', 'Mohan names the price last')
   }
   assert.deepEqual(splitCue('Ek cutting chai', 'dono'), ['Ek cutting chai', '', ''])
+})
+
+const voices = json('src/bill-voices.json')
+const hashes = json('server/bill-hashes.json')
+
+test('all ten languages tell the same three orders with the same answers', () => {
+  const facts = list => list.map(({ id, cups, sugar, quoted, due, right, change }) => ({ id, cups, sugar, quoted, due, right, change }))
+  assert.deepEqual(Object.keys(voices.languages).concat('hi').sort(), Object.keys(languages).sort())
+  for (const lang of Object.keys(languages)) {
+    const told = billRoundsIn(lang, voices, orders, agent)
+    assert.deepEqual(facts(told), facts(rounds), lang)
+    for (const [i, round] of told.entries()) {
+      assert.deepEqual(round.lines.map(line => line.role), rounds[i].lines.map(line => line.role), lang)
+      const line = round.lines[round.change]
+      assert.equal(splitCue(line.roman, round.cue.roman)[1], round.cue.roman, lang + ' ' + round.id)
+      assert.equal(splitCue(line.text, round.cue.native)[1], round.cue.native, lang + ' ' + round.id)
+    }
+    // Three different words have to do the teaching.
+    assert.equal(new Set(told.map(round => round.cue.native)).size, 3, lang)
+  }
+})
+
+test('every bill recording is the one that was checked, and lasts as long as the page says', () => {
+  const found = readdirSync('public/practice').filter(name => name.startsWith('bill-'))
+  assert.deepEqual(found.sort(), Object.keys(hashes).sort())
+  for (const lang of Object.keys(voices.languages)) {
+    const lines = [...billRoundsIn(lang, voices, orders, agent).flatMap(round => round.lines), billLine(lang, voices, orders.suggestedReply.key, 'user')]
+    assert.equal(lines.length, 11, lang)
+    for (const line of lines) {
+      const name = billClip(lang, line.key).replace('./practice/', '')
+      const audio = readFileSync('public/practice/' + name)
+      assert.equal(createHash('sha256').update(audio).digest('hex'), hashes[name], name)
+      const ms = (audio.length - 44) / audio.readUInt32LE(28) * 1000
+      assert.ok(Math.abs(ms - line.ms) < 40, name + ' ' + ms + ' ' + line.ms)
+      assert.ok(line.text && line.roman && line.english, name)
+    }
+  }
 })
 
 test('a glass leaves for a smaller order and a sugar cube leaves for a sweeter one', () => {

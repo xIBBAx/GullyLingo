@@ -746,8 +746,8 @@ export const SceneDock: React.FC<SceneDockProps> = ({
       {asked ? (
         <Shelf object={asked.object as ShelfObject} sugar={asked.sugar} title={asked.words}>{asked.price}</Shelf>
       ) : sceneId === 'chai' ? (
-        <Shelf id="billChallenge" object="pair" href={'./?scene=bill&hints=' + hints} title="Did Mohan get the bill right?">
-          Hear one {lang !== 'hi' && 'Hindi '}order. Check what he charges.
+        <Shelf id="billChallenge" object="pair" href={'./?scene=bill&speak=' + lang + '&hints=' + hints} title="Did Mohan get the bill right?">
+          Hear one order. Check what he charges.
         </Shelf>
       ) : sceneId === 'auto' ? (
         <Shelf id="fareChallenge" object="meter" href={'./?scene=fare&speak=' + lang + '&hints=' + hints} title="What does Ravi add?">

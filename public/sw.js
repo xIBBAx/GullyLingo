@@ -19,8 +19,11 @@ const appShell = new Set(SHELL_FILES.map(file => new URL(file, root).href))
 // Stable URLs can outlive the recording. Migrate only exact matches and never
 // let an unavailable dub prevent the Hindi conversation from working offline.
 const practiceHashes = { /*__PRACTICE_HASHES__*/ }
-const practiceFiles = new Set(Object.keys(practiceHashes)
+const recordings = new Set(Object.keys(practiceHashes)
   .map(name => new URL('./practice/' + name, root).href))
+// Mohan's bills in the other nine languages are saved one language at a time.
+const billFile = /\/bill-([a-z]{2})-[a-z-]+\.wav$/
+const practiceFiles = new Set([...recordings].filter(url => !billFile.test(url)))
 
 async function matchesRecording(url, response) {
   const expected = practiceHashes[url.split('/').pop()]
@@ -32,7 +35,7 @@ async function matchesRecording(url, response) {
 
 async function copyRecordings(previous, current) {
   const old = await caches.open(previous)
-  for (const url of practiceFiles) {
+  for (const url of recordings) {
     if (await current.match(url, { ignoreVary: true })) continue
     const saved = await old.match(url, { ignoreVary: true })
     if (await matchesRecording(url, saved)) await current.put(url, saved)
@@ -94,10 +97,11 @@ async function savePractice(paths, requested = false) {
 
 self.addEventListener('message', event => {
   const requested = event.data === 'save-orders'
-  if (!requested && event.data !== 'save-practice' && event.data !== 'save-worksheet') return
+  const bill = /^save-bill-([a-z]{2})$/.exec(event.data)?.[1]
+  if (!requested && !bill && event.data !== 'save-practice' && event.data !== 'save-worksheet') return
   // The worksheet normally needs seven clips. Its explicit download adds
   // the four missing turns from the linked exercises and leaves out dubbing.
-  const files = requested ? orderFiles : event.data === 'save-worksheet' ? worksheetFiles : practiceFiles
+  const files = bill ? [...recordings].filter(url => billFile.exec(url)?.[1] === bill) : requested ? orderFiles : event.data === 'save-worksheet' ? worksheetFiles : practiceFiles
   const reply = event.ports?.[0]
   event.waitUntil(savePractice(files, requested).then(async cache => {
     if (!reply) return
@@ -153,7 +157,7 @@ async function serveShell(req, url) {
   const res = await fetch(req)
   if (res.ok && res.type === 'basic') {
     try {
-      if (!practiceFiles.has(url.href) || await matchesRecording(url.href, res)) {
+      if (!recordings.has(url.href) || await matchesRecording(url.href, res)) {
         await cache.put(url.href, res.clone())
       }
     } catch { /* A full cache must not block playback. */ }
@@ -198,7 +202,7 @@ self.addEventListener('fetch', event => {
       return
     }
     if (path && !['index.html', 'mohan/', 'mohan/index.html'].includes(path)) return
-  } else if (!appShell.has(url.href) && !practiceFiles.has(url.href) && !/^scenes\/[a-z]+\/poster-(mobile|desktop)\.(avif|webp|jpg)$/.test(path)) {
+  } else if (!appShell.has(url.href) && !recordings.has(url.href) && !/^scenes\/[a-z]+\/poster-(mobile|desktop)\.(avif|webp|jpg)$/.test(path)) {
     return
   }
   event.respondWith(serveShell(req, url))

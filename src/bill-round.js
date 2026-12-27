@@ -23,6 +23,28 @@ export function billRounds(orders, agent) {
   })
 }
 
+// The other nine languages retell the same three orders with the same cups and
+// prices. Only the words and the voices change, so the answers cannot drift.
+export function billRoundsIn(lang, voices, orders, agent) {
+  const rounds = billRounds(orders, agent)
+  const told = voices.languages[lang]
+  if (!told) return rounds
+  return rounds.map(round => {
+    const [roman, native] = told.cues[round.id]
+    return {
+      ...round, cue: { roman, native },
+      lines: round.lines.map(line => billLine(lang, voices, line.key.startsWith(round.id) ? line.key : round.id + '-' + line.key, line.role))
+    }
+  })
+}
+
+export function billLine(lang, voices, key, role) {
+  const [text, roman, ms] = voices.languages[lang].lines[key]
+  return { key, role, text, roman, ms, english: voices.english[key] }
+}
+
+export const billClip = (lang, key) => './practice/' + (lang === 'hi' ? 'chai-' : 'bill-' + lang + '-') + key + '.wav'
+
 export const isCorrect = (round, saysRight) => saysRight === round.right
 
 // Split a line around the word that changed the order, without altering it.

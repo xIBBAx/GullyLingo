@@ -5,10 +5,13 @@ import { Steady } from './Steady'
 import { TeaPair } from './TeaPair'
 import { revealDetails } from './revealDetails'
 import { requestPracticeAudio } from './pocketOffline'
-import { billRounds, billStart, isCorrect, splitCue } from '../bill-round.js'
+import { billClip, billLine, billRoundsIn, billStart, isCorrect, splitCue } from '../bill-round.js'
 import { CHAI_PRICE } from '../vendor-dialogue.js'
 import diagnostics from '../diagnostics.json'
 import orders from '../mohan-orders.json'
+import voices from '../bill-voices.json'
+import { languages } from '../languages.js'
+import type { LangCode } from '../types/gullylingo'
 import type { ExchangeLine, RehearsalAudio } from './MohanReplay'
 import '../styles/order.css'
 import '../styles/bill.css'
@@ -17,9 +20,6 @@ type Order = 'both' | 'one' | 'split'
 type Phase = 'listen' | 'decide' | 'reveal' | 'done'
 type Playing = { kind: 'order' | 'cue' | 'ask'; line: number }
 
-const rounds = billRounds(orders, diagnostics.samvaadVoiceAgent)
-const ask = orders.suggestedReply
-const clip = (key: string) => './practice/chai-' + key + '.wav'
 const rupees = (amount: number) => '₹' + amount
 
 const copy: Record<Order, { title: string; caught: string; missed: string; lesson: string; tally: string }> = {
@@ -52,7 +52,18 @@ function Cue({ text, cue, on }: { text: string; cue: string; on: boolean }) {
   return <>{before}{word && (on ? <mark>{word}</mark> : word)}{after}</>
 }
 
-export function BillCheck({ play, stop, watch }: RehearsalAudio) {
+const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
+
+export function BillCheck({ lang, play, stop, watch }: RehearsalAudio & { lang: LangCode }) {
+  const hindi = lang === 'hi'
+  const name = (languages as Record<string, string[]>)[lang][0]
+  const native = lang === 'od' ? 'or' : lang
+  const latin = native + '-Latn'
+  const clip = (key: string) => billClip(lang, key)
+  const { rounds, ask } = useMemo(() => ({
+    rounds: billRoundsIn(lang, voices, orders, diagnostics.samvaadVoiceAgent),
+    ask: hindi ? orders.suggestedReply : billLine(lang, voices, orders.suggestedReply.key, 'user')
+  }), [lang, hindi])
   const [index, setIndex] = useState(() => billStart(location.search))
   const [phase, setPhase] = useState<Phase>('listen')
   const [playing, setPlaying] = useState<Playing | null>(null)
@@ -66,13 +77,13 @@ export function BillCheck({ play, stop, watch }: RehearsalAudio) {
 
   const round = rounds[index]
   const text = copy[round.id as Order]
-  const lines = useMemo(() => [...round.lines, ...(round.right ? [] : [ask])], [round])
+  const lines = useMemo(() => [...round.lines, ...(round.right ? [] : [ask])], [round, ask])
   const quote = round.lines.length - 1
   const answered = phase === 'reveal' || phase === 'done'
   const visible = shown.ask ? lines.length - 1 : shown.line
   const mohanSpeaks = Boolean(playing) && lines[visible].role !== 'user'
 
-  useEffect(requestPracticeAudio, [])
+  useEffect(() => requestPracticeAudio(lang), [lang])
   useLayoutEffect(() => () => { detach.current?.() }, [])
 
   // Moving on should never scroll someone who can already see the question.
@@ -174,16 +185,16 @@ export function BillCheck({ play, stop, watch }: RehearsalAudio) {
             {/* Every line shares one cell, so the picture and the controls below
                 keep their place while the conversation moves on. */}
             <Steady as="div" className="bill-lines" show={visible} of={lines.map((line, i) => <>
-              <p lang="hi-Latn"><Spoken key={String(playing && i === visible)} on={Boolean(playing) && i === visible} ms={line.ms}>
+              <p lang={latin}><Spoken key={String(playing && i === visible)} on={Boolean(playing) && i === visible} ms={line.ms}>
                 <Cue text={line.roman} cue={round.cue.roman} on={i === round.change && answered} /></Spoken></p>
-              <p lang="hi"><Cue text={line.text} cue={round.cue.native} on={i === round.change && answered} /></p>
+              <p lang={native}><Cue text={line.text} cue={round.cue.native} on={i === round.change && answered} /></p>
               <p><strong>{line.role !== 'user' ? 'Mohan' : line.key === ask.key ? 'You could ask' : 'You'}</strong> {line.english}</p>
             </>)} />
           </div>
         } />
       <div className="order-sheet">
         <div className="order-brief">
-          <p className="order-source">Saved Hindi · {phase === 'done' ? 'All three orders' : 'Order ' + (index + 1) + ' of ' + rounds.length}</p>
+          <p className="order-source">{(phase === 'done' ? 'All three orders' : 'Order ' + (index + 1) + ' of ' + rounds.length) + ' in ' + name}</p>
           <h1 id="billTitle" ref={heading} tabIndex={-1}><Steady show={title} of={titles} /></h1>
         </div>
         {phase !== 'done' ? <>
@@ -230,14 +241,14 @@ export function BillCheck({ play, stop, watch }: RehearsalAudio) {
               {reading && <ol className="bill-script" id="billScript">
                 {round.lines.map((line: ExchangeLine) => <li key={line.key}>
                   <strong>{line.role === 'user' ? 'You' : 'Mohan'}</strong>
-                  <p lang="hi-Latn">{line.roman}</p>
-                  <p lang="hi">{line.text}</p>
+                  <p lang={latin}>{line.roman}</p>
+                  <p lang={native}>{line.text}</p>
                   <p>{line.english}</p>
                 </li>)}
               </ol>}
             </>}
             {phase === 'reveal' && <>
-              <p>“<strong lang="hi-Latn">{round.cue.roman[0].toUpperCase() + round.cue.roman.slice(1)}</strong>” {text.lesson}</p>
+              <p>“<strong lang={latin}>{capital(round.cue.roman)}</strong>” {text.lesson}</p>
               <div className="bill-actions">
                 {!round.right && <button type="button" className="btn-secondary-arch" onClick={() => toggle('ask')}>
                   <Hear on={playing?.kind === 'ask'} play="Ask him to check" />
@@ -248,7 +259,7 @@ export function BillCheck({ play, stop, watch }: RehearsalAudio) {
               </div>
               <div className="order-actions">
                 <button type="button" className="order-text-button" onClick={() => toggle('cue')}>
-                  {playing?.kind === 'cue' ? 'Stop' : <>Hear “<span lang="hi-Latn">{round.cue.roman.toLowerCase()}</span>” again</>}
+                  {playing?.kind === 'cue' ? 'Stop' : <>Hear “<span lang={latin}>{round.cue.roman.toLowerCase()}</span>” again</>}
                 </button>
                 <button type="button" className="order-text-button" onClick={() => toggle('order')}>
                   {playing?.kind === 'order' ? 'Stop' : 'Replay the order'}
@@ -256,8 +267,9 @@ export function BillCheck({ play, stop, watch }: RehearsalAudio) {
               </div>
               <details className="repair-details" key={round.id} onToggle={revealDetails}>
                 <summary>{round.right ? 'Where this conversation came from' : 'How this got past the test'}</summary>
-                {round.right ? <p>Mohan’s words come from a Sarvam Voice Agents simulation. We checked his price against the menu ourselves.</p> : <>
-                  <p>Mohan’s words come from a Sarvam Voice Agents simulation. The saved test asked one thing, whether he kept the sugar low in both teas. He did, so it passed with the wrong total.</p>
+                {!hindi && <p>We wrote this {name} version from the saved Hindi conversation. Sarvam’s speech model heard the right words back, but no native speaker has checked them yet.</p>}
+                {round.right ? <p>Mohan’s {hindi ? '' : 'Hindi '}words come from a Sarvam Voice Agents simulation. We checked his price against the menu ourselves.</p> : <>
+                  <p>Mohan’s {hindi ? '' : 'Hindi '}words come from a Sarvam Voice Agents simulation. The saved test asked one thing, whether he kept the sugar low in both teas. He did, so it passed with the wrong total.</p>
                   <p>In a separate run with a price check, he quoted ₹20 and passed both. The dialogue changed too, so one run can’t show that the check fixed it. <a href="./mohan/#retest" target="_blank" rel="noreferrer">Compare the two runs</a></p>
                 </>}
                 <p>The voices were made separately with Sarvam’s latest TTS model.</p>
@@ -269,8 +281,8 @@ export function BillCheck({ play, stop, watch }: RehearsalAudio) {
           <div className="bill-work">
             <ul className="bill-words">
               {rounds.map((item, i) => <li key={item.id}>
-                <strong lang="hi-Latn">{item.cue.roman[0].toUpperCase() + item.cue.roman.slice(1)}</strong>
-                <span lang="hi">{item.cue.native}</span>
+                <strong lang={latin}>{capital(item.cue.roman)}</strong>
+                <span lang={native}>{item.cue.native}</span>
                 <span>{meanings[item.id as Order]}</span>
                 <button type="button" className="order-text-button" onClick={() => open(i)}>
                   Try again<span className="visually-hidden"> with {item.cue.roman}</span>
@@ -279,7 +291,7 @@ export function BillCheck({ play, stop, watch }: RehearsalAudio) {
             </ul>
             <div className="bill-actions">
               <a className="btn-primary-arch" href="./?scene=agent&tea=both">Say it to Mohan</a>
-              <a className="btn-secondary-arch" href="./?scene=fare&speak=mr">Catch Ravi’s fare</a>
+              <a className="btn-secondary-arch" href={'./?scene=fare&speak=' + (hindi ? 'mr' : lang)}>Catch Ravi’s fare</a>
             </div>
             <p>Say the line yourself, or listen to an auto driver who pauses before the price.</p>
           </div>

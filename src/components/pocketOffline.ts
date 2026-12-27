@@ -128,13 +128,13 @@ export async function saveOfflinePosters(scenes: string[]) {
 
 // A visitor can leave the exercise before the first service worker takes
 // control. Remember the visit in this page so the app can finish the download.
-let practiceRequested = false
+let practiceRequested = ''
 
-export function requestPracticeAudio() {
+export function requestPracticeAudio(lang?: string) {
   if (!('serviceWorker' in navigator)) return
   const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
   if (connection?.saveData) return
-  practiceRequested = true
+  practiceRequested = lang && lang !== 'hi' ? 'save-bill-' + lang : 'save-practice'
   refreshPracticeAudio()
 }
 
@@ -144,7 +144,7 @@ export function refreshPracticeAudio() {
   const controller = navigator.serviceWorker?.controller
   if (connection?.saveData || !controller) return
   void saveOfflinePosters(['chai', 'lab']).catch(() => {})
-  try { controller.postMessage('save-practice') } catch { /* Retry after the controller changes. */ }
+  try { controller.postMessage(practiceRequested) } catch { /* Retry after the controller changes. */ }
 }
 
 // Checking keys first avoids opening a missing clip for every unsaved city.

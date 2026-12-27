@@ -123,9 +123,8 @@ function parseInitialParams(): {
 
   const ride = labSubTab === 'fare' || labSubTab === 'turn'
   const fallback = ride ? 'mr' : SCENES[sceneId].defaultLang as LangCode
-  // Mohan's saved orders are in Hindi, whichever language the link names.
   const bill = rawScene === 'bill'
-  const validLang = bill ? 'hi' : rawSpeak && Object.hasOwn(languages, rawSpeak) ? rawSpeak as LangCode : fallback
+  const validLang = rawSpeak && Object.hasOwn(languages, rawSpeak) ? rawSpeak as LangCode : fallback
   const validHints = rawHints && (rawHints === 'en' || Object.hasOwn(languages, rawHints)) ? (rawHints as HintLangCode) : 'en'
 
   // A Pocket link names the city, so its recorded language takes priority
@@ -1029,16 +1028,13 @@ export const App: React.FC = () => {
     setHints(nextHints)
     rememberHints(nextHints)
     setLangDialogOpen(false)
-    // Mohan's bills are only recorded in Hindi. Another language opens the lesson.
-    const keepBill = billOpen && nextLang === 'hi'
-    if (billOpen && !keepBill) setBillOpen(false)
     if (nextLang !== lang) {
       resetTurn()
       setStep(0)
       setSelectedOptIdx(0)
       setFinished(false)
     }
-    syncUrl(keepBill ? 'bill' : topTab === 'lab' && labSubTab !== 'prosody' ? labSubTab : topTab, nextLang, nextHints, undefined, labPanel)
+    syncUrl(billOpen ? 'bill' : topTab === 'lab' && labSubTab !== 'prosody' ? labSubTab : topTab, nextLang, nextHints, undefined, labPanel)
   }
 
   const packOpen = topTab === 'pocket'
@@ -1189,7 +1185,7 @@ export const App: React.FC = () => {
           <SceneFrame id="billView" role="tabpanel" aria-labelledby="tab-chai"
             header={<div className="desktop-header-wrap">{renderDesktopHeader(true)}</div>}>
             <Suspense fallback={<div className="bill-loading" role="status"><span className="visually-hidden">Opening Mohan’s bill</span></div>}>
-              <BillCheck play={playBlobUrl} stop={stopAudio} watch={watchAudio} />
+              <BillCheck key={lang} lang={lang} play={playBlobUrl} stop={stopAudio} watch={watchAudio} />
               {billFooter}
             </Suspense>
           </SceneFrame>

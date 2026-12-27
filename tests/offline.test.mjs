@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { createHash, webcrypto } from 'node:crypto'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { createApiClient } from '../src/api.js'
 import { getScene } from '../src/scenes.js'
@@ -93,7 +93,9 @@ const original = ['ask', 'change', 'confirm', 'total', 'source-hi', 'dub-ta'].ma
 const additions = ['split-ask', 'split-change', 'split-confirm', 'both-ask', 'both-change', 'both-confirm', 'check-bill'].map(practicePath)
 const clips = [...original, ...additions]
 const recordings = new Map(clips.map(path => [path, readFileSync('public/' + path)]))
-const expectedHashes = Object.fromEntries([...recordings].map(([path, bytes]) => [
+const bills = new Map(readdirSync('public/practice').filter(name => /^bill-(?:mr|ta)-/.test(name))
+  .map(name => ['practice/' + name, readFileSync('public/practice/' + name)]))
+const expectedHashes = Object.fromEntries([...recordings, ...bills].map(([path, bytes]) => [
   path.split('/').pop(), createHash('sha256').update(bytes).digest('hex')
 ]))
 
@@ -145,10 +147,10 @@ function setupWorker({ broken = false, prior = new Map(), faults = new Map(), ac
     .replace('/*__PRECACHE_ASSETS__*/', "'./assets/index-current.js', './assets/PocketPanel-current.js'")
   const fetch = async request => {
     const path = request.url.slice(root.length)
-    if (!recordings.has(path) || request.cache !== 'reload') throw new Error('offline')
+    if (!(recordings.has(path) || bills.has(path)) || request.cache !== 'reload') throw new Error('offline')
     log.fetched.push(path)
     if (faults.has(path)) return faults.get(path)()
-    return new Response(recordings.get(path))
+    return new Response(recordings.get(path) ?? bills.get(path))
   }
   runInNewContext(code, { self, caches, URL, Request, Response, fetch, crypto: webcrypto })
   const dispatch = (name, request, ports) => {
@@ -205,6 +207,22 @@ test('opening an exercise saves only its thirteen recordings and preserves the m
   assert.equal(get('practice/study/hi.wav'), undefined)
   await dispatch('message', 'save-practice')
   assert.deepEqual(log.fetched, clips)
+})
+
+test('a bill in another language saves that language alone and survives the next release', async () => {
+  const { dispatch, log, get, saved } = setupWorker()
+  await dispatch('message', 'save-bill-ta')
+  const tamil = [...bills.keys()].filter(path => path.includes('bill-ta-'))
+  assert.equal(tamil.length, 11)
+  assert.deepEqual([...log.fetched].sort(), tamil.sort())
+  for (const path of tamil) assert.deepEqual(Buffer.from(await (await get(path)).arrayBuffer()), bills.get(path))
+  assert.equal(dispatch('message', 'save-bill-tamil'), undefined)
+  // The next release has the same eleven files, so nothing downloads twice.
+  const next = setupWorker({ prior: new Map(saved) })
+  await next.dispatch('activate')
+  await next.dispatch('message', 'save-bill-ta')
+  assert.deepEqual(next.log.fetched, [])
+  assert.equal(next.saved.size, 11)
 })
 
 test('open tabs can still load the previous Pocket and Voice Lab bundles after an update', async () => {

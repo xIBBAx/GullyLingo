@@ -61,7 +61,7 @@ def answer(page, order, listen):
     still(page, before, tea + " answer")
 
 
-def run(browser, home, size, listen, block_audio=False, **options):
+def run(browser, home, size, listen, block_audio=False, speak="hi", name="Hindi", question="do chai ke bees", **options):
     unexpected = []
 
     def restrict(route):
@@ -79,9 +79,10 @@ def run(browser, home, size, listen, block_audio=False, **options):
         page = context.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(home + "?scene=chai&speak=mr")
+        page.goto(home + "?scene=chai&speak=" + speak)
         page.locator("#billChallenge").click()
         expect(page.locator("#billTitle [data-on]")).to_have_text("Did Mohan get the bill right?")
+        expect(page.locator(".order-source")).to_have_text("Order 1 of 3 in " + name)
         if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
             raise AssertionError("Sideways scroll")
         if block_audio:
@@ -97,11 +98,20 @@ def run(browser, home, size, listen, block_audio=False, **options):
                 if i == 0:
                     ask = page.get_by_role("button", name="Ask him to check")
                     ask.click()
+                    expect(page.locator(".bill-lines > [data-on]")).to_contain_text(question)
                     expect(page.locator(".bill-lines > [data-on]")).to_contain_text("Two teas come to twenty rupees, right?")
                 page.get_by_role("button", name="Next order" if i < 2 else "See all three").click()
             expect(page.locator(".bill-words li")).to_have_count(3)
             page.reload()
             expect(page.locator("#billTitle [data-on]")).to_have_text("Last order. Is this bill right?")
+            # Changing the language keeps the learner at the same order.
+            page.locator(".lang-trigger:visible").click()
+            page.locator("#langDialog select").first.select_option("bn")
+            page.locator("#applyLang").click()
+            expect(page.locator(".order-source")).to_have_text("Order 3 of 3 in Bengali")
+            expect(page.locator(".bill-lines > [data-on]")).to_contain_text("Hyan, duto cutting cha")
+            if "speak=bn" not in page.url or "tea=split" not in page.url:
+                raise AssertionError("The link lost its place: " + page.url)
         if errors or unexpected:
             raise AssertionError(f"{errors} {unexpected}")
     finally:
@@ -120,6 +130,8 @@ def main():
             for label, args in {
                 "390px touch, first order by ear": dict(size=(390, 844), listen=True, has_touch=True),
                 "1707x735 by ear": dict(size=(1707, 735), listen=True),
+                "390px in Tamil, first order by ear": dict(size=(390, 844), listen=True, speak="ta", name="Tamil", question="rendu tea irubadhu"),
+                "1707x735 in Malayalam": dict(size=(1707, 735), listen=False, speak="ml", name="Malayalam", question="randu chaayaykku"),
                 "320px, reading only, reduced motion": dict(size=(320, 640), listen=False, reduced_motion="reduce"),
                 "768px reading only": dict(size=(768, 1024), listen=False),
                 "recordings unavailable": dict(size=(390, 844), listen=True, block_audio=True),
