@@ -173,7 +173,7 @@ void main() {
 }`
 
 const DUST_FRAGMENT = `#version 300 es
-precision mediump float;
+precision highp float;
 uniform sampler2D uDepth, uPicture; uniform vec4 uCover; uniform vec2 uView; uniform float uStrength, uPixel;
 in float vZ; in vec2 vAt; in float vGlow; out vec4 o;
 void main() {

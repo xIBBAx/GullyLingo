@@ -35,6 +35,13 @@ test('a tall screen keeps the face in view when nothing says how to crop', () =>
   }
 })
 
+test('both halves of every shader agree, or Safari and Firefox refuse to link them', () => {
+  const source = readFileSync('src/stage/lens.ts', 'utf8')
+  assert.equal(source.match(/#version 300 es/g).length, 4)
+  // A vertex shader is highp unless told otherwise. Chrome on Windows forgives a mismatch. Others don't.
+  assert.doesNotMatch(source, /precision (?:mediump|lowp)|(?:mediump|lowp) (?:float|vec\d|sampler)/)
+})
+
 test('the camera moves the same distance at any frame rate', () => {
   let slow = 0, fast = 0
   for (let i = 0; i < 30; i++) slow = ease(slow, 1, 3, 1 / 30)

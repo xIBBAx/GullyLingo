@@ -41,6 +41,12 @@ I have not measured a phone. If the graphics are slow, if the reader asks for le
 
 `check-walk.py` also opens all eleven product credits, opens each stop from its link and walks the street with the keyboard alone.
 
+### Safari and Firefox had never seen the depth
+
+I had only looked at the moving street in Chrome on Windows. When I opened it in WebKit, the engine inside Safari, and in Firefox, both quietly showed the plain film. One number in the shader was declared with two different precisions. Chrome on Windows forgives that. The other two refuse to link the program.
+
+6.0.2 fixes it, and a unit test now fails if the two halves of a shader disagree. I opened the home page, the bill and all seven stops in both engines at 1440 and 390 pixels. Nothing scrolled sideways and no script failed. My WebKit build has no video codecs, so there I checked the still pictures and drew one painting through the lens by hand. I have not tested a real iPhone or a Mac.
+
 ## A silver street and a bill you can judge in 5.0
 
 The most useful minute in the app was hard to reach. The opening lesson offered **Check Mohan’s bill** as one underlined link. Behind it, a learner had to compose a Hindi reply before hearing the price. [The new round](https://xibbax.github.io/GullyLingo/?scene=bill) starts with the question. One tap plays the saved order. The learner decides whether the price is right, and only then sees the bill, the cups and the word that changed them.
