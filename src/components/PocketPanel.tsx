@@ -353,7 +353,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
                 ? 'Six exchanges saved. ' + (isOffline ? 'Reconnect to add all three scenes.' : 'Add the rest of the scene audio.')
                 : isOffline ? 'You can read these phrases. Reconnect to save the audio.'
                   : savedClips ? savedClips + ' of ' + totalClips + ' clips saved. Resume to finish.'
-                    : 'Six exchanges and three scenes · ' + audioSize(pack.downloadClips) + ' of audio'}
+                    : 'Six exchanges and three scenes · ' + audioSize(pack.downloadClips, pack.lang) + ' of audio'}
         </span>
       </p>
 

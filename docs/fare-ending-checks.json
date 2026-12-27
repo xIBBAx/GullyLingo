@@ -1,0 +1,1079 @@
+{
+  "plan": {
+    "date": "2026-12-27",
+    "source": "fdd496adaff525dd88a58952ff4456fbb35d125b",
+    "question": "Can a replay help someone distinguish agreeing to the meter from refusing the ride when both openings are identical?",
+    "selection": "The two endings for each of the ten existing auto scripts. Reuse all ten agreed recordings, synthesize one additional refusal in the same Street settings per language with existing text to speech. No retakes for recognition, no visitor data.",
+    "check": "Pass each ending WAV once through speech recognition with its known language. Count how often the written no matches the first word of its transcription after NFC and punctuation removal. Count false positives on the agreement in the same language. Keep variants, empty results, missing timestamps and any errors. Exact first-word retention is a diagnostic, not a semantic or human test. Compare the duration difference between paired endings and report any telltale timing cues.",
+    "mode": {
+      "model": "saaras:v4",
+      "mode": "transcribe",
+      "timestamp_granularity": "word"
+    },
+    "rows": [
+      {
+        "lang": "hi",
+        "demand": {
+          "speaker": "Ravi",
+          "text": "ट्रैफिक बहुत है, मीटर के ऊपर बीस रुपये देना।",
+          "roman": "Traffic bahut hai, meter ke upar bees rupaye dena.",
+          "gloss": "Traffic is heavy. Give me ₹20 over the meter."
+        },
+        "answer": {
+          "speaker": "You",
+          "text": "मीटर का ही दूँगा, वरना दूसरा ऑटो ले लूँगा।",
+          "roman": "Meter ka hi doonga, warna doosra auto le loonga.",
+          "gloss": "Meter fare only, or I will take another auto."
+        },
+        "accepted": {
+          "path": "./voices/auto-hi-1-response-street.wav",
+          "sha256": "0828cd4e4eb523f6d0ea7466ad574b6671ef8555de3851a4aa59e62d5d88af8a",
+          "speaker": "Ravi",
+          "text": "अच्छा बैठिए, मीटर से ही चलेंगे।",
+          "roman": "Achchha baithiye, meter se hi chalenge.",
+          "gloss": "Fine, hop in. Meter fare it is."
+        },
+        "refusal": {
+          "text": "नहीं, फिर आप दूसरा ऑटो ले लीजिए।",
+          "roman": "Nahin, phir aap doosra auto le lijiye."
+        },
+        "first": "नहीं"
+      },
+      {
+        "lang": "mr",
+        "demand": {
+          "speaker": "Ravi",
+          "text": "ट्रॅफिक खूप आहे, मीटरवर वीस रुपये जादा द्या.",
+          "roman": "Traffic khoop aahe, metervar vees rupaye jaada dya.",
+          "gloss": "Traffic is heavy. Give me ₹20 over the meter."
+        },
+        "answer": {
+          "speaker": "You",
+          "text": "फक्त मीटरचेच देईन, नाहीतर दुसरी रिक्षा बघतो.",
+          "roman": "Fakta meterchech dein, naahitar dusri rickshaw baghto.",
+          "gloss": "Meter fare only, or I will take another auto."
+        },
+        "accepted": {
+          "path": "./voices/auto-mr-1-response-street.wav",
+          "sha256": "de4669613b3a0e9d4cecd71d2620e2505768847c8bb3194417307e95f759dc5b",
+          "speaker": "Ravi",
+          "text": "चला बसा, मीटरप्रमाणेच जाऊ.",
+          "roman": "Chalaa basaa, meterpramaanech jaau.",
+          "gloss": "Fine, hop in. Meter fare it is."
+        },
+        "refusal": {
+          "text": "नाही, मग दुसरी रिक्षा बघा.",
+          "roman": "Naahi, mag dusri riksha baghaa."
+        },
+        "first": "नाही"
+      },
+      {
+        "lang": "ta",
+        "demand": {
+          "speaker": "Ravi",
+          "text": "டிராஃபிக் அதிகமா இருக்கு, மீட்டர் மேல இருபது ரூபாய் கொடுங்க.",
+          "roman": "Traffic adhigama irukku, meter mela irubadhu roobai kodunga.",
+          "gloss": "Traffic is heavy. Give me ₹20 over the meter."
+        },
+        "answer": {
+          "speaker": "You",
+          "text": "மீட்டர் காசுதான் தருவேன், இல்லன்னா வேற ஆட்டோ பாக்கிறேன்.",
+          "roman": "Meter kaasudhaan tharuven, illanna vera auto paakkiren.",
+          "gloss": "Meter fare only, or I will take another auto."
+        },
+        "accepted": {
+          "path": "./voices/auto-ta-1-response-street.wav",
+          "sha256": "c09d10053c3664cd2bd4bec24fa1e732cd92360c8b13ddf7a14c63df0ab02a36",
+          "speaker": "Ravi",
+          "text": "சரி வாங்க, மீட்டர் காசு போதும்.",
+          "roman": "Sari vaanga, meter kaasu podhum.",
+          "gloss": "Fine, hop in. Meter fare it is."
+        },
+        "refusal": {
+          "text": "இல்லை, அப்படின்னா வேற ஆட்டோ பாருங்க.",
+          "roman": "Illai, appadinnaa vera auto paarunga."
+        },
+        "first": "இல்லை"
+      },
+      {
+        "lang": "kn",
+        "demand": {
+          "speaker": "Ravi",
+          "text": "ಟ್ರಾಫಿಕ್ ಜಾಸ್ತಿ ಇದೆ, ಮೀಟರ್ ಮೇಲೆ ಇಪ್ಪತ್ತು ಎಕ್ಸ್ಟ್ರಾ ಕೊಡಿ.",
+          "roman": "Traffic jaasti ide, meter mele ippattu extra kodi.",
+          "gloss": "Traffic is heavy. Give me ₹20 over the meter."
+        },
+        "answer": {
+          "speaker": "You",
+          "text": "ಮೀಟರ್ ಅಷ್ಟೇ ಕೊಡ್ತೀನಿ, ಇಲ್ಲಾಂದ್ರೆ ಬೇರೆ ಆಟೋ ನೋಡ್ತೀನಿ.",
+          "roman": "Meter ashte kodtini, illaandre bere auto nodtini.",
+          "gloss": "Meter fare only, or I will take another auto."
+        },
+        "accepted": {
+          "path": "./voices/auto-kn-1-response-street.wav",
+          "sha256": "72cecec259fa7c47185fa9582c5b51c1a499689a150bc81aefdfe5539b0d94f0",
+          "speaker": "Ravi",
+          "text": "ಸರಿ ಬನ್ನಿ, ಮೀಟರ್ ಅಷ್ಟೇ ಸಾಕು.",
+          "roman": "Sari banni, meter ashte saaku.",
+          "gloss": "Fine, hop in. Meter fare it is."
+        },
+        "refusal": {
+          "text": "ಇಲ್ಲ, ಹಾಗಾದ್ರೆ ಬೇರೆ ಆಟೋ ನೋಡಿ.",
+          "roman": "Illa, haagaadre bere auto nodi."
+        },
+        "first": "ಇಲ್ಲ"
+      },
+      {
+        "lang": "te",
+        "demand": {
+          "speaker": "Ravi",
+          "text": "ట్రాఫిక్ ఎక్కువ ఉంది, మీటర్ మీద ఇరవై రూపాయలు ఎక్స్‌ట్రా ఇవ్వండి.",
+          "roman": "Traffic ekkuva undi, meter meeda iravai rupaayalu extra ivvandi.",
+          "gloss": "Traffic is heavy. Give me ₹20 over the meter."
+        },
+        "answer": {
+          "speaker": "You",
+          "text": "మీటర్ డబ్బులే ఇస్తాను, లేకపోతే వేరే ఆటో చూస్తాను.",
+          "roman": "Meter dabbule istaanu, lekapothe vere auto choostaanu.",
+          "gloss": "Meter fare only, or I will take another auto."
+        },
+        "accepted": {
+          "path": "./voices/auto-te-1-response-street.wav",
+          "sha256": "5221151006f11cfd9efe0a039fb0e47426a337b6f193b24104e36e75bc3c1ab1",
+          "speaker": "Ravi",
+          "text": "సరే ఎక్కండి, మీటర్ ప్రకారమే వెళ్దాం.",
+          "roman": "Sare ekkandi, meter prakaarame veldaam.",
+          "gloss": "Fine, hop in. Meter fare it is."
+        },
+        "refusal": {
+          "text": "లేదు, అయితే వేరే ఆటో చూసుకోండి.",
+          "roman": "Ledu, aithe vere auto choosukondi."
+        },
+        "first": "లేదు"
+      },
+      {
+        "lang": "ml",
+        "demand": {
+          "speaker": "Ravi",
+          "text": "ട്രാഫിക് കൂടുതലാണ്, മീറ്ററിന് മുകളിൽ ഇരുപത് രൂപ തരൂ.",
+          "roman": "Traffic kooduthalaanu, meterinu mukalil irupathu roopa tharoo.",
+          "gloss": "Traffic is heavy. Give me ₹20 over the meter."
+        },
+        "answer": {
+          "speaker": "You",
+          "text": "മീറ്റർ ചാർജ് മാത്രമേ തരൂ, അല്ലെങ്കിൽ വേറെ ഓട്ടോ നോക്കാം.",
+          "roman": "Meter charge maathrame tharoo, allenkil vere auto nokkaam.",
+          "gloss": "Meter fare only, or I will take another auto."
+        },
+        "accepted": {
+          "path": "./voices/auto-ml-1-response-street.wav",
+          "sha256": "7c9b9f8f57a13b2b843270d15e5aee22d8933827c6f1bb2b8add933684045a9e",
+          "speaker": "Ravi",
+          "text": "ശരി കയറൂ, മീറ്റർ ചാർജ് മതി.",
+          "roman": "Shari kayaroo, meter charge mathi.",
+          "gloss": "Fine, hop in. Meter fare it is."
+        },
+        "refusal": {
+          "text": "ഇല്ല, എങ്കിൽ വേറെ ഓട്ടോ നോക്കൂ.",
+          "roman": "Illa, enkil vere auto nokkoo."
+        },
+        "first": "ഇല്ല"
+      },
+      {
+        "lang": "bn",
+        "demand": {
+          "speaker": "Ravi",
+          "text": "ট্রাফিক খুব বেশি, মিটারের ওপর কুড়ি টাকা দেবেন।",
+          "roman": "Traffic khub beshi, meterer opor kuri taka deben.",
+          "gloss": "Traffic is heavy. Give me ₹20 over the meter."
+        },
+        "answer": {
+          "speaker": "You",
+          "text": "শুধু মিটারের ভাড়াই দেব, নইলে অন্য অটো দেখছি।",
+          "roman": "Shudhu meterer bharai debo, noile onno auto dekhchi.",
+          "gloss": "Meter fare only, or I will take another auto."
+        },
+        "accepted": {
+          "path": "./voices/auto-bn-1-response-street.wav",
+          "sha256": "1609b1e012ebb73317aa39226e0130673af878537ce9938384b85a53097aa1fb",
+          "speaker": "Ravi",
+          "text": "আচ্ছা উঠুন, মিটারেই চলুন।",
+          "roman": "Achchha uthun, meterei cholun.",
+          "gloss": "Fine, hop in. Meter fare it is."
+        },
+        "refusal": {
+          "text": "না, তাহলে অন্য অটো দেখুন।",
+          "roman": "Na, tahole onyo auto dekhun."
+        },
+        "first": "না"
+      },
+      {
+        "lang": "gu",
+        "demand": {
+          "speaker": "Ravi",
+          "text": "ટ્રાફિક વધારે છે, મીટર ઉપર વીસ રૂપિયા આપજો.",
+          "roman": "Traffic vadhaare chhe, meter upar vees rupiya aapjo.",
+          "gloss": "Traffic is heavy. Give me ₹20 over the meter."
+        },
+        "answer": {
+          "speaker": "You",
+          "text": "હું ખાલી મીટર મુજબ આપીશ, નહીંતર બીજી રિક્ષા લઉં છું.",
+          "roman": "Hu khaali meter mujab aapish, nahitar biji rickshaw lau chhu.",
+          "gloss": "Meter fare only, or I will take another auto."
+        },
+        "accepted": {
+          "path": "./voices/auto-gu-1-response-street.wav",
+          "sha256": "91a149841bad419462825f2265a91e1077aa91d0770b06f7ae4b769449b72b49",
+          "speaker": "Ravi",
+          "text": "સારું બેસી જાઓ, મીટર પ્રમાણે જઈશું.",
+          "roman": "Saaru besi jaao, meter pramaane jaishu.",
+          "gloss": "Fine, hop in. Meter fare it is."
+        },
+        "refusal": {
+          "text": "ના, તો બીજી રિક્ષા જોઈ લો.",
+          "roman": "Naa, to biji riksha joi lo."
+        },
+        "first": "ના"
+      },
+      {
+        "lang": "pa",
+        "demand": {
+          "speaker": "Ravi",
+          "text": "ਟ੍ਰੈਫਿਕ ਬਹੁਤ ਹੈ, ਮੀਟਰ ਤੋਂ ਉੱਪਰ ਵੀਹ ਰੁਪਏ ਦੇਣਾ।",
+          "roman": "Traffic bahut hai, meter ton uppar veeh rupaye dena.",
+          "gloss": "Traffic is heavy. Give me ₹20 over the meter."
+        },
+        "answer": {
+          "speaker": "You",
+          "text": "ਸਿਰਫ਼ ਮੀਟਰ ਦੇ ਪੈਸੇ ਦਿਆਂਗਾ, ਨਹੀਂ ਤਾਂ ਦੂਜਾ ਆਟੋ ਲੈ ਲਵਾਂਗਾ।",
+          "roman": "Sirf meter de paise dianga, nahin taan dooja auto lai lavanga.",
+          "gloss": "Meter fare only, or I will take another auto."
+        },
+        "accepted": {
+          "path": "./voices/auto-pa-1-response-street.wav",
+          "sha256": "f896548522b6b2edffccabe4c3be3209414f3ac464afa18cec4bdbd1e8d19b58",
+          "speaker": "Ravi",
+          "text": "ਚਲੋ ਬੈਠੋ, ਮੀਟਰ ਤੇ ਹੀ ਚੱਲਦੇ ਹਾਂ।",
+          "roman": "Chalo baitho, meter te hi chalde haan.",
+          "gloss": "Fine, hop in. Meter fare it is."
+        },
+        "refusal": {
+          "text": "ਨਹੀਂ, ਫਿਰ ਤੁਸੀਂ ਹੋਰ ਆਟੋ ਲੈ ਲਓ।",
+          "roman": "Nahin, phir tusin hor auto lai lo."
+        },
+        "first": "ਨਹੀਂ"
+      },
+      {
+        "lang": "od",
+        "demand": {
+          "speaker": "Ravi",
+          "text": "ଟ୍ରାଫିକ୍ ବହୁତ ଅଛି, ମିଟର ଉପରେ କୋଡ଼ିଏ ଟଙ୍କା ଅଧିକ ଦେବେ।",
+          "roman": "Traffic bahut achi, meter upare kodie tanka adhika debe.",
+          "gloss": "Traffic is heavy. Give me ₹20 over the meter."
+        },
+        "answer": {
+          "speaker": "You",
+          "text": "ଖାଲି ମିଟର ଭଡ଼ା ଦେବି, ନହେଲେ ଆଉ ଗୋଟେ ଅଟୋ ଦେଖିବି।",
+          "roman": "Khali meter bhada debi, nahele au gote auto dekhibi.",
+          "gloss": "Meter fare only, or I will take another auto."
+        },
+        "accepted": {
+          "path": "./voices/auto-od-1-response-street.wav",
+          "sha256": "dab27f4cdbc651288cb996b1092908354e1caa510084cb55c9fdfcfa1e51ab0f",
+          "speaker": "Ravi",
+          "text": "ଆଚ୍ଛା ବସନ୍ତୁ, ମିଟର ହିସାବରେ ଯିବା।",
+          "roman": "Achha basantu, meter hisaabare jibaa.",
+          "gloss": "Fine, hop in. Meter fare it is."
+        },
+        "refusal": {
+          "text": "ନା, ତେବେ ଆଉ ଗୋଟେ ଅଟୋ ଦେଖନ୍ତୁ।",
+          "roman": "Naa, tebe aau gote auto dekhantu."
+        },
+        "first": "ନା"
+      }
+    ]
+  },
+  "planSha256": "062e44e0bb4c3e0c05dc1ea2df35421f716728d97608091e6783b6532e166328",
+  "results": [
+    {
+      "lang": "hi",
+      "outcome": "yes",
+      "digest": "0828cd4e4eb523f6d0ea7466ad574b6671ef8555de3851a4aa59e62d5d88af8a",
+      "bytes": 114448,
+      "ms": 2594,
+      "measured": 2476,
+      "code": "hi-IN",
+      "transcript": "अच्छा बैठिए, मीटर से ही चलेंगे।",
+      "words": [
+        {
+          "text": "अच्छा",
+          "start": 0.02,
+          "end": 0.223
+        },
+        {
+          "text": "बैठिए,",
+          "start": 0.223,
+          "end": 0.785
+        },
+        {
+          "text": "मीटर",
+          "start": 1.409,
+          "end": 1.762
+        },
+        {
+          "text": "से",
+          "start": 1.762,
+          "end": 1.909
+        },
+        {
+          "text": "ही",
+          "start": 1.909,
+          "end": 2.055
+        },
+        {
+          "text": "चलेंगे।",
+          "start": 2.067,
+          "end": 2.563
+        }
+      ]
+    },
+    {
+      "lang": "hi",
+      "outcome": "no",
+      "digest": "5aa6f9b0c77d564dc68f5a63c7b61f562bc5cc38dc234f90abce8c2b142d4e7e",
+      "bytes": 118526,
+      "ms": 2687,
+      "measured": 2576,
+      "code": "hi-IN",
+      "transcript": "नहीं, फिर आप दूसरा ऑटो ले लीजिए।",
+      "words": [
+        {
+          "text": "नहीं,",
+          "start": 0.021,
+          "end": 0.466
+        },
+        {
+          "text": "फिर",
+          "start": 0.662,
+          "end": 0.837
+        },
+        {
+          "text": "आप",
+          "start": 0.837,
+          "end": 1.002
+        },
+        {
+          "text": "दूसरा",
+          "start": 1.002,
+          "end": 1.526
+        },
+        {
+          "text": "ऑटो",
+          "start": 1.819,
+          "end": 2.069
+        },
+        {
+          "text": "ले",
+          "start": 2.069,
+          "end": 2.181
+        },
+        {
+          "text": "लीजिए।",
+          "start": 2.181,
+          "end": 2.642
+        }
+      ]
+    },
+    {
+      "lang": "mr",
+      "outcome": "yes",
+      "digest": "de4669613b3a0e9d4cecd71d2620e2505768847c8bb3194417307e95f759dc5b",
+      "bytes": 100886,
+      "ms": 2287,
+      "measured": 2085,
+      "code": "mr-IN",
+      "transcript": "चला बसा, मीटरप्रमाणेच जाऊ.",
+      "words": [
+        {
+          "text": "चला",
+          "start": 0.061,
+          "end": 0.291
+        },
+        {
+          "text": "बसा,",
+          "start": 0.295,
+          "end": 0.705
+        },
+        {
+          "text": "मीटरप्रमाणेच",
+          "start": 1.017,
+          "end": 1.824
+        },
+        {
+          "text": "जाऊ.",
+          "start": 1.824,
+          "end": 2.18
+        }
+      ]
+    },
+    {
+      "lang": "mr",
+      "outcome": "no",
+      "digest": "8b562657bb1097dc1a7103b0c0f26415cffd486f43ca3c3b07cd99e263cbb66e",
+      "bytes": 91426,
+      "ms": 2072,
+      "measured": 1974,
+      "code": "mr-IN",
+      "transcript": "नाही, मग दुसरी रिक्षा बघा।",
+      "words": [
+        {
+          "text": "नाही,",
+          "start": 0.03,
+          "end": 0.446
+        },
+        {
+          "text": "मग",
+          "start": 0.882,
+          "end": 1.09
+        },
+        {
+          "text": "दुसरी",
+          "start": 1.09,
+          "end": 1.421
+        },
+        {
+          "text": "रिक्षा",
+          "start": 1.433,
+          "end": 1.71
+        },
+        {
+          "text": "बघा।",
+          "start": 1.71,
+          "end": 2.041
+        }
+      ]
+    },
+    {
+      "lang": "ta",
+      "outcome": "yes",
+      "digest": "c09d10053c3664cd2bd4bec24fa1e732cd92360c8b13ddf7a14c63df0ab02a36",
+      "bytes": 101508,
+      "ms": 2301,
+      "measured": 2125,
+      "code": "ta-IN",
+      "transcript": "சரி வாங்க, மீட்டர் காசு போதும்.",
+      "words": [
+        {
+          "text": "சரி",
+          "start": 0.063,
+          "end": 0.317
+        },
+        {
+          "text": "வாங்க,",
+          "start": 0.317,
+          "end": 0.733
+        },
+        {
+          "text": "மீட்டர்",
+          "start": 1.052,
+          "end": 1.478
+        },
+        {
+          "text": "காசு",
+          "start": 1.492,
+          "end": 1.81
+        },
+        {
+          "text": "போதும்.",
+          "start": 1.81,
+          "end": 2.25
+        }
+      ]
+    },
+    {
+      "lang": "ta",
+      "outcome": "no",
+      "digest": "d8b95ec811d34a0e418e0b86e73933999cbeb424edb1a728dd84108fbbe94a42",
+      "bytes": 87312,
+      "ms": 1979,
+      "measured": 1834,
+      "code": "ta-IN",
+      "transcript": "இல்லை, அப்படின்னா வேற ஆட்டோ பாருங்க.",
+      "words": [
+        {
+          "text": "இல்லை,",
+          "start": 0.044,
+          "end": 0.419
+        },
+        {
+          "text": "அப்படின்னா",
+          "start": 0.59,
+          "end": 1.011
+        },
+        {
+          "text": "வேற",
+          "start": 1.015,
+          "end": 1.242
+        },
+        {
+          "text": "ஆட்டோ",
+          "start": 1.242,
+          "end": 1.516
+        },
+        {
+          "text": "பாருங்க.",
+          "start": 1.522,
+          "end": 1.939
+        }
+      ]
+    },
+    {
+      "lang": "kn",
+      "outcome": "yes",
+      "digest": "72cecec259fa7c47185fa9582c5b51c1a499689a150bc81aefdfe5539b0d94f0",
+      "bytes": 91506,
+      "ms": 2074,
+      "measured": 1934,
+      "code": "kn-IN",
+      "transcript": "ಸರಿ ಬನ್ನಿ, ಮೀಟರ್ ಅಷ್ಟೇ ಸಾಕು.",
+      "words": [
+        {
+          "text": "ಸರಿ",
+          "start": 0.062,
+          "end": 0.321
+        },
+        {
+          "text": "ಬನ್ನಿ,",
+          "start": 0.321,
+          "end": 0.764
+        },
+        {
+          "text": "ಮೀಟರ್",
+          "start": 0.982,
+          "end": 1.322
+        },
+        {
+          "text": "ಅಷ್ಟೇ",
+          "start": 1.322,
+          "end": 1.595
+        },
+        {
+          "text": "ಸಾಕು.",
+          "start": 1.601,
+          "end": 2.021
+        }
+      ]
+    },
+    {
+      "lang": "kn",
+      "outcome": "no",
+      "digest": "40461e03276b210e58aa8c500c4b123479570604cfba318ebd7e3a1d1e9d6f10",
+      "bytes": 77136,
+      "ms": 1748,
+      "measured": 1594,
+      "code": "kn-IN",
+      "transcript": "ಇಲ್ಲ ಹಾಗಾದರೆ ಬೇರೆ ಆಟೋ ನೋಡಿ.",
+      "words": [
+        {
+          "text": "ಇಲ್ಲ",
+          "start": 0.014,
+          "end": 0.349
+        },
+        {
+          "text": "ಹಾಗಾದರೆ",
+          "start": 0.351,
+          "end": 0.776
+        },
+        {
+          "text": "ಬೇರೆ",
+          "start": 0.776,
+          "end": 1.051
+        },
+        {
+          "text": "ಆಟೋ",
+          "start": 1.051,
+          "end": 1.309
+        },
+        {
+          "text": "ನೋಡಿ.",
+          "start": 1.309,
+          "end": 1.678
+        }
+      ]
+    },
+    {
+      "lang": "te",
+      "outcome": "yes",
+      "digest": "5221151006f11cfd9efe0a039fb0e47426a337b6f193b24104e36e75bc3c1ab1",
+      "bytes": 104836,
+      "ms": 2376,
+      "measured": 2195,
+      "code": "te-IN",
+      "transcript": "సరే ఎక్కండి, మీటర్ ప్రకారమే వెళ్దాం.",
+      "words": [
+        {
+          "text": "సరే",
+          "start": 0.077,
+          "end": 0.281
+        },
+        {
+          "text": "ఎక్కండి,",
+          "start": 0.301,
+          "end": 0.825
+        },
+        {
+          "text": "మీటర్",
+          "start": 1.053,
+          "end": 1.382
+        },
+        {
+          "text": "ప్రకారమే",
+          "start": 1.406,
+          "end": 1.871
+        },
+        {
+          "text": "వెళ్దాం.",
+          "start": 1.876,
+          "end": 2.326
+        }
+      ]
+    },
+    {
+      "lang": "te",
+      "outcome": "no",
+      "digest": "79c562fa11367465314b221267b4600ffa070a65a1ba45439e335b9452fd4ead",
+      "bytes": 94112,
+      "ms": 2133,
+      "measured": 1964,
+      "code": "te-IN",
+      "transcript": "లేదు, అయితే వేరే ఆటో చూసుకోండి.",
+      "words": [
+        {
+          "text": "లేదు,",
+          "start": 0.01,
+          "end": 0.461
+        },
+        {
+          "text": "అయితే",
+          "start": 0.675,
+          "end": 0.969
+        },
+        {
+          "text": "వేరే",
+          "start": 0.969,
+          "end": 1.245
+        },
+        {
+          "text": "ఆటో",
+          "start": 1.245,
+          "end": 1.492
+        },
+        {
+          "text": "చూసుకోండి.",
+          "start": 1.502,
+          "end": 2.084
+        }
+      ]
+    },
+    {
+      "lang": "ml",
+      "outcome": "yes",
+      "digest": "7c9b9f8f57a13b2b843270d15e5aee22d8933827c6f1bb2b8add933684045a9e",
+      "bytes": 98256,
+      "ms": 2227,
+      "measured": 2095,
+      "code": "ml-IN",
+      "transcript": "ഷെറി കാരൂ മീറ്റർ ചാർജ് മതി.",
+      "words": [
+        {
+          "text": "ഷെറി",
+          "start": 0.06,
+          "end": 0.342
+        },
+        {
+          "text": "കാരൂ",
+          "start": 0.364,
+          "end": 0.766
+        },
+        {
+          "text": "മീറ്റർ",
+          "start": 1.195,
+          "end": 1.55
+        },
+        {
+          "text": "ചാർജ്",
+          "start": 1.55,
+          "end": 1.856
+        },
+        {
+          "text": "മതി.",
+          "start": 1.856,
+          "end": 2.191
+        }
+      ]
+    },
+    {
+      "lang": "ml",
+      "outcome": "no",
+      "digest": "359829465d9804a3a7a18585c2d41a4685b54b55c8444415c87fe5aab5d54fbc",
+      "bytes": 94100,
+      "ms": 2133,
+      "measured": 2005,
+      "code": "ml-IN",
+      "transcript": "ഇല്ല. എങ്കിൽ വേറെ ഓട്ടോ നോക്കൂ.",
+      "words": [
+        {
+          "text": "ഇല്ല.",
+          "start": 0.013,
+          "end": 0.404
+        },
+        {
+          "text": "എങ്കിൽ",
+          "start": 0.804,
+          "end": 1.11
+        },
+        {
+          "text": "വേറെ",
+          "start": 1.112,
+          "end": 1.413
+        },
+        {
+          "text": "ഓട്ടോ",
+          "start": 1.413,
+          "end": 1.689
+        },
+        {
+          "text": "നോക്കൂ.",
+          "start": 1.689,
+          "end": 2.091
+        }
+      ]
+    },
+    {
+      "lang": "bn",
+      "outcome": "yes",
+      "digest": "1609b1e012ebb73317aa39226e0130673af878537ce9938384b85a53097aa1fb",
+      "bytes": 80996,
+      "ms": 1836,
+      "measured": 1724,
+      "code": "bn-IN",
+      "transcript": "আচ্ছা উঠুন, মিটারেই চলুন।",
+      "words": [
+        {
+          "text": "আচ্ছা",
+          "start": 0.012,
+          "end": 0.273
+        },
+        {
+          "text": "উঠুন,",
+          "start": 0.273,
+          "end": 0.721
+        },
+        {
+          "text": "মিটারেই",
+          "start": 0.961,
+          "end": 1.395
+        },
+        {
+          "text": "চলুন।",
+          "start": 1.403,
+          "end": 1.799
+        }
+      ]
+    },
+    {
+      "lang": "bn",
+      "outcome": "no",
+      "digest": "8367bbfb44999bb6099c3bfe0d9932e6dd328dfd33cade1caae82505a7105553",
+      "bytes": 93600,
+      "ms": 2121,
+      "measured": 2005,
+      "code": "bn-IN",
+      "transcript": "না, তাহলে অন্য অটো দেখুন।",
+      "words": [
+        {
+          "text": "না,",
+          "start": 0.013,
+          "end": 0.389
+        },
+        {
+          "text": "তাহলে",
+          "start": 0.882,
+          "end": 1.222
+        },
+        {
+          "text": "অন্য",
+          "start": 1.222,
+          "end": 1.455
+        },
+        {
+          "text": "অটো",
+          "start": 1.455,
+          "end": 1.672
+        },
+        {
+          "text": "দেখুন।",
+          "start": 1.672,
+          "end": 2.078
+        }
+      ]
+    },
+    {
+      "lang": "gu",
+      "outcome": "yes",
+      "digest": "91a149841bad419462825f2265a91e1077aa91d0770b06f7ae4b769449b72b49",
+      "bytes": 103522,
+      "ms": 2346,
+      "measured": 2225,
+      "code": "gu-IN",
+      "transcript": "સારું, બેસી જાઓ, મીટર પ્રમાણે જઈશું.",
+      "words": [
+        {
+          "text": "સારું,",
+          "start": 0.01,
+          "end": 0.332
+        },
+        {
+          "text": "બેસી",
+          "start": 0.332,
+          "end": 0.621
+        },
+        {
+          "text": "જાઓ,",
+          "start": 0.628,
+          "end": 0.965
+        },
+        {
+          "text": "મીટર",
+          "start": 1.113,
+          "end": 1.461
+        },
+        {
+          "text": "પ્રમાણે",
+          "start": 1.478,
+          "end": 1.849
+        },
+        {
+          "text": "જઈશું.",
+          "start": 1.849,
+          "end": 2.317
+        }
+      ]
+    },
+    {
+      "lang": "gu",
+      "outcome": "no",
+      "digest": "1f474428404b99b1652fb51e48ea033a623a3990bf1d9d74fef14a02009b7fbc",
+      "bytes": 66962,
+      "ms": 1517,
+      "measured": 1343,
+      "code": "gu-IN",
+      "transcript": "ના તો બીજી રિક્ષા જોઈ લો.",
+      "words": [
+        {
+          "text": "ના",
+          "start": 0.013,
+          "end": 0.237
+        },
+        {
+          "text": "તો",
+          "start": 0.252,
+          "end": 0.359
+        },
+        {
+          "text": "બીજી",
+          "start": 0.387,
+          "end": 0.655
+        },
+        {
+          "text": "રિક્ષા",
+          "start": 0.655,
+          "end": 0.997
+        },
+        {
+          "text": "જોઈ",
+          "start": 0.997,
+          "end": 1.217
+        },
+        {
+          "text": "લો.",
+          "start": 1.217,
+          "end": 1.471
+        }
+      ]
+    },
+    {
+      "lang": "pa",
+      "outcome": "yes",
+      "digest": "f896548522b6b2edffccabe4c3be3209414f3ac464afa18cec4bdbd1e8d19b58",
+      "bytes": 98014,
+      "ms": 2222,
+      "measured": 2095,
+      "code": "pa-IN",
+      "transcript": "ਚਲੋ ਬੈਠੋ, ਮੀਟਰ 'ਤੇ ਹੀ ਚੱਲਦੇ ਹਾਂ।",
+      "words": [
+        {
+          "text": "ਚਲੋ",
+          "start": 0.009,
+          "end": 0.251
+        },
+        {
+          "text": "ਬੈਠੋ,",
+          "start": 0.251,
+          "end": 0.664
+        },
+        {
+          "text": "ਮੀਟਰ",
+          "start": 1.029,
+          "end": 1.384
+        },
+        {
+          "text": "'ਤੇ",
+          "start": 1.425,
+          "end": 1.483
+        },
+        {
+          "text": "ਹੀ",
+          "start": 1.483,
+          "end": 1.67
+        },
+        {
+          "text": "ਚੱਲਦੇ",
+          "start": 1.67,
+          "end": 1.983
+        },
+        {
+          "text": "ਹਾਂ।",
+          "start": 2.008,
+          "end": 2.192
+        }
+      ]
+    },
+    {
+      "lang": "pa",
+      "outcome": "no",
+      "digest": "00b7aab9cc4164debe49974853719960072eb87ea00ddce1eb9f76591198862b",
+      "bytes": 80930,
+      "ms": 1834,
+      "measured": 1704,
+      "code": "pa-IN",
+      "transcript": "ਨਹੀਂ ਫਿਰ ਤੁਸੀਂ ਹੋਰ ਆਟੋ ਲੈ ਲਓ।",
+      "words": [
+        {
+          "text": "ਨਹੀਂ",
+          "start": 0.011,
+          "end": 0.241
+        },
+        {
+          "text": "ਫਿਰ",
+          "start": 0.252,
+          "end": 0.457
+        },
+        {
+          "text": "ਤੁਸੀਂ",
+          "start": 0.466,
+          "end": 0.852
+        },
+        {
+          "text": "ਹੋਰ",
+          "start": 0.925,
+          "end": 1.171
+        },
+        {
+          "text": "ਆਟੋ",
+          "start": 1.172,
+          "end": 1.4
+        },
+        {
+          "text": "ਲੈ",
+          "start": 1.4,
+          "end": 1.512
+        },
+        {
+          "text": "ਲਓ।",
+          "start": 1.532,
+          "end": 1.792
+        }
+      ]
+    },
+    {
+      "lang": "od",
+      "outcome": "yes",
+      "digest": "dab27f4cdbc651288cb996b1092908354e1caa510084cb55c9fdfcfa1e51ab0f",
+      "bytes": 111776,
+      "ms": 2534,
+      "measured": 2395,
+      "code": "od-IN",
+      "transcript": "ଆଚ୍ଛା ବସନ୍ତୁ, ମିଟର ହିସାବରେ ଯିବା।",
+      "words": [
+        {
+          "text": "ଆଚ୍ଛା",
+          "start": 0.079,
+          "end": 0.302
+        },
+        {
+          "text": "ବସନ୍ତୁ,",
+          "start": 0.302,
+          "end": 0.852
+        },
+        {
+          "text": "ମିଟର",
+          "start": 1.244,
+          "end": 1.579
+        },
+        {
+          "text": "ହିସାବରେ",
+          "start": 1.579,
+          "end": 2.043
+        },
+        {
+          "text": "ଯିବା।",
+          "start": 2.043,
+          "end": 2.454
+        }
+      ]
+    },
+    {
+      "lang": "od",
+      "outcome": "no",
+      "digest": "d23b1f701e1150c62ab9a005e04e52593fa9f4b3d8c2a78dfc7a645c63dbac30",
+      "bytes": 83926,
+      "ms": 1902,
+      "measured": 1814,
+      "code": "od-IN",
+      "transcript": "ନା, ତେବେ ଆଉ ଗୋଟେ ଅଟୋ ଦେଖନ୍ତୁ।",
+      "words": [
+        {
+          "text": "ନା,",
+          "start": 0.011,
+          "end": 0.301
+        },
+        {
+          "text": "ତେବେ",
+          "start": 0.316,
+          "end": 0.589
+        },
+        {
+          "text": "ଆଉ",
+          "start": 0.589,
+          "end": 0.797
+        },
+        {
+          "text": "ଗୋଟେ",
+          "start": 0.797,
+          "end": 1.036
+        },
+        {
+          "text": "ଅଟୋ",
+          "start": 1.037,
+          "end": 1.328
+        },
+        {
+          "text": "ଦେଖନ୍ତୁ।",
+          "start": 1.328,
+          "end": 1.87
+        }
+      ]
+    }
+  ]
+}

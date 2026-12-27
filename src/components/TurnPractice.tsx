@@ -13,6 +13,7 @@ import { revealDetails } from './revealDetails'
 import { SpeakerIcon } from './SpeakerIcon'
 import { TurnRecording } from './TurnRecording'
 import { FareOffers } from './FareOffers'
+import { FareDeal } from './FareDeal'
 import type { HintLangCode, LangCode } from '../types/gullylingo'
 import '../styles/turn.css'
 
@@ -75,8 +76,9 @@ function feedback(choice: Choice) {
 }
 
 export function TurnPractice(props: Props) {
-  const offers = typeof location !== 'undefined' && new URLSearchParams(location.search).get('check') === 'offers'
-  return offers ? <FareOffers {...props} /> : <TimingPractice {...props} />
+  const check = typeof location !== 'undefined' && new URLSearchParams(location.search).get('check')
+  if (check === 'deal') return <FareDeal {...props} />
+  return check === 'offers' ? <FareOffers {...props} /> : <TimingPractice {...props} />
 }
 
 function TimingPractice({ lang, hints, watch }: Props) {

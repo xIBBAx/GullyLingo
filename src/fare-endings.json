@@ -1,0 +1,62 @@
+{
+  "hi": {
+    "text": "नहीं, फिर आप दूसरा ऑटो ले लीजिए।",
+    "roman": "Nahin, phir aap doosra auto le lijiye.",
+    "bytes": 118526,
+    "sha256": "5aa6f9b0c77d564dc68f5a63c7b61f562bc5cc38dc234f90abce8c2b142d4e7e"
+  },
+  "mr": {
+    "text": "नाही, मग दुसरी रिक्षा बघा.",
+    "roman": "Naahi, mag dusri riksha baghaa.",
+    "bytes": 91426,
+    "sha256": "8b562657bb1097dc1a7103b0c0f26415cffd486f43ca3c3b07cd99e263cbb66e"
+  },
+  "ta": {
+    "text": "இல்லை, அப்படின்னா வேற ஆட்டோ பாருங்க.",
+    "roman": "Illai, appadinnaa vera auto paarunga.",
+    "bytes": 87312,
+    "sha256": "d8b95ec811d34a0e418e0b86e73933999cbeb424edb1a728dd84108fbbe94a42"
+  },
+  "kn": {
+    "text": "ಇಲ್ಲ, ಹಾಗಾದ್ರೆ ಬೇರೆ ಆಟೋ ನೋಡಿ.",
+    "roman": "Illa, haagaadre bere auto nodi.",
+    "bytes": 77136,
+    "sha256": "40461e03276b210e58aa8c500c4b123479570604cfba318ebd7e3a1d1e9d6f10"
+  },
+  "te": {
+    "text": "లేదు, అయితే వేరే ఆటో చూసుకోండి.",
+    "roman": "Ledu, aithe vere auto choosukondi.",
+    "bytes": 94112,
+    "sha256": "79c562fa11367465314b221267b4600ffa070a65a1ba45439e335b9452fd4ead"
+  },
+  "ml": {
+    "text": "ഇല്ല, എങ്കിൽ വേറെ ഓട്ടോ നോക്കൂ.",
+    "roman": "Illa, enkil vere auto nokkoo.",
+    "bytes": 94100,
+    "sha256": "359829465d9804a3a7a18585c2d41a4685b54b55c8444415c87fe5aab5d54fbc"
+  },
+  "bn": {
+    "text": "না, তাহলে অন্য অটো দেখুন।",
+    "roman": "Na, tahole onyo auto dekhun.",
+    "bytes": 93600,
+    "sha256": "8367bbfb44999bb6099c3bfe0d9932e6dd328dfd33cade1caae82505a7105553"
+  },
+  "gu": {
+    "text": "ના, તો બીજી રિક્ષા જોઈ લો.",
+    "roman": "Naa, to biji riksha joi lo.",
+    "bytes": 66962,
+    "sha256": "1f474428404b99b1652fb51e48ea033a623a3990bf1d9d74fef14a02009b7fbc"
+  },
+  "pa": {
+    "text": "ਨਹੀਂ, ਫਿਰ ਤੁਸੀਂ ਹੋਰ ਆਟੋ ਲੈ ਲਓ।",
+    "roman": "Nahin, phir tusin hor auto lai lo.",
+    "bytes": 80930,
+    "sha256": "00b7aab9cc4164debe49974853719960072eb87ea00ddce1eb9f76591198862b"
+  },
+  "od": {
+    "text": "ନା, ତେବେ ଆଉ ଗୋଟେ ଅଟୋ ଦେଖନ୍ତୁ।",
+    "roman": "Naa, tebe aau gote auto dekhantu.",
+    "bytes": 83926,
+    "sha256": "d23b1f701e1150c62ab9a005e04e52593fa9f4b3d8c2a78dfc7a645c63dbac30"
+  }
+}

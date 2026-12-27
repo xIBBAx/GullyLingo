@@ -1,5 +1,6 @@
 import type { HintLangCode } from '../types/gullylingo'
 import { clipBytes, matchesLessonClip } from '../lesson-integrity.js'
+import endings from '../fare-endings.json'
 import { POCKET_CITIES, canRestorePocket, firstCompletePack, getPocketPack, restoredHints } from '../pocket-packs.js'
 
 export const PACK_UPDATED = 'gullylingo:pack-updated'
@@ -173,8 +174,37 @@ async function validClip(path: string, res?: Response): Promise<boolean> {
   try { return await matchesLessonClip(path, await res.arrayBuffer()) } catch { return false }
 }
 
-export function audioSize(urls: string[]) {
-  return (urls.reduce((size, path) => size + clipBytes(path), 0) / 1e6).toFixed(1) + ' MB'
+export function audioSize(urls: string[], lang?: string) {
+  const bonus = lang && Object.hasOwn(endings, lang) ? endings[lang as keyof typeof endings].bytes : 0
+  return (urls.reduce((size, path) => size + clipBytes(path), bonus) / 1e6).toFixed(1) + ' MB'
+}
+
+// The alternate closing line belongs to the optional listening exercise.
+// It has its own manifest so old city packs keep their original 35/41 counts.
+export async function readRefusal(lang: string, signal: AbortSignal) {
+  if (!Object.hasOwn(endings, lang)) throw Error('Unknown ride')
+  const path = './practice/ride/' + lang + '.wav'
+  const expected = endings[lang as keyof typeof endings]
+  async function verified(response?: Response) {
+    if (response?.status !== 200) return null
+    const data = await response.arrayBuffer()
+    if (data.byteLength !== expected.bytes) return null
+    const digest = await crypto.subtle.digest('SHA-256', data)
+    const hash = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('')
+    return hash === expected.sha256 ? data : null
+  }
+  const cache = 'caches' in window ? await caches.open(POCKET_CACHE).catch(() => null) : null
+  if (cache) {
+    const local = await cache.match(path, { ignoreVary: true }).then(verified).catch(() => null)
+    if (local) return local
+  }
+  const response = await fetch(path, { signal })
+  const data = await verified(response)
+  if (!data) throw Error('Unexpected ride audio')
+  if (cache && !signal.aborted) {
+    await cache.put(path, new Response(data, { headers: { 'Content-Type': 'audio/wav' } })).catch(() => {})
+  }
+  return data
 }
 
 // A successful WAV response can still be a different speaker or language.
@@ -254,6 +284,7 @@ export async function saveCityPackOffline(
   const cache = await caches.open(POCKET_CACHE)
   const scenes = new Set(['pocket', ...pack.phrases.map(item => item.scene)])
   const posters = saveOfflinePosters([...scenes]).catch(() => {})
+  const alternate = readRefusal(pack.lang, AbortSignal.timeout(6000)).catch(() => null)
   let saved = 0
   // Bound concurrency on slow connections. Finish the six essentials and
   // then the familiar replies before spending bandwidth on the full scenes.
@@ -279,7 +310,7 @@ export async function saveCityPackOffline(
     // Browsing an unsaved city later must not replace a working pair.
     try { localStorage.setItem(SAVED_HINTS + '-' + pack.id, pack.hintCode ?? (selected === pack.lang ? selected : 'en')) } catch { /* Optional. */ }
     await saveGroup(pack.sceneClips, 'The six exchanges are ready. Resume to finish saving the three scenes.')
-    await posters
+    await Promise.all([posters, alternate])
     return saved
   } finally {
     // A failed download can still leave new clips ready to play.

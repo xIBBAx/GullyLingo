@@ -1,6 +1,6 @@
 {
   "name": "gullylingo",
-  "version": "4.15.1",
+  "version": "4.16.0",
   "private": true,
   "type": "module",
   "description": "Practise a tea order, a metered ride and a pharmacy visit in ten Indian languages. A voice-first learning app by Ibrahim Sultan.",
@@ -38,7 +38,8 @@
     "check:turn": "node scripts/check-turn-replays.mjs",
     "check:replies": "node scripts/check-private-replies.mjs",
     "check:order": "node scripts/check-reversed-pair.mjs --mixer src/study-audio.js --expect src/reversed-pair.json",
-    "verify:site": "node scripts/study-recordings.mjs --release && npm run check:pocket && npm run check:pause && npm run check:order && npm run check:inside && npm run check:turn && npm run check:replies && npm run check:cue && npm run check:integrity",
+    "check:fares": "node scripts/check-fare-words.mjs --release && node --test tests/fare-deal.test.mjs tests/fare-price.test.mjs tests/fare-offers.test.mjs",
+    "verify:site": "node scripts/study-recordings.mjs --release && npm run check:pocket && npm run check:pause && npm run check:order && npm run check:inside && npm run check:turn && npm run check:replies && npm run check:cue && npm run check:fares && npm run check:integrity",
     "site": "npm run build:pages && node server/package-site.mjs && npm run verify:site",
     "site:public": "npm run build:pages && node server/package-site.mjs --public && npm run verify:site",
     "preview:site": "vite preview --outDir dist-site --host 127.0.0.1 --port 4173 --strictPort",

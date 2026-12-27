@@ -46,6 +46,10 @@ I kept the scene fixed and changed only the request. Prism recognised 11 of 12 c
 
 Ravi quotes one flat price and one amount on top of the meter. The order of the two recordings and the opening meter reading vary independently. Your first answer stays put while you explore the arithmetic. [The tests](tests/fare-offers.test.mjs) check both orders, the break-even price and the recordings in all ten city packs. These are practice prices.
 
+**[Did Ravi agree?](https://xibbax.github.io/GullyLingo/?scene=turn&check=deal&speak=hi&meter=120)** The passenger asks to go by the meter. Listen to the last line, pick the agreement, then switch just that line. Did the passenger get a ride? The [two endings](docs/FARE_ENDINGS.md) take the same time to play in each language, so the player’s duration can’t give it away.
+
+Missed the number in a long sentence? After comparing fares, choose **Hear ₹20** or **Hear ₹150**. The app replays the price in the original offer. In Kannada the short clip keeps *extra*, the word that changes the bill. [See the timing checks](docs/FARE_ENDINGS.md#finding-the-price-inside-a-longer-sentence) for all 40 recordings.
+
 ## Has the driver finished?
 
 **[Choose when to answer Ravi](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr).** Tap **Listen to Ravi** and tap again when you’d answer. Play your timing back with both voices. Did your reply cover up the price? **Hear both timings** compares the same recordings in one tap. **Read instead** lets you choose a place in the transcript at your own pace.

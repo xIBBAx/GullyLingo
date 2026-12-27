@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { compareFares, fareRound, meterReadings } from '../fare-offers.js'
+import { farePrice, priceClip } from '../fare-price.js'
 import { languages } from '../languages.js'
 import { getLesson } from '../lesson.js'
 import { clipFileFor } from '../pocket-packs.js'
@@ -17,10 +18,17 @@ interface Props {
 
 const labels = ['A', 'B'] as const
 type Label = typeof labels[number]
+type Track = Label | `price-${Label}`
 type Pick = Label | 'same'
 const tag = (lang: string) => lang === 'od' ? 'or' : lang
 const summary = ({ winner, saving }: ReturnType<typeof compareFares>) => winner === 'same'
   ? 'Both cost ₹150.' : 'Offer ' + winner + ' costs ₹' + saving + ' less.'
+
+function emphasize(text: string, phrase: string) {
+  const start = text.indexOf(phrase)
+  if (start < 0) return text
+  return <>{text.slice(0, start)}<strong>{phrase}</strong>{text.slice(start + phrase.length)}</>
+}
 
 export function FareOffers({ lang, hints, watch }: Props) {
   const [round, setRound] = useState(() => fareRound())
@@ -32,7 +40,8 @@ export function FareOffers({ lang, hints, watch }: Props) {
   const choices = useRef<HTMLDivElement>(null)
   const written = useRef<HTMLDivElement>(null)
   const previous = useRef({ pick, reading })
-  const audio = useStudyPlayback<Label>(watch, 'This offer is unavailable. Read both lines or try again when connected.')
+  const recordings = useRef(new Map<string, ArrayBuffer>())
+  const audio = useStudyPlayback<Track>(watch, 'This offer is unavailable. Read both lines or try again when connected.')
   const rows = getLesson(lang, 'auto')
   const help = hints === lang ? 'en' : hints
   const ready = reading || heard.length === 2
@@ -40,11 +49,15 @@ export function FareOffers({ lang, hints, watch }: Props) {
   const current = compareFares(round.steps, meter)
   const description = pick === 'same' ? 'the same price' : 'offer ' + pick
 
-  function play(key: Label, step: number) {
-    void audio.play(key, 'offer ' + key, async signal => ({
-      bytes: await readLessonClip(clipFileFor('auto', lang, step, 'line-street'), signal),
-      onEnd: () => setHeard(before => before.includes(key) ? before : [...before, key])
-    }))
+  function play(key: Label, step: number, phrase = false) {
+    const track: Track = phrase ? `price-${key}` : key
+    void audio.play(track, (phrase ? 'price in offer ' : 'offer ') + key, async signal => {
+      const path = clipFileFor('auto', lang, step, 'line-street')
+      const bytes = recordings.current.get(path) ?? await readLessonClip(path, signal)
+      recordings.current.set(path, bytes)
+      if (phrase) return { bytes: priceClip(bytes, farePrice(lang, step)) }
+      return { bytes, onEnd: () => setHeard(before => before.includes(key) ? before : [...before, key]) }
+    })
   }
 
   function choose(answer: Pick) {
@@ -113,28 +126,47 @@ export function FareOffers({ lang, hints, watch }: Props) {
               <p><strong>{summary(current)}</strong></p>
             </div>
           </div>}
+          {pick && <a className="btn-primary-arch" onClick={audio.stop}
+            href={'./?scene=turn&check=deal&speak=' + lang + '&hints=' + hints + '&meter=' + meter}>
+            Hear how the ride ends
+          </a>}
           <div className="order-choices offer-plays">
             {labels.map((key, i) => <button key={key} type="button" className="btn-secondary-arch"
               aria-pressed={audio.active === key} onClick={() => play(key, round.steps[i])}>
               {audio.active === key ? 'Stop ' : heard.includes(key) ? 'Replay ' : 'Play '}{key}
             </button>)}
           </div>
-          {audio.failed ? <p role="alert">{audio.message}</p> : <span className="visually-hidden" role="status">
+          {audio.failed && !audio.failed.startsWith('price-') && <p role="alert">{audio.message}</p>}
+          {!audio.failed && <span className="visually-hidden" role="status">
             {audio.message || (!pick && ready ? 'Both offers are ready. Choose the lower fare.' : '')}
           </span>}
           {(pick || reading) && <div id="offerLines" ref={written} tabIndex={-1} role="group" aria-label="Ravi’s two offers">
-            {round.steps.map((step, i) => <div key={step} className="fare-reply">
-              <h2>Offer {labels[i]}</h2>
-              <p lang={tag(lang) + '-Latn'}>{rows[step].latin}</p>
-              <p lang={tag(lang)}>{rows[step].line}</p>
-              {pick && <p lang={tag(help)}>{guidesFor('auto', help, step).meaning}</p>}
-            </div>)}
+            {round.steps.map((step, i) => {
+              const key = labels[i]
+              const track = `price-${key}`
+              const active = audio.active === track
+              const cue = pick && farePrice(lang, step)
+              const { line, latin } = rows[step]
+              return <div key={step} className="fare-reply">
+                <div className="order-actions">
+                  <h2>Offer {key}</h2>
+                  {cue && <button type="button" className="order-text-button" aria-pressed={active}
+                    onClick={() => play(key, step, true)}>
+                    {active ? 'Stop ' : 'Hear '}{step === 0 ? '₹150' : '₹20'}
+                  </button>}
+                </div>
+                {audio.failed === track && <div role="alert">{audio.message}</div>}
+                <p lang={tag(lang) + '-Latn'}>{cue ? emphasize(latin, cue.latin) : latin}</p>
+                <p lang={tag(lang)}>{cue ? emphasize(line, cue.native) : line}</p>
+                {pick && <p lang={tag(help)}>{guidesFor('auto', help, step).meaning}</p>}
+              </div>
+            })}
           </div>}
           {!pick && ready && <div id="offerPicks" ref={choices} className="order-choices" role="group" aria-labelledby="offerQuestion">
             {labels.map(key => <button key={key} type="button" className="btn-secondary-arch" onClick={() => choose(key)}>Offer {key}</button>)}
             <button type="button" className="btn-secondary-arch" onClick={() => choose('same')}>Same price</button>
           </div>}
-          {pick ? <button type="button" className="btn-primary-arch" onClick={restart}>Try again</button>
+          {pick ? <button type="button" className="order-text-button" onClick={restart}>Try again</button>
             : !reading && <button type="button" className="order-text-button" onClick={() => {
               audio.stop()
               setReading(true)

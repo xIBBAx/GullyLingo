@@ -66,51 +66,64 @@
   padding-block: .2rem;
 }
 .turn-timer dd { font-weight: 700; margin: 0; }
-#fareOffers .order-caption {
+:is(#fareOffers, #fareDeal) .order-caption {
   padding-inline-start: var(--gutter);
   grid-template-columns: minmax(0, 1fr);
 }
-#fareOffers .order-caption p:first-child { grid-column: 1 / -1; font-size: var(--type-display); }
-#fareOffers .order-caption p:last-child { margin-bottom: 0; }
-#fareOffers .order-choices {
+:is(#fareOffers, #fareDeal) .order-caption p:first-child { grid-column: 1 / -1; font-size: var(--type-display); }
+:is(#fareOffers, #fareDeal) .order-caption p:last-child { margin-bottom: 0; }
+:is(#fareOffers, #fareDeal) .order-choices {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
   gap: .5rem;
 }
-#fareOffers .order-choices button {
+:is(#fareOffers, #fareDeal) .order-choices button {
   justify-content: center;
   text-align: center;
   padding: .6rem .35rem;
 }
-#fareOffers #offerPicks { display: flex; }
-#fareOffers #offerPicks button { flex: 1 1 7rem; min-width: 0; }
-#fareOffers .offer-plays button {
+:is(#fareOffers, #fareDeal) :is(#offerPicks, #dealOptions) { display: flex; }
+:is(#fareOffers, #fareDeal) :is(#offerPicks, #dealOptions) button { flex: 1 1 7rem; min-width: 0; }
+#fareDeal #dealOptions button { flex-basis: 5.5rem; }
+#fareOffers .order-work > a.btn-primary-arch {
+  white-space: normal;
+  text-align: center;
+  color: var(--paper);
+  text-decoration: none;
+  min-height: 46px;
+  height: auto;
+}
+:is(#fareOffers, #fareDeal) .offer-plays button {
   background: var(--forest);
   color: var(--paper);
   font-weight: 700;
 }
-#fareOffers .offer-plays [aria-pressed="true"] { background: var(--ink); }
-#fareOffers .text-tool {
+:is(#fareOffers, #fareDeal) .offer-plays [aria-pressed="true"] { background: var(--ink); }
+:is(#fareOffers, #fareDeal) .btn-primary-arch + .offer-plays button[aria-pressed="false"] {
+  background: var(--paper-subtle);
+  color: var(--forest);
+}
+:is(#fareOffers, #fareDeal) .text-tool {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   text-decoration: underline;
   text-underline-offset: .22em;
 }
-#offerPicks, #offerQuestion, #offerLines { scroll-margin-block: 1rem; }
-#offerLines { display: grid; gap: 1rem; }
-#offerLines:focus-visible { outline: 3px solid var(--forest); outline-offset: 4px; }
+:is(#offerPicks, #dealOptions), #offerQuestion, #dealTitle, :is(#offerLines, #dealLines) { scroll-margin-block: 1rem; }
+:is(#offerLines, #dealLines) { display: grid; gap: 1rem; }
+:is(#offerLines, #dealLines):focus-visible { outline: 3px solid var(--forest); outline-offset: 4px; }
 .fare-math label { margin: .45rem 0 .6rem; }
 #offerTotals { font-variant-numeric: tabular-nums; }
 #offerTotals p:last-child { margin-top: .3rem; }
 @media (max-width: 820px) {
-  #fareOffers .stage-video, #fareOffers .stage-poster-img { object-position: 70% 20%; }
-  #fareOffers .order-work, #fareOffers .order-brief { gap: .55rem; }
-  #fareOffers .order-source { margin-block: 0; }
+  :is(#fareOffers, #fareDeal) .stage-video, :is(#fareOffers, #fareDeal) .stage-poster-img { object-position: 70% 20%; }
+  :is(#fareOffers, #fareDeal) .order-work, :is(#fareOffers, #fareDeal) .order-brief { gap: .55rem; }
+  :is(#fareOffers, #fareDeal) .order-source { margin-block: 0; }
 }
 @media (max-height: 630px) and (max-width: 820px) {
-  #fareOffers .cinema-stage { padding-top: 4.5rem; min-height: 0; }
-  #fareOffers .order-caption { padding-block: 2.4rem 1rem; }
-  #fareOffers .order-sheet { padding-block-start: .65rem; }
+  :is(#fareOffers, #fareDeal) .cinema-stage { padding-top: 4.5rem; min-height: 0; }
+  :is(#fareOffers, #fareDeal) .order-caption { padding-block: 2.4rem 1rem; }
+  :is(#fareOffers, #fareDeal) .order-sheet { padding-block-start: .65rem; }
 }
 @media (max-width: 820px) {
   #turnPractice .stage-video, #turnPractice .stage-poster-img { object-position: 64% 20%; }

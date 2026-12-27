@@ -1,0 +1,142 @@
+{
+  "hi": [
+    {
+      "native": "डेढ़ सौ रुपये",
+      "latin": "dedh sau rupaye",
+      "from": 816,
+      "to": 1606
+    },
+    {
+      "native": "बीस रुपये",
+      "latin": "bees rupaye",
+      "from": 2177,
+      "to": 2760
+    }
+  ],
+  "mr": [
+    {
+      "native": "दीडशे रुपये",
+      "latin": "dedshe rupaye",
+      "from": 722,
+      "to": 1420
+    },
+    {
+      "native": "वीस रुपये",
+      "latin": "vees rupaye",
+      "from": 2077,
+      "to": 2619
+    }
+  ],
+  "ta": [
+    {
+      "native": "நூற்று ஐம்பது ரூபாய்",
+      "latin": "nootru aimbadhu roobai",
+      "from": 882,
+      "to": 1915
+    },
+    {
+      "native": "இருபது ரூபாய்",
+      "latin": "irubadhu roobai",
+      "from": 2118,
+      "to": 2730
+    }
+  ],
+  "kn": [
+    {
+      "native": "ನೂರಾ ಐವತ್ತು ರೂಪಾಯಿ",
+      "latin": "noora aivattu rupaayi",
+      "from": 1420,
+      "to": 2370
+    },
+    {
+      "native": "ಇಪ್ಪತ್ತು ಎಕ್ಸ್ಟ್ರಾ",
+      "latin": "ippattu extra",
+      "from": 1862,
+      "to": 2625
+    }
+  ],
+  "te": [
+    {
+      "native": "నూట యాభై రూపాయలు",
+      "latin": "noota yaabhai rupaayalu",
+      "from": 920,
+      "to": 1860
+    },
+    {
+      "native": "ఇరవై రూపాయలు ఎక్స్‌ట్రా",
+      "latin": "iravai rupaayalu extra",
+      "from": 1934,
+      "to": 2920
+    }
+  ],
+  "ml": [
+    {
+      "native": "നൂറ്റമ്പത് രൂപയാകും",
+      "latin": "noottambathu roopayaakum",
+      "from": 1140,
+      "to": 2360
+    },
+    {
+      "native": "ഇരുപത് രൂപ",
+      "latin": "irupathu roopa",
+      "from": 2480,
+      "to": 3210
+    }
+  ],
+  "bn": [
+    {
+      "native": "দেড়শো টাকা",
+      "latin": "dersho taka",
+      "from": 1165,
+      "to": 2000
+    },
+    {
+      "native": "কুড়ি টাকা",
+      "latin": "kuri taka",
+      "from": 2040,
+      "to": 2510
+    }
+  ],
+  "gu": [
+    {
+      "native": "દોઢસો રૂપિયા",
+      "latin": "dodhso rupiya",
+      "from": 1080,
+      "to": 1820
+    },
+    {
+      "native": "વીસ રૂપિયા",
+      "latin": "vees rupiya",
+      "from": 1923,
+      "to": 2545
+    }
+  ],
+  "pa": [
+    {
+      "native": "ਡੇਢ ਸੌ ਰੁਪਏ",
+      "latin": "dedh sau rupaye",
+      "from": 1520,
+      "to": 2270
+    },
+    {
+      "native": "ਵੀਹ ਰੁਪਏ",
+      "latin": "veeh rupaye",
+      "from": 1880,
+      "to": 2295
+    }
+  ],
+  "od": [
+    {
+      "native": "ଦେଢ଼ଶହ ଟଙ୍କା",
+      "latin": "dedhashaha tanka",
+      "from": 1120,
+      "to": 1988
+    },
+    {
+      "native": "କୋଡ଼ିଏ ଟଙ୍କା",
+      "latin": "kodie tanka",
+      "from": 2280,
+      "to": 2955
+    }
+  ]
+}

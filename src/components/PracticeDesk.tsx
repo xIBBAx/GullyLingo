@@ -111,9 +111,10 @@ function setOrderLink(tea: Tea) {
   window.history.replaceState(null, '', link)
 }
 
-export function RepairRound({ play: start, stop, watch, stage, onOrderChange }: RehearsalAudio & {
+export function RepairRound({ play: start, stop, watch, stage, onOrderChange, onTimeReply }: RehearsalAudio & {
   stage: (cue: React.ReactNode) => React.ReactNode
   onOrderChange?: () => void
+  onTimeReply: () => void
 }) {
   const { play, alert, clear } = useSavedVoice(start)
   const [tea, setTea] = useState<Tea>(initialOrder)
@@ -311,6 +312,11 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange }: 
               <span>Mohan quoted ₹{price(tea)}</span>
             </div>}
             <p>{scene.lesson}</p>
+            {tea === 'both' && (
+              <button type="button" className="order-text-button" onClick={onTimeReply}>
+                Time your reply to Ravi
+              </button>
+            )}
           </>}
         </div>
         <div className="order-work">

@@ -509,6 +509,14 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       if (tool === panel) focusTool(tool)
       return
     }
+    // An explicit timing action must not inherit a fare exercise from the URL.
+    if (sub === 'turn') {
+      const url = new URL(location.href)
+      if (url.searchParams.has('check')) {
+        url.searchParams.delete('check')
+        history.replaceState(history.state, '', url)
+      }
+    }
     onChangeSubTab(sub)
     if (sub === 'agent' && activeSubTab === 'agent') {
       focusPracticeTitle()
@@ -569,6 +577,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
         <>
           {headerOverlay}
           <RepairRound play={onPlayBlobUrl} stop={onStopAudio} watch={watchAudioStop}
+            onTimeReply={() => openReportSection('turn')}
             onOrderChange={panel === 'city' ? () => onChangeSubTab('agent') : undefined}
             stage={cue => <CinematicStage sceneId="chai" stageVariant="lab" showSubtitle={false}
               animState={stageAnim} step={0} isPlayingAudio={isPlayingAudio} headerOverlay={cue} />} />

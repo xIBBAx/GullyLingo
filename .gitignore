@@ -9,6 +9,7 @@ coverage/
 *.wav
 !public/practice/chai-*.wav
 !public/practice/study/*.wav
+!public/practice/ride/*.wav
 !public/voices/hi-1-model-clear.wav
 !public/voices/ta-1-model-clear.wav
 !public/voices/gu-1-model-clear.wav

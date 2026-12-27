@@ -1,0 +1,2144 @@
+{
+  "planSha256": "1ff9bf553e24e9c0f66664b1b59636eafb2ff8034e35c1e2b92671563a4b846b",
+  "planEncoding": "UTF-8 bytes of JSON.stringify(plan, null, 2) followed by one LF.",
+  "units": "Word starts and ends are seconds from the start of each file. Plan durations and diagnostic offsets are milliseconds.",
+  "scope": "This archive covers synthetic quotes only. A timed amount means an explicit amount occurs in a returned word span. Endpoint comparisons measure agreement with the acoustic rule. They do not establish word boundaries, transcription accuracy or learner comprehension.",
+  "plan": {
+    "dateIST": "2026-12-27",
+    "commit": "d3ee017ccf2eece6314dd4d48f76507e4a04c6d5",
+    "voiceDigest": "e3c159fff4f5c95dc23bc27a91bc21e26f941cb18ef259cf909bfa0f1ee9a3fb",
+    "settings": {
+      "mode": "transcribe",
+      "model": "saaras:v4",
+      "timestamp_granularity": "word"
+    },
+    "question": "Can we use returned word times to replay just the amount in a synthetic street quotation? A ride costs 150 flat or 20 above the meter.",
+    "selection": "All ten languages, flat and surcharge, Street and Textbook. Each of the forty existing WAVs once. The lesson language is known. No audio regeneration, transcription rerolls, vocabulary prompting, or personal recordings.",
+    "primary": "Count the number of scheduled recordings that return a recognizable, timed span for the target amount. Require a numeral or local words for 20 or 150 (Unicode-normalized script or digits and common inflections). Do not infer from the row or accept 20 embedded in 120. Retain the full transcript, any mixed-language number and any uncertain readings. Mark unclear for review. Show endpoint failures and null times in denominator.",
+    "diagnostics": "Separately compare the last timed word with the last 10ms active window in each recording at -40 dBFS. Report the signed offset in ms, median absolute offset and total within ±120 ms. A missing final time is not within tolerance. Repeat each by style. Withholding an inaccurate button takes priority over coverage. This measures agreement with an acoustic rule, not word-level accuracy, native speech or perceptual judgment.",
+    "editing": "First inspect a bounded amount cue using returned start minus 100ms and end plus 120ms, clipped to file. Compare to the full quote and to independent estimates where available. Log any post-inspection edits or fallback. Never feed references to the recognizer. Short excerpts may include neighboring syllables. No claims about measured human understanding.",
+    "rows": [
+      {
+        "id": "mr-1-street",
+        "lang": "mr",
+        "step": 1,
+        "style": "street",
+        "file": "./voices/auto-mr-1-line-street.wav",
+        "language": "mr-IN",
+        "bytes": 144984,
+        "ms": 3287,
+        "sha256": "c2838adef7539239919e223564e23c80db8435bedf2c30f3cd422dbfa7071480",
+        "target": 20,
+        "source": "ट्रॅफिक खूप आहे, मीटरवर वीस रुपये जादा द्या."
+      },
+      {
+        "id": "mr-1-clear",
+        "lang": "mr",
+        "step": 1,
+        "style": "clear",
+        "file": "./voices/auto-mr-1-line-clear.wav",
+        "language": "mr-IN",
+        "bytes": 159302,
+        "ms": 3611,
+        "sha256": "ee940cbc99350de6c0812a2768e982f7d73366a23dd7a6ebe5c40635ed3bae2d",
+        "target": 20,
+        "source": "ट्रॅफिक खूप आहे, मीटरवर वीस रुपये जादा द्या."
+      },
+      {
+        "id": "mr-0-street",
+        "lang": "mr",
+        "step": 0,
+        "style": "street",
+        "file": "./voices/auto-mr-0-line-street.wav",
+        "language": "mr-IN",
+        "bytes": 83926,
+        "ms": 1902,
+        "sha256": "b2cd4e5443e31278c83270ce8d3955854f3d1673d1b12ab33aca9b54943d87b3",
+        "target": 150,
+        "source": "इंदिरानगरला दीडशे रुपये होतील."
+      },
+      {
+        "id": "mr-0-clear",
+        "lang": "mr",
+        "step": 0,
+        "style": "clear",
+        "file": "./voices/auto-mr-0-line-clear.wav",
+        "language": "mr-IN",
+        "bytes": 127240,
+        "ms": 2884,
+        "sha256": "05ddef8b3bc168ec6d126ff03657f0ccbe2107cc343719440ddc2e9b3579550f",
+        "target": 150,
+        "source": "इंदिरानगरला दीडशे रुपये होतील."
+      },
+      {
+        "id": "hi-1-street",
+        "lang": "hi",
+        "step": 1,
+        "style": "street",
+        "file": "./voices/auto-hi-1-line-street.wav",
+        "language": "hi-IN",
+        "bytes": 138810,
+        "ms": 3147,
+        "sha256": "1f5d4b2f5ce4365ab8645ec017f9f2253e4d3295c1e9c8bafcf7b75c4ffcc770",
+        "target": 20,
+        "source": "ट्रैफिक बहुत है, मीटर के ऊपर बीस रुपये देना।"
+      },
+      {
+        "id": "hi-1-clear",
+        "lang": "hi",
+        "step": 1,
+        "style": "clear",
+        "file": "./voices/auto-hi-1-line-clear.wav",
+        "language": "hi-IN",
+        "bytes": 143272,
+        "ms": 3248,
+        "sha256": "8120801b6551ce50b332a99de15da3a879a67aa9f88e5096a32b47828e584e92",
+        "target": 20,
+        "source": "ट्रैफिक बहुत है, मीटर के ऊपर बीस रुपये देना।"
+      },
+      {
+        "id": "hi-0-street",
+        "lang": "hi",
+        "step": 0,
+        "style": "street",
+        "file": "./voices/auto-hi-0-line-street.wav",
+        "language": "hi-IN",
+        "bytes": 93292,
+        "ms": 2114,
+        "sha256": "6a5776edc7f1c55acc132c5d7559cd191bf3f36f58189deeda79aae438fd5577",
+        "target": 150,
+        "source": "इंदिरानगर का डेढ़ सौ रुपये लगेगा।"
+      },
+      {
+        "id": "hi-0-clear",
+        "lang": "hi",
+        "step": 0,
+        "style": "clear",
+        "file": "./voices/auto-hi-0-line-clear.wav",
+        "language": "hi-IN",
+        "bytes": 100286,
+        "ms": 2273,
+        "sha256": "d3b03aa51cd0234ca4cd887951d82cfd143394945d3342c6e37751ea257bc00a",
+        "target": 150,
+        "source": "इंदिरानगर का डेढ़ सौ रुपये लगेगा।"
+      },
+      {
+        "id": "ta-1-street",
+        "lang": "ta",
+        "step": 1,
+        "style": "street",
+        "file": "./voices/auto-ta-1-line-street.wav",
+        "language": "ta-IN",
+        "bytes": 142262,
+        "ms": 3225,
+        "sha256": "e71707c7a1173aec646abac4453c44a62c08a3f5596b96bcd3a01da94b0e9394",
+        "target": 20,
+        "source": "டிராஃபிக் அதிகமா இருக்கு, மீட்டர் மேல இருபது ரூபாய் கொடுங்க."
+      },
+      {
+        "id": "ta-1-clear",
+        "lang": "ta",
+        "step": 1,
+        "style": "clear",
+        "file": "./voices/auto-ta-1-line-clear.wav",
+        "language": "ta-IN",
+        "bytes": 175334,
+        "ms": 3975,
+        "sha256": "51c8b77ecbca1daaa4802e22fd3862503e3c3d9da82b68a3e9f59d55f6b1222f",
+        "target": 20,
+        "source": "டிராஃபிக் அதிகமா இருக்கு, மீட்டர் மேல இருபது ரூபாய் கொடுங்க."
+      },
+      {
+        "id": "ta-0-street",
+        "lang": "ta",
+        "step": 0,
+        "style": "street",
+        "file": "./voices/auto-ta-0-line-street.wav",
+        "language": "ta-IN",
+        "bytes": 100886,
+        "ms": 2287,
+        "sha256": "272a4dfc58c807ac03f05efbe9c37c7f880b3416c29a5f1b1930af09a1816d25",
+        "target": 150,
+        "source": "இந்திராநகருக்கு நூற்று ஐம்பது ரூபாய் ஆகும்."
+      },
+      {
+        "id": "ta-0-clear",
+        "lang": "ta",
+        "step": 0,
+        "style": "clear",
+        "file": "./voices/auto-ta-0-line-clear.wav",
+        "language": "ta-IN",
+        "bytes": 148192,
+        "ms": 3359,
+        "sha256": "e848e92302980a05038b6274158eb676e45c33f3e4b3f0d53937b4728d730514",
+        "target": 150,
+        "source": "இந்திராநகருக்கு நூற்று ஐம்பது ரூபாய் ஆகும்."
+      },
+      {
+        "id": "kn-1-street",
+        "lang": "kn",
+        "step": 1,
+        "style": "street",
+        "file": "./voices/auto-kn-1-line-street.wav",
+        "language": "kn-IN",
+        "bytes": 131958,
+        "ms": 2991,
+        "sha256": "9bb3f16e10da05b8a3df40a3429e7d308d3c3749584393d68f2c583bb00eec88",
+        "target": 20,
+        "source": "ಟ್ರಾಫಿಕ್ ಜಾಸ್ತಿ ಇದೆ, ಮೀಟರ್ ಮೇಲೆ ಇಪ್ಪತ್ತು ಎಕ್ಸ್ಟ್ರಾ ಕೊಡಿ."
+      },
+      {
+        "id": "kn-1-clear",
+        "lang": "kn",
+        "step": 1,
+        "style": "clear",
+        "file": "./voices/auto-kn-1-line-clear.wav",
+        "language": "kn-IN",
+        "bytes": 175542,
+        "ms": 3980,
+        "sha256": "1d35dc0143b9448a3359e9d0787fa9efeeba5c6fa38eda3225647f884a26937a",
+        "target": 20,
+        "source": "ಟ್ರಾಫಿಕ್ ಜಾಸ್ತಿ ಇದೆ, ಮೀಟರ್ ಮೇಲೆ ಇಪ್ಪತ್ತು ಎಕ್ಸ್ಟ್ರಾ ಕೊಡಿ."
+      },
+      {
+        "id": "kn-0-street",
+        "lang": "kn",
+        "step": 0,
+        "style": "street",
+        "file": "./voices/auto-kn-0-line-street.wav",
+        "language": "kn-IN",
+        "bytes": 128024,
+        "ms": 2902,
+        "sha256": "67912a11748beadd0be7d0394ba9f0b801fa1fcca698358942afa5aba7a0ebe9",
+        "target": 150,
+        "source": "ಇಂದಿರಾನಗರಕ್ಕೆ ನೂರಾ ಐವತ್ತು ರೂಪಾಯಿ ಆಗುತ್ತೆ."
+      },
+      {
+        "id": "kn-0-clear",
+        "lang": "kn",
+        "step": 0,
+        "style": "clear",
+        "file": "./voices/auto-kn-0-line-clear.wav",
+        "language": "kn-IN",
+        "bytes": 115190,
+        "ms": 2611,
+        "sha256": "b4ae0ac963c2c5be9f8ac63cdc595fe70e542d6e4d1cb51294d78a991f5ebdb2",
+        "target": 150,
+        "source": "ಇಂದಿರಾನಗರಕ್ಕೆ ನೂರಾ ಐವತ್ತು ರೂಪಾಯಿ ಆಗುತ್ತೆ."
+      },
+      {
+        "id": "te-1-street",
+        "lang": "te",
+        "step": 1,
+        "style": "street",
+        "file": "./voices/auto-te-1-line-street.wav",
+        "language": "te-IN",
+        "bytes": 148372,
+        "ms": 3363,
+        "sha256": "7de4f89da58ee501b7f0ba17b11e07ad2f0841e04cc523f6159b5d2e452f6577",
+        "target": 20,
+        "source": "ట్రాఫిక్ ఎక్కువ ఉంది, మీటర్ మీద ఇరవై రూపాయలు ఎక్స్‌ట్రా ఇవ్వండి."
+      },
+      {
+        "id": "te-1-clear",
+        "lang": "te",
+        "step": 1,
+        "style": "clear",
+        "file": "./voices/auto-te-1-line-clear.wav",
+        "language": "te-IN",
+        "bytes": 175334,
+        "ms": 3975,
+        "sha256": "5b763c7f82d2772e1273d289fa49bcf0eabda33f8a1be12e85dfd7edf8baa5e0",
+        "target": 20,
+        "source": "ట్రాఫిక్ ఎక్కువ ఉంది, మీటర్ మీద ఇరవై రూపాయలు ఎక్స్‌ట్రా ఇవ్వండి."
+      },
+      {
+        "id": "te-0-street",
+        "lang": "te",
+        "step": 0,
+        "style": "street",
+        "file": "./voices/auto-te-0-line-street.wav",
+        "language": "te-IN",
+        "bytes": 107674,
+        "ms": 2441,
+        "sha256": "797160d85ca509b9b68d1347845eb909a07939e761d36be3d86f093751ecd8c9",
+        "target": 150,
+        "source": "ఇందిరానగర్‌కు నూట యాభై రూపాయలు అవుతుంది."
+      },
+      {
+        "id": "te-0-clear",
+        "lang": "te",
+        "step": 0,
+        "style": "clear",
+        "file": "./voices/auto-te-0-line-clear.wav",
+        "language": "te-IN",
+        "bytes": 143884,
+        "ms": 3262,
+        "sha256": "37ec45e55337308ab376ed71913eb2ba5e5f5ea8e09e65ec86a14c81d2e79c75",
+        "target": 150,
+        "source": "ఇందిరానగర్‌కు నూట యాభై రూపాయలు అవుతుంది."
+      },
+      {
+        "id": "ml-1-street",
+        "lang": "ml",
+        "step": 1,
+        "style": "street",
+        "file": "./voices/auto-ml-1-line-street.wav",
+        "language": "ml-IN",
+        "bytes": 158558,
+        "ms": 3594,
+        "sha256": "fbd883afbc00c3454d096ddb6a3b99615d11f4e97a611aa2216cc87d50f159ce",
+        "target": 20,
+        "source": "ട്രാഫിക് കൂടുതലാണ്, മീറ്ററിന് മുകളിൽ ഇരുപത് രൂപ തരൂ."
+      },
+      {
+        "id": "ml-1-clear",
+        "lang": "ml",
+        "step": 1,
+        "style": "clear",
+        "file": "./voices/auto-ml-1-line-clear.wav",
+        "language": "ml-IN",
+        "bytes": 195458,
+        "ms": 4431,
+        "sha256": "e0948771e80fda654cba882b413c81adcc05e3917ba64401855b2379b270995f",
+        "target": 20,
+        "source": "ട്രാഫിക് കൂടുതലാണ്, മീറ്ററിന് മുകളിൽ ഇരുപത് രൂപ തരൂ."
+      },
+      {
+        "id": "ml-0-street",
+        "lang": "ml",
+        "step": 0,
+        "style": "street",
+        "file": "./voices/auto-ml-0-line-street.wav",
+        "language": "ml-IN",
+        "bytes": 107674,
+        "ms": 2441,
+        "sha256": "8862ca611c875844d84e9e27d99a552fac0afbb54fa6e2c54ba68edf7685541e",
+        "target": 150,
+        "source": "ഇന്ദിരാനഗറിലേക്ക് നൂറ്റമ്പത് രൂപയാകും."
+      },
+      {
+        "id": "ml-0-clear",
+        "lang": "ml",
+        "step": 0,
+        "style": "clear",
+        "file": "./voices/auto-ml-0-line-clear.wav",
+        "language": "ml-IN",
+        "bytes": 139608,
+        "ms": 3165,
+        "sha256": "d69a64a1d3b29fa67720736359a8fafda5c4c8364ee84d3e6a02760b73225b06",
+        "target": 150,
+        "source": "ഇന്ദിരാനഗറിലേക്ക് നൂറ്റമ്പത് രൂപയാകും."
+      },
+      {
+        "id": "bn-1-street",
+        "lang": "bn",
+        "step": 1,
+        "style": "street",
+        "file": "./voices/auto-bn-1-line-street.wav",
+        "language": "bn-IN",
+        "bytes": 128104,
+        "ms": 2904,
+        "sha256": "974da34458cc90461408fe2e71c68558f59b789aff54b704adc21f9a944aaf97",
+        "target": 20,
+        "source": "ট্রাফিক খুব বেশি, মিটারের ওপর কুড়ি টাকা দেবেন।"
+      },
+      {
+        "id": "bn-1-clear",
+        "lang": "bn",
+        "step": 1,
+        "style": "clear",
+        "file": "./voices/auto-bn-1-line-clear.wav",
+        "language": "bn-IN",
+        "bytes": 163678,
+        "ms": 3711,
+        "sha256": "58bf1c1ea5dca832f8d7b2312ccc7bcd50461185edd39be77b5d7e3c7b4cd7dd",
+        "target": 20,
+        "source": "ট্রাফিক খুব বেশি, মিটারের ওপর কুড়ি টাকা দেবেন।"
+      },
+      {
+        "id": "bn-0-street",
+        "lang": "bn",
+        "step": 0,
+        "style": "street",
+        "file": "./voices/auto-bn-0-line-street.wav",
+        "language": "bn-IN",
+        "bytes": 111060,
+        "ms": 2517,
+        "sha256": "8a8782402e7fac093ef8bc02150676530cc2319d1180b2b242d3064005717516",
+        "target": 150,
+        "source": "ইন্দিরানগর যেতে দেড়শো টাকা লাগবে।"
+      },
+      {
+        "id": "bn-0-clear",
+        "lang": "bn",
+        "step": 0,
+        "style": "clear",
+        "file": "./voices/auto-bn-0-line-clear.wav",
+        "language": "bn-IN",
+        "bytes": 123148,
+        "ms": 2791,
+        "sha256": "7f7ef904393bc1d20c32d39604b2c1988ef42ebdf90f3eedd4ab72bd3264594e",
+        "target": 150,
+        "source": "ইন্দিরানগর যেতে দেড়শো টাকা লাগবে।"
+      },
+      {
+        "id": "gu-1-street",
+        "lang": "gu",
+        "step": 1,
+        "style": "street",
+        "file": "./voices/auto-gu-1-line-street.wav",
+        "language": "gu-IN",
+        "bytes": 131424,
+        "ms": 2979,
+        "sha256": "fcc9f38f8cb8c52aaa6edc11ae7747c8916251fa97e544cc37406470b67e4a76",
+        "target": 20,
+        "source": "ટ્રાફિક વધારે છે, મીટર ઉપર વીસ રૂપિયા આપજો."
+      },
+      {
+        "id": "gu-1-clear",
+        "lang": "gu",
+        "step": 1,
+        "style": "clear",
+        "file": "./voices/auto-gu-1-line-clear.wav",
+        "language": "gu-IN",
+        "bytes": 147364,
+        "ms": 3341,
+        "sha256": "703ef08da2bf07ce349815fef7223e295a0db70d08f5fdf42fe349ec7aeb752a",
+        "target": 20,
+        "source": "ટ્રાફિક વધારે છે, મીટર ઉપર વીસ રૂપિયા આપજો."
+      },
+      {
+        "id": "gu-0-street",
+        "lang": "gu",
+        "step": 0,
+        "style": "street",
+        "file": "./voices/auto-gu-0-line-street.wav",
+        "language": "gu-IN",
+        "bytes": 100886,
+        "ms": 2287,
+        "sha256": "4a7a8011a223e182040eed4c23e2d65ccd48030181d44c7a87e1e4d6f42f2fa8",
+        "target": 150,
+        "source": "ઇન્દિરાનગરના દોઢસો રૂપિયા થશે."
+      },
+      {
+        "id": "gu-0-clear",
+        "lang": "gu",
+        "step": 0,
+        "style": "clear",
+        "file": "./voices/auto-gu-0-line-clear.wav",
+        "language": "gu-IN",
+        "bytes": 103946,
+        "ms": 2356,
+        "sha256": "54391f8059d65180f0f8972e91d412c9f3af8003943c100319a4f13c3b623160",
+        "target": 150,
+        "source": "ઇન્દિરાનગરના દોઢસો રૂપિયા થશે."
+      },
+      {
+        "id": "pa-1-street",
+        "lang": "pa",
+        "step": 1,
+        "style": "street",
+        "file": "./voices/auto-pa-1-line-street.wav",
+        "language": "pa-IN",
+        "bytes": 120308,
+        "ms": 2727,
+        "sha256": "83cd8519b046e5b191562ba186cbaa5e1ea95fa93347bbc0c0791b1721b6a742",
+        "target": 20,
+        "source": "ਟ੍ਰੈਫਿਕ ਬਹੁਤ ਹੈ, ਮੀਟਰ ਤੋਂ ਉੱਪਰ ਵੀਹ ਰੁਪਏ ਦੇਣਾ।"
+      },
+      {
+        "id": "pa-1-clear",
+        "lang": "pa",
+        "step": 1,
+        "style": "clear",
+        "file": "./voices/auto-pa-1-line-clear.wav",
+        "language": "pa-IN",
+        "bytes": 147252,
+        "ms": 3338,
+        "sha256": "fafef0df2f426b2ee735a8b78fa249dc3ea882d657f55705eb8a8dbc8580d505",
+        "target": 20,
+        "source": "ਟ੍ਰੈਫਿਕ ਬਹੁਤ ਹੈ, ਮੀਟਰ ਤੋਂ ਉੱਪਰ ਵੀਹ ਰੁਪਏ ਦੇਣਾ।"
+      },
+      {
+        "id": "pa-0-street",
+        "lang": "pa",
+        "step": 0,
+        "style": "street",
+        "file": "./voices/auto-pa-0-line-street.wav",
+        "language": "pa-IN",
+        "bytes": 128036,
+        "ms": 2902,
+        "sha256": "ae7861e16cf448d08db06b9c41b7a37eb1882274651b7de735c5c8de89a36cf9",
+        "target": 150,
+        "source": "ਇੰਦਿਰਾਨਗਰ ਦੇ ਡੇਢ ਸੌ ਰੁਪਏ ਲੱਗਣਗੇ।"
+      },
+      {
+        "id": "pa-0-clear",
+        "lang": "pa",
+        "step": 0,
+        "style": "clear",
+        "file": "./voices/auto-pa-0-line-clear.wav",
+        "language": "pa-IN",
+        "bytes": 103250,
+        "ms": 2340,
+        "sha256": "b2bbdf1fd372d44e9c5ec881a76155c142519d0c55cab6b2f746acc128ed063b",
+        "target": 150,
+        "source": "ਇੰਦਿਰਾਨਗਰ ਦੇ ਡੇਢ ਸੌ ਰੁਪਏ ਲੱਗਣਗੇ।"
+      },
+      {
+        "id": "od-1-street",
+        "lang": "od",
+        "step": 1,
+        "style": "street",
+        "file": "./voices/auto-od-1-line-street.wav",
+        "language": "or-IN",
+        "bytes": 161946,
+        "ms": 3671,
+        "sha256": "9eefe5eeb0fe58a6c323370fb7a87bcc7df03e77c98117b2f7d7fccf0f0825ee",
+        "target": 20,
+        "source": "ଟ୍ରାଫିକ୍ ବହୁତ ଅଛି, ମିଟର ଉପରେ କୋଡ଼ିଏ ଟଙ୍କା ଅଧିକ ଦେବେ।"
+      },
+      {
+        "id": "od-1-clear",
+        "lang": "od",
+        "step": 1,
+        "style": "clear",
+        "file": "./voices/auto-od-1-line-clear.wav",
+        "language": "or-IN",
+        "bytes": 175832,
+        "ms": 3986,
+        "sha256": "56444f8d94f289ab3cce045766af8af8994358c2445c13e0566779956563769b",
+        "target": 20,
+        "source": "ଟ୍ରାଫିକ୍ ବହୁତ ଅଛି, ମିଟର ଉପରେ କୋଡ଼ିଏ ଟଙ୍କା ଅଧିକ ଦେବେ।"
+      },
+      {
+        "id": "od-0-street",
+        "lang": "od",
+        "step": 0,
+        "style": "street",
+        "file": "./voices/auto-od-0-line-street.wav",
+        "language": "or-IN",
+        "bytes": 111060,
+        "ms": 2517,
+        "sha256": "d3a448300c216dac400fdd57a5dc0431b0b0ee7ba22335c0b7450cf544f00c3e",
+        "target": 150,
+        "source": "ଇନ୍ଦିରାନଗରକୁ ଦେଢ଼ଶହ ଟଙ୍କା ଲାଗିବ।"
+      },
+      {
+        "id": "od-0-clear",
+        "lang": "od",
+        "step": 0,
+        "style": "clear",
+        "file": "./voices/auto-od-0-line-clear.wav",
+        "language": "or-IN",
+        "bytes": 106612,
+        "ms": 2417,
+        "sha256": "64bc58611ad654de2237160f2636c69eb7a9a00c094bdc9bb92c56c24792e142",
+        "target": 150,
+        "source": "ଇନ୍ଦିରାନଗରକୁ ଦେଢ଼ଶହ ଟଙ୍କା ଲାଗିବ।"
+      }
+    ]
+  },
+  "correctionLog": [
+    {
+      "attempt": "od-1-street",
+      "failedAtUTC": "2026-12-27T07:33Z",
+      "status": 400,
+      "requested": "or-IN",
+      "corrected": "od-IN",
+      "appliesTo": [
+        "od-1-street",
+        "od-1-clear",
+        "od-0-street",
+        "od-0-clear"
+      ],
+      "reason": "The SaaS recognizer documents od-IN for Odia. Source and locale codes differ.",
+      "fix": "Use od-IN for the four Odia items, preserving the original plan. No transcript was returned for the initial invalid language code. Every successful response is retained.",
+      "docs": "https://docs.sarvam.ai/api-reference/speech-to-text/transcribe",
+      "originalDigest": "1ff9bf553e24e9c0f66664b1b59636eafb2ff8034e35c1e2b92671563a4b846b"
+    }
+  ],
+  "results": [
+    {
+      "id": "mr-1-street",
+      "sourceHash": "c2838adef7539239919e223564e23c80db8435bedf2c30f3cd422dbfa7071480",
+      "responseLanguage": "mr-IN",
+      "text": "ट्रॅफिक खूप आहे, मीटरवर ₹20 जादा द्या.",
+      "words": [
+        {
+          "text": "ट्रॅफिक",
+          "start": 0.061,
+          "end": 0.392
+        },
+        {
+          "text": "खूप",
+          "start": 0.395,
+          "end": 0.656
+        },
+        {
+          "text": "आहे,",
+          "start": 0.656,
+          "end": 1.046
+        },
+        {
+          "text": "मीटरवर",
+          "start": 1.582,
+          "end": 2.077
+        },
+        {
+          "text": "₹20",
+          "start": 2.077,
+          "end": 2.618
+        },
+        {
+          "text": "जादा",
+          "start": 2.618,
+          "end": 2.922
+        },
+        {
+          "text": "द्या.",
+          "start": 2.922,
+          "end": 3.243
+        }
+      ]
+    },
+    {
+      "id": "mr-1-clear",
+      "sourceHash": "ee940cbc99350de6c0812a2768e982f7d73366a23dd7a6ebe5c40635ed3bae2d",
+      "responseLanguage": "mr-IN",
+      "text": "ट्रॅफिक खूप आहे, मीटरवर ₹20 ज्यादा द्या.",
+      "words": [
+        {
+          "text": "ट्रॅफिक",
+          "start": 0.063,
+          "end": 0.472
+        },
+        {
+          "text": "खूप",
+          "start": 0.477,
+          "end": 0.776
+        },
+        {
+          "text": "आहे,",
+          "start": 0.776,
+          "end": 1.165
+        },
+        {
+          "text": "मीटरवर",
+          "start": 1.59,
+          "end": 2.228
+        },
+        {
+          "text": "₹20",
+          "start": 2.228,
+          "end": 2.837
+        },
+        {
+          "text": "ज्यादा",
+          "start": 2.837,
+          "end": 3.169
+        },
+        {
+          "text": "द्या.",
+          "start": 3.172,
+          "end": 3.535
+        }
+      ]
+    },
+    {
+      "id": "mr-0-street",
+      "sourceHash": "b2cd4e5443e31278c83270ce8d3955854f3d1673d1b12ab33aca9b54943d87b3",
+      "responseLanguage": "mr-IN",
+      "text": "इंदिरा नगरला ₹150 होतील.",
+      "words": [
+        {
+          "text": "इंदिरा",
+          "start": 0.059,
+          "end": 0.349
+        },
+        {
+          "text": "नगरला",
+          "start": 0.403,
+          "end": 0.755
+        },
+        {
+          "text": "₹150",
+          "start": 0.755,
+          "end": 1.431
+        },
+        {
+          "text": "होतील.",
+          "start": 1.431,
+          "end": 1.856
+        }
+      ]
+    },
+    {
+      "id": "mr-0-clear",
+      "sourceHash": "05ddef8b3bc168ec6d126ff03657f0ccbe2107cc343719440ddc2e9b3579550f",
+      "responseLanguage": "mr-IN",
+      "text": "इंदिरानगरला ₹150 होतील।",
+      "words": [
+        {
+          "text": "इंदिरानगरला",
+          "start": 0.06,
+          "end": 1.118
+        },
+        {
+          "text": "₹150",
+          "start": 1.42,
+          "end": 2.261
+        },
+        {
+          "text": "होतील।",
+          "start": 2.261,
+          "end": 2.765
+        }
+      ]
+    },
+    {
+      "id": "hi-1-street",
+      "sourceHash": "1f5d4b2f5ce4365ab8645ec017f9f2253e4d3295c1e9c8bafcf7b75c4ffcc770",
+      "responseLanguage": "hi-IN",
+      "text": "ट्रैफिक बहुत है, मीटर के ऊपर 20 रुपये देना।",
+      "words": [
+        {
+          "text": "ट्रैफिक",
+          "start": 0.06,
+          "end": 0.382
+        },
+        {
+          "text": "बहुत",
+          "start": 0.382,
+          "end": 0.664
+        },
+        {
+          "text": "है,",
+          "start": 0.664,
+          "end": 0.924
+        },
+        {
+          "text": "मीटर",
+          "start": 1.429,
+          "end": 1.777
+        },
+        {
+          "text": "के",
+          "start": 1.8,
+          "end": 1.864
+        },
+        {
+          "text": "ऊपर",
+          "start": 1.864,
+          "end": 2.202
+        },
+        {
+          "text": "20",
+          "start": 2.202,
+          "end": 2.505
+        },
+        {
+          "text": "रुपये",
+          "start": 2.505,
+          "end": 2.746
+        },
+        {
+          "text": "देना।",
+          "start": 2.746,
+          "end": 3.111
+        }
+      ]
+    },
+    {
+      "id": "hi-1-clear",
+      "sourceHash": "8120801b6551ce50b332a99de15da3a879a67aa9f88e5096a32b47828e584e92",
+      "responseLanguage": "hi-IN",
+      "text": "ट्रैफिक बहुत है, मीटर के ऊपर 20 रुपये देना।",
+      "words": [
+        {
+          "text": "ट्रैफिक",
+          "start": 0.063,
+          "end": 0.439
+        },
+        {
+          "text": "बहुत",
+          "start": 0.439,
+          "end": 0.69
+        },
+        {
+          "text": "है,",
+          "start": 0.694,
+          "end": 0.971
+        },
+        {
+          "text": "मीटर",
+          "start": 1.295,
+          "end": 1.682
+        },
+        {
+          "text": "के",
+          "start": 1.703,
+          "end": 1.781
+        },
+        {
+          "text": "ऊपर",
+          "start": 1.781,
+          "end": 2.125
+        },
+        {
+          "text": "20",
+          "start": 2.125,
+          "end": 2.44
+        },
+        {
+          "text": "रुपये",
+          "start": 2.44,
+          "end": 2.697
+        },
+        {
+          "text": "देना।",
+          "start": 2.697,
+          "end": 3.127
+        }
+      ]
+    },
+    {
+      "id": "hi-0-street",
+      "sourceHash": "6a5776edc7f1c55acc132c5d7559cd191bf3f36f58189deeda79aae438fd5577",
+      "responseLanguage": "hi-IN",
+      "text": "इंदिरा नगर का 150 रुपये लगेगा।",
+      "words": [
+        {
+          "text": "इंदिरा",
+          "start": 0.032,
+          "end": 0.35
+        },
+        {
+          "text": "नगर",
+          "start": 0.355,
+          "end": 0.641
+        },
+        {
+          "text": "का",
+          "start": 0.675,
+          "end": 0.848
+        },
+        {
+          "text": "150",
+          "start": 0.848,
+          "end": 1.353
+        },
+        {
+          "text": "रुपये",
+          "start": 1.353,
+          "end": 1.61
+        },
+        {
+          "text": "लगेगा।",
+          "start": 1.61,
+          "end": 2.079
+        }
+      ]
+    },
+    {
+      "id": "hi-0-clear",
+      "sourceHash": "d3b03aa51cd0234ca4cd887951d82cfd143394945d3342c6e37751ea257bc00a",
+      "responseLanguage": "hi-IN",
+      "text": "इंदिरा नगर का 150 रुपये लगेगा।",
+      "words": [
+        {
+          "text": "इंदिरा",
+          "start": 0.059,
+          "end": 0.449
+        },
+        {
+          "text": "नगर",
+          "start": 0.451,
+          "end": 0.761
+        },
+        {
+          "text": "का",
+          "start": 0.774,
+          "end": 0.958
+        },
+        {
+          "text": "150",
+          "start": 0.958,
+          "end": 1.421
+        },
+        {
+          "text": "रुपये",
+          "start": 1.425,
+          "end": 1.68
+        },
+        {
+          "text": "लगेगा।",
+          "start": 1.68,
+          "end": 2.221
+        }
+      ]
+    },
+    {
+      "id": "ta-1-street",
+      "sourceHash": "e71707c7a1173aec646abac4453c44a62c08a3f5596b96bcd3a01da94b0e9394",
+      "responseLanguage": "ta-IN",
+      "text": "டிராஃபிக் அதிகமாயிருக்கு, மீட்டர் மேல 20 ரூபாய் கொடுங்க.",
+      "words": [
+        {
+          "text": "டிராஃபிக்",
+          "start": 0.064,
+          "end": 0.438
+        },
+        {
+          "text": "அதிகமாயிருக்கு,",
+          "start": 0.438,
+          "end": 1.276
+        },
+        {
+          "text": "மீட்டர்",
+          "start": 1.574,
+          "end": 1.869
+        },
+        {
+          "text": "மேல",
+          "start": 1.87,
+          "end": 2.138
+        },
+        {
+          "text": "20",
+          "start": 2.138,
+          "end": 2.463
+        },
+        {
+          "text": "ரூபாய்",
+          "start": 2.463,
+          "end": 2.735
+        },
+        {
+          "text": "கொடுங்க.",
+          "start": 2.735,
+          "end": 3.186
+        }
+      ]
+    },
+    {
+      "id": "ta-1-clear",
+      "sourceHash": "51c8b77ecbca1daaa4802e22fd3862503e3c3d9da82b68a3e9f59d55f6b1222f",
+      "responseLanguage": "ta-IN",
+      "text": "டிராஃபிக் அதிகமாக இருக்கு. மீட்டர் மேல 20 ரூபாய் கொடுங்க.",
+      "words": [
+        {
+          "text": "டிராஃபிக்",
+          "start": 0.062,
+          "end": 0.463
+        },
+        {
+          "text": "அதிகமாக",
+          "start": 0.463,
+          "end": 0.887
+        },
+        {
+          "text": "இருக்கு.",
+          "start": 0.933,
+          "end": 1.362
+        },
+        {
+          "text": "மீட்டர்",
+          "start": 1.856,
+          "end": 2.297
+        },
+        {
+          "text": "மேல",
+          "start": 2.297,
+          "end": 2.616
+        },
+        {
+          "text": "20",
+          "start": 2.616,
+          "end": 3.017
+        },
+        {
+          "text": "ரூபாய்",
+          "start": 3.017,
+          "end": 3.357
+        },
+        {
+          "text": "கொடுங்க.",
+          "start": 3.365,
+          "end": 3.85
+        }
+      ]
+    },
+    {
+      "id": "ta-0-street",
+      "sourceHash": "272a4dfc58c807ac03f05efbe9c37c7f880b3416c29a5f1b1930af09a1816d25",
+      "responseLanguage": "ta-IN",
+      "text": "இந்திரா நகருக்கு 150 ரூபாய் ஆகும்.",
+      "words": [
+        {
+          "text": "இந்திரா",
+          "start": 0.028,
+          "end": 0.323
+        },
+        {
+          "text": "நகருக்கு",
+          "start": 0.323,
+          "end": 0.914
+        },
+        {
+          "text": "150",
+          "start": 0.914,
+          "end": 1.636
+        },
+        {
+          "text": "ரூபாய்",
+          "start": 1.649,
+          "end": 1.898
+        },
+        {
+          "text": "ஆகும்.",
+          "start": 1.926,
+          "end": 2.241
+        }
+      ]
+    },
+    {
+      "id": "ta-0-clear",
+      "sourceHash": "e848e92302980a05038b6274158eb676e45c33f3e4b3f0d53937b4728d730514",
+      "responseLanguage": "ta-IN",
+      "text": "இந்திரா நகருக்கு 150 ரூபாய் ஆகும்.",
+      "words": [
+        {
+          "text": "இந்திரா",
+          "start": 0.046,
+          "end": 0.398
+        },
+        {
+          "text": "நகருக்கு",
+          "start": 0.398,
+          "end": 1.084
+        },
+        {
+          "text": "150",
+          "start": 1.704,
+          "end": 2.429
+        },
+        {
+          "text": "ரூபாய்",
+          "start": 2.432,
+          "end": 2.793
+        },
+        {
+          "text": "ஆகும்.",
+          "start": 2.796,
+          "end": 3.26
+        }
+      ]
+    },
+    {
+      "id": "kn-1-street",
+      "sourceHash": "9bb3f16e10da05b8a3df40a3429e7d308d3c3749584393d68f2c583bb00eec88",
+      "responseLanguage": "kn-IN",
+      "text": "ಟ್ರಾಫಿಕ್ ಜಾಸ್ತಿ ಇದೆ, ಮೀಟರ್ ಮೇಲೆ 20 ಎಕ್ಸ್ಟ್ರಾ ಕೊಡಿ.",
+      "words": [
+        {
+          "text": "ಟ್ರಾಫಿಕ್",
+          "start": 0.049,
+          "end": 0.404
+        },
+        {
+          "text": "ಜಾಸ್ತಿ",
+          "start": 0.404,
+          "end": 0.762
+        },
+        {
+          "text": "ಇದೆ,",
+          "start": 0.762,
+          "end": 1.098
+        },
+        {
+          "text": "ಮೀಟರ್",
+          "start": 1.281,
+          "end": 1.601
+        },
+        {
+          "text": "ಮೇಲೆ",
+          "start": 1.601,
+          "end": 1.899
+        },
+        {
+          "text": "20",
+          "start": 1.899,
+          "end": 2.294
+        },
+        {
+          "text": "ಎಕ್ಸ್ಟ್ರಾ",
+          "start": 2.294,
+          "end": 2.621
+        },
+        {
+          "text": "ಕೊಡಿ.",
+          "start": 2.63,
+          "end": 2.954
+        }
+      ]
+    },
+    {
+      "id": "kn-1-clear",
+      "sourceHash": "1d35dc0143b9448a3359e9d0787fa9efeeba5c6fa38eda3225647f884a26937a",
+      "responseLanguage": "kn-IN",
+      "text": "ಟ್ರಾಫಿಕ್ ಜಾಸ್ತಿ ಇದೆ, ಮೀಟರ್ ಮೇಲೆ 20 ಎಕ್ಸ್ಟ್ರಾ ಕೊಡಿ.",
+      "words": [
+        {
+          "text": "ಟ್ರಾಫಿಕ್",
+          "start": 0.06,
+          "end": 0.485
+        },
+        {
+          "text": "ಜಾಸ್ತಿ",
+          "start": 0.485,
+          "end": 0.996
+        },
+        {
+          "text": "ಇದೆ,",
+          "start": 1.01,
+          "end": 1.377
+        },
+        {
+          "text": "ಮೀಟರ್",
+          "start": 1.788,
+          "end": 2.148
+        },
+        {
+          "text": "ಮೇಲೆ",
+          "start": 2.148,
+          "end": 2.426
+        },
+        {
+          "text": "20",
+          "start": 2.426,
+          "end": 3.045
+        },
+        {
+          "text": "ಎಕ್ಸ್ಟ್ರಾ",
+          "start": 3.065,
+          "end": 3.542
+        },
+        {
+          "text": "ಕೊಡಿ.",
+          "start": 3.566,
+          "end": 3.921
+        }
+      ]
+    },
+    {
+      "id": "kn-0-street",
+      "sourceHash": "67912a11748beadd0be7d0394ba9f0b801fa1fcca698358942afa5aba7a0ebe9",
+      "responseLanguage": "kn-IN",
+      "text": "ಇಂದಿರಾನಗರಕ್ಕೆ 150 ರೂಪಾಯಿ ಆಗುತ್ತೆ.",
+      "words": [
+        {
+          "text": "ಇಂದಿರಾನಗರಕ್ಕೆ",
+          "start": 0.058,
+          "end": 1.025
+        },
+        {
+          "text": "150",
+          "start": 1.475,
+          "end": 2.063
+        },
+        {
+          "text": "ರೂಪಾಯಿ",
+          "start": 2.063,
+          "end": 2.371
+        },
+        {
+          "text": "ಆಗುತ್ತೆ.",
+          "start": 2.373,
+          "end": 2.854
+        }
+      ]
+    },
+    {
+      "id": "kn-0-clear",
+      "sourceHash": "b4ae0ac963c2c5be9f8ac63cdc595fe70e542d6e4d1cb51294d78a991f5ebdb2",
+      "responseLanguage": "kn-IN",
+      "text": "ಇಂದಿರಾನಗರಕ್ಕೆ 150 ರೂಪಾಯಿ ಆಗುತ್ತೆ.",
+      "words": [
+        {
+          "text": "ಇಂದಿರಾನಗರಕ್ಕೆ",
+          "start": 0.059,
+          "end": 0.988
+        },
+        {
+          "text": "150",
+          "start": 0.988,
+          "end": 1.619
+        },
+        {
+          "text": "ರೂಪಾಯಿ",
+          "start": 1.619,
+          "end": 1.974
+        },
+        {
+          "text": "ಆಗುತ್ತೆ.",
+          "start": 1.974,
+          "end": 2.54
+        }
+      ]
+    },
+    {
+      "id": "te-1-street",
+      "sourceHash": "7de4f89da58ee501b7f0ba17b11e07ad2f0841e04cc523f6159b5d2e452f6577",
+      "responseLanguage": "te-IN",
+      "text": "ట్రాఫిక్ ఎక్కువ ఉంది. మీటర్ మీద ₹20 ఎక్స్ట్రా ఇవ్వండి.",
+      "words": [
+        {
+          "text": "ట్రాఫిక్",
+          "start": 0.061,
+          "end": 0.46
+        },
+        {
+          "text": "ఎక్కువ",
+          "start": 0.46,
+          "end": 0.732
+        },
+        {
+          "text": "ఉంది.",
+          "start": 0.732,
+          "end": 1.113
+        },
+        {
+          "text": "మీటర్",
+          "start": 1.285,
+          "end": 1.621
+        },
+        {
+          "text": "మీద",
+          "start": 1.621,
+          "end": 1.931
+        },
+        {
+          "text": "₹20",
+          "start": 1.936,
+          "end": 2.535
+        },
+        {
+          "text": "ఎక్స్ట్రా",
+          "start": 2.548,
+          "end": 2.874
+        },
+        {
+          "text": "ఇవ్వండి.",
+          "start": 2.874,
+          "end": 3.33
+        }
+      ]
+    },
+    {
+      "id": "te-1-clear",
+      "sourceHash": "5b763c7f82d2772e1273d289fa49bcf0eabda33f8a1be12e85dfd7edf8baa5e0",
+      "responseLanguage": "te-IN",
+      "text": "ట్రాఫిక్ ఎక్కువ ఉంది, మీటర్ మీద ₹20 ఎక్స్ట్రా ఇవ్వండి.",
+      "words": [
+        {
+          "text": "ట్రాఫిక్",
+          "start": 0.06,
+          "end": 0.481
+        },
+        {
+          "text": "ఎక్కువ",
+          "start": 0.481,
+          "end": 0.811
+        },
+        {
+          "text": "ఉంది,",
+          "start": 0.844,
+          "end": 1.256
+        },
+        {
+          "text": "మీటర్",
+          "start": 1.744,
+          "end": 2.121
+        },
+        {
+          "text": "మీద",
+          "start": 2.121,
+          "end": 2.41
+        },
+        {
+          "text": "₹20",
+          "start": 2.411,
+          "end": 3.048
+        },
+        {
+          "text": "ఎక్స్ట్రా",
+          "start": 3.048,
+          "end": 3.389
+        },
+        {
+          "text": "ఇవ్వండి.",
+          "start": 3.389,
+          "end": 3.873
+        }
+      ]
+    },
+    {
+      "id": "te-0-street",
+      "sourceHash": "797160d85ca509b9b68d1347845eb909a07939e761d36be3d86f093751ecd8c9",
+      "responseLanguage": "te-IN",
+      "text": "ఇందిరా నగర్ కు 150 రూపాయలు అవుతుంది.",
+      "words": [
+        {
+          "text": "ఇందిరా",
+          "start": 0.036,
+          "end": 0.329
+        },
+        {
+          "text": "నగర్",
+          "start": 0.334,
+          "end": 0.601
+        },
+        {
+          "text": "కు",
+          "start": 0.624,
+          "end": 0.886
+        },
+        {
+          "text": "150",
+          "start": 0.951,
+          "end": 1.465
+        },
+        {
+          "text": "రూపాయలు",
+          "start": 1.469,
+          "end": 1.866
+        },
+        {
+          "text": "అవుతుంది.",
+          "start": 1.866,
+          "end": 2.395
+        }
+      ]
+    },
+    {
+      "id": "te-0-clear",
+      "sourceHash": "37ec45e55337308ab376ed71913eb2ba5e5f5ea8e09e65ec86a14c81d2e79c75",
+      "responseLanguage": "te-IN",
+      "text": "ఇందిరా నగర్కు ₹150 అవుతుంది.",
+      "words": [
+        {
+          "text": "ఇందిరా",
+          "start": 0.076,
+          "end": 0.454
+        },
+        {
+          "text": "నగర్కు",
+          "start": 0.454,
+          "end": 1.125
+        },
+        {
+          "text": "₹150",
+          "start": 1.472,
+          "end": 2.673
+        },
+        {
+          "text": "అవుతుంది.",
+          "start": 2.673,
+          "end": 3.216
+        }
+      ]
+    },
+    {
+      "id": "ml-1-street",
+      "sourceHash": "fbd883afbc00c3454d096ddb6a3b99615d11f4e97a611aa2216cc87d50f159ce",
+      "responseLanguage": "ml-IN",
+      "text": "ട്രാഫിക് കൂടുതലാണ്. മീറ്ററിന് മുകളിൽ 20 രൂപ തരൂ.",
+      "words": [
+        {
+          "text": "ട്രാഫിക്",
+          "start": 0.061,
+          "end": 0.434
+        },
+        {
+          "text": "കൂടുതലാണ്.",
+          "start": 0.438,
+          "end": 1.092
+        },
+        {
+          "text": "മീറ്ററിന്",
+          "start": 1.56,
+          "end": 2.092
+        },
+        {
+          "text": "മുകളിൽ",
+          "start": 2.103,
+          "end": 2.519
+        },
+        {
+          "text": "20",
+          "start": 2.519,
+          "end": 2.921
+        },
+        {
+          "text": "രൂപ",
+          "start": 2.921,
+          "end": 3.202
+        },
+        {
+          "text": "തരൂ.",
+          "start": 3.212,
+          "end": 3.548
+        }
+      ]
+    },
+    {
+      "id": "ml-1-clear",
+      "sourceHash": "e0948771e80fda654cba882b413c81adcc05e3917ba64401855b2379b270995f",
+      "responseLanguage": "ml-IN",
+      "text": "ട്രാഫിക് കൂടുതലാണ്. മീറ്ററിന് മുകളിൽ 20 രൂപ തരൂ.",
+      "words": [
+        {
+          "text": "ട്രാഫിക്",
+          "start": 0.058,
+          "end": 0.492
+        },
+        {
+          "text": "കൂടുതലാണ്.",
+          "start": 0.497,
+          "end": 1.224
+        },
+        {
+          "text": "മീറ്ററിന്",
+          "start": 1.575,
+          "end": 2.165
+        },
+        {
+          "text": "മുകളിൽ",
+          "start": 2.166,
+          "end": 2.719
+        },
+        {
+          "text": "20",
+          "start": 2.816,
+          "end": 3.219
+        },
+        {
+          "text": "രൂപ",
+          "start": 3.219,
+          "end": 3.586
+        },
+        {
+          "text": "തരൂ.",
+          "start": 3.962,
+          "end": 4.341
+        }
+      ]
+    },
+    {
+      "id": "ml-0-street",
+      "sourceHash": "8862ca611c875844d84e9e27d99a552fac0afbb54fa6e2c54ba68edf7685541e",
+      "responseLanguage": "ml-IN",
+      "text": "ഇന്ദ്രാനഗറിലേക്ക് 150 രൂപയാകും.",
+      "words": [
+        {
+          "text": "ഇന്ദ്രാനഗറിലേക്ക്",
+          "start": 0.016,
+          "end": 1.064
+        },
+        {
+          "text": "150",
+          "start": 1.189,
+          "end": 1.766
+        },
+        {
+          "text": "രൂപയാകും.",
+          "start": 1.766,
+          "end": 2.397
+        }
+      ]
+    },
+    {
+      "id": "ml-0-clear",
+      "sourceHash": "d69a64a1d3b29fa67720736359a8fafda5c4c8364ee84d3e6a02760b73225b06",
+      "responseLanguage": "ml-IN",
+      "text": "ഇന്ദിരാ നഗറിലേക്ക് 150 രൂപയാകും.",
+      "words": [
+        {
+          "text": "ഇന്ദിരാ",
+          "start": 0.019,
+          "end": 0.455
+        },
+        {
+          "text": "നഗറിലേക്ക്",
+          "start": 0.478,
+          "end": 1.345
+        },
+        {
+          "text": "150",
+          "start": 1.772,
+          "end": 2.417
+        },
+        {
+          "text": "രൂപയാകും.",
+          "start": 2.417,
+          "end": 3.109
+        }
+      ]
+    },
+    {
+      "id": "bn-1-street",
+      "sourceHash": "974da34458cc90461408fe2e71c68558f59b789aff54b704adc21f9a944aaf97",
+      "responseLanguage": "bn-IN",
+      "text": "ট্রাফিক খুব বেশি, মিটারের উপর 20 টাকা দেবেন।",
+      "words": [
+        {
+          "text": "ট্রাফিক",
+          "start": 0.058,
+          "end": 0.412
+        },
+        {
+          "text": "খুব",
+          "start": 0.413,
+          "end": 0.615
+        },
+        {
+          "text": "বেশি,",
+          "start": 0.624,
+          "end": 1.038
+        },
+        {
+          "text": "মিটারের",
+          "start": 1.4,
+          "end": 1.74
+        },
+        {
+          "text": "উপর",
+          "start": 1.74,
+          "end": 2.024
+        },
+        {
+          "text": "20",
+          "start": 2.06,
+          "end": 2.295
+        },
+        {
+          "text": "টাকা",
+          "start": 2.295,
+          "end": 2.498
+        },
+        {
+          "text": "দেবেন।",
+          "start": 2.498,
+          "end": 2.863
+        }
+      ]
+    },
+    {
+      "id": "bn-1-clear",
+      "sourceHash": "58bf1c1ea5dca832f8d7b2312ccc7bcd50461185edd39be77b5d7e3c7b4cd7dd",
+      "responseLanguage": "bn-IN",
+      "text": "ট্রাফিক খুব বেশি, মিটারের ওপর 20 টাকা দেবেন।",
+      "words": [
+        {
+          "text": "ট্রাফিক",
+          "start": 0.06,
+          "end": 0.45
+        },
+        {
+          "text": "খুব",
+          "start": 0.45,
+          "end": 0.696
+        },
+        {
+          "text": "বেশি,",
+          "start": 0.707,
+          "end": 1.204
+        },
+        {
+          "text": "মিটারের",
+          "start": 1.796,
+          "end": 2.338
+        },
+        {
+          "text": "ওপর",
+          "start": 2.338,
+          "end": 2.658
+        },
+        {
+          "text": "20",
+          "start": 2.671,
+          "end": 2.942
+        },
+        {
+          "text": "টাকা",
+          "start": 2.959,
+          "end": 3.22
+        },
+        {
+          "text": "দেবেন।",
+          "start": 3.22,
+          "end": 3.673
+        }
+      ]
+    },
+    {
+      "id": "bn-0-street",
+      "sourceHash": "8a8782402e7fac093ef8bc02150676530cc2319d1180b2b242d3064005717516",
+      "responseLanguage": "bn-IN",
+      "text": "ইন্দিরানগর যেতে 150 টাকা লাগবে।",
+      "words": [
+        {
+          "text": "ইন্দিরানগর",
+          "start": 0.029,
+          "end": 0.657
+        },
+        {
+          "text": "যেতে",
+          "start": 0.657,
+          "end": 1.126
+        },
+        {
+          "text": "150",
+          "start": 1.224,
+          "end": 1.741
+        },
+        {
+          "text": "টাকা",
+          "start": 1.757,
+          "end": 1.998
+        },
+        {
+          "text": "লাগবে।",
+          "start": 1.998,
+          "end": 2.436
+        }
+      ]
+    },
+    {
+      "id": "bn-0-clear",
+      "sourceHash": "7f7ef904393bc1d20c32d39604b2c1988ef42ebdf90f3eedd4ab72bd3264594e",
+      "responseLanguage": "bn-IN",
+      "text": "ইন্দিরানগর যেতে 150 টাকা লাগবে।",
+      "words": [
+        {
+          "text": "ইন্দিরানগর",
+          "start": 0.017,
+          "end": 0.888
+        },
+        {
+          "text": "যেতে",
+          "start": 0.888,
+          "end": 1.391
+        },
+        {
+          "text": "150",
+          "start": 1.391,
+          "end": 1.901
+        },
+        {
+          "text": "টাকা",
+          "start": 1.916,
+          "end": 2.188
+        },
+        {
+          "text": "লাগবে।",
+          "start": 2.188,
+          "end": 2.687
+        }
+      ]
+    },
+    {
+      "id": "gu-1-street",
+      "sourceHash": "fcc9f38f8cb8c52aaa6edc11ae7747c8916251fa97e544cc37406470b67e4a76",
+      "responseLanguage": "gu-IN",
+      "text": "ટ્રાફિક વધારે છે, મીટર ઉપર 20 રૂપિયા આપજો.",
+      "words": [
+        {
+          "text": "ટ્રાફિક",
+          "start": 0.041,
+          "end": 0.364
+        },
+        {
+          "text": "વધારે",
+          "start": 0.364,
+          "end": 0.736
+        },
+        {
+          "text": "છે,",
+          "start": 0.751,
+          "end": 1.033
+        },
+        {
+          "text": "મીટર",
+          "start": 1.284,
+          "end": 1.641
+        },
+        {
+          "text": "ઉપર",
+          "start": 1.641,
+          "end": 1.925
+        },
+        {
+          "text": "20",
+          "start": 1.925,
+          "end": 2.222
+        },
+        {
+          "text": "રૂપિયા",
+          "start": 2.222,
+          "end": 2.489
+        },
+        {
+          "text": "આપજો.",
+          "start": 2.489,
+          "end": 2.922
+        }
+      ]
+    },
+    {
+      "id": "gu-1-clear",
+      "sourceHash": "703ef08da2bf07ce349815fef7223e295a0db70d08f5fdf42fe349ec7aeb752a",
+      "responseLanguage": "gu-IN",
+      "text": "ટ્રાફિક વધારે છે, મીટર ઉપર 20 રૂપિયા આપજો.",
+      "words": [
+        {
+          "text": "ટ્રાફિક",
+          "start": 0.075,
+          "end": 0.41
+        },
+        {
+          "text": "વધારે",
+          "start": 0.41,
+          "end": 0.89
+        },
+        {
+          "text": "છે,",
+          "start": 0.892,
+          "end": 1.224
+        },
+        {
+          "text": "મીટર",
+          "start": 1.308,
+          "end": 1.725
+        },
+        {
+          "text": "ઉપર",
+          "start": 1.725,
+          "end": 2.008
+        },
+        {
+          "text": "20",
+          "start": 2.008,
+          "end": 2.307
+        },
+        {
+          "text": "રૂપિયા",
+          "start": 2.307,
+          "end": 2.663
+        },
+        {
+          "text": "આપજો.",
+          "start": 2.663,
+          "end": 3.197
+        }
+      ]
+    },
+    {
+      "id": "gu-0-street",
+      "sourceHash": "4a7a8011a223e182040eed4c23e2d65ccd48030181d44c7a87e1e4d6f42f2fa8",
+      "responseLanguage": "gu-IN",
+      "text": "ઇન્દિરાનગરના 150 રૂપિયા થશે.",
+      "words": [
+        {
+          "text": "ઇન્દિરાનગરના",
+          "start": 0.012,
+          "end": 0.911
+        },
+        {
+          "text": "150",
+          "start": 1.139,
+          "end": 1.55
+        },
+        {
+          "text": "રૂપિયા",
+          "start": 1.55,
+          "end": 1.817
+        },
+        {
+          "text": "થશે.",
+          "start": 1.833,
+          "end": 2.221
+        }
+      ]
+    },
+    {
+      "id": "gu-0-clear",
+      "sourceHash": "54391f8059d65180f0f8972e91d412c9f3af8003943c100319a4f13c3b623160",
+      "responseLanguage": "gu-IN",
+      "text": "ઇન્દિરાનગરના 150 રૂપિયા થશે.",
+      "words": [
+        {
+          "text": "ઇન્દિરાનગરના",
+          "start": 0.014,
+          "end": 0.974
+        },
+        {
+          "text": "150",
+          "start": 0.974,
+          "end": 1.412
+        },
+        {
+          "text": "રૂપિયા",
+          "start": 1.425,
+          "end": 1.761
+        },
+        {
+          "text": "થશે.",
+          "start": 1.773,
+          "end": 2.213
+        }
+      ]
+    },
+    {
+      "id": "pa-1-street",
+      "sourceHash": "83cd8519b046e5b191562ba186cbaa5e1ea95fa93347bbc0c0791b1721b6a742",
+      "responseLanguage": "pa-IN",
+      "text": "ਟ੍ਰੈਫਿਕ ਬਹੁਤ ਹੈ, ਮੀਟਰ ਤੋਂ ਉੱਪਰ 20 ਰੁਪਏ ਦੇਣਾ।",
+      "words": [
+        {
+          "text": "ਟ੍ਰੈਫਿਕ",
+          "start": 0.059,
+          "end": 0.381
+        },
+        {
+          "text": "ਬਹੁਤ",
+          "start": 0.381,
+          "end": 0.635
+        },
+        {
+          "text": "ਹੈ,",
+          "start": 0.652,
+          "end": 0.878
+        },
+        {
+          "text": "ਮੀਟਰ",
+          "start": 1.129,
+          "end": 1.463
+        },
+        {
+          "text": "ਤੋਂ",
+          "start": 1.489,
+          "end": 1.567
+        },
+        {
+          "text": "ਉੱਪਰ",
+          "start": 1.567,
+          "end": 1.849
+        },
+        {
+          "text": "20",
+          "start": 1.849,
+          "end": 2.056
+        },
+        {
+          "text": "ਰੁਪਏ",
+          "start": 2.101,
+          "end": 2.296
+        },
+        {
+          "text": "ਦੇਣਾ।",
+          "start": 2.296,
+          "end": 2.676
+        }
+      ]
+    },
+    {
+      "id": "pa-1-clear",
+      "sourceHash": "fafef0df2f426b2ee735a8b78fa249dc3ea882d657f55705eb8a8dbc8580d505",
+      "responseLanguage": "pa-IN",
+      "text": "ਟ੍ਰੈਫਿਕ ਬਹੁਤ ਹੈ, ਮੀਟਰ ਤੋਂ ਉੱਪਰ 20 ਰੁਪਏ ਦੇਣਾ।",
+      "words": [
+        {
+          "text": "ਟ੍ਰੈਫਿਕ",
+          "start": 0.059,
+          "end": 0.428
+        },
+        {
+          "text": "ਬਹੁਤ",
+          "start": 0.428,
+          "end": 0.749
+        },
+        {
+          "text": "ਹੈ,",
+          "start": 0.753,
+          "end": 1.044
+        },
+        {
+          "text": "ਮੀਟਰ",
+          "start": 1.223,
+          "end": 1.603
+        },
+        {
+          "text": "ਤੋਂ",
+          "start": 1.647,
+          "end": 1.773
+        },
+        {
+          "text": "ਉੱਪਰ",
+          "start": 1.818,
+          "end": 2.237
+        },
+        {
+          "text": "20",
+          "start": 2.237,
+          "end": 2.465
+        },
+        {
+          "text": "ਰੁਪਏ",
+          "start": 2.465,
+          "end": 2.796
+        },
+        {
+          "text": "ਦੇਣਾ।",
+          "start": 2.796,
+          "end": 3.24
+        }
+      ]
+    },
+    {
+      "id": "pa-0-street",
+      "sourceHash": "ae7861e16cf448d08db06b9c41b7a37eb1882274651b7de735c5c8de89a36cf9",
+      "responseLanguage": "pa-IN",
+      "text": "ਇੰਦਰਾ ਨਗਰ ਦੇ 150 ਰੁਪਏ ਲੱਗਣਗੇ।",
+      "words": [
+        {
+          "text": "ਇੰਦਰਾ",
+          "start": 0.058,
+          "end": 0.536
+        },
+        {
+          "text": "ਨਗਰ",
+          "start": 0.536,
+          "end": 0.917
+        },
+        {
+          "text": "ਦੇ",
+          "start": 0.928,
+          "end": 1.149
+        },
+        {
+          "text": "150",
+          "start": 1.568,
+          "end": 2.004
+        },
+        {
+          "text": "ਰੁਪਏ",
+          "start": 2.068,
+          "end": 2.283
+        },
+        {
+          "text": "ਲੱਗਣਗੇ।",
+          "start": 2.283,
+          "end": 2.862
+        }
+      ]
+    },
+    {
+      "id": "pa-0-clear",
+      "sourceHash": "b2bbdf1fd372d44e9c5ec881a76155c142519d0c55cab6b2f746acc128ed063b",
+      "responseLanguage": "pa-IN",
+      "text": "ਇੰਦਰਾ ਨਗਰ ਦੇ 150 ਰੁਪਏ ਲੱਗਣਗੇ।",
+      "words": [
+        {
+          "text": "ਇੰਦਰਾ",
+          "start": 0.057,
+          "end": 0.436
+        },
+        {
+          "text": "ਨਗਰ",
+          "start": 0.436,
+          "end": 0.75
+        },
+        {
+          "text": "ਦੇ",
+          "start": 0.752,
+          "end": 0.914
+        },
+        {
+          "text": "150",
+          "start": 0.914,
+          "end": 1.29
+        },
+        {
+          "text": "ਰੁਪਏ",
+          "start": 1.29,
+          "end": 1.601
+        },
+        {
+          "text": "ਲੱਗਣਗੇ।",
+          "start": 1.601,
+          "end": 2.22
+        }
+      ]
+    },
+    {
+      "id": "od-1-street",
+      "sourceHash": "9eefe5eeb0fe58a6c323370fb7a87bcc7df03e77c98117b2f7d7fccf0f0825ee",
+      "responseLanguage": "od-IN",
+      "text": "ଟ୍ରାଫିକ୍ ବହୁତ ଅଛି, ମିଟର୍ ଉପରେ 20 ଟଙ୍କା ଅଧିକ ଦେବେ।",
+      "words": [
+        {
+          "text": "ଟ୍ରାଫିକ୍",
+          "start": 0.06,
+          "end": 0.409
+        },
+        {
+          "text": "ବହୁତ",
+          "start": 0.409,
+          "end": 0.649
+        },
+        {
+          "text": "ଅଛି,",
+          "start": 0.649,
+          "end": 1.027
+        },
+        {
+          "text": "ମିଟର୍",
+          "start": 1.402,
+          "end": 1.721
+        },
+        {
+          "text": "ଉପରେ",
+          "start": 1.721,
+          "end": 2.184
+        },
+        {
+          "text": "20",
+          "start": 2.317,
+          "end": 2.637
+        },
+        {
+          "text": "ଟଙ୍କା",
+          "start": 2.646,
+          "end": 2.942
+        },
+        {
+          "text": "ଅଧିକ",
+          "start": 2.942,
+          "end": 3.259
+        },
+        {
+          "text": "ଦେବେ।",
+          "start": 3.259,
+          "end": 3.636
+        }
+      ]
+    },
+    {
+      "id": "od-1-clear",
+      "sourceHash": "56444f8d94f289ab3cce045766af8af8994358c2445c13e0566779956563769b",
+      "responseLanguage": "od-IN",
+      "text": "ଟ୍ରାଫିକ୍ ବହୁତ ଅଛି, ମିଟର୍ ଉପରେ ₹20 ଅଧିକ ଦେବେ।",
+      "words": [
+        {
+          "text": "ଟ୍ରାଫିକ୍",
+          "start": 0.059,
+          "end": 0.449
+        },
+        {
+          "text": "ବହୁତ",
+          "start": 0.449,
+          "end": 0.744
+        },
+        {
+          "text": "ଅଛି,",
+          "start": 0.748,
+          "end": 1.164
+        },
+        {
+          "text": "ମିଟର୍",
+          "start": 1.674,
+          "end": 2.022
+        },
+        {
+          "text": "ଉପରେ",
+          "start": 2.022,
+          "end": 2.356
+        },
+        {
+          "text": "₹20",
+          "start": 2.363,
+          "end": 3.07
+        },
+        {
+          "text": "ଅଧିକ",
+          "start": 3.07,
+          "end": 3.471
+        },
+        {
+          "text": "ଦେବେ।",
+          "start": 3.471,
+          "end": 3.882
+        }
+      ]
+    },
+    {
+      "id": "od-0-street",
+      "sourceHash": "d3a448300c216dac400fdd57a5dc0431b0b0ee7ba22335c0b7450cf544f00c3e",
+      "responseLanguage": "od-IN",
+      "text": "ଇନ୍ଦିରାନଗରକୁ ₹150 ଲାଗିବ।",
+      "words": [
+        {
+          "text": "ଇନ୍ଦିରାନଗରକୁ",
+          "start": 0.011,
+          "end": 0.985
+        },
+        {
+          "text": "₹150",
+          "start": 1.171,
+          "end": 1.984
+        },
+        {
+          "text": "ଲାଗିବ।",
+          "start": 1.984,
+          "end": 2.432
+        }
+      ]
+    },
+    {
+      "id": "od-0-clear",
+      "sourceHash": "64bc58611ad654de2237160f2636c69eb7a9a00c094bdc9bb92c56c24792e142",
+      "responseLanguage": "od-IN",
+      "text": "ଇନ୍ଦିରା ନଗରକୁ ଦେଢ଼ଶହ ଟଙ୍କା ଲାଗିବ।",
+      "words": [
+        {
+          "text": "ଇନ୍ଦିରା",
+          "start": 0.06,
+          "end": 0.455
+        },
+        {
+          "text": "ନଗରକୁ",
+          "start": 0.468,
+          "end": 0.996
+        },
+        {
+          "text": "ଦେଢ଼ଶହ",
+          "start": 0.996,
+          "end": 1.457
+        },
+        {
+          "text": "ଟଙ୍କା",
+          "start": 1.471,
+          "end": 1.79
+        },
+        {
+          "text": "ଲାଗିବ।",
+          "start": 1.79,
+          "end": 2.28
+        }
+      ]
+    }
+  ]
+}
