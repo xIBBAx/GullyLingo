@@ -1,6 +1,6 @@
 {
   "name": "gullylingo",
-  "version": "4.17.0",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "description": "Practise a tea order, a metered ride and a pharmacy visit in ten Indian languages. A voice-first learning app by Ibrahim Sultan.",
@@ -18,6 +18,7 @@
     "check:pocket": "node scripts/check-pocket.mjs",
     "check:agent": "node --test tests/voice-agent.test.mjs tests/mohan-contrast.test.mjs tests/agent-coverage.test.mjs tests/worksheet.test.mjs tests/worksheet-checks.test.mjs tests/worksheet-trial.test.mjs tests/vendor-receipt.test.mjs tests/order-repair.test.mjs tests/practice.test.mjs tests/counter-dialogue.test.mjs tests/vendor-example.test.mjs tests/local-take.test.mjs tests/private-reply.test.mjs",
     "check:coverage": "node server/agent-coverage.mjs",
+    "check:bill": "node --test tests/bill-round.test.mjs && python scripts/check-bill.py",
     "check:tea": "node scripts/check-tea.mjs",
     "check:study": "node scripts/study-recordings.mjs",
     "field-study": "node server/run-field-study.mjs",
@@ -46,17 +47,6 @@
     "check-examples": "node server/check-examples.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/noto-sans-bengali": "6.0.0",
-    "@fontsource-variable/noto-sans-devanagari": "6.0.0",
-    "@fontsource-variable/noto-sans-gujarati": "6.0.0",
-    "@fontsource-variable/noto-sans-gurmukhi": "6.0.0",
-    "@fontsource-variable/noto-sans-kannada": "6.0.0",
-    "@fontsource-variable/noto-sans-malayalam": "6.0.0",
-    "@fontsource-variable/noto-sans-oriya": "6.0.0",
-    "@fontsource-variable/noto-sans-tamil": "6.0.0",
-    "@fontsource-variable/noto-sans-telugu": "6.0.0",
-    "@fontsource/atkinson-hyperlegible-next": "^5.2.9",
-    "@fontsource/newsreader": "^5.2.9",
     "gsap": "^3.15.1",
     "pixi.js": "^8.24.0",
     "react": "^19.3.1",

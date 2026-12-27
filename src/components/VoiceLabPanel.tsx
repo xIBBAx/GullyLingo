@@ -1,6 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import '../styles/practice.css'
 import { RepairRound, DubComparison } from './PracticeDesk'
+import { Hear } from './Hear'
+import { SceneFrame } from './SceneFrame'
 import { VendorExample } from './VendorExample'
 import { counterQuestion, counterTurn, counterTextLang } from '../counter-dialogue.js'
 import { CityPractice } from './CityPractice'
@@ -136,7 +138,7 @@ const LabWaveSvg: React.FC<{ data: LabWaveDisplay; label: string }> = ({ data, l
             x2={x}
             y1={y}
             y2={y + barH}
-            stroke={isSpeech ? 'var(--forest)' : 'var(--hairline-strong)'}
+            stroke={isSpeech ? 'var(--ink)' : 'var(--hairline-strong)'}
             strokeWidth="1.9"
             strokeLinecap="round"
           />
@@ -537,10 +539,9 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   if (activeSubTab === 'fare' || activeSubTab === 'turn') {
     const Round = activeSubTab === 'turn' ? TurnPractice : FarePractice
     return (
-      <div id="labView" className="cinema-experience is-practising" role="tabpanel" aria-labelledby="tab-lab">
-        {headerOverlay}
+      <SceneFrame id="labView" role="tabpanel" aria-labelledby="tab-lab" header={headerOverlay}>
         <Round key={labLang} lang={labLang} hints={hints} watch={watchAudioStop} />
-      </div>
+      </SceneFrame>
     )
   }
 
@@ -571,7 +572,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   }
 
   return (
-    <div id="labView" className={activeSubTab === 'agent' ? 'cinema-experience is-practising'
+    <div id="labView" className={activeSubTab === 'agent' ? 'scene-frame is-practising'
       : panel ? 'cinema-experience lab-saved' : 'cinema-experience'} role="tabpanel" aria-labelledby="tab-lab">
       {activeSubTab === 'agent' ? (
         <>
@@ -626,17 +627,9 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
 
             <div className="lab-compare-row">
               <button type="submit" id="synthCustomBtn" className="btn-primary-arch" disabled={!customPhrase.trim()}>
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  {comparing ? <rect x="6" y="6" width="12" height="12" fill="currentColor" /> : <>
-                    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
-                    <path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4" />
-                    <path d="M18.2 6.2a8.2 8.2 0 0 1 0 11.6" />
-                  </>}
-                </svg>
-                <span>{comparing ? 'Stop comparison' : 'Compare voices'}</span>
+                <Hear on={Boolean(comparing)} play="Compare voices" stop="Stop comparison" />
               </button>
 
-              <span className="hairline-v-mini" aria-hidden="true" />
 
               <button type="button" className="lab-scene-link" onClick={handleUseScenePhrase}>
                 Use scene phrase
@@ -682,13 +675,12 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
                   onClick={() => handlePlayDelivery('clear')}
                   aria-label={playing('clear') ? 'Stop Textbook delivery' : 'Play Textbook delivery'}
                 >
-                  <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">{playing('clear') ? <rect x="6" y="6" width="12" height="12" fill="currentColor" /> : <path d="M8 5.2L19 12 8 18.8z" fill="currentColor" />}</svg>
+                  <Hear on={playing('clear')} />
                 </button>
                 <LabWaveSvg data={clearDisplay} label={`Textbook measured waveform, ${clearDisplay.clipMs}ms total, ${clearDisplay.silenceMs}ms silence`} />
               </div>
               <div className="lab-metrics-row">
                 <span>Duration <strong>{clearDisplay.clipMs} ms</strong></span>
-                <span className="hairline-v-mini" aria-hidden="true" />
                 <span>Silence <strong>{clearDisplay.silenceMs} ms</strong></span>
               </div>
             </article>
@@ -705,13 +697,12 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
                   onClick={() => handlePlayDelivery('street')}
                   aria-label={playing('street') ? 'Stop Street delivery' : 'Play Street delivery'}
                 >
-                  <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">{playing('street') ? <rect x="6" y="6" width="12" height="12" fill="currentColor" /> : <path d="M8 5.2L19 12 8 18.8z" fill="currentColor" />}</svg>
+                  <Hear on={playing('street')} />
                 </button>
                 <LabWaveSvg data={streetDisplay} label={`Street measured waveform, ${streetDisplay.clipMs}ms total, ${streetDisplay.silenceMs}ms silence`} />
               </div>
               <div className="lab-metrics-row">
                 <span>Duration <strong>{streetDisplay.clipMs} ms</strong></span>
-                <span className="hairline-v-mini" aria-hidden="true" />
                 <span>Silence <strong>{streetDisplay.silenceMs} ms</strong></span>
               </div>
             </article>

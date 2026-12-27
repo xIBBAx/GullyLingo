@@ -10,7 +10,7 @@ import pairs from '../turn-cutoff.json'
 import { readLessonClip } from './pocketOffline'
 import { useStudyPlayback, type StopWatch } from './useStudyPlayback'
 import { revealDetails } from './revealDetails'
-import { SpeakerIcon } from './SpeakerIcon'
+import { Hear } from './Hear'
 import { TurnRecording } from './TurnRecording'
 import { FareOffers } from './FareOffers'
 import { FareDeal } from './FareDeal'
@@ -358,7 +358,7 @@ function TimingPractice({ lang, hints, watch }: Props) {
           <div className="order-caption">
             <button type="button" aria-label={audio.active ? 'Stop audio' : review ? 'Hear Ravi’s full line' : 'Hear your opening line'}
               disabled={personal && !audio.active}
-              onClick={listenToLine}><SpeakerIcon playing={Boolean(audio.active)} /></button>
+              onClick={listenToLine}><Hear on={Boolean(audio.active)} /></button>
             <div>
               <p lang={native + '-Latn'}>{header.roman}</p>
               <p lang={native}>{header.text}</p>

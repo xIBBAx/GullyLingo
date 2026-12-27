@@ -1,0 +1,58 @@
+/* Who is speaking. Blue ink is for words the learner says and for nothing else. */
+.dialogue-col .col-phrase,
+.lesson-console .outcome-title[lang$="-Latn"],
+.finish-phrase-row strong,
+.inline-type-form input,
+.repair-entry input,
+.street-round .order-choices:not([data-prices]) button [lang="hi-Latn"],
+.change-line [lang="hi-Latn"],
+.replay-cue [lang="hi-Latn"],
+.bill-work > p > strong[lang],
+.bill-words strong,
+.pocket-cell-copy > .pocket-cell-phrase:last-of-type,
+.typed-cue { color: var(--pen); }
+@media (hover: hover) and (pointer: fine) {
+  .street-round .order-choices:not([data-prices]) button:hover [lang="hi-Latn"] { color: inherit; }
+}
+input, textarea { caret-color: var(--pen); }
+::selection { background: var(--pen); color: var(--paper); }
+
+/* The words are the control. They light up in reading order while they are said. */
+.spoken { box-decoration-break: slice; }
+.spoken[data-on] {
+  background: linear-gradient(to right, currentColor 48%, color-mix(in srgb, currentColor 36%, transparent) 52%) 100% 0 / 210% 100% no-repeat;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: say var(--ms) linear both;
+}
+.spoken[data-on] mark { -webkit-text-fill-color: transparent; background: none; }
+@keyframes say { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .spoken[data-on] { animation: none; background: none; -webkit-text-fill-color: currentColor; } }
+.hear { justify-items: start; }
+.btn-primary-arch .hear { justify-items: center; }
+:is(.order-caption > button, .wave-play-btn) {
+  min-block-size: 44px;
+  font-size: var(--type-small);
+  font-weight: 700;
+  color: inherit;
+}
+.order-caption > button { order: 2; }
+.order-caption > button:focus-visible { outline-color: var(--paper); }
+.hear-word { font-weight: 700; }
+.cinema-subtitle, .subtitle-text { inline-size: 100%; }
+.modal-x-btn { flex: none; min-block-size: 44px; font-size: var(--type-small); font-weight: 700; }
+
+/* Links are bold ink. Nothing is underlined. */
+:is(p, li, dd, details, figcaption, .author-line) a { font-weight: 700; }
+:is(a, button):hover { text-decoration: none; }
+mark { background: none; color: var(--pen); font-weight: 700; }
+:is(.order-caption, .caption-track) mark { color: var(--pen-on-dark); font-weight: inherit; }
+
+/* Width says who is talking. Spoken lines are compact. The app's titles are wide and light. */
+.subtitle-quote[lang$="-Latn"], .col-phrase, .outcome-title[lang$="-Latn"], .finish-phrase-row strong,
+.pocket-cell-phrase, .order-caption p:first-child, .fare-reply [lang$="-Latn"], .bill-script [lang$="-Latn"], .bill-words strong,
+.order-choices:not([data-prices]) [lang="hi-Latn"], .tea-example [lang="hi-Latn"], .replay-cue [lang="hi-Latn"], .change-line [lang="hi-Latn"] {
+  font-family: var(--font-spoken);
+  letter-spacing: -.008em;
+}

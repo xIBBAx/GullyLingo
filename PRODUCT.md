@@ -33,7 +33,7 @@ A phone on the way to an errand or a browser at home. A learner can tap, type or
 
 ## Brand Commitments
 
-Preserve the painterly Indian streets, recurring characters, original film masters, warm light, Newsreader and Atkinson Hyperlegible Next. Write like a patient local speaker who understands the immediate errand.
+Preserve the painted streets, the recurring characters and the original film masters. Keep the silver grade, the kettle mark and Anek. Write like a patient local speaker who understands the immediate errand.
 
 ## Evidence on Hand
 

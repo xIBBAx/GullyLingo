@@ -1,3 +1,8 @@
+import { Hear } from './Hear'
+import { Icon } from './Icon'
+import { Shelf, type ShelfObject } from './Shelf'
+import { errand } from '../errand.js'
+import '../styles/bill.css'
 import { replyLanguage } from '../lesson.js'
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { SCENES, SCENE_IDS } from '../scenes.js'
@@ -37,6 +42,7 @@ interface SceneDockProps {
   isComparing: boolean
   playing: LessonPlayback | null
   loading: LessonPlayback | null
+  voiceMs?: number
   isLiveApi: boolean
   onOpenSaved: () => void
   notice: string
@@ -89,6 +95,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   isComparing,
   playing,
   loading,
+  voiceMs,
   isLiveApi,
   onOpenSaved,
   notice,
@@ -382,6 +389,8 @@ export const SceneDock: React.FC<SceneDockProps> = ({
     </>
   )
 
+  const asked = errand(sceneId, finished ? 3 : step + (outcome?.verdict.pass ? 1 : 0))
+
   const cultureTip = sceneId === 'pharmacy'
     ? [
         'Listen for the shopkeeper’s question, then name what you need.',
@@ -410,16 +419,6 @@ export const SceneDock: React.FC<SceneDockProps> = ({
           <span>{meta.city}</span>
           <span className="lesson-progress">{finished ? '3 of 3 complete' : `Turn ${step + 1} of 3`}</span>
         </p>
-        {sceneId === 'auto' && (
-          <p className="fare-readback">
-            {finished || step === 2 || (step === 1 && outcome?.verdict.pass)
-              ? 'Meter agreed. No extra fare.'
-              : step === 1 ? 'Ravi asks for ₹20 above the meter.'
-                : outcome?.verdict.pass ? 'Flat fare declined.'
-                  : 'Ravi’s offer · ₹150 flat'}
-          </p>
-        )}
-        {sceneId === 'pharmacy' && <p>For language practice only. Ask a pharmacist about real medicines.</p>}
       </div>
 
       <div className={`lesson-response${finished ? ' is-finished' : ''}`}>
@@ -458,15 +457,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                 <div className="response-tools">
                   <button type="button" className="text-tool" id="hearChoice"
                     onClick={e => playFrom(e.currentTarget, () => onPlayExample(selected.index))} disabled={replyLocked}>
-                    <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="currentColor">
-                      {pendingChoice || activeChoice
-                        ? <rect x="4" y="4" width="12" height="12" />
-                        : <path d="M5 3.4 16.5 10 5 16.6Z" />}
-                    </svg>
-                    <span className="reply-toggle-label">
-                      <span aria-hidden="true">Play example</span>
-                      <span>{pendingChoice ? <>Cancel<span className="visually-hidden"> loading example</span></> : activeChoice ? 'Stop example' : 'Play example'}</span>
-                    </span>
+                    <Hear on={activeChoice || pendingChoice} play="Play example" stop="Stop example" />
                   </button>
                   <button id="reply" type="button" className="btn-primary-arch"
                     disabled={replyLocked} onClick={() => {
@@ -475,9 +466,6 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                       else pick(step)
                     }}>
                     {inTurn ? 'Use this reply' : 'Back to turn ' + (step + 1)}
-                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d={inTurn ? 'M5 12h14m-6-6 6 6-6 6' : 'M19 12H5m6-6-6 6 6 6'} />
-                    </svg>
                   </button>
                 </div>
               </div>
@@ -626,7 +614,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
           <div id="finish" className="finish-panel">
             <p className="finish-summary">
               {meta.finishSummary}
-              {sceneId === 'chai' && <> <a href="./?scene=agent&amp;tea=both">Can you check Mohan’s bill for two teas in Hindi?</a></>}
+              {sceneId === 'chai' && <> <a href="./?scene=bill">Can you check Mohan’s bill for two teas in Hindi?</a></>}
             </p>
             <div className="finish-phrases">
               {lesson.map((r, i) => (
@@ -712,7 +700,8 @@ export const SceneDock: React.FC<SceneDockProps> = ({
 
       </div>
 
-      {!finished && (
+      {/* A turn that passed has one next step. Speaking or typing belongs to a turn still open. */}
+      {!finished && !outcome?.verdict.pass && (
         <div className="reply-controls">
           <div className="record-or-type">
             {!outcome && !typingOpen && <button type="button" className="text-tool choice-toggle" id="chooseReply"
@@ -722,9 +711,6 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                 setShowChoices(v => !v)
               }}>
               {showChoices ? 'Hide lines' : 'All 3 lines'}
-              <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
-                <path d="m3 6 5 5 5-5" />
-              </svg>
             </button>}
             <button
                 type="button"
@@ -740,28 +726,13 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   : isLiveApi ? 'Hold to speak or tap to record. Sends your reply to Sarvam.'
                     : 'Hold to speak or tap to practise on this device.'}
               >
-                {isRecording ? (
-                  <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-                    <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="9" y="3" width="6" height="11" rx="3" />
-                    <path d="M5 11a7 7 0 0 0 14 0" />
-                    <line x1="12" y1="18" x2="12" y2="21.5" />
-                    <line x1="8.5" y1="21.5" x2="15.5" y2="21.5" />
-                  </svg>
-                )}
+                <Icon name="speak" />
                 <span>{isRecording ? 'Stop listening' : micPending ? 'Cancel microphone' : 'Hold to speak'}</span>
             </button>
             <button type="button" id="type" className="text-tool" disabled={replyLocked}
               aria-expanded={!outcome && typingOpen}
               onClick={() => outcome ? editTranscript(outcome.text) : setTypingOpen(v => !v)}>
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="2" y="5" width="20" height="14" rx="2" />
-                <path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8" />
-              </svg>
-              Type
+              <Icon name="type" /><span>Type</span>
             </button>
           </div>
           {isLiveApi && <p id="reply-disclosure">{typingOpen && hasHint
@@ -772,17 +743,17 @@ export const SceneDock: React.FC<SceneDockProps> = ({
 
       <span className="visually-hidden" role="status">{loading ? 'Loading voice…' : ''}</span>
       {notice && <p id="notice" className="lesson-notice" role="status">{notice}</p>}
-      {step === 0 && !outcome && !finished && !replyLocked && !typingOpen && !packSaving && (
-        sceneId === 'chai' ? (
-          <a className="text-tool scene-challenge" id="billChallenge" href={'./?scene=agent&tea=both&hints=' + hints}>
-            Check Mohan’s bill for two teas{lang !== 'hi' && ' in Hindi'}
-          </a>
-        ) : sceneId === 'auto' ? (
-          <a className="text-tool scene-challenge" id="fareChallenge" href={'./?scene=fare&speak=' + lang + '&hints=' + hints}>
-            Catch the fare after Ravi’s pause
-          </a>
-        ) : null
-      )}
+      {asked ? (
+        <Shelf object={asked.object as ShelfObject} sugar={asked.sugar} title={asked.words}>{asked.price}</Shelf>
+      ) : sceneId === 'chai' ? (
+        <Shelf id="billChallenge" object="pair" href={'./?scene=bill&hints=' + hints} title="Did Mohan get the bill right?">
+          Hear one {lang !== 'hi' && 'Hindi '}order. Check what he charges.
+        </Shelf>
+      ) : sceneId === 'auto' ? (
+        <Shelf id="fareChallenge" object="meter" href={'./?scene=fare&speak=' + lang + '&hints=' + hints} title="What does Ravi add?">
+          He pauses before the price. Listen past it.
+        </Shelf>
+      ) : <Shelf>For language practice only. Ask a pharmacist about real medicines.</Shelf>}
     </section>
       <div className="lesson-utilities" role="group" aria-label="Practice tools">
             <button
@@ -792,12 +763,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
               className="text-tool"
               onClick={onSaveOfflinePack}
             >
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 4v11" />
-                <path d="M7.5 11.5L12 16l4.5-4.5" />
-                <path d="M5 19.5h14" />
-              </svg>
-              <span>{packSavedLabel}</span>
+              <Icon name="save" /><span>{packSavedLabel}</span>
             </button>
         <button type="button" id="openScannerBtn" className="text-tool" onClick={onOpenScanner}>Scan menu</button>
         <button type="button" id="openPractice" className="text-tool" onClick={onOpenPractice}>Street practice</button>

@@ -1,4 +1,4 @@
-import { SpeakerIcon } from './SpeakerIcon'
+import { Hear } from './Hear'
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { MohanReplay, type RehearsalAudio } from './MohanReplay'
 import { revealAnswers, revealDetails } from './revealDetails'
@@ -282,7 +282,7 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange, on
         <div className="order-caption">
           <button type="button" ref={prompt} onClick={() => say(line.key)}
             aria-label={hearing === line.key ? 'Stop audio' : phase === 2 ? 'Hear the price' : 'Hear Mohan'}>
-            <SpeakerIcon playing={hearing === line.key} />
+            <Hear on={hearing === line.key} />
           </button>
           <div aria-live="polite" aria-atomic="true">
             <p lang="hi-Latn">{line.roman}</p>
@@ -349,7 +349,6 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange, on
                   <div className="order-actions">
                     <button type="button" className="order-text-button tea-hear" aria-pressed={active}
                       onClick={() => say(sample.key, true)}>
-                      <SpeakerIcon playing={active} />
                       <span aria-hidden={active}>{'Hear ' + label}</span>
                       <span aria-hidden={!active}>Stop example</span>
                     </button>

@@ -1,0 +1,17 @@
+/* Anek, by Ek Type in Mumbai. One design drawn for Latin and for all ten scripts
+   in this app. Files are cut by scripts/cut-fonts.py. A script's file only
+   downloads when its letters are on the page. */
+@font-face { font-family: "Anek"; src: url("../fonts/anek-text.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+/* Compact, for words that are spoken. */
+@font-face { font-family: "Anek Spoken"; src: url("../fonts/anek-spoken.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+/* Wide and light, for the app's own titles. */
+@font-face { font-family: "Anek Title"; src: url("../fonts/anek-title.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Anek"; src: url("../fonts/anek-devanagari.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0900-097F, U+1CD0-1CFF, U+A8E0-A8FF; }
+@font-face { font-family: "Anek"; src: url("../fonts/anek-bangla.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0980-09FF; }
+@font-face { font-family: "Anek"; src: url("../fonts/anek-gurmukhi.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0A00-0A7F; }
+@font-face { font-family: "Anek"; src: url("../fonts/anek-gujarati.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0A80-0AFF; }
+@font-face { font-family: "Anek"; src: url("../fonts/anek-odia.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0B00-0B7F; }
+@font-face { font-family: "Anek"; src: url("../fonts/anek-tamil.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0B80-0BFF; }
+@font-face { font-family: "Anek"; src: url("../fonts/anek-telugu.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0C00-0C7F; }
+@font-face { font-family: "Anek"; src: url("../fonts/anek-kannada.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0C80-0CFF; }
+@font-face { font-family: "Anek"; src: url("../fonts/anek-malayalam.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0D00-0D7F; }

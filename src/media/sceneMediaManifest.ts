@@ -251,6 +251,17 @@ export const SCENE_MEDIA_MANIFEST: Record<StageWorldId, SceneMediaEntry> = {
   }
 }
 
+const SHARP_LOOP = 1440
+/** Use the 1440p loop only where a 720p one would look soft and the device can spare the work. */
+export function wantsSharpLoop() {
+  if (typeof window === 'undefined' || window.innerWidth <= 820) return false
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number }
+  if (nav.connection?.saveData || /2g|3g/.test(nav.connection?.effectiveType ?? '')) return false
+  if ((nav.hardwareConcurrency ?? 8) < 4 || (nav.deviceMemory ?? 8) < 4) return false
+  const pixels = Math.max(window.innerWidth * .35, window.innerHeight - 64) * (window.devicePixelRatio || 1)
+  return pixels > SHARP_LOOP * .62
+}
+
 export function getSceneMedia(sceneId: StageWorldId): SceneMediaEntry {
   return SCENE_MEDIA_MANIFEST[sceneId]
 }

@@ -1,9 +1,15 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { version } from './package.json'
+import { streetStyles } from './build/styles.mjs'
+import { withPosterSets } from './src/media/posters.js'
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'street-posters',
+    transformIndexHtml: withPosterSets
+  }],
+  css: { postcss: { plugins: [streetStyles()] } },
   define: { 'import.meta.env.GULLYLINGO_VERSION': JSON.stringify(version) },
   base: mode === 'pages' ? './' : '/',
   build: {

@@ -78,6 +78,8 @@ for (const sceneId of SCENES) {
       manifest[sceneId][state][form] = {
         ...(hasWebm ? { webm: `./scenes/${sceneId}/${stem}.webm` } : {}),
         ...(hasMp4 ? { mp4: `./scenes/${sceneId}/${stem}.mp4` } : {}),
+        // An upscaled copy of the same frames for large, dense screens.
+        ...(fs.existsSync(path.join(dir, `${stem}-1440.mp4`)) ? { hd: `./scenes/${sceneId}/${stem}-1440.mp4` } : {}),
         width: meta.width,
         height: meta.height,
         loop: state === 'idle' || state === 'listening' || state === 'speaking',

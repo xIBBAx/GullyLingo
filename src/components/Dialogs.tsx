@@ -1,3 +1,4 @@
+import { Hear } from './Hear'
 import React, { useEffect, useRef, useState } from 'react'
 import { languages } from '../languages.js'
 import type { HintLangCode, LangCode } from '../types/gullylingo'
@@ -220,11 +221,7 @@ export const CounterCardDialog: React.FC<CounterCardDialogProps> = ({
       <div className="show-big-inner">
         <div className="show-big-head">
           <span className="show-big-meta">{headerLabel}</span>
-          <button type="button" id="counterCardClose" className="modal-x-btn" onClick={onClose} aria-label="Close counter flashcard">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
+          <button type="button" id="counterCardClose" className="modal-x-btn" onClick={onClose}>Close</button>
         </div>
         <div className="show-big-body">
           <p id="counterCardNative" className="show-big-native" lang={langTag}>{nativeText}</p>
@@ -232,14 +229,7 @@ export const CounterCardDialog: React.FC<CounterCardDialogProps> = ({
           <p id="counterCardEnglish" className="show-big-english" lang={meaningLang}>{meaning}</p>
           {message && <p role="status" className="show-big-english">{message}</p>}
           <button type="button" id="counterCardPlay" className="btn-primary-arch show-big-play" onClick={onPlay}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              {playing ? <rect x="6" y="6" width="12" height="12" fill="currentColor" /> : <>
-                <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
-                <path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4" />
-                <path d="M18.2 6.2a8.2 8.2 0 0 1 0 11.6" />
-              </>}
-            </svg>
-            <span>{playing ? 'Stop phrase' : 'Play phrase'}</span>
+            <Hear on={playing} play="Hear it" stop="Stop" />
           </button>
         </div>
       </div>

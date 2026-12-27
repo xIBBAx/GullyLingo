@@ -38,6 +38,25 @@ const { version } = JSON.parse(fs.readFileSync('package.json', 'utf8'))
 const schema = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)
 const app = schema && JSON.parse(schema[1])['@graph']?.find(entry => entry.softwareVersion)
 if (app?.softwareVersion !== version) throw Error('Check the software version in the app metadata.')
+// Put the first lesson in the page itself. It comes from the app's own components,
+// so the picture and the words appear before any script has downloaded.
+{
+  const { build } = await import('vite')
+  const out = path.resolve('dist-first-frame')
+  await build({ mode: 'pages', base: './', logLevel: 'error', build: { ssr: 'src/first-frame.tsx', outDir: out, emptyOutDir: true, rolldownOptions: { input: 'src/first-frame.tsx', output: { entryFileNames: 'frame.mjs' } } } })
+  // Offline here means "still picture": the page must never start two films.
+  const place = { location: new URL(site.href), navigator: { onLine: false }, localStorage: { getItem: () => null }, sessionStorage: { getItem: () => null } }
+  for (const [name, value] of Object.entries(place)) Object.defineProperty(globalThis, name, { value, configurable: true })
+  const frame = (await import(path.join(out, 'frame.mjs'))).firstFrame()
+  fs.rmSync(out, { recursive: true })
+  for (const need of ['stage-chai', 'id="reply"', 'id="billChallenge"', 'poster-mobile-2x.avif']) {
+    if (!frame.includes(need)) throw Error('The first frame is missing ' + need)
+  }
+  if (/<video|autoplay/i.test(frame)) throw Error('The first frame must not start a film.')
+  for (const [, file] of frame.matchAll(/\.\/(assets\/[\w.-]+)/g)) if (!fs.existsSync(path.join(root, file))) throw Error('The first frame names a missing file ' + file)
+  if (!html.includes('<!--first-frame-->')) throw Error('No place for the first frame')
+  html = html.replace('<!--first-frame-->', () => frame)
+}
 fs.writeFileSync(path.join(root, '.nojekyll'), '')
 
 // Walk the built application graph. Optional drawing engines are large and the
@@ -62,9 +81,14 @@ include('mohan/index.html')
 // Street practice renders inside Voice Lab. Start its fixed, hashed resources
 // while the main bundle downloads and let Vite apply the style when ready.
 const labAssets = [...files].filter(file => /^assets\/(?:VoiceLabPanel|study-audio)-[\w-]+\.(?:js|css)$/.test(file))
+const billAssets = [...files].filter(file => /^assets\/BillCheck-[\w-]+\.(?:js|css)$/.test(file))
+if (!billAssets.length) throw Error('Missing the bill exercise')
+const paths = list => JSON.stringify(list.map(file => './' + file))
 const warmLab = `<script>
-  if (['agent','fare'].includes(new URLSearchParams(location.search).get('scene'))) {
-    for (const href of ${JSON.stringify(labAssets.map(file => './' + file))}) {
+  {
+    const scene = new URLSearchParams(location.search).get('scene')
+    const warm = scene === 'bill' ? ${paths(billAssets)} : ['agent','fare'].includes(scene) ? ${paths(labAssets)} : []
+    for (const href of warm) {
       const link = document.createElement('link')
       const style = href.endsWith('.css')
       link.rel = style ? 'preload' : 'modulepreload'
@@ -78,7 +102,7 @@ const warmLab = `<script>
 html = html.replace('</head>', warmLab + '</head>')
 fs.writeFileSync(index, html)
 for (const file of fs.readdirSync(path.join(root, 'assets'))) {
-  if (file.endsWith('.woff2')) files.add('assets/' + file)
+  if (/\.(?:woff2|webp|svg)$/.test(file)) files.add('assets/' + file)
 }
 if (![...files].some(f => f.includes('PocketPanel')) || [...files].some(f => /(?:SceneEngine|\.(mp4|webm|wav)$)/.test(f))) {
   throw Error('Check offline asset graph')
@@ -114,15 +138,8 @@ fs.writeFileSync(swPath, swSrc)
 fs.unlinkSync(manifestPath)
 
 fs.mkdirSync(path.join(root, 'licenses'), { recursive: true })
-for (const f of ['Newsreader-OFL.txt', 'AtkinsonHyperlegibleNext-OFL.txt', 'PixiJS-MIT.txt', 'React-MIT.txt', 'GSAP-LICENSE.txt']) {
+for (const f of ['Anek-OFL.txt', 'Phosphor-MIT.txt', 'PixiJS-MIT.txt', 'React-MIT.txt', 'GSAP-LICENSE.txt']) {
   const src = path.join('licenses', f)
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(root, 'licenses', f))
-}
-// Ship the upstream notice alongside each Indic script subset.
-for (const name of fs.readdirSync(path.join(root, 'assets'))) {
-  const family = name.match(/^noto-sans-([a-z]+)-\1-wght-normal-.*\.woff2$/)?.[1]
-  if (!family) continue
-  const pkg = path.join('node_modules', '@fontsource-variable', 'noto-sans-' + family)
-  fs.copyFileSync(path.join(pkg, 'LICENSE'), path.join(root, 'licenses', 'noto-sans-' + family + '-OFL.txt'))
 }
 console.log('Static release ready with', count, 'verified clips across', SCENE_IDS.length, 'scenes.')

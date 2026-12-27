@@ -1,0 +1,203 @@
+/* Where things go. This file owns the place of the street, the page and the
+   navigation on every screen. Other stylesheets may only style what is inside. */
+.app-shell:has(.scene-frame, #labView > .lab-dock) { container: lesson / inline-size; }
+.scene-frame { display: flex; flex-direction: column; flex: 1 1 auto; }
+
+/* The place you are in is solid. The others wait in the background. */
+:is(.nav-tab, .subnav-btn, .report-filter-tab) { opacity: .62; transition: opacity 160ms ease; }
+:is(.nav-tab, .subnav-btn, .report-filter-tab):is([aria-selected="true"], [aria-pressed="true"], .is-active, :hover, :focus-visible) { opacity: 1; }
+.icon { inline-size: 1.15em; block-size: 1.15em; flex: none; }
+.mark { display: block; block-size: 100%; inline-size: auto; }
+.brand-wordmark { display: block; block-size: 2.5rem; }
+
+/* Alternatives share one cell, so changing words never moves a neighbour. */
+.steady { display: inline-grid; }
+div.steady { display: grid; }
+.steady > * { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
+.steady > [data-on] { visibility: visible; opacity: 1; transition: opacity 180ms ease; }
+
+/* Stopping the picture is a quiet line of words at the edge of the street. */
+.stage-motion-toggle {
+  position: absolute;
+  inset: auto clamp(1.25rem, 3vw, 4rem) 1.1rem auto;
+  z-index: 7;
+  min-block-size: 44px;
+  color: color-mix(in srgb, var(--paper) 82%, transparent);
+  font-size: var(--type-small);
+  white-space: nowrap;
+}
+.stage-motion-toggle:hover { color: var(--paper); }
+.stage-motion-toggle:focus-visible { outline-color: var(--paper); }
+/* A picture without a caption still needs a little shade under those words. */
+.cinema-stage:not(:has(.caption-track, .order-caption))::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 5.5rem;
+  z-index: 5;
+  background: linear-gradient(to top, color-mix(in srgb, var(--night) 78%, transparent), transparent);
+  pointer-events: none;
+}
+@media (max-width: 820px) {
+  .cinema-stage:not(:has(.caption-track, .order-caption))::after { display: none; }
+  .cinema-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: 4.5rem;
+    z-index: 5;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--night) 72%, transparent), transparent);
+    pointer-events: none;
+  }
+  .stage-motion-toggle { inset: 0 var(--gutter) auto auto; }
+}
+
+/* The counter's edge at the foot of the page. */
+.shelf {
+  --object: 4.5rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: 1.1rem;
+  min-block-size: 5.6rem;
+  border-block-end: 1px solid var(--ink);
+  color: var(--ink);
+  text-decoration: none;
+}
+.shelf-words { padding-block: .5rem .7rem; font-size: var(--type-small); grid-column: 2; }
+.shelf-words:first-child { grid-column: 1 / -1; color: var(--ink-muted); }
+.shelf-words strong { display: block; font: 400 var(--type-title)/1.18 var(--font-title); text-wrap: balance; }
+.shelf .tea-pair { --glass: 3.1rem; gap: .3rem; padding-block-end: 0; margin-block-end: -.14rem; }
+.shelf .tea-sugar { inset-block-end: 0; }
+.shelf .tea-sugar + .tea-sugar { inset-block-end: -4%; }
+.fare-meter { position: relative; display: block; block-size: calc(var(--object) * 1.18); aspect-ratio: 420 / 526; margin-block-end: -1px; }
+.fare-meter > * { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.fare-meter svg { fill: none; stroke: var(--drum); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.fare-meter circle { fill: var(--drum); }
+.tablet-strip { display: block; inline-size: calc(var(--object) * 1.7); block-size: auto; margin-block-end: .3rem; }
+/* It is set down, once, when the words that asked for it are said. */
+.shelf-thing { animation: set-down 520ms cubic-bezier(.2, .7, .25, 1) both; transform-origin: 50% 100%; }
+@keyframes set-down { from { opacity: 0; transform: translate3d(0, -.7rem, 0); } }
+a.shelf > .shelf-thing { animation: none; }
+@media (prefers-reduced-motion: reduce) { .shelf-thing, .steady > * { animation: none; transition: none !important; } }
+
+@media (min-width: 821px) {
+  .cinema-header { min-block-size: 4rem; padding-block: .6rem; }
+  .cinema-stage :is(.stage-poster-picture, .stage-canvas-host, .stage-video) { top: 0; height: 100%; }
+  .scene-frame > .desktop-header-wrap { position: relative; z-index: 12; }
+  .scene-frame > .desktop-header-wrap .cinema-header { position: relative; inset: auto; }
+
+  /* Navigation over a picture is white on a fall of shade. */
+  .cinema-stage > .desktop-header-wrap .cinema-header {
+    --bar: var(--paper);
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--night) 82%, transparent), color-mix(in srgb, var(--night) 58%, transparent) 50%, transparent);
+    padding-block-end: 2.6rem;
+  }
+  .cinema-header :is(.brand-wordmark, .nav-tab, .lang-trigger, .live-status) { color: var(--bar, var(--ink)); }
+  .cinema-header :is(.brand-wordmark, .nav-tab, .lang-trigger, .live-status):focus-visible { outline-color: currentColor; }
+}
+
+/* At 200% text on a phone, a phrase needs the whole line. */
+@container lesson (width < 20em) {
+  .finish-phrase-row { grid-template-columns: auto minmax(0, 1fr); }
+  .finish-play-cue { grid-column: 2; }
+}
+
+/* The page near the learner, the street beyond it, up to every edge. */
+@container lesson (min-width: 64em) and (min-width: 821px) {
+  .scene-frame {
+    --page: minmax(26.5rem, 37.5%);
+    display: grid;
+    grid-template:
+      "bar street" auto
+      "page street" minmax(min-content, 1fr)
+      "foot foot" auto / var(--page) minmax(0, 1fr);
+    min-block-size: 100svh;
+    --foot: 0rem;
+  }
+  .scene-frame:has(> .lesson-utilities) { --foot: 3.6rem; }
+  .scene-frame > .street-round { display: contents; }
+  .scene-frame > * { grid-column: 1 / -1; min-inline-size: 0; }
+  .scene-frame > .desktop-header-wrap { grid-area: 1 / 1 / 2 / -1; }
+  .scene-frame :is(.lesson-console, .order-sheet) { grid-area: page; }
+  .scene-frame > .lesson-utilities { grid-area: foot; min-block-size: var(--foot); }
+  .scene-frame .cinema-stage {
+    grid-area: street;
+    position: sticky;
+    inset-block-start: 0;
+    /* Sized by the window alone. A longer page must never resize the street. */
+    align-self: start;
+    block-size: calc(100svh - var(--foot));
+    min-block-size: max-content;
+    max-block-size: none;
+    padding-block-start: 12rem;
+  }
+  .scene-frame .cinema-stage :is(.stage-video, .stage-poster-img) { object-position: var(--subject, 100% 34%); }
+  .scene-frame .stage-auto { --subject: 80% 16%; }
+  .scene-frame .stage-pharmacy { --subject: 78% 34%; }
+
+  .scene-frame :is(.lesson-console, .order-sheet) {
+    /* Top, middle, shelf. The first line never moves between turns or scenes. */
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: start;
+    gap: 1.25rem;
+    inline-size: 100%;
+    margin: 0;
+    padding: clamp(1rem, 9svh, 7rem) clamp(1.8rem, 3vw, 4rem) clamp(1.25rem, 4svh, 2.5rem) var(--gutter);
+  }
+  .scene-frame .shelf { margin-block-start: auto; }
+  .scene-frame :is(.lesson-response.is-finished, .order-work, .order-more) { grid-column: 1; grid-row: auto; }
+
+  .scene-frame > .desktop-header-wrap .cinema-header {
+    grid-template-columns: max(26.5rem, 37.5%) auto minmax(0, 1fr);
+    gap: 0;
+    padding-inline: 0 clamp(1.25rem, 3vw, 4rem);
+    background: none;
+  }
+  .scene-frame > .desktop-header-wrap .brand-wordmark { margin-inline-start: var(--gutter); }
+  .cinema-header .brand-wordmark { block-size: 4.6rem; margin-block: .35rem -1.4rem; }
+  .scene-frame > .desktop-header-wrap .header-nav { margin-inline-start: clamp(1.25rem, 3vw, 4rem); }
+  .scene-frame > .desktop-header-wrap :is(.nav-tab, .lang-trigger, .live-status) { --bar: var(--paper); }
+  .scene-frame > .desktop-header-wrap::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto max(26.5rem, 37.5%);
+    block-size: 7.5rem;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--night) 82%, transparent), color-mix(in srgb, var(--night) 52%, transparent) 45%, transparent);
+    pointer-events: none;
+  }
+
+  /* The speaker's words sit at the foot of the picture. */
+  .scene-frame .caption-track {
+    flex-flow: column;
+    align-items: stretch;
+    gap: 1rem;
+    padding: 7rem clamp(1.25rem, 3vw, 4rem) 1.75rem;
+  }
+  .scene-frame .order-caption { padding-inline: clamp(1.25rem, 3vw, 4rem); }
+  .scene-frame .order-caption p:first-child { font-size: var(--type-title); }
+
+  #playView .lesson-instruction { gap: 1.5rem; padding: 0; }
+  #playView .lesson-place { order: -1; justify-content: space-between; }
+  #playView .lesson-title { font: 700 var(--type-body)/1.3 var(--font-sans); letter-spacing: normal; }
+  #playView .lesson-response .dialogue-col { gap: .55rem; }
+  #playView .response-tools { margin-block-start: .7rem; }
+  #playView .reply-controls { gap: .8rem; }
+  #playView .record-or-type { gap: 1.5rem; justify-content: space-between; }
+}
+@container lesson (min-width: 64em) and (width < 74em) {
+  .scene-frame > .desktop-header-wrap .nav-tablist { gap: .85rem; }
+  .scene-frame > .desktop-header-wrap .live-status { min-inline-size: 0; }
+  .scene-frame > .desktop-header-wrap #livePillText { display: none; }
+}
+@media (min-width: 64em) and (max-height: 800px) {
+  .scene-frame .lesson-console { gap: .75rem; padding-block: 1rem 1.1rem; }
+  .scene-frame .lesson-console :is(.col-phrase, .outcome-title) { font-size: 2.125rem; }
+  .scene-frame .lesson-console .outcome-panel { gap: .3rem; }
+  #playView .lesson-instruction { gap: .8rem; }
+  #playView .lesson-response .dialogue-col { gap: .35rem; }
+  #playView .response-tools { margin-block-start: .4rem; }
+  #playView .reply-controls { gap: .4rem; }
+}

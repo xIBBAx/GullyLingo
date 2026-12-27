@@ -1,3 +1,4 @@
+import { withPosterSets } from '../src/media/posters.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -46,7 +47,7 @@ test('the spoken number is distinct from the extra charge and absent before the 
 })
 
 test('the first image request matches each exercise at the phone and desktop cutoffs', () => {
-  const html = readFileSync('index.html', 'utf8')
+  const html = withPosterSets(readFileSync('index.html', 'utf8'))
   const script = html.match(/<script id="stage-preload">([\s\S]*?)<\/script>/)[1]
   const posters = (search, innerWidth) => {
     const requests = []

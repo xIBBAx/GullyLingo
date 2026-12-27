@@ -55,35 +55,33 @@
   width: auto;
   font-weight: 700;
   color: var(--paper);
-  background: var(--forest);
-  border-color: var(--forest);
+  background: var(--ink);
+  border-color: var(--ink);
   padding: 10px 20px;
 }
 .study-play.study-alt {
   background: transparent;
-  color: var(--forest);
+  color: var(--ink);
 }
 
 .study-method { grid-column: 1 / -1; }
 .study-method summary {
-  color: var(--forest);
+  color: var(--ink);
   font-weight: 700;
   cursor: pointer;
   padding: 10px 0;
   width: fit-content;
 }
-.study-next a { display: inline-block; padding-block: 10px; text-underline-offset: 0.15em; }
+.study-next a { display: inline-block; padding-block: 10px; }
 .study-next a,
-.study-method a { color: var(--forest); text-decoration: underline; }
+.study-method a { color: var(--ink); }
 .study-method p { max-width: 78ch; margin: 8px 0; }
-.study-status { color: var(--forest); min-height: 1.5em; }
+.study-status { color: var(--ink); min-height: 1.5em; }
 #studyListenTitle { width: fit-content; scroll-margin-top: 1rem; }
 #hearHindiPause {
   align-self: start;
   min-height: 44px;
   text-align: start;
-  text-decoration: underline;
-  text-underline-offset: .22em;
 }
 #studyListenTitle:focus:not(:focus-visible) { outline: 0; }
 

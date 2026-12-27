@@ -3,6 +3,9 @@ import { CinematicStage } from './stage/CinematicStage'
 import { EditorialWaveform } from './components/EditorialWaveform'
 import { guidesFor } from './scene-hints'
 import { SceneDock } from './components/SceneDock'
+import { SceneFrame } from './components/SceneFrame'
+import { Icon } from './components/Icon'
+import { Mark } from './components/Mark'
 import { PACK_UPDATED, readLessonClip, countCachedUrls, preferredCity, refreshPracticeAudio, refreshSavedArtwork, rememberHints, savedHintsFor, saveCityPackOffline, saveOfflinePosters, type BeforeInstallPromptEvent } from './components/pocketOffline'
 import { HelpDialog, LanguageDialog } from './components/Dialogs'
 import { MenuScannerModal } from './components/MenuScannerModal'
@@ -36,7 +39,7 @@ import type {
 
 // A tab can outlive more than one release, or be running without a worker.
 // Only recover the panel that failed. Let the learner decide when to reload.
-function unavailable(panel: 'Voice Lab' | 'Pocket') {
+function unavailable(panel: 'Voice Lab' | 'Pocket' | 'Mohan’s bill') {
   return { default: () => (
     <section className="panel-retry" role="alert">
       <h1>{panel} couldn’t open.</h1>
@@ -53,6 +56,9 @@ const PocketPanel = lazy<typeof import('./components/PocketPanel').PocketPanel>(
   .then(m => ({ default: m.PocketPanel }), () => unavailable('Pocket')))
 const VoiceLabPanel = lazy<typeof import('./components/VoiceLabPanel').VoiceLabPanel>(() => import('./components/VoiceLabPanel')
   .then(m => ({ default: m.VoiceLabPanel }), () => unavailable('Voice Lab')))
+
+const BillCheck = lazy<typeof import('./components/BillCheck').BillCheck>(() => import('./components/BillCheck')
+  .then(m => ({ default: m.BillCheck }), () => unavailable('Mohan’s bill')))
 
 const guided = import.meta.env.MODE === 'pages'
 const tag = (code: string) => (code === 'od' ? 'or' : code)
@@ -75,6 +81,7 @@ function parseInitialParams(): {
   lang: LangCode
   hints: HintLangCode
   openScanner: boolean
+  bill: boolean
   explicitLanguage: boolean
 } {
   const url = new URL(location.href)
@@ -90,6 +97,9 @@ function parseInitialParams(): {
   if (rawScene === 'chai' || rawScene === 'auto' || rawScene === 'pharmacy') {
     topTab = rawScene
     sceneId = rawScene
+  } else if (rawScene === 'bill') {
+    topTab = 'chai'
+    sceneId = 'chai'
   } else if (rawScene === 'pocket') {
     topTab = 'pocket'
   } else if (rawScene === 'lab') {
@@ -113,7 +123,9 @@ function parseInitialParams(): {
 
   const ride = labSubTab === 'fare' || labSubTab === 'turn'
   const fallback = ride ? 'mr' : SCENES[sceneId].defaultLang as LangCode
-  const validLang = rawSpeak && Object.hasOwn(languages, rawSpeak) ? rawSpeak as LangCode : fallback
+  // Mohan's saved orders are in Hindi, whichever language the link names.
+  const bill = rawScene === 'bill'
+  const validLang = bill ? 'hi' : rawSpeak && Object.hasOwn(languages, rawSpeak) ? rawSpeak as LangCode : fallback
   const validHints = rawHints && (rawHints === 'en' || Object.hasOwn(languages, rawHints)) ? (rawHints as HintLangCode) : 'en'
 
   // A Pocket link names the city, so its recorded language takes priority
@@ -121,7 +133,7 @@ function parseInitialParams(): {
   const pocket = topTab === 'pocket'
     ? getPocketPack(preferredCity(packFor(validLang), rawSpeak === validLang)) : null
   const lang = pocket ? pocket.lang as LangCode : validLang
-  return { topTab, sceneId, labSubTab, labPanel: readLabPanel(url), lang, hints: validHints, openScanner, explicitLanguage: Boolean(pocket) || ride || rawSpeak === validLang }
+  return { topTab, sceneId, labSubTab, labPanel: readLabPanel(url), lang, hints: validHints, openScanner, bill, explicitLanguage: Boolean(pocket) || ride || rawSpeak === validLang }
 }
 
 function voiceFilename(sId: SceneId, lCode: LangCode, idx: number, part: string, style: DeliveryMode): string {
@@ -142,6 +154,7 @@ export const App: React.FC = () => {
 
   const [topTab, setTopTab] = useState<TopTabId>(init.topTab)
   const [sceneId, setSceneId] = useState<SceneId>(init.sceneId)
+  const [billOpen, setBillOpen] = useState(init.bill)
   const [focusPractice, setFocusPractice] = useState(false)
   const [labSubTab, setLabSubTab] = useState<LabSubTabId>(init.labSubTab)
   const [labPanel, setLabPanel] = useState<LabPanelId | null>(init.labPanel)
@@ -160,6 +173,7 @@ export const App: React.FC = () => {
   const lessonPlayback = playback === 'custom' ? null : playback
   const [isComparing, setIsComparing] = useState(false)
   const [audioProgress, setAudioProgress] = useState(0)
+  const [clipMs, setClipMs] = useState(0)
   const [notice, setNotice] = useState('')
   const [isLiveApi, setIsLiveApi] = useState(false)
   const [apiModeLabel, setApiModeLabel] = useState('checking')
@@ -226,7 +240,7 @@ export const App: React.FC = () => {
     } else if (city) {
       u.searchParams.set('city', city)
     }
-    if (nextView !== 'agent') u.searchParams.delete('tea')
+    if (nextView !== 'agent' && nextView !== 'bill') u.searchParams.delete('tea')
     if (nextView !== 'turn') u.searchParams.delete('check')
     if (nextView !== 'turn' || u.searchParams.get('check') !== 'deal') u.searchParams.delete('meter')
     if (nextView !== 'report') {
@@ -487,6 +501,7 @@ export const App: React.FC = () => {
     try {
       await p.play()
       if (ticket === audioSeqRef.current) {
+        setClipMs(p.duration * 1000 || 0)
         setPlayback('custom')
         if (!preserveAnim) setAnimState('speaking')
         startProgressTicker()
@@ -561,6 +576,7 @@ export const App: React.FC = () => {
       if (ticket !== audioSeqRef.current) return undefined
       setNotice(playbackNote)
       setLoadingClip(null)
+      setClipMs(p.duration * 1000 || 0)
       setPlayback({ part, index, mode: style })
       if (part !== 'mine' && !preserveAnim) setAnimState('speaking')
       startProgressTicker()
@@ -578,6 +594,13 @@ export const App: React.FC = () => {
       return undefined
     }
   }, [step, mode, sceneId, lang, isRecording, busy, micPending, stopAudio, fetchAudioBlob, startProgressTicker])
+
+  const watchAudio = useCallback((listener: () => void) => {
+    audioStopListener.current = listener
+    return () => {
+      if (audioStopListener.current === listener) audioStopListener.current = null
+    }
+  }, [])
 
   const compareRecording = useCallback((playbackNote = '') => {
     playClip('mine', step, mode, sceneId, lang, {
@@ -801,7 +824,8 @@ export const App: React.FC = () => {
 
   const selectTopTab = useCallback((nextTab: TopTabId, opts?: { focusTab?: boolean; overrideLang?: LangCode; subTab?: LabSubTabId }) => {
     // Clicking the current scene must not discard a turn, a draft or a recording.
-    if (nextTab === topTab && nextTab === sceneId && !opts?.overrideLang) return
+    if (nextTab === topTab && nextTab === sceneId && !opts?.overrideLang && !billOpen) return
+    setBillOpen(false)
     resetTurn()
     tabToFocus.current = opts?.focusTab ? nextTab : null
     window.scrollTo(0, 0)
@@ -836,7 +860,7 @@ export const App: React.FC = () => {
       restorePocketHints.current = reopenSavedPair
     }
 
-  }, [resetTurn, topTab, sceneId, lang, hints, syncUrl, scenesSaved])
+  }, [resetTurn, topTab, sceneId, billOpen, lang, hints, syncUrl, scenesSaved])
 
   const handleSaveOfflineFromDock = useCallback(async () => {
     if (packSavingDock) return
@@ -976,7 +1000,7 @@ export const App: React.FC = () => {
   )
 
   const streetPractice = topTab === 'lab' && labSubTab === 'agent'
-  const savedExercise = streetPractice || (topTab === 'lab' &&
+  const savedExercise = streetPractice || billOpen || (topTab === 'lab' &&
     (labSubTab === 'fare' || labSubTab === 'turn' || labPanel === 'diagnostics' || labPanel === 'dubbing'))
   const connectionText = isLiveApi ? (savedExercise ? 'Online' : 'Live') : apiModeLabel === 'checking' ? 'Checking'
     : apiModeLabel === 'paused' ? 'Paused' : 'Offline'
@@ -1005,13 +1029,16 @@ export const App: React.FC = () => {
     setHints(nextHints)
     rememberHints(nextHints)
     setLangDialogOpen(false)
+    // Mohan's bills are only recorded in Hindi. Another language opens the lesson.
+    const keepBill = billOpen && nextLang === 'hi'
+    if (billOpen && !keepBill) setBillOpen(false)
     if (nextLang !== lang) {
       resetTurn()
       setStep(0)
       setSelectedOptIdx(0)
       setFinished(false)
     }
-    syncUrl(topTab === 'lab' && labSubTab !== 'prosody' ? labSubTab : topTab, nextLang, nextHints, undefined, labPanel)
+    syncUrl(keepBill ? 'bill' : topTab === 'lab' && labSubTab !== 'prosody' ? labSubTab : topTab, nextLang, nextHints, undefined, labPanel)
   }
 
   const packOpen = topTab === 'pocket'
@@ -1030,14 +1057,23 @@ export const App: React.FC = () => {
     setLangDialogOpen(true)
   }
 
+  const billFooter = (
+    <div className="lesson-utilities" role="group" aria-label="More practice">
+      <button type="button" className="text-tool" onClick={() => selectTopTab('chai')}>Practise the order in ten languages</button>
+      <a href="./mohan/" className="text-tool" target="_blank" rel="noopener">Bill worksheet</a>
+      <a href="./watch/bill/" className="text-tool" target="_blank" rel="noopener">Watch Check the Bill</a>
+      <span className="author-line">By <a href="https://ibrahimsultan.com/" target="_blank" rel="noopener">Ibrahim Sultan</a></span>
+    </div>
+  )
+
   const renderDesktopHeader = (overlay: boolean) => (
     <header className={`cinema-header ${overlay ? 'is-overlay' : 'is-solid'}`}>
       <a
         href="#main-content"
-        className="brand-wordmark"
+        className="brand-wordmark" aria-label="GullyLingo"
         onClick={e => { e.preventDefault(); selectTopTab('chai') }}
       >
-        GullyLingo
+        <Mark kind="word" />
       </a>
 
       <nav className="header-nav" aria-label="Scenes and tools">
@@ -1070,13 +1106,9 @@ export const App: React.FC = () => {
           aria-label={languageHint}
           onClick={openLanguage}
         >
-          <span id="languageName">{displayLanguage}</span>
-          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 6l4 4 4-4" />
-          </svg>
+          <Icon name="language" /><span id="languageName">{displayLanguage}</span>
         </button>
 
-        <span className="header-divider" aria-hidden="true" />
 
         <button
           type="button"
@@ -1086,7 +1118,6 @@ export const App: React.FC = () => {
           title={connectionHint}
           aria-label={connectionHint}
         >
-          <span className="status-dot" aria-hidden="true" />
           <span id="livePillText">{connectionText}</span>
         </button>
       </div>
@@ -1102,10 +1133,10 @@ export const App: React.FC = () => {
         <div className="mobile-top-row">
           <a
             href="#main-content"
-            className="brand-wordmark"
+            className="brand-wordmark" aria-label="GullyLingo"
             onClick={e => { e.preventDefault(); selectTopTab('chai') }}
           >
-            GullyLingo
+            <Mark kind="gl" />
           </a>
           <div className="header-utilities">
             <button
@@ -1115,12 +1146,8 @@ export const App: React.FC = () => {
               aria-label={languageHint}
               onClick={openLanguage}
             >
-              <span>{displayLanguage}</span>
-              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M4 6l4 4 4-4" />
-              </svg>
+              <Icon name="language" /><span>{displayLanguage}</span>
             </button>
-            <span className="header-divider" aria-hidden="true" />
             <button
               type="button"
               className={`live-status ${isLiveApi ? 'online' : 'offline'}`}
@@ -1128,8 +1155,7 @@ export const App: React.FC = () => {
               title={connectionHint}
               aria-label={connectionHint}
             >
-              <span className="status-dot" aria-hidden="true" />
-              <span>{connectionText}</span>
+                  <span>{connectionText}</span>
             </button>
           </div>
         </div>
@@ -1159,9 +1185,19 @@ export const App: React.FC = () => {
       </div>
 
       <main id="main-content" className="app-main" tabIndex={-1}>
-        {isPlayableScene && (
-          <div id="playView" className="cinema-experience" role="tabpanel" aria-labelledby={`tab-${sceneId}`}>
-            <div className="desktop-header-wrap">{renderDesktopHeader(true)}</div>
+        {isPlayableScene && billOpen && (
+          <SceneFrame id="billView" role="tabpanel" aria-labelledby="tab-chai"
+            header={<div className="desktop-header-wrap">{renderDesktopHeader(true)}</div>}>
+            <Suspense fallback={<div className="bill-loading" role="status"><span className="visually-hidden">Opening Mohan’s bill</span></div>}>
+              <BillCheck play={playBlobUrl} stop={stopAudio} watch={watchAudio} />
+              {billFooter}
+            </Suspense>
+          </SceneFrame>
+        )}
+
+        {isPlayableScene && !billOpen && (
+          <SceneFrame id="playView" role="tabpanel" aria-labelledby={`tab-${sceneId}`}
+            header={<div className="desktop-header-wrap">{renderDesktopHeader(true)}</div>}>
             <CinematicStage
               sceneId={sceneId}
               animState={animState}
@@ -1178,6 +1214,7 @@ export const App: React.FC = () => {
               voiceDisabled={locked && !isPlayingAudio && !loadingClip}
               loadingVoice={Boolean(loadingClip)}
               isPlayingAudio={isPlayingAudio}
+              voiceMs={clipMs}
               onToggleAudio={() => {
                 if (isPlayingAudio || loadingClip) stopAudio()
                 else if (isConfirmation && activeRow.questionOnly) playClip('model', step, 'clear', sceneId, lang)
@@ -1200,6 +1237,7 @@ export const App: React.FC = () => {
               isComparing={isComparing}
               playing={lessonPlayback}
               loading={loadingClip}
+              voiceMs={clipMs}
               isLiveApi={isLiveApi}
               onOpenSaved={() => setNotice('')}
               notice={notice}
@@ -1282,7 +1320,7 @@ export const App: React.FC = () => {
               onOpenHelp={() => { stopAudio(); stopRecording(true); setHelpDialogOpen(true) }}
               onOpenScanner={() => { stopAudio(); stopRecording(true); setScannerModalOpen(true) }}
             />
-          </div>
+          </SceneFrame>
         )}
 
         {topTab === 'lab' && (
@@ -1312,12 +1350,7 @@ export const App: React.FC = () => {
               }
               onPlaySceneClip={(sId, lCode, idx, delivery, after, onError) =>
                 playClip('line', idx, delivery, sId, lCode, { after, onError })}
-              watchAudioStop={listener => {
-                audioStopListener.current = listener
-                return () => {
-                  if (audioStopListener.current === listener) audioStopListener.current = null
-                }
-              }}
+              watchAudioStop={watchAudio}
               onPlayBlobUrl={playBlobUrl}
               onStopAudio={stopAudio}
               onOpenScannerModal={() => { stopAudio(); setScannerModalOpen(true) }}

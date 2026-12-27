@@ -17,11 +17,6 @@
 #diagnostics .script-pair { display: grid; min-width: 0; }
 #diagnostics .script-pair > span:first-child { font-size: var(--type-title); }
 #diagnostics .script-pair > span:last-child { font-size: var(--type-small); }
-#diagnostics button strong {
-  text-decoration: underline;
-  text-underline-offset: .25em;
-}
-#diagnostics button[aria-pressed="true"] strong { text-decoration-thickness: .18em; }
 #diagnostics .diagnostic-result { display: grid; gap: .45rem; scroll-margin-block: 1rem; }
 #diagnostics .diagnostic-result p { color: var(--ink); }
 #diagnostics summary { width: fit-content; }

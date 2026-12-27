@@ -1,85 +1,39 @@
 ---
 name: GullyLingo
-description: A short conversation on an Indian street, with time to listen and try again.
-colors:
-  paper: "#fbf6eb"
-  forest: "#194d39"
-  ink: "#132e24"
-  ink-muted: "#445e52"
-  paper-subtle: "#efe9dc"
-typography:
-  display:
-    fontFamily: "Newsreader, Georgia, serif"
-    fontSize: "2.625rem"
-    fontWeight: 400
-    lineHeight: 1.12
-  title:
-    fontFamily: "Newsreader, Georgia, serif"
-    fontSize: "1.5rem"
-    fontWeight: 400
-    lineHeight: 1.2
-  body:
-    fontFamily: "Atkinson Hyperlegible Next, Nirmala UI, Noto Sans, system-ui, sans-serif"
-    fontSize: "1.125rem"
-    fontWeight: 400
-    lineHeight: 1.48
-  label:
-    fontFamily: "Atkinson Hyperlegible Next, Nirmala UI, Noto Sans, system-ui, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 400
-    lineHeight: 1.3
-rounded:
-  control: "5px"
-spacing:
-  small: "8px"
-  regular: "16px"
-components:
-  reply:
-    backgroundColor: "{colors.forest}"
-    textColor: "{colors.paper}"
-    rounded: "{rounded.control}"
-    padding: "0.75rem 1.2rem"
+description: A silver street, a plain page and one thing in colour, the thing you asked for.
+source: src/theme.js, src/styles/frame.css, src/styles/voice.css
 ---
 
-## Overview
+## The idea
 
-A scene opens with a person asking a question. Keep their eyes, hands and the object of the errand in view. Let the learner hear the question and try one useful reply from the first screen. They can reveal alternatives, type or speak when ready.
+The street is silver, like a film still. The page is plain. The one object in colour is what the learner has just asked for, set down in front of them. Blue ink belongs to words the learner says, like a school ballpoint, and to nothing else.
 
-## Colors
+## Colour
 
-Use paper for reading and forest for the main action. Use ink for text, muted ink for secondary information and the darker paper for grouped results. Use a shade of ink behind light captions on footage. Let the original street paintings carry their full color. Test contrast on the brightest moving frame and on the still image.
+Colours live in `src/theme.js` and nowhere else. Black is for actions. Grey is for waiting. The build refuses a raw colour in a stylesheet.
 
-## Typography
+## Type
 
-Use Newsreader for a spoken line in Roman letters and Atkinson Hyperlegible Next for directions, meanings and controls. Where system coverage is missing, use the bundled Noto Sans faces for the nine Indic scripts. Preserve vowel signs and give each script room above and below the line. Use the language tag of the words, including Latin script for transliteration.
+Anek, by Ek Type in Mumbai, is one design drawn for Latin and all ten scripts here. Width says who is talking. Compact is a spoken line. Wide and light is the app’s own title. Text is regular, with bold for emphasis and links. Nothing is underlined and nothing is italic.
 
-Keep the four sizes above. On small screens reduce display text to 32 or 28 pixels and titles to 22. Use regular and bold. Keep the italic cut of Newsreader for the learner’s line. The film page uses its own four responsive sizes.
+## Composition
 
-## Layout
+`SceneFrame` holds one street, one page and the navigation. The page is on the learner’s side and the street fills the rest, to every edge. A page has a head, a middle and a shelf. The head and the shelf never move. Screens may style what is inside, but only `frame.css` places it.
 
-The stage carries the vendor, their words and playback. The paper below it carries the immediate task, the learner’s line and the action, in that order. Keep the question and answer on the same phone screen where space permits. On narrow screens stack the parts and let labels wrap.
+`Shelf` is the edge of the counter. An object stands on it once the learner has asked for it. `Steady` shows alternatives in one cell, so changing words never moves a neighbour.
 
-In Street practice keep Mohan’s speech on the picture, the changing order on paper and the reply beside it on large screens. Put the two short choices side by side on a phone. Reserve enough space for the longest replay line so that Stop stays under the learner’s finger. Keep the latest vendor reply and input visible together.
+## Sound
 
-## Elevation & Depth
+There are no speaker, play or pause icons. The words are the control, and they light up in reading order while they are said. Ravi’s pause is drawn from the recording.
 
-Keep the controls on a flat reading surface. Distinguish groups with space, alignment and occasional thin rules. A modal has one backdrop and an obvious close control.
+## Motion
 
-## Shapes
+Motion shows cause. A glass leaves because the order changed. Objects are set down once. Reduced motion removes all of it and loses no meaning.
 
-Use a small corner radius for text fields and actions. Reserve round controls for playback and pause. Use simple symbols alongside words when their meaning would otherwise be unclear.
+## The mark
 
-## Components
+GULLY LINGO fills the shape of Mohan’s kettle and the Y pours. GL is the short form for phones, tabs and app icons. Use ink on the page and paper over a picture. Leave a clear space as wide as the G around it.
 
-- Show the vendor’s question with the speaker and meaning. The waveform represents the recorded question in its selected delivery. A confirmation has its own replay.
-- Show the reply in Roman letters, local script and translation. Selecting a different line changes the phrase that plays and the response that gets sent.
-- Describe the current order in words. Preserve details across partial corrections. Ask for the bill after the quantity and sugar are clear.
-- Use direct price questions for fare cards and uploaded material. Save ordering language for a food menu.
-- Offer motion controls. Use stills when motion is reduced. Keep the scene functional with audio off and the microphone denied.
+## Avoid
 
-## Do's and Don'ts
-
-- Test from 320 pixels through desktop, including landscape and zoom. Check keyboard focus, text wrapping and browser history after a change of language.
-- Keep interactive targets easy to reach. Preserve the focused control when a request fails.
-- Never imply a learner was graded on speech when they chose a phrase or checked their own recall.
-- Avoid tiny captions, decorative badges, progress scores without evidence and new effects over a face.
+Cards, pills, gradients as decoration, glass panels, scores without evidence, confetti, and any object that doesn’t do a job.

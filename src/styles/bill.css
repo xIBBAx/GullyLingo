@@ -1,0 +1,138 @@
+/* The learner's side of Mohan's counter. The bill is on the table from the
+   start and fills in, so nothing on the sheet moves when the answer arrives. */
+.bill-check mark {
+  color: inherit;
+  background: none;
+}
+.bill-check .order-caption p:first-child { font-size: var(--type-title); line-height: 1.2; }
+.bill-check .order-sheet { align-content: start; }
+.bill-check .order-brief { gap: .35rem; }
+.bill-check .order-brief h1:focus { outline: none; }
+.bill-check .order-brief h1 { min-block-size: 2lh; max-inline-size: 11.5em; }
+
+/* The last line of a caption rests on the Hear control below it. */
+.bill-lines > * { align-self: end; }
+
+.bill-counter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2.25rem;
+  align-items: end;
+}
+.bill-cups { display: grid; gap: .5rem; }
+.bill-cups > p { font-size: var(--type-small); min-block-size: 1lh; inline-size: 0; min-inline-size: 100%; text-wrap: balance; }
+.tea-pair {
+  --glass: clamp(5.4rem, 6.4vw, 9rem);
+  display: flex;
+  gap: calc(var(--glass) * .2);
+  padding-block-end: calc(var(--glass) * .16);
+}
+.tea-cup { position: relative; display: block; inline-size: var(--glass); flex: none; }
+.tea-cup img { display: block; position: relative; block-size: auto; inline-size: 100%; user-select: none; }
+/* The stall's light falls from the left. */
+.tea-cup::before {
+  content: "";
+  position: absolute;
+  inset: auto -26% -3% 14%;
+  block-size: 15%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 40%, transparent), color-mix(in srgb, var(--ink) 18%, transparent) 55%, transparent);
+  transform: skewX(-32deg);
+}
+.tea-cup .tea-sugar {
+  position: absolute;
+  inline-size: 21%;
+  inset-block-end: -9%;
+  inset-inline-start: 6%;
+  filter: drop-shadow(.14rem .1rem .1rem color-mix(in srgb, var(--ink) 30%, transparent));
+}
+.tea-cup .tea-sugar + .tea-sugar { inset-inline-start: 30%; inset-block-end: -13%; }
+.tea-cup, .tea-sugar { transition: transform 620ms cubic-bezier(.3, 0, .2, 1), opacity 420ms ease 120ms; }
+.tea-cup[data-gone] { transform: translate3d(46%, 0, 0); opacity: 0; }
+.tea-sugar[data-gone] { transform: translate3d(90%, 60%, 0) rotate(24deg); opacity: 0; }
+
+.bill-slip { border-collapse: collapse; inline-size: 100%; }
+.bill-slip :is(th, td) { padding: .45rem 0; vertical-align: baseline; }
+.bill-slip th { font-weight: 400; font-size: var(--type-small); text-align: start; padding-inline-end: .75rem; }
+.bill-slip td {
+  text-align: end;
+  white-space: nowrap;
+  font: 400 var(--type-title)/1.2 var(--font-title);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.bill-slip tr:last-child :is(th, td) { border-block-start: 1px solid var(--ink); }
+.bill-slip th span { white-space: nowrap; }
+.bill-slip tr[data-due] :is(th, td) { font-weight: 700; color: var(--ink); }
+
+.bill-work { display: grid; gap: .85rem; grid-template-columns: minmax(0, 1fr); }
+.bill-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .75rem; align-items: center; }
+.bill-check .bill-actions :is(.btn-primary-arch, .btn-secondary-arch) {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  min-block-size: 3.25rem;
+  padding: .6rem .75rem;
+  text-decoration: none;
+  text-wrap: balance;
+}
+.bill-check .bill-actions a.btn-primary-arch { color: var(--paper); }
+.bill-check .bill-actions .order-text-button { justify-self: center; }
+.bill-check .order-actions { gap: 0 1.5rem; }
+.bill-check [role="alert"] { color: var(--ink); font-weight: 700; font-size: var(--type-small); }
+.bill-script { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; }
+.bill-script p[lang="hi-Latn"] { font: 400 var(--type-title)/1.25 var(--font-title); }
+.bill-script p:last-child { color: var(--ink-muted); }
+.bill-words { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.bill-words li { display: grid; grid-template-columns: 5.6rem 3.4rem minmax(0, 1fr) auto; gap: .75rem; align-items: center; }
+.bill-words strong { font: 400 var(--type-title)/1.25 var(--font-title); color: var(--ink); }
+
+/* Hold the page open while the exercise arrives, so the footer never jumps. */
+.bill-loading { min-block-size: calc(100svh - 4rem); }
+
+
+@media (max-width: 820px) {
+  .bill-check .order-brief h1 { font-size: var(--type-title); min-block-size: 0; max-inline-size: none; }
+  /* The decision stays under a thumb even when the caption is long. */
+  .bill-check .order-sheet { display: flex; flex-direction: column; align-items: stretch; gap: .85rem; }
+  .bill-check .bill-work { display: contents; }
+  .bill-check .bill-actions {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 2;
+    margin-block: -.4rem;
+    padding-block: .4rem calc(.4rem + env(safe-area-inset-bottom));
+    background: var(--paper);
+  }
+  .tea-pair { --glass: clamp(3.4rem, 15.6vw, 6rem); }
+  .bill-counter { gap: 1.25rem; }
+  .bill-cups > p { min-block-size: 2lh; }
+  .bill-slip :is(th, td) { padding-block: .3rem; }
+  .bill-work { gap: .7rem; }
+  .bill-check .cinema-stage { min-height: 0; }
+}
+@media (max-width: 820px) and (max-height: 700px) {
+  .bill-check .order-caption p:first-child { font-size: var(--type-body); }
+  .bill-check .cinema-stage { padding-top: 3.6rem; }
+}
+@media (max-width: 355px) {
+  .tea-pair { --glass: 2.9rem; }
+  .bill-counter { gap: .8rem; }
+  .bill-actions { gap: .55rem; }
+}
+@container lesson (width < 20em) {
+  .bill-counter, .bill-actions { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; }
+  .bill-words li { grid-template-columns: auto 1fr; }
+  /* Two stacked buttons at 200% text would cover the bill they refer to. */
+  .bill-check .bill-actions { position: static; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tea-cup, .tea-sugar { transition: none !important; }
+}
+
+@container lesson (min-width: 64em) and (min-width: 821px) {
+  /* Anchor the bill near the top. Centring would move it at every step. */
+  .bill-check .order-sheet {
+    gap: clamp(.9rem, 2.4svh, 1.75rem);
+    padding-block: clamp(1rem, 8svh, 8rem) 2rem;
+  }
+}

@@ -365,10 +365,8 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
             ? 'Try a saved board or scan a price list. Live scans send the image or PDF to Sarvam. PDFs keep embedded details.'
             : languages[targetLang][0]}</p>
         </div>
-        <button type="button" className="modal-x-btn" onClick={() => { stopCamera(); onClose() }} aria-label="Close menu scanner">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+        <button type="button" className="modal-x-btn" onClick={() => { stopCamera(); onClose() }}>
+          Close
         </button>
       </div>
 
@@ -465,16 +463,9 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
 
           <div className="scanner-photo-actions">
             <button type="button" className="btn-secondary-arch btn-xs" onClick={() => fileInputRef.current?.click()}>
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19.5h14" />
-              </svg>
               <span>Upload photo</span>
             </button>
             <button type="button" className="btn-secondary-arch btn-xs" onClick={handleOpenCamera}>
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M4 8h3l2-2h6l2 2h3v11H4z" />
-                <circle cx="12" cy="13.5" r="3.2" />
-              </svg>
               <span>Use camera</span>
             </button>
             <button type="button" className="lab-view-report-btn" onClick={handleTrySample}>
@@ -492,7 +483,6 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
                 {scanState === 'loading' && 'Scanning with Document AI…'}
                 {scanState === 'ready' && (
                   <>
-                    <span className="status-check-dot" aria-hidden="true">✓</span>
                     Document AI · {activeCard.items.length} {activeCard.items.length === 1 ? 'item' : 'items'} found
                   </>
                 )}
@@ -564,10 +554,6 @@ export const MenuScannerModal: React.FC<MenuScannerModalProps> = ({
 
               <div className="scanner-cta-row">
                 <button type="button" className="btn-secondary-arch" disabled={hearing} onClick={handleHearLive}>
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
-                    <path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4" />
-                  </svg>
                   <span>{hearing ? 'Speaking…' : 'Hear live'}</span>
                 </button>
                 <button

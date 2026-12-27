@@ -1,17 +1,25 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource/newsreader/latin-400.css'
-import '@fontsource/newsreader/latin-400-italic.css'
-import '@fontsource/newsreader/latin-700.css'
-import '@fontsource/atkinson-hyperlegible-next/latin-400.css'
-import '@fontsource/atkinson-hyperlegible-next/latin-700.css'
-import './styles/indic-fonts.css'
+import './styles/fonts.css'
 import './styles/cinema-editorial.css'
 import './styles/conversation.css'
 import './styles/opening.css'
+import './styles/frame.css'
+import './styles/voice.css'
 import { App } from './App'
+import { answerEarlyTap } from './early-tap.js'
 import { SceneMotion } from './stage/CinematicStage'
 import { restoreOfflinePack } from './components/pocketOffline'
+
+function Ready({ onReady }: { onReady: () => void }) {
+  const done = React.useRef(false)
+  React.useEffect(() => {
+    if (done.current) return
+    done.current = true
+    onReady()
+  }, [onReady])
+  return null
+}
 
 async function start() {
   // Normal navigation renders synchronously.
@@ -20,9 +28,11 @@ async function start() {
   }
   const rootEl = document.getElementById('root')
   if (!rootEl) return
+  // Replaces the first frame that arrived with the page.
   createRoot(rootEl).render(
     <React.StrictMode>
       <SceneMotion><App /></SceneMotion>
+      <Ready onReady={() => answerEarlyTap(rootEl)} />
     </React.StrictMode>
   )
 }

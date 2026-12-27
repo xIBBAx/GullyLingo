@@ -1,3 +1,5 @@
+import { Icon } from './Icon'
+import { Hear } from './Hear'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CinematicStage } from '../stage/CinematicStage'
 import { POCKET_CITIES, getPocketPack } from '../pocket-packs.js'
@@ -333,17 +335,6 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
       </div>
 
       <p className={`pocket-save-state ${fullySaved ? 'is-saved' : ''}`} role="status">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          {fullySaved ? (
-            <path d="M5 13l4 4L19 7" />
-          ) : (
-            <>
-              <path d="M12 4v11" />
-              <path d="M7.5 11.5L12 16l4.5-4.5" />
-              <path d="M5 19.5h14" />
-            </>
-          )}
-        </svg>
         <span>
           {!current ? 'Checking saved audio…'
             : fullySaved ? 'Saved offline (' + savedClips + '/' + totalClips + ' clips) · All three scenes'
@@ -374,15 +365,11 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
             else void handleSavePack()
           }}
         >
-          {!alternative && <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 4v11" />
-            <path d="M7.5 11.5L12 16l4.5-4.5" />
-            <path d="M5 19.5h14" />
-          </svg>}
+          {!alternative && !fullySaved && <Icon name="save" />}
           <span>
             {saving
               ? (saveProgress || 'Saving…')
-              : fullySaved ? 'Saved offline ✓'
+              : fullySaved ? 'Saved offline'
                 : alternative ? `Open saved ${alternative.city}`
                   : isOffline && current ? 'Check connection'
                   : citySaved && !hintsSaved ? 'Save ' + pack.hintName + ' replies'
@@ -397,11 +384,6 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
           className="btn-secondary-arch"
           onClick={handleInstall}
         >
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 11l8-7 8 7" />
-            <path d="M6 10v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9" />
-            <path d="M10 20v-5h4v5" />
-          </svg>
           <span>Install app</span>
         </button>
       </div>
@@ -489,13 +471,8 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
                           onClick={() => playOfflineCapable(item.modelClip, bothSides ? item.vendorClip : undefined)}
                           aria-label={`${isThisPlaying ? 'Stop' : 'Play'} ${bothSides ? 'both sides of ' : ''}${item.sayPhonetic}`}
                         >
-                          {isThisPlaying ? (
-                            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" /></svg>
-                          ) : (
-                            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5.2L19 12 8 18.8z" fill="currentColor" /></svg>
-                          )}
+                          <Hear on={isThisPlaying} />
                         </button>
-                        <span className="hairline-v-mini" aria-hidden="true" />
                         <button
                           type="button"
                           className="show-big-btn"
@@ -508,9 +485,6 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
                             clipUrl: item.modelClip
                           }) }}
                         >
-                          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-                          </svg>
                           <span>Show big</span>
                         </button>
                       </div>
@@ -544,7 +518,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
                 className="colophon-link"
                 onClick={() => onPracticeScene(pack.phrases[0].scene as SceneId, pack.lang as LangCode)}
               >
-                Practice {pack.langName} scene →
+                Practise the {pack.langName} scene
               </button>
             </div>
             <span className="dock-colophon">

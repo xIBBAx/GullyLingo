@@ -1,0 +1,51 @@
+/* A drawn voice with a real silence in it. */
+.voice-line { position: relative; block-size: 5.4rem; padding-block-end: 1.7rem; }
+.voice-line svg { display: block; inline-size: 100%; block-size: 100%; overflow: visible; }
+.voice-line line { stroke: var(--ink); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.voice-line:not([data-heard])::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc((100% - 1.7rem) / 2);
+  inset-inline: calc(var(--to) * 100%) 0;
+  border-block-start: 1px solid var(--ink-muted);
+}
+.voice-pause {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--from) * 100%);
+  inline-size: calc((var(--to) - var(--from)) * 100%);
+  border-block-end: 0;
+}
+.voice-pause > span {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  font-size: var(--type-small);
+}
+.voice-pause::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 1.7rem;
+  block-size: .5rem;
+  border: 1px solid var(--ink);
+  border-block-start: 0;
+}
+.voice-price {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  font: 400 var(--type-title)/1 var(--font-title);
+}
+/* The playhead is a thin rule that travels with the sound. */
+.voice-line[data-playing]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0 1.7rem;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  border-inline-start: 2px solid var(--ink);
+  transform: translate3d(calc(var(--at, 0) * 100%), 0, 0);
+}
+.voice-line[data-playing="pause"] .voice-pause > span { font-weight: 700; }

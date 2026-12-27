@@ -55,7 +55,11 @@ test('video-plates manifest covers all 5 scenes and Service Worker never precach
     assert.ok(plates[w]?.idle?.desktop?.mp4, `Missing desktop idle video plate for ${w}`)
     assert.ok(plates[w]?.idle?.mobile?.mp4, `Missing mobile idle video plate for ${w}`)
   }
-  assert.ok(plates.chai?.success?.desktop?.mp4, 'Missing chai Kling 4.0 success desktop video plate')
+  // The wide success clip carries its generator's mark where the page now shows
+  // the pause control. Desktop keeps the ordinary loop, so the mark is neither
+  // cropped away nor covered.
+  assert.equal(plates.chai?.success?.desktop, undefined)
+  assert.ok(plates.chai?.success?.mobile?.mp4, 'Missing chai success mobile video plate')
   assert.ok(plates.auto?.wrong?.desktop?.mp4, 'Missing auto wrong desktop video plate')
   for (const seo of ['public/robots.txt', 'public/sitemap.xml', 'public/llms.txt']) {
     assert.ok(existsSync(seo), `Missing SEO file ${seo}`)

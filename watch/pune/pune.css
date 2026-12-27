@@ -8,7 +8,7 @@ body { max-width: 62rem; }
 .player-panel { width: min(100%, 22rem, max(14rem, 41svh)); justify-self: center; }
 video { aspect-ratio: 9 / 16; background: var(--paper); }
 video:not(:fullscreen)::cue {
-  font-family: 'Atkinson Hyperlegible Next', 'Nirmala UI', 'Noto Sans', sans-serif;
+  font-family: "Anek", system-ui, sans-serif;
   font-size: 1rem;
   white-space: pre-wrap;
 }
@@ -32,8 +32,6 @@ video:not(:fullscreen)::cue {
   gap: .8rem;
   text-decoration: none;
 }
-.chapter-list button span { text-decoration: underline; text-underline-offset: .22em; }
-.chapter-list button:hover span { text-decoration-thickness: .14em; }
 .chapter-list time { font-variant-numeric: tabular-nums; }
 .reading { max-width: 46rem; margin: 2.5rem auto 0; }
 .return { display: inline-block; margin-top: .75rem; padding-block: .75rem; }

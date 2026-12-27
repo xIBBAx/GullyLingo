@@ -23,14 +23,14 @@
 .recall-settings { justify-content: space-between; }
 #recallHeading { scroll-margin-top: 1rem; }
 #recallHeading:focus { outline: none; }
-#recallHeading:focus-visible { color: var(--forest); }
+#recallHeading:focus-visible { color: var(--ink); }
 .recall-compact { display: none; }
 
 .recall-goal {
-  font-family: var(--font-serif);
+  font-family: var(--font-title);
   font-size: var(--type-title);
   font-weight: 400;
-  color: var(--forest);
+  color: var(--ink);
 }
 .recall-settings label { font-weight: 700; }
 .recall-settings select { font-weight: 400; width: auto; min-block-size: 44px; max-width: 100%; }
@@ -47,21 +47,19 @@
   padding-block: 12px;
 }
 .recall-line strong,
-.recall-status { color: var(--forest); }
+.recall-status { color: var(--ink); }
 .recall-line p[lang]:first-of-type { font-size: var(--type-title); line-height: 1.48; }
 .recall-goal[lang]:not([lang="en"]) { font-family: var(--font-sans); line-height: 1.48; }
 .recall-line p:last-child { color: var(--ink-muted); }
 .recall-line:last-child {
-  background: var(--sage-wash);
+  background: var(--hover-wash);
   padding-inline: 16px;
 }
 .recall .btn-ghost-link,
 .pocket-list-header .recall-open {
   min-block-size: 44px;
-  color: var(--forest);
+  color: var(--ink);
   font: 700 var(--type-body)/1.3 var(--font-sans);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
 }
 .recall .recall-actions button {
   white-space: normal;
@@ -148,7 +146,7 @@
 }
 .listen-skip { justify-self: start; }
 .listen-result { display: grid; gap: .25rem; scroll-margin-block-start: 7rem; }
-.listen-result strong { color: var(--forest); }
+.listen-result strong { color: var(--ink); }
 .listen-result span { line-height: 1.55; }
 .listen-result:focus-visible { outline-offset: 4px; }
 @media (max-width: 740px) {

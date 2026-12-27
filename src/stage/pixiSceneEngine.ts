@@ -240,7 +240,7 @@ export async function createPixiSceneEngine(
         fontFamily: '"Atkinson Hyperlegible Next", system-ui, sans-serif',
         fontSize: 13,
         fontWeight: '700',
-        fill: '#F3D89A',
+        fill: '#F0F1F1',
         letterSpacing: 0.5
       })
     })
@@ -254,7 +254,7 @@ export async function createPixiSceneEngine(
         fontFamily: '"Atkinson Hyperlegible Next", sans-serif',
         fontSize: 11,
         fontWeight: '700',
-        fill: '#244634',
+        fill: '#2A2E32',
         lineHeight: 15
       })
     })

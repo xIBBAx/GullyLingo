@@ -1,3 +1,4 @@
+import { Shelf } from './Shelf'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { closingAudio, dealAudio, dealLines, dealResult } from '../fare-deal.js'
 import { meterReadings } from '../fare-offers.js'
@@ -148,6 +149,7 @@ export function FareDeal({ lang, hints, watch }: Props) {
         <div className="order-more">
           <a className="text-tool" href={'./?scene=turn&check=offers&speak=' + lang + '&hints=' + hints}>Compare two offers</a>
         </div>
+        <Shelf object="meter" fare={meter} title={'The meter reads ₹' + meter} />
       </div>
     </section>
   )

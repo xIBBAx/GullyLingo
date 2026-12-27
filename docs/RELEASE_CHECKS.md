@@ -2,6 +2,39 @@
 
 On 26 and 27 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## A silver street and a bill you can judge in 5.0
+
+The most useful minute in the app was hard to reach. The opening lesson offered **Check Mohan’s bill** as one underlined link. Behind it, a learner had to compose a Hindi reply before hearing the price. [The new round](https://xibbax.github.io/GullyLingo/?scene=bill) starts with the question. One tap plays the saved order. The learner decides whether the price is right, and only then sees the bill, the cups and the word that changed them.
+
+| Local Pages build, phone at 1.6 Mbps, 150 ms delay and a 4x slower processor, median of five | 4.17 | 5.0 |
+| --- | ---: | ---: |
+| Street picture on the opening lesson | 3.13 s | 1.87 s |
+| Layout shift while it loads | 0.001 | 0.0005 |
+
+These numbers come from one computer that imitates a slow phone. They are not measurements of real visitors.
+
+### What the design promises, and what checks it
+
+| Promise | Kept by |
+| --- | --- |
+| The first lesson is in the page before any script runs | It is rendered from the app’s own components when the site is packaged. A tap made early is remembered and answered |
+| Every lesson starts on the same line and stands its object on the same shelf, in every state | `python scripts/check-layout.py` walks three lessons in ten languages, from 320 px to 3840 px and at 200% text |
+| Changing words never moves what is around them | Alternatives share one cell. `python scripts/check-bill.py` fails if the bill or caption moves by more than a pixel |
+| Every control has a name, and nothing scrolls sideways | `python scripts/check-screens.py` opens 22 screens at five sizes |
+| Colours come from one file, and load order can’t change the look | `build/styles.mjs` stops the build. `tests/styles.test.mjs` proves that it does |
+
+The checks cover the code. They say nothing about how quickly a person learns.
+
+### Ravi’s pause
+
+[The fare exercise](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr) now draws Ravi’s recorded voice with its real silence inside it. The gap uses the measured samples, so it is different in each of the ten languages. The rest of his sentence stays a plain line until the learner has listened past the pause.
+
+### Pictures and film
+
+The two glasses are an original model rendered in Blender. The fare meter and the tablet strip are lifted from the scene paintings. I tried modelling those as well, and the paintings were better.
+
+The street loops were 720p. Large, dense screens now receive the same frames upscaled to 1440p with [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), and phones get 1080 pixels across. They are upscaled copies, so no new detail was filmed. Every loop keeps its frame count. If a device drops more than 12% of frames over three seconds, the page returns to the smaller loop. The silver grade keeps true luminance, because the brighter mixes I compared also lightened everyone’s skin.
+
 ## Taking the first turn in 4.17
 
 On the earlier [chai lesson](https://xibbax.github.io/GullyLingo/?scene=chai&speak=hi), I could play the order, the sugar request and the bill question in sequence. The counter still said **Turn 1 of 3**. Pressing the same reply button after the third preview sent the bill question while Mohan was asking what to serve.

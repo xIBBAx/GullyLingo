@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Steady } from './Steady'
 import { localTake, TAKE_LIMIT_SECONDS } from '../local-take.js'
 
 export type ExchangeLine = {
@@ -140,12 +141,10 @@ export function MohanReplay({ play, stop, watch, lines, lastHint }: ReplayProps)
       <div className="replay-listening">
         <div className="replay-options" data-ready={Boolean(take.url)}>
           <button type="button" className="btn-primary-arch" disabled={active} onClick={() => toggle('example')}>
-            <span aria-hidden={current?.part === 'example'}>Play the exchange</span>
-            <span aria-hidden={current?.part !== 'example'}>Stop example</span>
+            <Steady show={current?.part === 'example' ? 1 : 0} of={['Play the exchange', 'Stop example']} />
           </button>
           {take.url && <button type="button" data-my-line className="btn-primary-arch" disabled={active} onClick={() => toggle('mine')}>
-            <span aria-hidden={current?.part === 'mine'}>Play with my voice</span>
-            <span aria-hidden={current?.part !== 'mine'}>Stop my replay</span>
+            <Steady show={current?.part === 'mine' ? 1 : 0} of={['Play with my voice', 'Stop my replay']} />
           </button>}
         </div>
         <div className="cue-space">

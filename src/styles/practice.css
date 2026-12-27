@@ -24,7 +24,7 @@
 }
 .practice-section h2,
 .practice-section h3 {
-  font-family: var(--font-serif);
+  font-family: var(--font-title);
   font-size: var(--type-title);
   font-weight: 700;
   line-height: 1.15;
@@ -43,7 +43,7 @@
 .practice-section .agent-role,
 .practice-section .practice-listen,
 .practice-section summary {
-  color: var(--forest);
+  color: var(--ink);
   font-weight: 700;
 }
 .practice-section .btn-primary-arch {
@@ -83,7 +83,7 @@
 #requestBill { padding-block: .8rem; line-height: 1.55; }
 #agentView .practice-actions > select { width: auto; max-width: 100%; font: 400 var(--type-small)/1.4 var(--font-sans); }
 #agentView .practice-actions:has(#requestBill) { flex-direction: column; align-items: flex-start; }
-.practice-section [role=status] { color: var(--forest); }
+.practice-section [role=status] { color: var(--ink); }
 .practice-line,
 .practice-actions {
   display: flex;
@@ -94,12 +94,10 @@
 .practice-line {
   justify-content: space-between;
   padding: 1.25rem;
-  background: var(--sage-wash);
+  background: var(--hover-wash);
 }
 .practice-line p:first-of-type { font-size: var(--type-title); font-weight: 700; }
 .practice-section .practice-listen {
-  text-decoration: underline;
-  text-underline-offset: .25em;
   justify-self: start;
   padding: .5rem 0;
 }
@@ -115,7 +113,7 @@
 .practice-section textarea,
 .practice-section input:not([type="checkbox"]) {
   background: var(--paper);
-  border: 1px solid var(--forest);
+  border: 1px solid var(--ink);
   padding: .6rem;
   max-width: 100%;
   min-width: 0;
@@ -130,8 +128,8 @@
   cursor: pointer;
   padding: .75rem 0;
 }
-.city-task input { accent-color: var(--forest); width: 1.25rem; height: 1.25rem; flex: none; }
-.city-task:has(:checked) { background: var(--sage-wash); }
+.city-task input { accent-color: var(--ink); width: 1.25rem; height: 1.25rem; flex: none; }
+.city-task:has(:checked) { background: var(--hover-wash); }
 .practice-section .inline-type-form { display: flex; flex-wrap: wrap; gap: .75rem; }
 .practice-section #agentInput { flex: 1 1 9rem; }
 @media (max-width: 860px) {
@@ -159,7 +157,7 @@
 .city-form textarea { font-family: var(--font-sans); line-height: 1.35; resize: vertical; }
 .lab-dock .lab-report-meta, .lab-dock .lab-footer-bar { flex-wrap: wrap; }
 .lab-drawer-panel .subnav-tabs { align-items: center; }
-.lab-drawer-panel .lab-return { margin-left: auto; color: var(--forest); font-weight: 700; }
+.lab-drawer-panel .lab-return { margin-left: auto; color: var(--ink); font-weight: 700; }
 .lab-drawer-panel .subnav-btn { min-block-size: 44px; }
 @media (max-width: 860px) {
   .lab-drawer-panel .lab-return { margin-left: 0; }
@@ -195,14 +193,14 @@
 .lab-saved h2[tabindex="-1"]:focus-visible,
 #cityPractice :is(h2,h3)[tabindex="-1"]:focus-visible {
   outline: none;
-  box-shadow: -.6rem 0 var(--paper), -.8rem 0 var(--forest);
+  box-shadow: -.6rem 0 var(--paper), -.8rem 0 var(--ink);
 }
 .lab-saved h2[tabindex="-1"] { width: fit-content; }
 @media (max-width: 30rem) {
   .lab-saved .lab-return span { display: none; }
   .lab-saved .lab-drawer-panel .panel-container .lab-related { gap: 0 1rem; }
 }
-.lab-saved .practice-section h2 { font: 400 var(--type-display)/1.12 var(--font-serif); }
+.lab-saved .practice-section h2 { font: 400 var(--type-display)/1.12 var(--font-title); }
 .lab-saved .practice-section > header { gap: .55rem; }
 @media (min-width: 821px) {
   .lab-saved .cinema-stage { height: clamp(14rem, 33svh, 25rem); }

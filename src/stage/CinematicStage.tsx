@@ -1,7 +1,10 @@
 import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { SceneAnimState, SceneRendererKind, StageControllerHandle, StageWorldId } from '../types/gullylingo'
-import { getSceneMedia, resolveVideoPlate } from '../media/sceneMediaManifest'
+import type { SceneAnimState, SceneRendererKind, StageControllerHandle, StageWorldId, VideoPlateSource } from '../types/gullylingo'
+import { posterSet } from '../media/posters.js'
+import { getSceneMedia, resolveVideoPlate, wantsSharpLoop } from '../media/sceneMediaManifest'
 import type { LivingSceneEngine } from './pixiSceneEngine'
+import { Spoken } from '../components/Hear'
+import { Steady } from '../components/Steady'
 
 // The motion preference follows the visitor between scenes in this tab.
 // A frozen video frame belongs only to the stage that produced it.
@@ -44,6 +47,7 @@ interface CinematicStageProps {
   stageVariant?: 'scene' | 'lab' | 'pocket'
   isPlayingAudio: boolean
   loadingVoice?: boolean
+  voiceMs?: number
   onToggleAudio?: () => void
   onStageHandle?: (handle: StageControllerHandle | null) => void
   headerOverlay?: React.ReactNode
@@ -56,6 +60,9 @@ function releaseVideo(video: HTMLVideoElement | null) {
   video.removeAttribute('src')
   video.load()
 }
+
+// A device that drops frames on the 1440p loop keeps the 720p one for the visit.
+let sharpLoopTooHeavy = false
 
 function prefersReducedMotionNow(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -92,6 +99,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   stageVariant = 'scene',
   isPlayingAudio,
   loadingVoice = false,
+  voiceMs,
   onToggleAudio,
   onStageHandle,
   headerOverlay
@@ -114,6 +122,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   const [reactionVideoReady, setReactionVideoReady] = useState<boolean>(false)
   const [online, setOnline] = useState(() => navigator.onLine)
   const [failedPlate, setFailedPlate] = useState('')
+  const [sharp, setSharp] = useState(() => !sharpLoopTooHeavy && wantsSharpLoop())
   const [rendererKind, setRendererKind] = useState<SceneRendererKind>('poster')
 
   const effectiveReduced = systemReduced || userPaused
@@ -132,8 +141,9 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   const motionState = frame ? frame.state : animState
   const basePlate = videoEligible ? resolveVideoPlate(entry, 'idle', isMobile) : null
   const targetPlate = videoEligible ? resolveVideoPlate(entry, motionState, isMobile) : null
-  const baseSrcKey = basePlate ? (basePlate.webm || basePlate.mp4 || '') : ''
-  const targetSrcKey = targetPlate ? (targetPlate.webm || targetPlate.mp4 || '') : ''
+  const sourceOf = (plate: VideoPlateSource | null) => plate ? (sharp && plate.hd) || plate.webm || plate.mp4 || '' : ''
+  const baseSrcKey = sourceOf(basePlate)
+  const targetSrcKey = sourceOf(targetPlate)
   const reactionPlate = targetPlate && targetSrcKey && targetSrcKey !== baseSrcKey ? targetPlate : null
 
   function toggleMotion() {
@@ -288,6 +298,24 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     return () => document.removeEventListener('visibilitychange', syncActive)
   }, [basePlate, baseVideoReady, videoFailed, systemReduced, effectiveReduced, reactionPlate])
 
+  // Smooth motion matters more than a sharper picture. Watch the first loop
+  // and step down once if this device cannot keep up.
+  useEffect(() => {
+    const video = baseVideoRef.current
+    if (!sharp || !baseVideoReady || effectiveReduced || !video?.getVideoPlaybackQuality) return
+    let before = video.getVideoPlaybackQuality()
+    const timer = window.setInterval(() => {
+      const now = video.getVideoPlaybackQuality()
+      const frames = now.totalVideoFrames - before.totalVideoFrames
+      const dropped = now.droppedVideoFrames - before.droppedVideoFrames
+      before = now
+      if (document.hidden || frames < 40 || dropped / frames < .12) return
+      sharpLoopTooHeavy = true
+      setSharp(false)
+    }, 3000)
+    return () => clearInterval(timer)
+  }, [sharp, baseVideoReady, effectiveReduced, baseSrcKey])
+
   // A keyed video must release its network stream without reloading child sources.
   useEffect(() => {
     const video = baseVideoRef.current
@@ -381,6 +409,8 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   }, [rendererKind, usingVideo, reactionVideoReady, effectiveReduced, entry, isMobile, onStageHandle])
 
   const posterAsset = isMobile ? entry.posters.mobile : entry.posters.desktop
+  const phonePoster = posterSet(sceneId, 'mobile')
+  const widePoster = posterSet(sceneId, 'desktop')
 
   useEffect(() => {
     const retry = () => {
@@ -397,8 +427,6 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     : step >= 2 ? 'agreed'
     : animState === 'wrong' ? 'retry'
     : step === 1 ? 'negotiating' : 'request'
-  const showPharmacySlip = sceneId === 'pharmacy' && step >= 2
-  const pharmacyBillReady = sceneId === 'pharmacy' && step >= 3
 
   return (
     <section
@@ -411,8 +439,11 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     >
       {/* Instant LCP poster layer (prevents any black flash before PixiJS / video first frame) */}
       <picture className="stage-poster-picture">
-        {posterAsset.avif && <source type="image/avif" srcSet={posterAsset.avif} />}
-        <source type="image/webp" srcSet={posterAsset.webp} />
+        {/* The browser picks by width, so the first frame is right before any script runs. */}
+        <source media="(max-width: 820px)" type="image/avif" srcSet={phonePoster.srcSet} sizes={phonePoster.sizes} />
+        <source media="(max-width: 820px)" type="image/webp" srcSet={entry.posters.mobile.webp} />
+        <source type="image/avif" srcSet={widePoster.srcSet} sizes={widePoster.sizes} />
+        <source type="image/webp" srcSet={entry.posters.desktop.webp} />
         <img
           ref={posterImgRef}
           className="stage-poster-img"
@@ -429,7 +460,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
           height={posterAsset.height}
           alt=""
           fetchPriority="high"
-          decoding="async"
+          decoding="sync"
         />
       </picture>
 
@@ -467,7 +498,8 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
           onPlaying={() => setBaseVideoReady(true)}
           onError={() => {
             setBaseVideoReady(false)
-            setFailedPlate(plateKey)
+            if (sharp && basePlate.hd) setSharp(false)
+            else setFailedPlate(plateKey)
           }}
         />
       )}
@@ -501,18 +533,6 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
         />
       )}
 
-      {/* Mode-A & Mode-B Synchronized Diegetic Overlay: Pharmacy Dosage Verified & Paid GST Bill Slip */}
-      {showPharmacySlip && (
-        <div
-          className={`stage-pharmacy-slip ${pharmacyBillReady ? 'is-bill' : 'is-dosage'}`}
-          role="status"
-          aria-live="polite"
-        >
-          <span className="slip-brand">{pharmacyBillReady ? 'MEERA MEDICALS' : 'PRACTICE DIALOGUE'}</span>
-          <span className="slip-detail">{pharmacyBillReady ? 'Paid · GST Bill ₹32' : 'Timing repeated'}</span>
-        </div>
-      )}
-
       {/* Subtle warm sky veil across upper edge so the floating desktop header stays effortless to read */}
       <div className="stage-sky-veil" aria-hidden="true" />
 
@@ -526,23 +546,13 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
             className={`cinema-subtitle ${isPlayingAudio ? 'is-speaking' : ''}`}
             onClick={onToggleAudio}
           >
-            <span className="subtitle-icon" aria-hidden="true">
-              {isPlayingAudio || loadingVoice ? (
-                <svg viewBox="0 0 24 24" width="18" height="18"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" /></svg>
-              ) : (
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
-                  <path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4" />
-                  <path d="M18.2 6.2a8.2 8.2 0 0 1 0 11.6" />
-                </svg>
-              )}
-            </span>
             <span className="subtitle-text">
-              <span className="subtitle-quote" lang={subtitleLang}>{subtitleText}</span>
+              <span className="subtitle-quote" lang={subtitleLang}><Spoken key={subtitleText} on={isPlayingAudio} ms={voiceMs}>{subtitleText}</Spoken></span>
               {subtitleNative && <span className="subtitle-native" lang={nativeLang}>{subtitleNative}</span>}
               <span className="subtitle-credit">
                 <strong>{subtitleSpeaker}</strong>
                 {subtitleMeaning && <span lang={meaningLang}>{subtitleMeaning}</span>}
+                <span className="hear-word" aria-hidden="true"><Steady show={isPlayingAudio || loadingVoice ? 1 : 0} of={['Hear', 'Stop']} /></span>
               </span>
             </span>
             <span className="visually-hidden">{loadingVoice ? 'Cancel loading voice' : isPlayingAudio ? 'Stop voice' : voiceLabel}</span>
@@ -557,14 +567,9 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
         className="stage-motion-toggle"
         hidden={stillOnly}
         onClick={toggleMotion}
-        aria-label={effectiveReduced ? 'Resume scene animation' : 'Pause scene animation'}
-        title={effectiveReduced ? 'Resume scene animation' : 'Pause scene animation'}
+        aria-label={effectiveReduced ? 'Let it move. Resume the scene.' : 'Hold still. Pause the scene.'}
       >
-        {effectiveReduced ? (
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor" /></svg>
-        ) : (
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="5" width="4" height="14" fill="currentColor" /><rect x="14" y="5" width="4" height="14" fill="currentColor" /></svg>
-        )}
+        {effectiveReduced ? 'Let it move' : 'Hold still'}
       </button>
     </section>
   )

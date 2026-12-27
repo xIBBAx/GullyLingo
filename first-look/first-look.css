@@ -1,15 +1,10 @@
-@import '@fontsource/newsreader/latin-400.css';
-@import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
-@import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
-
+@import '../src/styles/fonts.css';
+@theme;
 :root {
-  --paper: #fbf6eb;
-  --ink: #132e24;
-  --green: #194d39;
-  --serif: Newsreader, Georgia, serif;
+  --serif: "Anek Title", "Anek", system-ui, sans-serif;
   color: var(--ink);
   background: var(--paper);
-  font: 400 100%/1.43 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  font: 400 100%/1.43 "Anek", system-ui, sans-serif;
   font-synthesis: none;
 }
 * { box-sizing: border-box }
@@ -22,7 +17,7 @@ body, h1, h2, p, blockquote { margin: 0 }
   overflow-wrap: anywhere;
 }
 .brand, h1, h2 { font: 400 1.5rem/1.1 var(--serif); text-wrap: balance }
-.brand { margin-bottom: clamp(1.75rem, 5vh, 4rem); color: var(--green); letter-spacing: -.035em }
+.brand { margin-bottom: clamp(1.75rem, 5vh, 4rem); color: var(--ink); letter-spacing: -.035em }
 h1 { font-size: 2.625rem; letter-spacing: -.025em }
 h2 { margin-top: 2rem }
 .lead, label, blockquote { font-size: 1.125rem }
@@ -37,12 +32,10 @@ label {
   min-height: 44px;
   cursor: pointer;
 }
-input { margin: .12em 0 0; flex: none; width: 1.35rem; height: 1.35rem; accent-color: var(--green) }
+input { margin: .12em 0 0; flex: none; width: 1.35rem; height: 1.35rem; accent-color: var(--ink) }
 a, button, summary {
   font: inherit;
-  color: var(--green);
-  text-decoration: underline;
-  text-underline-offset: .22em;
+  color: var(--ink);
   cursor: pointer;
 }
 summary { padding-block: .65rem; min-block-size: 44px }
@@ -56,18 +49,17 @@ button, .primary {
   border: 0;
   padding: .65rem 1.125rem;
   border-radius: 5px;
-  background: var(--green);
+  background: var(--ink);
   color: var(--paper);
   text-decoration: none;
 }
 button:disabled { cursor: wait }
-.plain { padding-inline: 0; color: var(--green); background: none; text-decoration: underline }
+.plain { padding-inline: 0; color: var(--ink); background: none }
 .actions, .tools { display: flex; align-items: center; gap: .4rem 1.25rem; flex-wrap: wrap }
 #manual { margin-top: 1.35rem }
 #manual[open] p:first-of-type { margin-top: .25rem }
-#feedback, #copyState { color: var(--green); font-weight: 700 }
-:focus-visible { outline: 3px solid var(--green); outline-offset: 3px }
-a:hover, button:hover, summary:hover { text-decoration: underline; text-decoration-thickness: .12em }
+#feedback, #copyState { color: var(--ink); font-weight: 700 }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
 #session { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) }
 .tools { padding: .375rem 3vw; justify-content: space-between }
 #surface { position: relative; overflow: hidden; isolation: isolate; background: var(--paper) }

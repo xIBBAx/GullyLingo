@@ -14,18 +14,17 @@ h1 { text-wrap: balance; }
   font-weight: 700;
 }
 .interrupt input {
-  accent-color: var(--forest);
+  accent-color: var(--ink);
   inline-size: 1.35rem;
   block-size: 1.35rem;
   margin: 0;
   flex: none;
 }
-#question h2 { font: 700 var(--lead)/1.4 'Atkinson Hyperlegible Next', sans-serif; letter-spacing: 0; }
+#question h2 { font: 700 var(--lead)/1.4 "Anek", system-ui, sans-serif; letter-spacing: 0; }
 #question #choices, .actions { display: flex; flex-flow: row wrap; align-items: center; gap: .8rem; }
 #question button { min-height: 48px; font-weight: 700; }
-#choices button { border: 1px solid var(--forest); padding: .5rem 1rem; text-decoration: none; }
-#choices [aria-pressed="true"] { background: var(--forest); color: var(--paper); }
-#choices button:hover { text-decoration: underline; }
+#choices button { border: 1px solid var(--ink); padding: .5rem 1rem; text-decoration: none; }
+#choices [aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 #reason:empty { display: none; }
 #replay { padding: .45rem; }
 .chapters h3 { font-size: var(--lead); }

@@ -1,3 +1,4 @@
+import { Shelf } from './Shelf'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { compareFares, fareRound, meterReadings } from '../fare-offers.js'
 import { farePrice, priceClip } from '../fare-price.js'
@@ -175,6 +176,7 @@ export function FareOffers({ lang, hints, watch }: Props) {
         <div className="order-more">
           <a className="text-tool" href={'./?scene=turn&speak=' + lang + '&hints=' + hints}>Time your reply</a>
         </div>
+        <Shelf object="meter" fare={meter} title={'The meter reads ₹' + meter} />
       </div>
     </section>
   )

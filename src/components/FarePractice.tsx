@@ -1,4 +1,7 @@
-import { SpeakerIcon } from './SpeakerIcon'
+import { Hear } from './Hear'
+import { Shelf } from './Shelf'
+import { VoiceLine, type VoiceLineHandle } from './VoiceLine'
+import { fareVoice } from '../voice-line.js'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CinematicStage } from '../stage/CinematicStage'
 import { fareLines, fareQuestions } from '../fare-round.js'
@@ -44,6 +47,7 @@ export function FarePractice({ lang, hints, watch }: Props) {
   const practiceCue = useRef<HTMLParagraphElement>(null)
   const playbackError = useRef<HTMLParagraphElement>(null)
   const audio = useStudyPlayback<Track>(watch, 'Audio unavailable. Reconnect or continue with the written lines.')
+  const voice = useRef<VoiceLineHandle>(null)
   const question = fareQuestions[step]
   const prompt = step === 0 ? 'opening' : 'full'
   const complete = step === 2
@@ -59,14 +63,20 @@ export function FarePractice({ lang, hints, watch }: Props) {
     void audio.play(kind, label[kind], async signal => {
       if (kind === 'reply') return { bytes: await readLessonClip(lines.learner, signal) }
       const driver = await readLessonClip(lines.driver, signal)
-      if (kind === 'full') return { bytes: driver, onEnd: after }
+      const { from, to, seconds } = fareVoice(lang)
+      // Excerpts start partway through the line. Map their clock back onto it.
+      const follow = (offset = 0) => (time: number) => voice.current?.at(offset + time)
+      const onStop = () => voice.current?.at(null)
+      if (kind === 'full') return { bytes: driver, onEnd: after, onTime: follow(), onStop }
       if (kind === 'exchange') {
         const reply = await readLessonClip(lines.learner, signal)
         const take = practiceExchange(driver, reply, 2000)
         let previous: Cue = 'driver'
         return {
           bytes: take.audio,
+          onStop,
           onTime: time => {
+            voice.current?.at(time < seconds ? time : null)
             const next = time >= take.replyAt ? 'example' : time >= take.questionEnd ? 'turn' : 'driver'
             if (previous !== next) setCue(next)
             previous = next
@@ -75,7 +85,8 @@ export function FarePractice({ lang, hints, watch }: Props) {
         }
       }
       const parts = fareClips(driver, lang)
-      return { bytes: kind === 'clause' ? parts.clause : parts.preview, onEnd: after }
+      return kind === 'clause' ? { bytes: parts.clause, onEnd: after, onStop, onTime: follow(Math.max(from, to - .1 / seconds) * seconds) }
+        : { bytes: parts.preview, onEnd: after, onStop, onTime: follow() }
     })
   }
 
@@ -123,7 +134,7 @@ export function FarePractice({ lang, hints, watch }: Props) {
           <div className="order-caption">
             <button type="button" aria-label={audio.active ? 'Stop ' + label[audio.active] : 'Hear ' + label[prompt]}
               onClick={() => audio.active ? audio.stop() : say(prompt)}>
-              <SpeakerIcon playing={Boolean(audio.active)} />
+              <Hear on={Boolean(audio.active)} />
             </button>
             <div>
               <p lang={langTag + '-Latn'}>{line.roman}</p>
@@ -144,6 +155,7 @@ export function FarePractice({ lang, hints, watch }: Props) {
               : <p><strong lang={langTag}>{lines.native}</strong> (<span lang={langTag + '-Latn'}>{lines.twenty}</span>) means twenty.
                 {' '}Listen for <strong lang={langTag + '-Latn'}>{lines.extra}</strong>, the clue that it’s extra.</p>}
         </div>
+        <VoiceLine ref={voice} lang={lang} heard={step > 0} named={complete} />
         <div className="order-work">
           {!complete ? <>
             <div className="order-choices" role="group" aria-labelledby="fareTitle" key={step}>
@@ -193,6 +205,7 @@ export function FarePractice({ lang, hints, watch }: Props) {
             <a href="https://github.com/xIBBAx/GullyLingo/blob/main/docs/INTERNAL_PAUSES.md">Check all ten recordings</a>
           </details>}
         </div>
+        <Shelf object="meter" title={complete ? 'The meter, and ₹20 on top' : 'You asked to go by the meter'} />
       </div>
     </section>
   )

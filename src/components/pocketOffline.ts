@@ -110,9 +110,11 @@ export async function saveOfflinePosters(scenes: string[]) {
   if (image && !image.currentSrc && !image.complete) await waitFor(image, 'load', 'error')
   if (signal.aborted) return
   const current = image?.currentSrc
-  const format = current?.match(/poster-(?:mobile|desktop)\.(avif|webp|jpg)$/)?.[1]
+  const format = current?.match(/poster-(?:mobile|desktop)(?:-2x)?\.(avif|webp|jpg)$/)?.[1]
   if (!format || !current) return
-  const posters = new Set([current])
+  // A large screen may be showing the sharper picture. Offline it falls back
+  // to the ordinary one, which costs a phone or a laptop far less to keep.
+  const posters = new Set([current.replace('-2x.', '.')])
   for (const scene of scenes) {
     for (const size of ['mobile', 'desktop']) {
       posters.add(new URL(`./scenes/${scene}/poster-${size}.${format}`, location.href).href)

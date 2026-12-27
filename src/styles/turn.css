@@ -15,7 +15,7 @@
 .turn-comparison .btn-primary-arch { min-height: 48px; }
 #turnPractice .turn-mark:focus-visible,
 .turn-timer select:focus-visible {
-  outline: 3px solid var(--forest);
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
 #turnPractice .order-work .order-actions { gap: 0 1.5rem; }
@@ -23,13 +23,11 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  text-decoration: underline;
-  text-underline-offset: .22em;
 }
 #turnTitle { scroll-margin-block: 1rem; }
 #turnPractice .order-choices button[aria-pressed="true"] {
   color: var(--paper);
-  background: var(--forest);
+  background: var(--ink);
 }
 #turnPractice .turn-line {
   display: grid;
@@ -37,7 +35,7 @@
   align-items: start;
 }
 .turn-line p:first-child {
-  font: 400 var(--type-title)/1.25 var(--font-serif);
+  font: 400 var(--type-title)/1.25 var(--font-title);
 }
 .turn-line p:last-of-type { font-size: var(--type-small); }
 #turnPractice .turn-timer { width: 100%; }
@@ -93,25 +91,23 @@
   height: auto;
 }
 :is(#fareOffers, #fareDeal) .offer-plays button {
-  background: var(--forest);
+  background: var(--ink);
   color: var(--paper);
   font-weight: 700;
 }
 :is(#fareOffers, #fareDeal) .offer-plays [aria-pressed="true"] { background: var(--ink); }
 :is(#fareOffers, #fareDeal) .btn-primary-arch + .offer-plays button[aria-pressed="false"] {
   background: var(--paper-subtle);
-  color: var(--forest);
+  color: var(--ink);
 }
 :is(#fareOffers, #fareDeal) .text-tool {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  text-decoration: underline;
-  text-underline-offset: .22em;
 }
 :is(#offerPicks, #dealOptions), #offerQuestion, #dealTitle, :is(#offerLines, #dealLines) { scroll-margin-block: 1rem; }
 :is(#offerLines, #dealLines) { display: grid; gap: 1rem; }
-:is(#offerLines, #dealLines):focus-visible { outline: 3px solid var(--forest); outline-offset: 4px; }
+:is(#offerLines, #dealLines):focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .fare-math label { margin: .45rem 0 .6rem; }
 #offerTotals { font-variant-numeric: tabular-nums; }
 #offerTotals p:last-child { margin-top: .3rem; }

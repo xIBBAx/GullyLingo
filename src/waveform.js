@@ -57,39 +57,3 @@ export function analyzeWavBuffer(arrayBuffer) {
     peaks
   }
 }
-
-export function drawWaveform(canvas, analysis, accentColor = '#AF3B18') {
-  if (!canvas || !analysis) return
-  const ctx = canvas.getContext('2d')
-  const w = canvas.width
-  const h = canvas.height
-  ctx.clearRect(0, 0, w, h)
-  ctx.fillStyle = '#FFFDF7'
-  ctx.fillRect(0, 0, w, h)
-
-  // Shade active −40 dBFS speech span vs trailing silence padding
-  const x0 = Math.round(analysis.startFrac * w)
-  const x1 = Math.round(analysis.endFrac * w)
-  ctx.fillStyle = 'rgba(45, 106, 79, 0.13)'
-  ctx.fillRect(x0, 0, Math.max(2, x1 - x0), h)
-
-  // Draw vertical amplitude bars
-  const n = analysis.peaks.length
-  const barW = w / n
-  for (let i = 0; i < n; i++) {
-    const frac = i / n
-    const inSpan = frac >= analysis.startFrac && frac <= analysis.endFrac
-    const amp = Math.max(0.06, Math.min(1, analysis.peaks[i] * 1.15))
-    const bh = Math.max(3, amp * (h - 14))
-    ctx.fillStyle = inSpan ? accentColor : '#C9BFA9'
-    ctx.fillRect(Math.round(i * barW + 1), Math.round((h - bh) / 2), Math.max(2, Math.floor(barW - 2)), Math.round(bh))
-  }
-
-  // Span boundary markers
-  ctx.strokeStyle = '#2D6A4F'
-  ctx.lineWidth = 1.5
-  ctx.beginPath()
-  ctx.moveTo(x0, 0); ctx.lineTo(x0, h)
-  ctx.moveTo(x1, 0); ctx.lineTo(x1, h)
-  ctx.stroke()
-}

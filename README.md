@@ -1,12 +1,16 @@
 # GullyLingo
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo-light.svg"><img src="docs/logo.svg" width="150" alt="GullyLingo, lettered in the shape of a tea kettle"></picture>
+
+**[Did Mohan get the bill right?](https://xibbax.github.io/GullyLingo/?scene=bill)** Tap **Hear the order**, listen for about fifteen seconds and decide. No account or microphone needed.
+
 Mohan quotes ₹10 twice. In the [first conversation](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) you change two teas to one. In the [second](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both) you ask for less sugar in both cups. A tea costs ₹10. Which bill would you question?
 
-**[Watch the 1:54 demo](https://xibbax.github.io/GullyLingo/watch/listen/)** · **[Try the two-cup order](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both)** · **[Choose when to answer Ravi](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr)**
+**[Watch the 1:54 demo](https://xibbax.github.io/GullyLingo/watch/listen/)** · **[Say the two-cup order yourself](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both)** · **[Choose when to answer Ravi](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr)**
 
 Choose **Pause for two questions** in the demo to work out both prices before the answers appear. The scripted walkthrough has captions in English, Hindi and Marathi, plus a [transcript](https://xibbax.github.io/GullyLingo/watch/listen/#transcript-text). For just the tea orders, [watch Check the Bill in 37 seconds](https://xibbax.github.io/GullyLingo/watch/bill/).
 
-[![Mohan pours chai in Mumbai. एक ही कर दीजिए। Make that one. Try the Hindi exercise.](public/share.png)](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi)
+[![Did Mohan get the bill right? Mohan pours chai at his stall in Mumbai.](public/share.png)](https://xibbax.github.io/GullyLingo/?scene=bill)
 
 I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built [GullyLingo](https://xibbax.github.io/GullyLingo/) to rehearse the next thirty seconds of a conversation. Listen for the word that changes what you owe, then try a reply. You can speak, type or tap. The guided rounds work without an account or a microphone. This is my Beta Testers entry for the Sarvam Year-End Hackathon 2026.
 
@@ -123,7 +127,7 @@ Each film has chapter links, selectable captions and a transcript. The videos lo
 
 ## How the eleven Sarvam products fit together
 
-React and TypeScript render five environments from 18 desktop and mobile video plates. Static artwork and a depth-rendered fallback cover missing media. The public site uses a [Cloudflare Worker](worker/README.md) with server-side credentials, rate limits and a cache. The [local Node server](server/index.mjs) provides a development alternative.
+React and TypeScript render five environments from 17 desktop and mobile video plates. The moving scenes were generated with Google Flow and Kling from my direction, then upscaled and graded. The kettle mark started as my own lettering and was redrawn with ChatGPT. Static artwork and a depth-rendered fallback cover missing media. The public site uses a [Cloudflare Worker](worker/README.md) with server-side credentials, rate limits and a cache. The [local Node server](server/index.mjs) provides a development alternative.
 
 ~~~mermaid
 flowchart TD

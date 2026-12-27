@@ -183,6 +183,13 @@ self.addEventListener('fetch', event => {
     return
   }
 
+  // The sharper picture is never stored. Use the saved one offline.
+  if (/^scenes\/[a-z]+\/poster-(?:mobile|desktop)-2x\.avif$/.test(path)) {
+    event.respondWith(fetch(req).catch(async () =>
+      (await caches.match(url.href.replace('-2x.', '.'), { ignoreVary: true })) || Response.error()))
+    return
+  }
+
   if (req.mode === 'navigate') {
     if (path === 'mohan') {
       const target = new URL('./mohan/', root)

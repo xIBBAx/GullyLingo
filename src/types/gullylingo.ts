@@ -3,7 +3,7 @@ export type StageWorldId = SceneId | 'lab' | 'pocket'
 export type TopTabId = StageWorldId
 export type LabSubTabId = 'prosody' | 'report' | 'agent' | 'pause' | 'fare' | 'turn'
 export type LabPanelId = 'dubbing' | 'diagnostics' | 'city'
-export type DeepViewId = TopTabId | 'scanner' | Exclude<LabSubTabId, 'prosody'>
+export type DeepViewId = TopTabId | 'bill' | 'scanner' | Exclude<LabSubTabId, 'prosody'>
 export type LangCode = 'hi' | 'mr' | 'ta' | 'kn' | 'te' | 'ml' | 'bn' | 'gu' | 'pa' | 'od'
 export type HintLangCode = 'en' | LangCode
 export type DeliveryMode = 'clear' | 'street'
@@ -80,6 +80,7 @@ export interface SteamEmitter {
 export interface VideoPlateSource {
   webm?: string
   mp4?: string
+  hd?: string
   width: number
   height: number
   loop: boolean
