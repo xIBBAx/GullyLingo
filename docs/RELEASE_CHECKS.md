@@ -2,6 +2,12 @@
 
 On 26 and 27 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## First offline visit in 4.15.1
+
+A saved pack played the driver’s voice offline but could leave his auto stand blank. The first service worker had signalled readiness before taking control of the page. A quick save in that interval skipped the other scenes’ pictures.
+
+The picture request now waits for the worker to take control within the existing six-second limit. The recordings still save if the artwork fails. The [browser check](../scripts/check-offline.py) now decodes the driver’s poster after switching offline from Hindi and after reopening the Tamil listening exercise. Both paths failed on the 4.15 build and passed with the fix.
+
 ## Listening through the pause in 4.15
 
 In the [fourth Pune question](https://xibbax.github.io/GullyLingo/?scene=pocket&city=pune&practice=listen), Ravi pauses before asking for ₹20 extra. In 4.14 an automated browser could choose the right meaning 253 ms into the line, before the second phrase began at about 1,565 ms. That tap cut off the rest of his voice.

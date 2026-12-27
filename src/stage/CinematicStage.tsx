@@ -383,7 +383,6 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   const posterAsset = isMobile ? entry.posters.mobile : entry.posters.desktop
 
   useEffect(() => {
-    if (sceneId !== 'lab') return
     const retry = () => {
       const img = posterImgRef.current
       if (img?.dataset.missing) img.src = posterAsset.fallback

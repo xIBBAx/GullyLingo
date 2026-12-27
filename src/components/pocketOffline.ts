@@ -85,7 +85,23 @@ async function ensureOfflineShell(): Promise<void> {
 // Warm the installed shell with the actual image format this browser selected.
 // Art is optional and must never prevent learners from saving their recordings.
 export async function saveOfflinePosters(scenes: string[]) {
-  if (!navigator.serviceWorker.controller) return
+  const worker = navigator.serviceWorker
+  if (!worker) return
+  const signal = AbortSignal.timeout(6000)
+  // On first install, ready can resolve before clients.claim(). Fetching
+  // during that gap would bypass the worker and leave the other scenes blank.
+  if (!worker.controller) {
+    await new Promise<void>(resolve => {
+      const done = () => {
+        worker.removeEventListener('controllerchange', done)
+        signal.removeEventListener('abort', done)
+        resolve()
+      }
+      worker.addEventListener('controllerchange', done)
+      signal.addEventListener('abort', done)
+    })
+    if (signal.aborted || !worker.controller) return
+  }
   const current = document.querySelector<HTMLImageElement>('.stage-poster-img')?.currentSrc
   const format = current?.match(/poster-(?:mobile|desktop)\.(avif|webp|jpg)$/)?.[1]
   if (!format || !current) return
@@ -95,7 +111,6 @@ export async function saveOfflinePosters(scenes: string[]) {
       posters.add(new URL(`./scenes/${scene}/poster-${size}.${format}`, location.href).href)
     }
   }
-  const signal = AbortSignal.timeout(6000)
   await Promise.allSettled([...posters].map(async url => {
     const res = await fetch(url, { cache: 'force-cache', signal, priority: 'low' })
     if (res.ok) await res.arrayBuffer()
