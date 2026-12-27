@@ -128,6 +128,14 @@ if (billFiles.length !== bills.length || bills.some(([name]) => !billFiles.inclu
   throw Error('The bill recordings do not match server/bill-hashes.json')
 }
 const billHashes = new Map(bills)
+// The clips on the walk are checked the same way, but only travel on demand.
+const walkHashes = Object.entries({ ...JSON.parse(fs.readFileSync('server/say-hashes.json', 'utf8')), ...JSON.parse(fs.readFileSync('server/sight-hashes.json', 'utf8')) })
+for (const [clip, { sha256 }] of Object.entries(JSON.parse(fs.readFileSync('src/one-or-twenty-one.json', 'utf8')).clips)) walkHashes.push(['heard-' + clip + '.wav', sha256])
+const walkFiles = fs.readdirSync(practiceDir).filter(name => /^(?:say|sight|heard)-.*\.wav$/i.test(name))
+if (walkFiles.length !== walkHashes.length) throw Error('The clips on the walk do not match their hashes')
+for (const [name, hash] of walkHashes) {
+  if (createHash('sha256').update(fs.readFileSync(path.join(practiceDir, name))).digest('hex') !== hash) throw Error('Changed recording practice/' + name)
+}
 const practiceHashes = {}
 for (const name of [...exercises, ...billHashes.keys()]) {
   const bytes = fs.readFileSync(path.join(practiceDir, name))

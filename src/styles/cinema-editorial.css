@@ -9,9 +9,9 @@
   --hairline: color-mix(in srgb, var(--ink) 17%, transparent);
   --hairline-strong: color-mix(in srgb, var(--ink) 57%, transparent);
   --hover-wash: color-mix(in srgb, var(--ink) 6%, var(--paper));
-  --font-title: "Anek Title", "Anek", system-ui, sans-serif;
-  --font-spoken: "Anek Spoken", "Anek", system-ui, sans-serif;
-  --font-sans: "Anek", system-ui, sans-serif;
+  --font-title: "Anek Title", "Anek Title Near", "Anek", system-ui, sans-serif;
+  --font-spoken: "Anek Spoken", "Anek Spoken Near", "Anek", system-ui, sans-serif;
+  --font-sans: "Anek", "Anek Near", system-ui, sans-serif;
   color-scheme: light;
 }
 

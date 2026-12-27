@@ -1,0 +1,164 @@
+"""Walk the whole street against a Pages build and use every stop.
+Needs Python Playwright and Chromium. Run python scripts/check-walk.py [dist-site].
+
+Chromium has no fast graphics here, so this also proves the street works without
+the lens, on still pictures. The lens itself is checked on a real graphics card.
+"""
+import sys
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+STOPS = ["signs", "sight", "silence", "say", "heard", "station", "credits"]
+DOORS = {"Text to Speech": "#sayInput", "Saaras": "#diagnosticsTitle", "Dictate": "#diagnosticsTitle", "Translate": "#sayInput",
+         "Sarvam 105B": "#reply", "Prism": "#reply", "Document AI": "#menuScannerDialog", "Voice Agents": "#billTitle",
+         "Content Studio": "#dubTitle", "Cowork": "#coworkCoachHeading", "Token Factory": "#sayInput"}
+
+
+class Server(ThreadingHTTPServer):
+    request_queue_size = 48
+
+    def handle_error(self, *client):
+        if not isinstance(sys.exception(), ConnectionError):
+            super().handle_error(*client)
+
+
+class Files(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+def walk(page, home, query=""):
+    page.goto(home + "?scene=chai" + query)
+    page.locator(".walk").wait_for(timeout=15000)
+
+
+def at(page, stop):
+    page.evaluate("""stop => { const s = document.querySelector('.stop-' + stop), b = s.querySelector('.stop-body')
+      const y = s.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(s).paddingTop)
+      scrollTo({ top: y + (b.offsetHeight > innerHeight ? -60 : 0), behavior: 'instant' }) }""", stop)
+    page.wait_for_timeout(150)
+    return page.locator(".stop-" + stop)
+
+
+def use(page):
+    signs = at(page, "signs")
+    expect(signs.locator(".sign-wall button")).to_have_count(10)
+    signs.locator('[data-lang="bn"]').click()
+    expect(signs.locator(".sign-order .steady > [data-on]").first).to_contain_text("Ekta chhoto cha din.")
+    expect(signs.get_by_role("button", name="Order in Bengali")).to_be_visible()
+
+    sight = at(page, "sight")
+    sight.get_by_role("button", name="Ask it to look").click()
+    for line in ("On the right, a man stands at a tea stall", "Above the shop hangs a board", "On the left is a road"):
+        expect(sight.locator(".sight > .steady > [data-on]")).to_contain_text(line, timeout=15000)
+    expect(sight.locator(".sight > .steady > [data-on]")).to_contain_text("It wrote all of that by itself", timeout=15000)
+
+    silence = at(page, "silence")
+    expect(silence.locator(".silence-price")).to_have_css("opacity", "0")
+    silence.get_by_role("button", name="Hear Ravi").click()
+    expect(silence.locator(".silence")).to_have_attribute("data-part", "quiet", timeout=9000)
+    expect(silence.locator(".silence-price")).to_have_css("opacity", "1", timeout=9000)
+    expect(silence.get_by_role("button", name="Hear him again")).to_be_visible(timeout=9000)
+
+    say = at(page, "say")
+    expect(say.locator(".say-answer .spoken-line")).to_have_text("Khaansi ke liye kuchh hai?")
+    say.get_by_role("button", name="Where does this bus go?").click()
+    expect(say.locator(".say-answer .spoken-line")).to_have_text("Yeh bus kahaan jaati hai?")
+    say.locator("#sayLanguage").click()
+    page.get_by_role("option", name="Tamil").click()
+    expect(say.locator(".say-answer .spoken-line")).to_have_text("Indha bus enga pogudhu?")
+    # With no live service, a new sentence gets an honest answer, not a spinner.
+    say.locator("#sayInput").fill("Is there a lift?")
+    say.get_by_role("button", name="How do I say it?").click()
+    expect(say.locator(".say-note")).to_contain_text("The live service is resting")
+
+    heard = at(page, "heard")
+    expect(heard.locator(".counter img[data-here]")).to_have_count(1)
+    heard.get_by_role("button", name="Hear the order").click()
+    expect(heard.locator(".counter img[data-here]")).to_have_count(21, timeout=9000)
+    expect(heard.locator(".counter-bill [data-on]")).to_have_text("₹210")
+    expect(heard.locator(".heard-words")).to_contain_text("4 of our 6 takes")
+    heard.get_by_role("button", name="Hear the safer way").click()
+    expect(heard.locator(".counter img[data-here]")).to_have_count(1, timeout=9000)
+
+    station = at(page, "station")
+    station.get_by_role("combobox", name="City").click()
+    page.get_by_role("option", name="Chennai").click()
+    expect(station.locator(".ticket-lines li")).to_have_count(6)
+    expect(station.locator(".ticket-lines li").first).to_contain_text("Anna, meter podunga, please.")
+
+
+def main():
+    site = Path(sys.argv[1] if len(sys.argv) > 1 else "dist-site").resolve()
+    if not (site / "index.html").is_file():
+        raise SystemExit("Build the Pages site first or pass its directory.")
+    with Server(("127.0.0.1", 0), partial(Files, directory=str(site))) as server, sync_playwright() as pw:
+        Thread(target=server.serve_forever, daemon=True).start()
+        home = f"http://127.0.0.1:{server.server_port}/"
+        with pw.chromium.launch(args=["--mute-audio", "--autoplay-policy=no-user-gesture-required",
+                                      "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]) as browser:
+            for label, options in {
+                "1440x900": dict(viewport={"width": 1440, "height": 900}),
+                "390x844 touch": dict(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True),
+                "320x640 reduced motion": dict(viewport={"width": 320, "height": 640}, reduced_motion="reduce"),
+            }.items():
+                context = browser.new_context(service_workers="block", **options)
+                page = context.new_page()
+                errors = []
+                page.on("pageerror", lambda e: errors.append(str(e)))
+                walk(page, home)
+                assert [s.get_attribute("data-stop") for s in page.locator(".stop").all()] == STOPS
+                use(page)
+                if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                    raise AssertionError(label + ": sideways scroll")
+                # Without the lens every stop shows its own picture.
+                assert page.locator(".stop-still").first.evaluate("e => getComputedStyle(e).opacity") == "1"
+                if errors:
+                    raise AssertionError(f"{label}: {errors}")
+                context.close()
+                print("PASS", label, "every stop used")
+
+            context = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce", service_workers="block")
+            page = context.new_page()
+            for name, lands in DOORS.items():
+                walk(page, home)
+                at(page, "credits")
+                page.locator(".credit-roll").get_by_role("button", name=name).click()
+                expect(page.locator(lands)).to_be_visible(timeout=9000)
+                expect(page.locator(lands)).to_be_in_viewport(timeout=9000)
+            print("PASS all eleven credits lead to the product they name")
+
+            # A whole walk with the keyboard alone. Focus must never land out of sight.
+            walk(page, home)
+            page.evaluate("""() => { let n = 0; const roving = new Set()
+              for (const e of document.querySelectorAll('.walk :is(button, a[href], input, textarea, select, summary, [tabindex])')) {
+                if (e.disabled || e.tabIndex < 0 || !e.checkVisibility({ visibilityProperty: true }) || e.closest('[inert]')) continue
+                if (e.type === 'radio') { if (roving.has(e.name)) continue; roving.add(e.name); e.dataset.group = e.name }
+                e.dataset.walkKey = String(n++) } }""")
+            wanted = set(page.evaluate("[...document.querySelectorAll('[data-walk-key]')].map(e => e.dataset.walkKey + ' ' + (e.textContent || e.id).trim().slice(0, 40))"))
+            reached, lost = set(), []
+            for _ in range(200):
+                page.keyboard.press("Tab")
+                spot = page.evaluate("""() => { const e = document.activeElement; if (!e || e === document.body) return null
+                  const r = e.getBoundingClientRect(); return { inside: Boolean(e.closest('.walk')), key: e.dataset.walkKey ?? '?', ok: r.width > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(e).visibility !== 'hidden', name: (e.textContent || e.id).trim().slice(0, 40) } }""")
+                if spot is None:
+                    break
+                if spot["inside"]:
+                    reached.add(spot["key"] + " " + spot["name"])
+                if not spot["ok"]:
+                    lost.append(spot["name"])
+            missed = {w for w in wanted if w.split(" ")[0] not in {r.split(" ")[0] for r in reached}}
+            if len(wanted) < 40 or missed or lost:
+                raise AssertionError(f"Keyboard reached {len(reached)} of {len(wanted)} controls on the walk, missed {missed}, lost sight of {lost}")
+            seen = len(reached)
+            print("PASS keyboard reached", seen, "controls on the walk")
+            context.close()
+        server.shutdown()
+
+
+if __name__ == "__main__":
+    main()

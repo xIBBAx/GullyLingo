@@ -10,7 +10,6 @@ import { followMicrophone, followVoice } from './voice-level.js'
 import { Mark } from './components/Mark'
 import { PACK_UPDATED, readLessonClip, countCachedUrls, preferredCity, refreshPracticeAudio, refreshSavedArtwork, rememberHints, savedHintsFor, saveCityPackOffline, saveOfflinePosters, type BeforeInstallPromptEvent, rememberCity } from './components/pocketOffline'
 import { HelpDialog, LanguageDialog, TeaSign } from './components/Dialogs'
-import { MenuScannerModal } from './components/MenuScannerModal'
 
 import { makeCard } from './card.js'
 import { readLabPanel, setLabPanelLink } from './lab-panel.js'
@@ -63,6 +62,8 @@ const VoiceLabPanel = lazy<typeof import('./components/VoiceLabPanel').VoiceLabP
 // cannot, the lesson is complete without it.
 const Walk = lazy<typeof import('./components/walk/Walk').Walk>(() => import('./components/walk/Walk')
   .then(m => ({ default: m.Walk }), () => ({ default: (() => null) as unknown as typeof import('./components/walk/Walk').Walk })))
+const MenuScannerModal = lazy<typeof import('./components/MenuScannerModal').MenuScannerModal>(() => import('./components/MenuScannerModal')
+  .then(m => ({ default: m.MenuScannerModal })))
 const BillCheck = lazy<typeof import('./components/BillCheck').BillCheck>(() => import('./components/BillCheck')
   .then(m => ({ default: m.BillCheck }), () => unavailable('Mohan’s bill')))
 
@@ -186,15 +187,22 @@ export const App: React.FC = () => {
   const [finished, setFinished] = useState(false)
   const [walkReady, setWalkReady] = useState(false)
   useEffect(() => {
-    // Never compete with the first screen. A scroll means they are on their way.
+    // Never compete with the first screen. Wait until it has loaded and the
+    // browser is resting. A scroll means the visitor is already on the way.
+    let idle = 0
     const go = () => setWalkReady(true)
-    const timer = window.setTimeout(go, 1200)
+    const rest = () => { idle = window.setTimeout(() => 'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 1500 }) : go(), 700) }
+    if (document.readyState === 'complete') rest()
+    else window.addEventListener('load', rest, { once: true })
     window.addEventListener('scroll', go, { once: true, passive: true })
-    return () => { clearTimeout(timer); window.removeEventListener('scroll', go) }
+    return () => { clearTimeout(idle); window.removeEventListener('load', rest); window.removeEventListener('scroll', go) }
   }, [])
   const [langDialogOpen, setLangDialogOpen] = useState(false)
   const [helpDialogOpen, setHelpDialogOpen] = useState(false)
   const [scannerModalOpen, setScannerModalOpen] = useState(init.openScanner)
+  // Its code arrives with the first opening and then stays.
+  const scannerWanted = useRef(false)
+  scannerWanted.current ||= scannerModalOpen
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const pack = useMemo(() => getPocketPack(packFor(lang), hints), [lang, hints])
   const [saved, setSaved] = useState<{ city: string, hintCode: string | null, base: boolean, scenes: boolean, all: boolean } | null>(null)
@@ -1465,6 +1473,7 @@ export const App: React.FC = () => {
         onClose={() => setHelpDialogOpen(false)}
       />
 
+      {scannerWanted.current && <Suspense fallback={null}>
       <MenuScannerModal
         open={scannerModalOpen}
         api={apiRef.current}
@@ -1478,6 +1487,7 @@ export const App: React.FC = () => {
           selectTopTab(targetScene, { overrideLang: targetLang })
         }}
       />
+      </Suspense>}
     </div>
   )
 }

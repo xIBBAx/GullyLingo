@@ -15,6 +15,11 @@
 @font-face { font-family: "Anek"; src: url("../fonts/anek-telugu.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0C00-0C7F; }
 @font-face { font-family: "Anek"; src: url("../fonts/anek-kannada.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0C80-0CFF; }
 @font-face { font-family: "Anek"; src: url("../fonts/anek-malayalam.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0D00-0D7F; }
+/* Until Anek arrives, a font already on the device stands in for it at the same
+   width and height, so the page does not move when the real one takes over. */
+@font-face { font-family: "Anek Near"; src: local("Arial"), local("Liberation Sans"), local("Roboto"), local("Helvetica Neue"); font-weight: 100 900; size-adjust: 94.62%; ascent-override: 95.12%; descent-override: 21.14%; line-gap-override: 0%; unicode-range: U+0020-024F, U+2010-203A, U+20B9; }
+@font-face { font-family: "Anek Spoken Near"; src: local("Arial"), local("Liberation Sans"), local("Roboto"), local("Helvetica Neue"); font-weight: 100 900; size-adjust: 74.24%; ascent-override: 121.22%; descent-override: 26.94%; line-gap-override: 0%; unicode-range: U+0020-024F, U+2010-203A, U+20B9; }
+@font-face { font-family: "Anek Title Near"; src: local("Arial"), local("Liberation Sans"), local("Roboto"), local("Helvetica Neue"); font-weight: 100 900; size-adjust: 124.84%; ascent-override: 72.09%; descent-override: 16.02%; line-gap-override: 0%; unicode-range: U+0020-024F, U+2010-203A, U+20B9; }
 /* The word for tea on ten shop signs. One word to a file, about a kilobyte each. */
 @font-face { font-family: "Anek Sign"; src: url("../fonts/sign-devanagari.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0900-097F; }
 @font-face { font-family: "Anek Sign"; src: url("../fonts/sign-bangla.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0980-09FF; }

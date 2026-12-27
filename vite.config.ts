@@ -14,6 +14,9 @@ export default defineConfig(({ mode }) => ({
   base: mode === 'pages' ? './' : '/',
   build: {
     target: 'es2022',
+    // A font inside the stylesheet is downloaded by everyone. Each script's sign
+    // should only reach the people who see it.
+    assetsInlineLimit: file => file.endsWith('.woff2') ? false : undefined,
     rolldownOptions: {
       input: ['index.html', 'first-look/index.html', 'mohan/index.html', 'watch/index.html',
         'watch/pune/index.html', 'watch/order/index.html', 'watch/bill/index.html', 'watch/fare/index.html',

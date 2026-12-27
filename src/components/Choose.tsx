@@ -83,7 +83,11 @@ export function Choose({ id, label, quiet = false, value, options, onChange, dis
       const target = event.target as Node
       if (!menu.contains(target) && !word.contains(target)) hide()
     }
-    const scrolled = (event: Event) => { if (event.target !== menu) hide() }
+    // The last event of an earlier scroll can arrive after the tap. Only close
+    // when the word has really moved away from under its list.
+    const scrolled = (event: Event) => {
+      if (event.target !== menu && Math.abs(word.getBoundingClientRect().top - box.top) > 4) hide()
+    }
     // A press that began on the word and ends elsewhere changes nothing.
     const released = (event: globalThis.MouseEvent) => {
       const held = press.current
