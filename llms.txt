@@ -18,7 +18,8 @@
 - [Check the Hindi orders](https://xibbax.github.io/GullyLingo/mohan/) separates the quoted amount from the bill. Teachers can compare sweetness and price checks on two reviewed replies and download a draft for a new test. Downloading the draft runs no test.
 
 - [Check the Bill](https://xibbax.github.io/GullyLingo/watch/bill/) compares two Hindi Voice Agents simulations. Both passed the checks they were given. One quoted the wrong amount. The dialogue was voiced separately. The film includes a suggested way to question the bill.
-- [The Fare](https://xibbax.github.io/GullyLingo/watch/fare/) shows a Marathi learner listening through a pause to hear a ₹20 surcharge. Replay the final phrase and start a reply. Both films have chapter links, two caption tracks and transcripts.
+- [The Fare](https://xibbax.github.io/GullyLingo/watch/fare/) shows a Marathi learner listening through a pause to hear a ₹20 surcharge. Replay the final phrase and start a reply.
+- [Your Turn](https://xibbax.github.io/GullyLingo/watch/turn/) shows a tap during a Marathi sentence and plays a recorded reply before and after the price. Each of these films includes chapter links, two caption tracks and a transcript.
 
 - [Listen for a fare in Marathi](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr) or [Kannada with Hindi hints](https://xibbax.github.io/GullyLingo/?scene=fare&speak=kn&hints=hi). The driver pauses before asking for ₹20 above the meter. Replay the last phrase and try a reply. All ten languages use their own recordings. [Read how the recordings were split](https://github.com/xIBBAx/GullyLingo/blob/main/docs/INTERNAL_PAUSES.md).
 - One-minute walkthrough with English, Hindi and Kannada captions, transcript and links to each exercise: https://xibbax.github.io/GullyLingo/watch/
@@ -33,7 +34,9 @@
 - [Listen first](https://xibbax.github.io/GullyLingo/?scene=pocket&city=chennai&practice=listen&hints=kn) lets you hear the Chennai driver in Tamil and choose the meaning in Kannada. The round separates matches from self-reported recall.
 - [Correct an order](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) uses a saved Hindi Voice Agents simulation. Check the quantity, sugar and ₹10 bill. Play the four excerpts or replace one with your voice on this device. The other three replies stay fixed.
 - [Ask Meera for a bill](https://github.com/xIBBAx/GullyLingo/blob/main/docs/STREET_PRACTICE.md#ask-meera-for-a-bill) works offline in all ten languages. The fictional counter recognises receipt requests and directs other questions to a pharmacist.
-- [Dubbing](https://xibbax.github.io/GullyLingo/?scene=lab&speak=hi) in Voice Lab compares the original Hindi with the Tamil Content Studio export.
+- [Dubbing](https://xibbax.github.io/GullyLingo/?scene=lab&panel=dubbing&speak=hi) in Voice Lab compares the original Hindi with the Tamil Content Studio export.
+- [Which line keeps aapo?](https://xibbax.github.io/GullyLingo/?scene=lab&panel=diagnostics&speak=gu) pairs a spoken Gujarati order with the two transcripts it produced. Try ten languages with native script and Roman readings.
+- [Chennai street practice](https://xibbax.github.io/GullyLingo/?scene=agent&panel=city&speak=ta) opens a saved three-step Cowork exercise before the optional custom planner.
 - Mumbai Chai Stall (default): https://xibbax.github.io/GullyLingo/
 - Bengaluru Auto Stand (Kannada): https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn&hints=en
 - Neighborhood Medicals Pharmacy: https://xibbax.github.io/GullyLingo/?scene=pharmacy&speak=hi&hints=en
@@ -54,6 +57,6 @@
 6. **Dictate** (`/v2/dictate`, `dictate-v1`): A second transcription with street vocabulary helps the learner see and correct mistakes.
 7. **Token Factory** (`gemma4`, `embeddinggemma-2`): Grounded regional Indian street etiquette tips and 768-dim semantic phrase similarity.
 8. **Document AI** (`/doc-ai/v1/job/parse`): Reads labels and prices on uploaded boards. Saved food menus support ordering rounds. Other boards support price questions.
-9. **Voice Agents** (Samvaad) supplied three simulated Hindi conversations. The two-cup test for sweetness passed even though the spoken amount was ₹10 short. An independent menu check flags that mismatch. [Source and limitations](https://github.com/xIBBAx/GullyLingo/blob/main/docs/STREET_PRACTICE.md). Open chat with Mohan or Ravi uses 105B Conversations.
+9. **Voice Agents** (Samvaad) supplied four simulated Hindi conversations. In the third the sweetness test passed even though the quote was ₹10 short. A menu check flags the mismatch. In a [new text conversation](https://xibbax.github.io/GullyLingo/mohan/#retest) Mohan quoted ₹20 and both checks passed. [Source and limitations](https://github.com/xIBBAx/GullyLingo/blob/main/docs/AGENT_COVERAGE.md#the-two-check-follow-up). Open chat with Mohan or Ravi uses 105B Conversations.
 10. **Content Studio** dubbed the saved Hindi tea-stall greeting into Tamil. Both the original and completed export are playable.
 11. **Cowork (Managed Agents)** plans a three-step errand in a chosen city and language. Chennai and Bengaluru examples are saved for replay.
