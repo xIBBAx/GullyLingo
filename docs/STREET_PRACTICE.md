@@ -48,6 +48,8 @@ Each scenario here ran once. The prompts, utterances and checks vary. This small
 
 [Watch the two orders](https://xibbax.github.io/GullyLingo/watch/bill/) with Hindi and English captions. [Reproduce the grade comparison](AGENT_COVERAGE.md) from the three reviewed cases with `npm run check:coverage`. This report runs offline.
 
+For [a separate two-check test](AGENT_COVERAGE.md#the-two-check-follow-up), I ran the worksheet draft on the same agent. Both checks passed in a new conversation. Learners can compare *das* and *bees* in the [two replies](https://xibbax.github.io/GullyLingo/mohan/#retest).
+
 ### Take the customer’s part
 
 After choosing **₹10**, select **Play the exchange**. You hear four passages from the table in order. You can stop at any point, or just read the text.
@@ -134,7 +136,7 @@ The production recheck returned one cup, ₹10 and a spoken Hindi reply. A separ
 
 ### Ask Meera for a bill
 
-In [Street practice](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi), choose **Meera** from the vendor list. Tap the suggested question or type `बिल दे दीजिए।`, `Bill de dijiye` or `A bill, please.` and choose **Reply**. Meera gives the fictional ₹32 total in the selected language with an English meaning.
+In [Street practice](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi), choose **Meera** from the vendor list. Tap the suggested question or type `बिल दे दीजिए।`, `Bill de dijiye` or `A bill, please.` and choose **Ask Meera**. Meera gives the fictional ₹32 total in the selected language with an English meaning.
 
 The [guided counter](../src/counter-dialogue.js) works in all ten lesson languages. It checks the whole message against short requests for the total or receipt. Other messages, including a bill request mixed with a health question, get a reminder to ask a pharmacist. This text exercise works offline once the app is loaded. Your messages stay on your device.
 
@@ -144,7 +146,7 @@ The [counter tests](../tests/counter-dialogue.test.mjs) check the lesson lines a
 
 [CityPractice](../src/components/CityPractice.tsx) calls a deployed [Managed Agent](https://docs.sarvam.ai/managed-agents/quickstart) named **gullylingo-street-coach**. The Worker creates a conversation on `chat.sarvamclaw.sarvam.ai/v1/conversations`, requests an answer at `/v1/responses`, and joins the streamed text into three steps. A partial response cannot replace a complete drill. Private conversation identifiers stay on the server.
 
-Try **Chennai · Change a tea order**. This saved result came from a real uncached call through the public site on 26 December. The Worker reported 3,610 ms for that request. It is one observation.
+Try **[Chennai · Change a tea order](https://xibbax.github.io/GullyLingo/?scene=agent&panel=city&speak=ta)**. This saved result came from a real uncached call through the public site on 26 December. The Worker reported 3,610 ms for that request. It is one observation.
 
 | Goal | Phrase returned by the agent |
 |---|---|
@@ -152,12 +154,12 @@ Try **Chennai · Change a tea order**. This saved result came from a real uncach
 | Keep sugar low | Sarkarai konjam kammiya podunga |
 | Check the total | Motham evlo aagum? |
 
-Try saying each line and mark it complete. These are self-checks. For a new drill, choose a city and spoken language, describe a different errand and select **Plan a drill**. If the service is unavailable, the saved Chennai and Bengaluru examples still work.
+Try saying each line and mark it complete. These are self-checks. For a new drill, expand **Plan your own drill**, choose a city and spoken language, describe a different errand and select **Plan a drill**. If the service is unavailable, the saved Chennai and Bengaluru examples still work.
 
 ## Content Studio
 
 The [Hindi source](../public/practice/chai-source-hi.wav) is the synthetic opening line from the Mumbai lesson. A private [dubbing job](../server/collect-diagnostics.mjs) uploaded it to Content Studio and requested Tamil speech. I checked both processing and export status for that existing job and recovered the [completed Tamil WAV](../public/practice/chai-dub-ta.wav), a 1.691 second stereo export sampled at 44.1 kHz. No visitor has to create another billable job to hear the difference.
 
-[Open Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab&speak=hi) and choose **Dubbing**. Under **What would you like?**, select **Hear Hindi**, then **Hear Tamil dub**. Listen for the pause after the opening word. You can also switch directly from the **Street practice** tab to **Dubbing**.
+[Open Dubbing](https://xibbax.github.io/GullyLingo/?scene=lab&panel=dubbing&speak=hi). Under **What would you like?**, select **Hear Hindi**, then **Hear Tamil dub**. Listen for the pause after the opening word. You can also switch directly from the **Street practice** tab to **Dubbing**.
 
 No private URLs or job identifiers are needed. Source and export digests, excerpt lengths and the two saved city drills are in [diagnostics.json](../src/diagnostics.json). Run `npm test` to check the six WAVs against their SHA-256 digests, exercise the receipt cases and validate the response parsers.

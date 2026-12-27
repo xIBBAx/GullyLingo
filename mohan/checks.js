@@ -103,6 +103,18 @@ function teach(section) {
   })
   refresh()
   section.hidden = false
+  // Only open the answers for the explicit follow-up link. A visit to the
+  // worksheet or to one of its listening cases must still start unspoiled.
+  const openFollowUp = () => {
+    if (location.hash !== '#retest') return
+    section.closest('#key').open = true
+    section.open = true
+    const title = section.querySelector('#retest')
+    title.focus({ preventScroll: true })
+    title.scrollIntoView({ block: 'start' })
+  }
+  window.addEventListener('hashchange', openFollowUp)
+  openFollowUp()
 }
 
 if (typeof document !== 'undefined') teach(document.querySelector('#teacher'))

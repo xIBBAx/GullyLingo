@@ -88,6 +88,7 @@ function TestNotes({ tea }: { tea: Tea }) {
         <p><strong>Graded by Samvaad</strong> · {orders[tea].check} The agent passed that check.</p>
         <p><strong>Checked against the menu</strong> · Mohan quoted ₹{price(tea)} in turn 5. Two teas cost ₹{menu(tea)}.
           {tea === 'both' && ' The test only graded sweetness. We added the question about the price as a suggested reply.'}</p>
+        {tea === 'both' && <p>In a separate conversation, Mohan quoted ₹20 and passed both checks. <a href="./mohan/#retest" target="_blank" rel="noreferrer">Compare the new reply</a>.</p>}
       </>}
       <p>These words come from a Sarvam Voice Agents simulation. We generated the voices separately with Sarvam’s latest speech model. This exercise checks short written replies on this device.</p>
       <p><a href="./mohan/" target="_blank" rel="noreferrer">Compare all three bills on a worksheet</a></p>
@@ -108,7 +109,10 @@ function setOrderLink(tea: Tea) {
   window.history.replaceState(null, '', link)
 }
 
-export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio & { stage: (cue: React.ReactNode) => React.ReactNode }) {
+export function RepairRound({ play: start, stop, watch, stage, onOrderChange }: RehearsalAudio & {
+  stage: (cue: React.ReactNode) => React.ReactNode
+  onOrderChange?: () => void
+}) {
   const { play, alert, clear } = useSavedVoice(start)
   const [tea, setTea] = useState<Tea>(initialOrder)
   const [phase, setPhase] = useState<0 | 1 | 2>(0)
@@ -174,6 +178,7 @@ export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio 
     clear()
     heardMohan.current = false
     setTea(next)
+    onOrderChange?.()
     setOrderLink(next)
     setOrder(START_TEA)
     setDraft('')
@@ -186,6 +191,7 @@ export function RepairRound({ play: start, stop, watch, stage }: RehearsalAudio 
   const checkBill = (next: Tea) => {
     clear()
     setTea(next)
+    onOrderChange?.()
     setOrderLink(next)
     setDraft('')
     setClue('')
@@ -346,7 +352,7 @@ export function DubComparison({ play: start }: Pick<RehearsalAudio, 'play'>) {
     <section className="practice-section" id="dubComparison" aria-labelledby="dubTitle">
       <header>
         <strong>Content Studio · Hindi to Tamil</strong>
-        <h2 id="dubTitle">What would you like?</h2>
+        <h2 id="dubTitle" tabIndex={-1}>What would you like?</h2>
         <p>Compare the same invitation at two tea stalls. Listen for the pause after the opening word.</p>
       </header>
       <div className="practice-line">

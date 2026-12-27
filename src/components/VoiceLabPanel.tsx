@@ -17,10 +17,17 @@ import { SCENES } from '../scenes.js'
 import { analyzeWavBuffer } from '../waveform.js'
 import { base64WavToBlob } from '../api.js'
 import waveformsData from '../media/waveforms.json'
-import diagnostics from '../diagnostics.json'
-import type { DeliveryMode, HintLangCode, LabSubTabId, LangCode, SceneAnimState, SceneId, WavAnalysis } from '../types/gullylingo'
+import { DiagnosticsEvidence } from './DiagnosticsEvidence'
+import type { DeliveryMode, HintLangCode, LabPanelId, LabSubTabId, LangCode, SceneAnimState, SceneId, WavAnalysis } from '../types/gullylingo'
 
 const tag = (code: string) => (code === 'od' ? 'or' : code)
+const tools = [
+  ['agent', 'Street practice'],
+  ['prosody', 'Dubbing'],
+  ['diagnostics', 'Transcripts'],
+  ['report', 'Field report'],
+  ['scanner', 'Scan a menu']
+] as const
 
 interface PrecomputedWave {
   c: number
@@ -28,20 +35,6 @@ interface PrecomputedWave {
   p: number[]
 }
 const PRECOMPUTED = waveformsData as Record<string, PrecomputedWave>
-
-const PRODUCTS = [
-  { name: "Sarvam’s latest TTS model", ep: '/text-to-speech', desc: 'Textbook vs. Street prosody synthesis across 10 languages & 3 scenes.' },
-  { name: 'Saaras', ep: '/speech-to-text', desc: 'Transcribes a spoken reply for comparison with Dictate.' },
-  { name: 'Sarvam 105B', ep: '/v2/chat/completions', desc: 'Checks the meaning of a reply and suggests what to say next.' },
-  { name: 'Mayura / Sarvam Translate', ep: '/translate · /transliterate · /text-lid', desc: 'Cross-language hints, spoken Romanization, and script-mismatch LID.' },
-  { name: 'Sarvam Prism', ep: '/v2/systemone', desc: 'Estimates what the words mean and how polite they sound.' },
-  { name: 'Dictate', ep: '/v2/dictate', desc: 'Produces a second transcript using vocabulary from the scene.' },
-  { name: 'Token Factory', ep: 'gemma4 · embeddinggemma-2', desc: 'Regional street etiquette tips & 768-dim semantic phrase similarity.' },
-  { name: 'Document AI', ep: '/doc-ai/v1/job/parse', desc: 'Order food from a saved menu, ask about a fare or check a price on a scanned board.' },
-  { name: 'Voice Agents (Samvaad)', ep: 'Samvaad Tests API', desc: 'Listen to three simulated Hindi orders. Change the sugar, count the cups and catch an incorrect bill.' },
-  { name: 'Content Studio', ep: '/dubbing/jobs', desc: 'Compare an original Hindi greeting with its Tamil dub.' },
-  { name: 'Cowork (Managed Agents)', ep: 'sarvamclaw /v1/responses', desc: 'Deployed street-coach managed agent building 3-step city survival drills.' }
-]
 
 interface ApiClientLike {
   postJson: (route: string, payload: unknown, timeoutMs?: number) => Promise<{ data: Record<string, unknown>; latencyMs: number; cache: string }>
@@ -52,8 +45,9 @@ interface VoiceLabPanelProps {
   api: ApiClientLike
   isLive: boolean
   activeSubTab: LabSubTabId
+  panel: LabPanelId | null
   focusPractice: boolean
-  onChangeSubTab: (sub: LabSubTabId) => void
+  onChangeSubTab: (sub: LabSubTabId, panel?: LabPanelId) => void
   defaultScene: SceneId
   defaultLang: LangCode
   hints: HintLangCode
@@ -160,10 +154,23 @@ function focusPracticeTitle() {
   }
 }
 
+function focusTool(panel: LabPanelId) {
+  const id = { dubbing: 'dubTitle', diagnostics: 'diagnosticsTitle', city: 'coworkCoachHeading' }[panel]
+  const title = document.getElementById(id)
+  title?.focus({ preventScroll: true })
+  if (panel === 'city') {
+    title?.closest('.lab-drawer-panel')?.querySelector('.subnav-tabs')?.scrollIntoView({ block: 'start' })
+  } else {
+    window.scrollTo(0, 0)
+  }
+  title?.scrollIntoView({ block: 'nearest' })
+}
+
 export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   api,
   isLive,
   activeSubTab,
+  panel,
   focusPractice,
   onChangeSubTab,
   defaultScene,
@@ -181,9 +188,10 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   const labLang = defaultLang
   const [labStep, setLabStep] = useState(0)
   const [showScenePicker, setShowScenePicker] = useState(false)
-  const openDubbing = useRef(false)
   const initialSection = useRef(activeSubTab)
-  const [drawerOpen, setDrawerOpen] = useState(activeSubTab !== 'prosody')
+  const drawerOpen = activeSubTab === 'agent' || panel !== null
+  const selectedTool = panel === 'diagnostics' ? panel : activeSubTab
+  const savedPanel = panel === 'diagnostics' || panel === 'dubbing'
 
   const labRows = useMemo(() => getLesson(labLang, labScene) as Array<{ title: string; line: string; latin: string; phonetic: string; questionOnly?: boolean }>, [labLang, labScene])
   // These waveforms and line-* recordings belong to the vendor's prompt.
@@ -198,7 +206,6 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   const [liveWavePair, setLiveWavePair] = useState<{ clear: LabWaveDisplay; street: LabWaveDisplay } | null>(null)
   const [decodedSceneWaves, setDecodedSceneWaves] = useState<Record<string, LabWaveDisplay>>({})
   const customClipsRef = useRef<{ clear: string | null; street: string | null }>({ clear: null, street: null })
-  const drawerRef = useRef<HTMLDivElement | null>(null)
 
   const [agentScene, setAgentScene] = useState<SceneId>(defaultScene)
   const [agentMessages, setAgentMessages] = useState<Array<{ id: number; role: string; text: string; gloss?: string; kind: 'user' | 'vendor' }>>([])
@@ -254,10 +261,6 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   }, [labLang, labScene, labStep])
 
   useEffect(() => {
-    // A top-level visit to Voice Lab should return to its comparison tools.
-    if (activeSubTab === 'prosody' && !openDubbing.current) setDrawerOpen(false)
-    else if (activeSubTab !== 'prosody') setDrawerOpen(true)
-    openDubbing.current = false
     if (activeSubTab === 'report') {
       window.scrollTo(0, 0)
       if (initialSection.current !== 'report') document.querySelector<HTMLElement>('.report-title')?.focus({ preventScroll: true })
@@ -268,8 +271,14 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   }, [activeSubTab])
 
   useEffect(() => {
-    if (drawerOpen && ['prosody', 'agent'].includes(activeSubTab)) requestPracticeAudio()
-  }, [activeSubTab, drawerOpen])
+    if (drawerOpen && panel !== 'diagnostics') requestPracticeAudio()
+  }, [drawerOpen, panel])
+
+  useLayoutEffect(() => {
+    if (!panel) return
+    const frame = requestAnimationFrame(() => focusTool(panel))
+    return () => cancelAnimationFrame(frame)
+  }, [panel])
 
   const resetVendor = () => {
     agentToken.current++
@@ -288,10 +297,10 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   useEffect(() => {
     const directVisit = initialSection.current === activeSubTab
     initialSection.current = activeSubTab
-    if (!drawerOpen || activeSubTab !== 'agent' || (directVisit && !focusPractice)) return
+    if (panel || !drawerOpen || activeSubTab !== 'agent' || (directVisit && !focusPractice)) return
     const frame = requestAnimationFrame(focusPracticeTitle)
     return () => cancelAnimationFrame(frame)
-  }, [drawerOpen, activeSubTab, focusPractice])
+  }, [drawerOpen, activeSubTab, focusPractice, panel])
 
   const clearKey = `${labScene}/${labLang}/${labStep}/clear`
   const streetKey = `${labScene}/${labLang}/${labStep}/street`
@@ -476,7 +485,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
 
   const stageAnim: SceneAnimState = isPlayingAudio ? 'speaking' : customBusy ? 'listening' : 'idle'
 
-  const openReportSection = (sub: LabSubTabId | 'scanner') => {
+  const openReportSection = (sub: LabSubTabId | 'scanner' | 'diagnostics') => {
     if (sub === 'report') {
       onChangeSubTab('report')
       return
@@ -485,17 +494,28 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       onOpenScannerModal()
       return
     }
-    openDubbing.current = sub === 'prosody' && activeSubTab !== 'prosody'
-    setDrawerOpen(true)
+    if (sub === 'prosody' || sub === 'diagnostics') {
+      const tool = sub === 'prosody' ? 'dubbing' : 'diagnostics'
+      onChangeSubTab('prosody', tool)
+      if (tool === panel) focusTool(tool)
+      return
+    }
     onChangeSubTab(sub)
     if (sub === 'agent' && activeSubTab === 'agent') {
       focusPracticeTitle()
     }
-    if (sub === 'prosody') requestAnimationFrame(() => {
-      document.getElementById('subtab-prosody')?.focus({ preventScroll: true })
-      drawerRef.current?.querySelector('.subnav-tabs')?.scrollIntoView({ block: 'start' })
-    })
   }
+
+  const toolLinks = (after = false) => tools.map(([id, label]) => {
+    const related = savedPanel && id !== 'prosody' && id !== 'diagnostics'
+    if (related !== after) return null
+    return (
+      <button key={id} type="button" id={`subtab-${id}`}
+        aria-pressed={selectedTool === id}
+        className={`subnav-btn ${selectedTool === id ? 'is-active' : ''}`}
+        onClick={() => openReportSection(id)}>{label}</button>
+    )
+  })
 
   if (activeSubTab === 'fare' || activeSubTab === 'turn') {
     const Round = activeSubTab === 'turn' ? TurnPractice : FarePractice
@@ -526,25 +546,21 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
         stop={onStopAudio}
         headerOverlay={headerOverlay}
         onOpenPause={() => onChangeSubTab('pause')}
-        onBackToLab={() => {
-          setDrawerOpen(false)
-          onChangeSubTab('prosody')
-        }}
+        onBackToLab={() => onChangeSubTab('prosody')}
         onOpenScanner={onOpenScannerModal}
-        onOpenAgent={() => {
-          setDrawerOpen(true)
-          onChangeSubTab('agent')
-        }}
+        onOpenAgent={() => onChangeSubTab('agent')}
       />
     )
   }
 
   return (
-    <div id="labView" className={activeSubTab === 'agent' ? 'cinema-experience is-practising' : 'cinema-experience'} role="tabpanel" aria-labelledby="tab-lab">
+    <div id="labView" className={activeSubTab === 'agent' ? 'cinema-experience is-practising'
+      : panel ? 'cinema-experience lab-saved' : 'cinema-experience'} role="tabpanel" aria-labelledby="tab-lab">
       {activeSubTab === 'agent' ? (
         <>
           {headerOverlay}
           <RepairRound play={onPlayBlobUrl} stop={onStopAudio} watch={watchAudioStop}
+            onOrderChange={panel === 'city' ? () => onChangeSubTab('agent') : undefined}
             stage={cue => <CinematicStage sceneId="chai" stageVariant="lab" showSubtitle={false}
               animState={stageAnim} step={0} isPlayingAudio={isPlayingAudio} headerOverlay={cue} />} />
         </>
@@ -558,7 +574,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
         headerOverlay={headerOverlay}
       />}
 
-      {activeSubTab !== 'agent' && (
+      {!drawerOpen && (
         <section className="editorial-dock lab-dock" aria-label="Voice Lab console">
           <div className="dock-left lab-dock-left">
             <h1 className="dock-heading lab-heading">Hear the difference.</h1>
@@ -719,80 +735,26 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       )}
 
       {drawerOpen && (
-        <section ref={drawerRef} className="editorial-panel lab-drawer-panel" aria-label="Practice and listening tools">
+        <section className="editorial-panel lab-drawer-panel" aria-label="Practice and listening tools">
+          {activeSubTab === 'prosody' && <h1 className="visually-hidden">Voice Lab</h1>}
           <div className="panel-container">
             <div className="subnav-tabs" role="group" aria-label="Practice tools">
-              {([
-                ['agent', 'Street practice'],
-                ['prosody', 'Dubbing'],
-                ['report', 'Field report'],
-                ['scanner', 'Scan a menu']
-              ] as Array<[LabSubTabId | 'scanner', string]>).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  id={`subtab-${id}`}
-                  aria-pressed={activeSubTab === id}
-                  className={`subnav-btn ${activeSubTab === id ? 'is-active' : ''}`}
-                  onClick={() => openReportSection(id)}
-                >
-                  {label}
-                </button>
-              ))}
-              <button type="button" className="subnav-btn lab-return" onClick={() => {
-                setDrawerOpen(false)
+              {toolLinks()}
+              <button type="button" className="subnav-btn lab-return" aria-label="Back to Voice Lab" onClick={() => {
                 onChangeSubTab('prosody')
                 window.scrollTo({ top: 0, behavior: 'instant' })
                 requestAnimationFrame(() => document.getElementById('customPhraseInput')?.focus({ preventScroll: true }))
-              }}>Back to Voice Lab</button>
+              }}>Back<span> to Voice Lab</span></button>
             </div>
 
             {activeSubTab === 'prosody' && (
               <div className="lab-stack">
-                <DubComparison play={onPlayBlobUrl} />
-                <section className="editorial-band">
-                  <h2>What did the listener hear?</h2>
-                  <p className="band-sub">Compare the two transcripts. In the Gujarati example, Dictate kept the script when Saaras changed it.</p>
-                  <div className="editorial-table-wrap" tabIndex={0} role="region" aria-label="10-language diagnostic table">
-                    <table className="editorial-table">
-                      <thead>
-                        <tr>
-                          <th scope="col">Language</th>
-                          <th scope="col">Original &amp; Mayura Spoken</th>
-                          <th scope="col">Saaras Raw + Text-LID</th>
-                          <th scope="col">Dictate Vocab + Text-LID</th>
-                          <th scope="col">Sarvam Prism</th>
-                          <th scope="col">Embed Sim</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {Object.entries(diagnostics.languages).map(([code, d]) => (
-                          <tr key={code} className={d.saarasScriptMismatch ? 'is-highlight' : ''}>
-                            <th scope="row">{d.language} ({code})</th>
-                            <td lang={tag(code)}>{d.original}<br /><small>{d.mayuraSpokenRoman}</small></td>
-                            <td>{d.saarasHeard} <span className={`inline-tag ${d.saarasScriptMismatch ? 'is-warn' : 'is-ok'}`}>{d.saarasScript || 'null'}</span></td>
-                            <td>{d.dictateHeard} <span className="inline-tag is-ok">{d.dictateScript} ✓</span></td>
-                            <td>{Math.round(d.prism.confidence * 100)}% · {d.prism.politenessLabel} ({d.prism.politenessScore}/5)</td>
-                            <td>{d.embeddingSimilarity}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-
-                <section className="editorial-band">
-                  <h2>How GullyLingo uses Sarvam</h2>
-                  <div className="products-grid">
-                    {PRODUCTS.map((p, i) => (
-                      <article key={p.name} className="product-cell">
-                        <h3>{i < 9 ? `0${i + 1}` : i + 1}. {p.name}</h3>
-                        <code>{p.ep}</code>
-                        <p>{p.desc}</p>
-                      </article>
-                    ))}
-                  </div>
-                </section>
+                {panel === 'diagnostics'
+                  ? <DiagnosticsEvidence watch={watchAudioStop} stop={onStopAudio} />
+                  : <DubComparison play={onPlayBlobUrl} />}
+                <div className="subnav-tabs lab-related" role="group" aria-label="More practice">
+                  {toolLinks(true)}
+                </div>
               </div>
             )}
 

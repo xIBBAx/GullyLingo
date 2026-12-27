@@ -4,7 +4,7 @@ import { fareLines } from '../fare-round.js'
 import { getLesson } from '../lesson.js'
 import { languages } from '../languages.js'
 import { getPocketPack, pocketCityForLanguage } from '../pocket-packs.js'
-import { compareTurns, listeningTurn, markTurn, renderTurn, turnSeconds } from '../turn-audio.js'
+import { compareTurns, heardFullTurn, listeningTurn, markTurn, renderTurn, turnSeconds } from '../turn-audio.js'
 import { timerOutcomes, cutoffCeiling } from '../turn-cutoff.js'
 import pairs from '../turn-cutoff.json'
 import { readLessonClip } from './pocketOffline'
@@ -173,7 +173,7 @@ export function TurnPractice({ lang, hints, watch }: Props) {
           }
           update(seconds)
           // Whatever the learner marks, let the whole fare play once.
-          if (tapped.current && seconds >= end) move('review', tapped.current)
+          if (tapped.current && heardFullTurn(bounds, seconds)) move('review', tapped.current)
         },
         onStop: () => {
           setPlaying(false)
@@ -195,7 +195,7 @@ export function TurnPractice({ lang, hints, watch }: Props) {
     const seconds = audio.position()
     if (seconds === null || !timing.current || tapped.current) return
     const chosen = markTurn(timing.current, Math.min(seconds, turnSeconds(timing.current.length)))
-    if (chosen.frame >= timing.current.end) return move('review', chosen)
+    if (heardFullTurn(timing.current, seconds)) return move('review', chosen)
     tapped.current = chosen
     setMarked(true)
   }
@@ -328,6 +328,7 @@ export function TurnPractice({ lang, hints, watch }: Props) {
         </div>
         {review && <div className="order-more">
           <p>Ravi pauses for <strong>{lines.pauseMs} ms</strong> after “{lines.opening.roman.slice(0, -1)}”. The price comes next.</p>
+          {lang === 'mr' && <a className="text-tool" href="./watch/turn/">Watch the two replies in 29 seconds</a>}
           <TimerComparison />
         </div>}
       </div>

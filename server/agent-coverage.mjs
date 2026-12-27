@@ -6,6 +6,7 @@ import { chaiReceipt } from '../src/vendor-dialogue.js'
 import { checkIds, samvaadTests } from './samvaad-tests.mjs'
 import { behaviorCoverage, indexBehaviors, mohanChecks, settings } from './voice-agent.mjs'
 import { contrastSuite } from './mohan-contrast.mjs'
+import { reviewWorksheetResult } from './worksheet-trial.mjs'
 
 const usage = [
   'node server/agent-coverage.mjs             Review three public Hindi cases offline.',
@@ -46,7 +47,7 @@ function publicReport() {
 
   const output = [
     'GullyLingo · Sarvam Voice Agents · Offline review',
-    'Three reviewed Hindi text simulations. The voices were synthesized separately.',
+    'A, B and C use three Hindi text simulations voiced separately. The follow-up is text only.',
     '',
     'A · Change two teas to one',
     '  Mohan passed the sugar check. The corrected order and bill were ungraded.',
@@ -64,8 +65,13 @@ function publicReport() {
       i === 0 ? '  Price check passed. Sweetness check not requested.' : '  Sweetness check passed. Price check not requested.',
       bill(orders.openingOrder, item.lines, item.quotedRupees, 5))
   }
-  output.push('', `${reported} of ${requested} requested checks received verdicts. ${requested - reported} ungraded.`,
-    missing, absent, '', 'Ask the class which extra check would catch the wrong bill in C.',
+  const repeat = reviewWorksheetResult()
+  output.push('', `A to C · ${reported} of ${requested} requested checks received verdicts. ${requested - reported} ungraded.`,
+    missing, absent, '', 'New conversation · same two-tea scenario as C, using the teacher draft',
+    `  Sugar ${repeat.sugar} · price ${repeat.price} · quoted ₹${repeat.quoted} · menu ₹${repeat.due}`,
+    `Across four conversations · ${reported + 2} of ${requested + 2} checks received verdicts. The two missing grades are still missing.`,
+    'The words changed too. A new conversation cannot regrade the old reply.',
+    '', 'Ask the class which extra check would catch the wrong bill in C.',
     'Listen and compare the orders at https://xibbax.github.io/GullyLingo/mohan/')
   return output.join('\n')
 }

@@ -38,6 +38,35 @@ The [local comparison](../mohan/checks.js) uses the saved customer turns, the �
 
 The [report](../server/agent-coverage.mjs) reads reviewed public data for [A](../src/diagnostics.json) and [B and C](../src/mohan-orders.json). It checks the price words in the saved Hindi replies against the [menu](../src/vendor-dialogue.js) calculated from the customer’s turns. The public examples are fictional text simulations in Sarvam Voice Agents. Their voices were synthesized separately. These three examples cannot establish an error rate or test speech recognition. The offline report cannot authenticate a private workspace.
 
+## The two-check follow-up
+
+I downloaded the worksheet draft with **Sugar per cup** and **Total price** selected. On 27 December I ran it once as a separate text simulation against the same Mohan version 1. I changed only the suite name. The scenario matched C, but the simulator chose fresh words.
+
+| What to listen for | C as recorded | [New text conversation](../src/worksheet-result.json) |
+|---|---|---|
+| Less sugar in both | Confirmed, passed | Confirmed, passed |
+| Price for two | *Kul das rupaye* · ₹10, never asked for a price grade | *Kul bees rupaye hue* · ₹20, passed |
+| Independent menu | Two cups at ₹10 each · ₹20 | Two cups at ₹10 each · ₹20 |
+
+[Read the new reply alongside C](https://xibbax.github.io/GullyLingo/mohan/#retest). The new customer ordered two cups on turn 2 and asked for less sugar in both on turn 4. Mohan confirmed the preference and quoted ₹20 on turn 5. Both grades came back in this eight-turn conversation. Adding a check let us see a price verdict. The different dialogue leaves us unable to say why the amount changed. The worksheet keeps the original audio for C.
+
+Run `npm run check:coverage` offline to compare all four. **Five of seven checks received verdicts.** Both missing grades still belong to A. The public report recomputes the bill from the customer’s words and checks the published reply. The private review also compared the selected turns and both grades with Sarvam’s returned result.
+
+<details>
+<summary>How I ran the worksheet draft</summary>
+
+The [publisher script](../server/worksheet-trial.mjs) rejects a changed draft. It checks the saved scenario, both expected behaviours, a ten-turn limit and zero earlier runs. It keeps request receipts and the private review under the ignored `.private/worksheet-trial/` directory. Keep that directory private. The browser never runs these steps.
+
+For your own authorized version 1 test agent, supply `SAMVAAD_API_KEY`, `SAMVAAD_APP_ID`, `SAMVAAD_ORG_ID` and `SAMVAAD_WORKSPACE_ID` privately via the process environment. The optional `--run-once` action uses [Voice Agents credits](https://docs.sarvam.ai/voice-agents/pricing) for one text simulation. There is no phone call.
+
+1. `node server/worksheet-trial.mjs --create "path/to/GullyLingo-Case-C-draft.json"` creates the separate suite.
+2. `node server/worksheet-trial.mjs --inspect` checks the saved definition and run count.
+3. `node server/worksheet-trial.mjs --run-once` requests one execution. If a write times out, inspect the dashboard. Leave the local request receipt in place to prevent duplicate writes.
+4. `node server/worksheet-trial.mjs --read` saves a private review when the run finishes. If it is still running, wait and repeat just the read. During this trial I waited a minute after a rate-limited lookup before checking again.
+5. `node server/worksheet-trial.mjs --verify` reads the same run again and compares it to your review. A fresh conversation may differ from this example. The publisher-only `--verify-excerpt` checks the published excerpt against the original local review and needs no network access.
+
+</details>
+
 ## Review one completed case of your own
 
 This optional mode is for an operator with permission to read an existing [Voice Agents test](https://docs.sarvam.ai/voice-agents/build/tests). Open the saved test and completed run in your workspace. Pick one case, check its agent version and keep the list of expected behaviours open. The tool shows each check by its position in that list.

@@ -26,6 +26,8 @@ These are three text simulations with the same [Sarvam Voice Agents vendor](docs
 
 Open **Show answer key** and expand **For teachers**. Try checking only the sugar request in B and C, then add the price. The worksheet compares the two replies locally. You can download a new, unrun Case C test draft with the checks you chose.
 
+**[See both checks run](https://xibbax.github.io/GullyLingo/mohan/#retest)**. I used that draft in a fresh conversation with the same agent. This time Mohan confirmed less sugar in both cups and quoted ₹20. [Both checks passed](docs/AGENT_COVERAGE.md#the-two-check-follow-up). The dialogue changed too, so we can’t credit the extra check for the different answer.
+
 ## Has the driver finished?
 
 **[Choose when to answer Ravi](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr).** Tap **Listen to Ravi** and tap again when you’d answer. Play your timing back with both voices. Did your reply cover up the price? **Hear both timings** compares the same recordings in one tap. **Read instead** lets you choose a place in the transcript at your own pace.
@@ -38,14 +40,23 @@ Choose **Practise with Ravi** and try the reply in the two-second gap. The scree
 
 In the Marathi recording, the silence inside Ravi’s sentence lasts **459 ms**. In the Kannada recording it lasts **175 ms**. [Five of these ten recordings](docs/INTERNAL_PAUSES.md) contain at least 350 ms of uninterrupted digital silence before the amount. Stopping on that much silence could lose the fare. GullyLingo uses the measured end of the request. These timings describe individual clips.
 
+I also tested a [cue that listens as the sentence plays](docs/TURN_STUDY.md). Can a different recording of the same line help a timer wait? Across 27 fits that held out both script and scene, the cue landed in 49 of 60 prepared gaps. A quiet timer alone reached 26. The new cue still fired early five times and missed six gaps. The app therefore keeps the known timing and plays the whole prompt, including its quiet tail.
+
+## Which line keeps *aapo*?
+
+[Hear a Gujarati tea order](https://xibbax.github.io/GullyLingo/?scene=lab&panel=diagnostics&speak=gu). A customer says *Ek cutting cha aapo*. Saaras wrote “एक कटिंग चापो।” (*chaapo*). Dictate, given tea-stall vocabulary, wrote “એક કટિંગ ચા આપો.” (*cha aapo*). Which one keeps the polite ending separate?
+
+The 105B coach understood the Saaras version as a tea order. Prism estimated first-try understanding at 32.4% for that transcript and 94.7% for the original Gujarati. These are model estimates for two texts. [See the saved comparison](BENCHMARK.md#3-when-the-gujarati-script-changed) or switch between ten recordings in **Transcripts**.
+
 ## Short films
 
-All five films have chapter links, selectable captions and a transcript. The videos load when you choose to play them.
+All six films have chapter links, selectable captions and a transcript. The videos load when you choose to play them.
 
 | Film | What to listen for |
 |---|---|
 | [GullyLingo in one minute](https://xibbax.github.io/GullyLingo/watch/) | A changed order, a pause and an offline Kannada lesson |
 | [Check the Bill](https://xibbax.github.io/GullyLingo/watch/bill/) · 37s | Two Hindi orders with different sugar preferences and the same price due |
+| [Your Turn](https://xibbax.github.io/GullyLingo/watch/turn/) · 29s | The same reply twice. Does it drown out the price? |
 | [The Fare](https://xibbax.github.io/GullyLingo/watch/fare/) · 33s | A Marathi phrase that changes what you pay |
 | [Tea in Pune](https://xibbax.github.io/GullyLingo/watch/pune/) · 39s | Hear the order in Hindi, then try it in Marathi |
 | [One Small Tea](https://xibbax.github.io/GullyLingo/watch/order/) · 26s | Swap the Punjabi and Odia voices to hear the wait change |
@@ -72,7 +83,7 @@ All five films have chapter links, selectable captions and a transcript. The vid
 - **Ten spoken languages** are Hindi, Marathi, Tamil, Kannada, Telugu, Malayalam, Bengali, Gujarati, Punjabi and Odia. Choose hints independently. Reply options show the local script, a Roman reading and the same request in your chosen hint language. An exact typed match for that hint is checked locally and counts for meaning. You can listen to the target example and try again.
 - **Online** features include live speech feedback, open dialogue with Mohan and Ravi, custom speech, uploaded menus and new city drills. Audio, text or an uploaded board is sent to the Worker and relevant Sarvam services. Photos are re-encoded on the device before upload. PDF files retain their metadata. Keep private information out of both. Limits apply.
 - **Offline** practice covers [ten cities](docs/PRACTICE_TIMING.md#save-a-city-for-offline-practice). Save a city in [Pocket](https://xibbax.github.io/GullyLingo/?scene=pocket) for six exchanges and all three scenes. Each pack includes 35 recordings, or 41 if you choose another Indian language under **Hints in**. That gives you 90 directions between ten languages. Saved packs reopen without a connection. Videos stay online.
-- **[Street practice](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi)** lets you rehearse a Chennai errand or use Cowork to plan your own. In [Voice Lab](https://xibbax.github.io/GullyLingo/?scene=lab&speak=hi), choose **Dubbing**, then **Hear Hindi** and **Hear Tamil dub** to compare the original recording with the completed Content Studio export.
+- **[Rehearse a Chennai errand](https://xibbax.github.io/GullyLingo/?scene=agent&panel=city&speak=ta)** with three saved Cowork lines, or open the custom planner for your own situation. In **[Dubbing](https://xibbax.github.io/GullyLingo/?scene=lab&panel=dubbing&speak=hi)**, select **Hear Hindi** and **Hear Tamil dub** to compare the original recording with the completed Content Studio export.
 - **Street practice** and Dubbing can save 13 short audio clips (2.4 MB) on a visit. The worksheet saves seven of them (1.25 MB). Data Saver stops automatic downloads. Select **Save audio for all three cases** to include the four missing turns, even with Data Saver on. Wait for confirmation that all 11 clips are ready. Saving needs a service worker and enough local storage. Typed order checks and [Meera’s receipts](docs/STREET_PRACTICE.md#ask-meera-for-a-bill) run on the device.
 - **Listen first** checks meaning against the written lesson. **Practise from memory** lets you judge your own replies. Both work in all ten saved packs. Scores last for the round. The app makes no judgement about pronunciation. [How the timing works](docs/PRACTICE_TIMING.md#how-the-pause-works).
 - **Speech repair** lets the learner see the exact words the coach received. If the transcriptions differ, choose one or edit it before submitting the correction. Saved-phrase checks display no invented transcript or confidence score.
@@ -97,7 +108,7 @@ flowchart TD
   Scene -->|menu| Scan["Document AI and Mayura"]
   Scene -->|errand| Drill["Cowork managed agent"]
   Scene -->|study| Study["Token Factory notes and embeddings"]
-  Test["Voice Agents Tests API"] -->|reviewed excerpts| Repair["Three Hindi orders and a bill check"]
+  Test["Voice Agents Tests API"] -->|reviewed excerpts| Repair["Three Hindi orders and a two-check follow-up"]
   Repair -->|optional| Replay["Local recording between Mohan’s replies"]
   Studio["Content Studio export"] -->|Hindi and Tamil| Dub["Compare the original and the dub"]
   Scene --> Repair
@@ -114,7 +125,7 @@ flowchart TD
 | 6 | **Dictate** | `POST /v2/dictate` (`dictate-v1`) | Scene-specific vocabulary supplies a second transcription for comparison | [server/sarvam.mjs](server/sarvam.mjs), [src/scenes.js](src/scenes.js) |
 | 7 | **Token Factory** | `POST /v2/chat/completions` (`gemma4`), `/v2/embeddings` (`embeddinggemma-2`) | Grounded regional street etiquette notes (`gemma4`) + 768-dim cosine phrase similarity (`embeddinggemma-2`) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
 | 8 | **Document AI** | `POST /doc-ai/v1/job/parse` | Order from a saved menu, check a fare or practise reading prices from an uploaded board. Only the saved food menu supplies names for spoken orders. | [server/sarvam.mjs](server/sarvam.mjs), [src/components/MenuScannerModal.tsx](src/components/MenuScannerModal.tsx) |
-| 9 | **Voice Agents** | Samvaad Tests API · `POST` suite and run, `GET` each case | Three simulated Hindi orders. Compare graded behaviours with the price the agent actually quoted. The browser uses only reviewed dialogue and saved audio. | [API client](server/samvaad-tests.mjs), [two-cup tests](server/mohan-contrast.mjs), [first test](server/voice-agent.mjs), [evidence](docs/STREET_PRACTICE.md) |
+| 9 | **Voice Agents** | Samvaad Tests API · `POST` suite and run, `GET` each case | Check what Mohan quoted in three simulated Hindi orders. Compare a fourth conversation using both checks from the worksheet. The browser uses reviewed dialogue and saved audio. | [API client](server/samvaad-tests.mjs), [two-cup tests](server/mohan-contrast.mjs), [first test](server/voice-agent.mjs), [worksheet trial](server/worksheet-trial.mjs), [evidence](docs/AGENT_COVERAGE.md) |
 | 10 | **Content Studio** | Dubbing jobs, audio export | Play the original Hindi invitation and the completed Tamil audio side by side. | [Dubbing client](server/sarvam.mjs), [export](public/practice/chai-dub-ta.wav) |
 | 11 | **Cowork** | Managed Agents conversations and streamed responses | A deployed agent turns a city, language and errand into three spoken steps. Chennai and Bengaluru examples are included. | [Live route](worker/index.mjs), [practice](src/components/CityPractice.tsx) |
 
@@ -210,6 +221,7 @@ npm run check:order  # Reverses the two tea requests and recovers the original a
 npm run check:pause  # Checks every listening schedule and transcript
 npm run check:inside # After a site build, checks internal pauses, 20 fare excerpts and 60 joins
 npm run check:turn  # Compares 70 mixes and ten double takes with the original recordings
+npm run check:cue   # Reproduces six cue rules on 90 recorded prompts
 npm run check:coverage # Reports exactly which of five saved agent checks received a verdict
 npm run check:integrity # Checks local WAVs against the client inventory
 npm run benchmark   # Prints PCM clip duration & -40 dBFS active span for local Hindi clips

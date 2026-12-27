@@ -18,6 +18,11 @@ const films = [
     slug: 'fare', stem: 'practice/the-fare', lang: 'mr', duration: 32.917,
     start: [0, 4.417, 12.792, 20.958, 24.083], exercise: 'fare&amp;speak=mr',
     sha: '25ef942ff6223cdfbc2b4d3f977064ece4ef778867c0b7042460e9e63901a734'
+  },
+  {
+    slug: 'turn', stem: 'practice/your-turn', lang: 'mr', duration: 29,
+    start: [0, 3.75, 12, 18.125, 25.375], exercise: 'turn&amp;speak=mr',
+    sha: '6fb91239d32a4ae0ee864acff0282ca821dfe12f766a38b65909c1af92515cbf'
   }
 ]
 
@@ -99,7 +104,7 @@ for (const { slug, stem, lang, duration, start, exercise, sha } of films) {
       // The Hindi replay card and caption appear on frame 696. Audio starts on 697.
       const starts = slug === 'bill' ? [0, 15417, 24667, 29000, 32500] : start.map(t => Math.round(t * 1000))
       for (const value of starts) assert.ok(edges.includes(value))
-      assert.equal(cues.length, slug === 'bill' ? 16 : 18)
+      assert.equal(cues.length, { bill: 16, fare: 18, turn: 13 }[slug])
       if (timeline) assert.deepEqual(edges, timeline)
       timeline = edges
     }

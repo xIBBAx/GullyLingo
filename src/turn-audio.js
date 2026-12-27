@@ -26,6 +26,7 @@ function boundaries(driver, lang) {
   }
   return {
     pauseStart: pause.start, resume: pause.end, end: clip.activeEnd,
+    sourceFrames: clip.frames,
     length: Math.max(clip.frames, clip.activeEnd + 2 * RATE)
   }
 }
@@ -77,6 +78,10 @@ export function renderTurn(driver, reply, lang, mark) {
 }
 
 export const turnSeconds = frames => frames / RATE
+
+// A quiet tail can outlast the measured voice. A mark can end the padded
+// response window, but must never discard the last samples of the original.
+export const heardFullTurn = (timing, seconds) => seconds >= turnSeconds(timing.sourceFrames)
 
 // A single play gesture works even when the browser blocks a second
 // programmatic play. Use the same samples and the same gain in both takes.

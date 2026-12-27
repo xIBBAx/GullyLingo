@@ -8,6 +8,7 @@ import { HelpDialog, LanguageDialog } from './components/Dialogs'
 import { MenuScannerModal } from './components/MenuScannerModal'
 
 import { makeCard } from './card.js'
+import { readLabPanel, setLabPanelLink } from './lab-panel.js'
 import { getLesson, sampleAnswer } from './lesson.js'
 import { languages } from './languages.js'
 import { SCENES, SCENE_IDS, getScene } from './scenes.js'
@@ -19,6 +20,7 @@ import type {
   DeliveryMode,
   DialogueOption,
   HintLangCode,
+  LabPanelId,
   LabSubTabId,
   LangCode,
   LessonPlayback,
@@ -69,6 +71,7 @@ function parseInitialParams(): {
   topTab: TopTabId
   sceneId: SceneId
   labSubTab: LabSubTabId
+  labPanel: LabPanelId | null
   lang: LangCode
   hints: HintLangCode
   openScanner: boolean
@@ -118,7 +121,7 @@ function parseInitialParams(): {
   const pocket = topTab === 'pocket'
     ? getPocketPack(preferredCity(packFor(validLang), rawSpeak === validLang)) : null
   const lang = pocket ? pocket.lang as LangCode : validLang
-  return { topTab, sceneId, labSubTab, lang, hints: validHints, openScanner, explicitLanguage: Boolean(pocket) || ride || rawSpeak === validLang }
+  return { topTab, sceneId, labSubTab, labPanel: readLabPanel(url), lang, hints: validHints, openScanner, explicitLanguage: Boolean(pocket) || ride || rawSpeak === validLang }
 }
 
 function voiceFilename(sId: SceneId, lCode: LangCode, idx: number, part: string, style: DeliveryMode): string {
@@ -141,6 +144,7 @@ export const App: React.FC = () => {
   const [sceneId, setSceneId] = useState<SceneId>(init.sceneId)
   const [focusPractice, setFocusPractice] = useState(false)
   const [labSubTab, setLabSubTab] = useState<LabSubTabId>(init.labSubTab)
+  const [labPanel, setLabPanel] = useState<LabPanelId | null>(init.labPanel)
   const chosenLanguage = useRef<LangCode | null>(init.explicitLanguage ? init.lang : null)
   const [lang, setLang] = useState<LangCode>(init.lang)
   const [hints, setHints] = useState<HintLangCode>(init.hints)
@@ -211,9 +215,10 @@ export const App: React.FC = () => {
     }))
   }, [lesson, sceneMeta, step, hints, lang, sceneId])
 
-  const syncUrl = useCallback((nextView: string, nextLang: LangCode, nextHints: HintLangCode, city?: string) => {
+  const syncUrl = useCallback((nextView: string, nextLang: LangCode, nextHints: HintLangCode, city?: string, panel: LabPanelId | null = null) => {
     const u = new URL(location.href)
     u.searchParams.set('scene', nextView)
+    setLabPanelLink(u, panel)
     if (nextView !== 'pocket') {
       u.searchParams.delete('city')
       u.searchParams.delete('practice')
@@ -788,6 +793,7 @@ export const App: React.FC = () => {
       chosenLanguage.current = cityLang
     }
     setTopTab(nextTab)
+    setLabPanel(null)
     if (nextTab === 'lab') {
       setFocusPractice(opts?.subTab === 'agent')
       setLabSubTab(opts?.subTab ?? 'prosody')
@@ -1231,13 +1237,15 @@ export const App: React.FC = () => {
               api={apiRef.current}
               isLive={isLiveApi}
               activeSubTab={labSubTab}
+              panel={labPanel}
               hints={hints}
               focusPractice={focusPractice}
-              onChangeSubTab={sub => {
+              onChangeSubTab={(sub, panel) => {
                 stopAudio()
                 if ([sub, labSubTab].some(tab => ['report', 'pause', 'fare', 'turn'].includes(tab))) window.scrollTo(0, 0)
                 setLabSubTab(sub)
-                syncUrl(sub === 'prosody' ? 'lab' : sub, lang, hints)
+                setLabPanel(panel ?? null)
+                syncUrl(sub === 'prosody' ? 'lab' : sub, lang, hints, undefined, panel)
               }}
               defaultScene={sceneId}
               defaultLang={lang}
@@ -1325,7 +1333,7 @@ export const App: React.FC = () => {
             setFinished(false)
             setAnimState('idle')
           }
-          syncUrl(topTab === 'lab' && labSubTab !== 'prosody' ? labSubTab : topTab, nextLang, nextHints)
+          syncUrl(topTab === 'lab' && labSubTab !== 'prosody' ? labSubTab : topTab, nextLang, nextHints, undefined, labPanel)
         }}
       />
 

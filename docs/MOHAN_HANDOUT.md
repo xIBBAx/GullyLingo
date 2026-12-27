@@ -32,6 +32,8 @@ The worksheet saves its seven clips for offline use on supported browsers unless
 
 **B to C.** *Dono mein* extends less sugar to both. The bill should stay ₹20.
 
+After listening, [read a fresh reply](https://xibbax.github.io/GullyLingo/mohan/#retest) from a fourth, text-only simulation. Mohan said *bees* (twenty) this time. Both the sugar and price checks passed. Ask learners which word changed the total. [Compare the two tests](AGENT_COVERAGE.md#the-two-check-follow-up).
+
 ## Challenge the quote
 
 In C, Mohan says *das* (ten). Two teas should cost *bees* (twenty). Try this suggested reply.
@@ -42,6 +44,6 @@ In C, Mohan says *das* (ten). Two teas should cost *bees* (twenty). Try this sug
 
 **Test each outcome separately.** Check cup count, sugar per cup and total in every case. Compare Mohan’s quote with the final cup count × ₹10.
 
-Sarvam Voice Agents (Samvaad) ran three fictional text simulations with Mohan version 1. The clips were voiced separately. These cases cannot establish an error rate or measure speech recognition.
+The three listening exercises use fictional text simulations with Mohan version 1 in Sarvam Voice Agents (Samvaad). The clips were voiced separately. These cases cannot establish an error rate or measure speech recognition.
 
 [Original case](STREET_PRACTICE.md#what-samvaad-reported) · [Case A data](../src/diagnostics.json) · [Cases B and C data](../src/mohan-orders.json) · [Test definitions](../server/mohan-contrast.mjs)

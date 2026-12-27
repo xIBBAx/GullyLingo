@@ -34,6 +34,10 @@ let html = fs.readFileSync(index, 'utf8')
   .replace('</head>', '<link rel="canonical" href="' + site.href + '"><meta property="og:url" content="' + site.href + '"></head>')
   .replace('href="/icon.svg"', 'href="./icon.svg"')
 if (!html.includes(site.href + 'share.png')) throw Error('Missing preview')
+const { version } = JSON.parse(fs.readFileSync('package.json', 'utf8'))
+const schema = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)
+const app = schema && JSON.parse(schema[1])['@graph']?.find(entry => entry.softwareVersion)
+if (app?.softwareVersion !== version) throw Error('Check the software version in the app metadata.')
 fs.writeFileSync(path.join(root, '.nojekyll'), '')
 
 // Walk the built application graph. Optional drawing engines are large and the

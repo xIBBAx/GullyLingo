@@ -11,7 +11,7 @@ A new arrival might know how to order tea and still miss the words for *less sug
 ## Listen again
 
 1. Open Voice Lab with Hindi selected. Type the line above into **Custom phrase**.
-2. Choose **Compare voices**. Listen to Street, then press play beside Textbook.
+2. Choose **Compare voices**. The current app plays Textbook first, then Street. Replay either take with its own button.
 3. Follow the two waveforms. Listen for the pause after “भैया” and the pace of “चीनी थोड़ी कम”.
 
 The browser sends the same words to the [Worker](../worker/index.mjs) twice. The Worker invokes Sarvam's latest TTS model with different pace and pitch settings. [Voice Lab](../src/components/VoiceLabPanel.tsx) plays the returned WAV files and [measures the audio](../src/waveform.js) in the browser.

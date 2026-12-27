@@ -68,6 +68,8 @@ test('offline teaching report uses three real excerpts, separates missing and un
   assert.match(result.output, /Turn 5 · quoted ₹20 · menu ₹20/)
   assert.match(result.output, /Turn 5 · quoted ₹10 · menu ₹20/)
   assert.match(result.output, /3 of 5 requested checks received verdicts. 2 ungraded/)
+  assert.match(result.output, /Sugar pass · price pass · quoted ₹20 · menu ₹20/)
+  assert.match(result.output, /Across four conversations · 5 of 7 checks received verdicts/)
   const cli = fileURLToPath(new URL('../server/agent-coverage.mjs', import.meta.url))
   const processResult = spawnSync(process.execPath, [cli], { env: {}, encoding: 'utf8' })
   assert.equal(processResult.status, 0)

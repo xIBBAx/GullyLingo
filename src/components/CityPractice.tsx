@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import diagnostics from '../diagnostics.json'
 import { languages } from '../languages.js'
 import type { LangCode } from '../types/gullylingo'
+import { revealDetails } from './revealDetails'
 
 interface Planner {
   isLive: boolean
@@ -20,26 +21,39 @@ const cityList = ['Bengaluru', 'Mumbai', 'Chennai', 'Hyderabad', 'Kolkata', 'Ahm
 
 export function CityPractice({ isLive, lang, plan }: Planner) {
   const first = presets.find(d => d.lang === lang) || presets[0]
-  const [city, setCity] = useState(first.city)
-  const [language, setLanguage] = useState<LangCode>(first.lang)
-  const [goal, setGoal] = useState(first.goal)
   const [drill, setDrill] = useState(first)
+  // Follow the selected example until the learner starts a custom draft.
+  const [draft, setDraft] = useState<Pick<typeof first, 'city' | 'lang' | 'goal'> | null>(null)
+  const { city, lang: language, goal } = draft ?? drill
   const [origin, setOrigin] = useState('Saved example')
   const [done, setDone] = useState<number[]>([])
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const generation = useRef(0)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const notice = useRef<HTMLParagraphElement>(null)
+  const focusNext = useRef<HTMLElement | null>(null)
   useEffect(() => () => { generation.current++ }, [])
+
+  useLayoutEffect(() => {
+    const target = focusNext.current
+    if (!target) return
+    focusNext.current = null
+    target.focus({ preventScroll: true })
+    target.scrollIntoView({ block: target === heading.current ? 'start' : 'nearest' })
+  })
+
+  function restart() {
+    setDone([])
+    focusNext.current = heading.current
+  }
 
   function restore(item: typeof first) {
     generation.current++
-    setCity(item.city)
-    setLanguage(item.lang)
-    setGoal(item.goal)
     setDrill(item)
-    setDone([])
+    restart()
     setOrigin('Saved example')
-    setStatus('Loaded the saved ' + item.city + ' drill.')
+    setStatus('')
     setBusy(false)
   }
 
@@ -57,11 +71,12 @@ export function CityPractice({ isLive, lang, plan }: Planner) {
         throw Error('Incomplete drill')
       }
       setDrill({ city, lang: language, goal: goal.trim(), steps })
-      setDone([])
+      restart()
       setOrigin(cache === 'hit' || data.cached ? 'Saved Cowork response' : 'Live Cowork response')
       setStatus('Ready to practise. ' + Number(data.latencyMs || latencyMs) + ' ms.')
     } catch (error) {
       if (request !== generation.current) return
+      focusNext.current = notice.current
       setStatus((error as { status?: number }).status === 429
         ? 'Hourly planning limit reached. Both saved drills are available.'
         : 'No complete drill arrived. Your previous drill is still available.')
@@ -71,11 +86,10 @@ export function CityPractice({ isLive, lang, plan }: Planner) {
   }
 
   return (
-    <section className="practice-section" id="cityPractice" aria-labelledby="coworkCoachHeading">
+    <section className="practice-section" id="cityPractice" tabIndex={-1} aria-labelledby="coworkCoachHeading">
       <header>
         <strong>Sarvam Cowork · Managed Agents</strong>
-        <h2 id="coworkCoachHeading">Rehearse an errand in three steps</h2>
-        <p>Try a saved example or give the street coach a situation. Leave out names, addresses and personal details.</p>
+        <h2 id="coworkCoachHeading" tabIndex={-1}>Rehearse an errand in three steps</h2>
       </header>
       <div className="practice-actions" role="group" aria-label="Saved Cowork drills">
         {presets.map(item => (
@@ -84,31 +98,13 @@ export function CityPractice({ isLive, lang, plan }: Planner) {
           </button>
         ))}
       </div>
-      <form id="coworkPlanForm" className="city-form" onSubmit={submit}>
-        <label>City
-          <select id="coworkCitySelect" value={city} disabled={busy} onChange={e => setCity(e.target.value)}>
-            {cityList.map(c => <option key={c}>{c}</option>)}
-          </select>
-        </label>
-        <label>Spoken language
-          <select id="coworkLang" value={language} disabled={busy} onChange={e => setLanguage(e.target.value as LangCode)}>
-            {Object.entries(languages).map(([id, value]) => <option key={id} value={id}>{value[0]}</option>)}
-          </select>
-        </label>
-        <label>Situation
-          <textarea id="coworkGoalInput" value={goal} disabled={busy} required rows={3} maxLength={160}
-            onChange={e => setGoal(e.target.value)} />
-        </label>
-        <button type="submit" id="coworkPlanBtn" className="btn-primary-arch" disabled={busy || !isLive || !goal.trim()}>
-          {busy ? 'Planning…' : isLive ? 'Plan a drill' : 'Planner offline'}
-        </button>
-      </form>
-      <p id="coworkStatus" role="status">{status}</p>
       <div>
-        <h3>{drill.city} · {languages[drill.lang][0]}</h3>
-        <p>{origin} · Say each line aloud, then mark it complete.</p>
+        <h3 id="coworkDrillHeading" ref={heading} tabIndex={-1} aria-describedby="coworkDrillInfo">
+          {drill.city} · {languages[drill.lang][0]}
+        </h3>
+        <p id="coworkDrillInfo">{origin} · Say each line aloud, then mark it complete.</p>
       </div>
-      <ol className="cowork-steps-list">
+      <ol className="cowork-steps-list" aria-labelledby="coworkDrillHeading">
         {drill.steps.map((step, idx) => (
           <li key={idx}>
             <label className="city-task">
@@ -119,7 +115,33 @@ export function CityPractice({ isLive, lang, plan }: Planner) {
         ))}
       </ol>
       <p role="status">{done.length === 3 ? 'All three lines rehearsed. Try them again without looking.' : done.length + ' of 3 rehearsed'}</p>
-      {done.length === 3 && <button type="button" className="practice-listen" onClick={() => setDone([])}>Practise again</button>}
+      {done.length === 3 && <button type="button" className="practice-listen" onClick={restart}>Practise again</button>}
+      <details onToggle={revealDetails}>
+        <summary>{isLive ? 'Plan your own drill' : 'Custom planner · Offline'}</summary>
+        <p>Describe your errand. Leave out names, addresses and personal details.</p>
+        <form id="coworkPlanForm" className="city-form" onSubmit={submit}>
+          <label>City
+            <select id="coworkCitySelect" value={city} disabled={busy}
+              onChange={e => setDraft({ city: e.target.value, lang: language, goal })}>
+              {cityList.map(c => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+          <label>Spoken language
+            <select id="coworkLang" value={language} disabled={busy}
+              onChange={e => setDraft({ city, lang: e.target.value as LangCode, goal })}>
+              {Object.entries(languages).map(([id, value]) => <option key={id} value={id}>{value[0]}</option>)}
+            </select>
+          </label>
+          <label>Situation
+            <textarea id="coworkGoalInput" value={goal} disabled={busy} required rows={3} maxLength={160}
+              onChange={e => setDraft({ city, lang: language, goal: e.target.value })} />
+          </label>
+          <button type="submit" id="coworkPlanBtn" className="btn-primary-arch" disabled={busy || !isLive || !goal.trim()}>
+            {busy ? 'Planning…' : isLive ? 'Plan a drill' : 'Planner offline'}
+          </button>
+        </form>
+      </details>
+      <p id="coworkStatus" ref={notice} role="status" tabIndex={-1}>{status}</p>
     </section>
   )
 }

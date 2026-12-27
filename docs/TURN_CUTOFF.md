@@ -1,6 +1,6 @@
 # Can a pause tell you when to reply?
 
-**[Choose when to answer in Marathi](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr)** · [Try Kannada with Hindi hints](https://xibbax.github.io/GullyLingo/?scene=turn&speak=kn&hints=hi) · [Watch the fare lesson](https://xibbax.github.io/GullyLingo/watch/fare/)
+**[Choose when to answer in Marathi](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr)** · [Try Kannada with Hindi hints](https://xibbax.github.io/GullyLingo/?scene=turn&speak=kn&hints=hi) · [Watch Your Turn](https://xibbax.github.io/GullyLingo/watch/turn/) · [Compare six timing rules](TURN_STUDY.md)
 
 ## Put a reply in the recording
 

@@ -2,6 +2,7 @@ export type SceneId = 'chai' | 'auto' | 'pharmacy'
 export type StageWorldId = SceneId | 'lab' | 'pocket'
 export type TopTabId = StageWorldId
 export type LabSubTabId = 'prosody' | 'report' | 'agent' | 'pause' | 'fare' | 'turn'
+export type LabPanelId = 'dubbing' | 'diagnostics' | 'city'
 export type DeepViewId = TopTabId | 'scanner' | Exclude<LabSubTabId, 'prosody'>
 export type LangCode = 'hi' | 'mr' | 'ta' | 'kn' | 'te' | 'ml' | 'bn' | 'gu' | 'pa' | 'od'
 export type HintLangCode = 'en' | LangCode

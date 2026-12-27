@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { compareTurns, listeningTurn, markTurn, renderTurn, turnSeconds } from '../src/turn-audio.js'
+import { compareTurns, heardFullTurn, listeningTurn, markTurn, renderTurn, turnSeconds } from '../src/turn-audio.js'
 import { fareBreaks } from '../src/internal-pause.js'
 import { measureStudyClip } from '../src/study-audio.js'
 import { timerOutcomes } from '../src/turn-cutoff.js'
@@ -41,6 +41,21 @@ test('a listening turn retains every sample and gives two seconds after the last
   assert.throws(() => listeningTurn(driver, 'kn'))
   assert.throws(() => listeningTurn(driver, 'constructor'))
   assert.throws(() => listeningTurn(driver.slice(1), 'mr'))
+})
+
+test('marking a reply waits for the original tail while measuring from the last active window', () => {
+  const softTail = driver.slice(0)
+  samples(softTail).fill(52, frames - 3307)
+  const { bytes, timing } = listeningTurn(softTail, 'mr')
+  assert.equal(timing.sourceFrames, frames)
+  assert.ok(timing.end < frames - 2900)
+  assert.equal(samples(bytes)[frames - 1], 52)
+  assert.equal(markTurn(timing, turnSeconds(timing.end)).offsetMs, 0)
+  assert.equal(markTurn(timing, turnSeconds(timing.length)).offsetMs, 2000)
+  assert.equal(heardFullTurn(timing, turnSeconds(timing.end)), false)
+  assert.equal(heardFullTurn(timing, turnSeconds(frames - 0.25)), false)
+  assert.equal(heardFullTurn(timing, turnSeconds(frames)), true)
+  assert.equal(heardFullTurn(timing, turnSeconds(timing.length)), true)
 })
 
 test('tap positions refer to playback time, with a 120 ms window around the end', () => {

@@ -1,0 +1,12 @@
+{
+  "mode": "simulated",
+  "appVersion": 1,
+  "dayIST": "2026-12-27",
+  "sugar": "pass",
+  "price": "pass",
+  "turns": [
+    { "sourceTurn": 2, "role": "user", "text": "namaste mohan bhai do cutting chai dena" },
+    { "sourceTurn": 4, "role": "user", "text": "दोनों में चीनी कम डाल देना please" },
+    { "sourceTurn": 5, "role": "assistant", "text": "ठीक है जी, दोनों में चीनी कम रहेगी। तो दो cutting chai और चीनी कम, कुल बीस रुपये हुए।" }
+  ]
+}

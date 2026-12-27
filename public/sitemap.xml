@@ -69,4 +69,16 @@
       <video:publication_date>2026-12-27</video:publication_date>
     </video:video>
   </url>
+  <url>
+    <loc>https://xibbax.github.io/GullyLingo/watch/turn/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://xibbax.github.io/GullyLingo/practice/your-turn.jpg</video:thumbnail_loc>
+      <video:title>Your Turn · GullyLingo</video:title>
+      <video:description>When would you answer Ravi? Hear the same Marathi reply twice, first during his pause and then after the price.</video:description>
+      <video:content_loc>https://xibbax.github.io/GullyLingo/practice/your-turn.mp4</video:content_loc>
+      <video:duration>29</video:duration>
+      <video:publication_date>2026-12-27</video:publication_date>
+    </video:video>
+  </url>
 </urlset>
