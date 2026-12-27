@@ -6,13 +6,29 @@ import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
+from threading import Event, Thread
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from playwright.sync_api import expect, sync_playwright
 
 
+class OfflineServer(ThreadingHTTPServer):
+    # A cold install can queue more than five connections while the picture waits.
+    request_queue_size = 48
+
+
 class StaticFiles(SimpleHTTPRequestHandler):
+    first_voice = Event()
+
+    def do_GET(self):
+        # In warm_save, start saving before the opening picture has a currentSrc.
+        # Release the real image on the first clip request, without a fixed delay.
+        if self.path.startswith("/voices/"):
+            self.first_voice.set()
+        elif self.path.startswith("/scenes/chai/poster-mobile."):
+            self.first_voice.wait(timeout=5)
+        super().do_GET()
+
     def log_message(self, *_):
         pass
 
@@ -121,7 +137,7 @@ def main():
     if not all((site / name).is_file() for name in ("index.html", "sw.js")):
         raise SystemExit("Build the Pages site first or pass its directory.")
     handler = partial(StaticFiles, directory=str(site))
-    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
+    with OfflineServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             with pw.chromium.launch(args=[

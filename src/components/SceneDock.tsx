@@ -56,7 +56,8 @@ interface SceneDockProps {
   durationsMap: Map<string, number>
   onOpenPractice: () => void
   onSelectOption: (idx: number) => void
-  onSubmitPhrase: (text: string, optionMeta?: DialogueOption) => void
+  onUseExample: () => void
+  onSubmitPhrase: (text: string) => void
   onMicPointerDown: () => void
   onMicPointerUp: (cancel: boolean) => void
   onMicClickFallback: () => void
@@ -101,6 +102,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   durationsMap,
   onOpenPractice,
   onSelectOption,
+  onUseExample,
   onSubmitPhrase,
   onMicPointerDown,
   onMicPointerUp,
@@ -135,6 +137,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   const meta = SCENES[sceneId]
   const row = lesson[step] || lesson[0]
   const selected = options[selectedOptIdx] ?? options[0]
+  const inTurn = selected.index === step
   const practiceTag = tag(lang) + '-Latn'
   const questionTitle = TURN_HEADINGS[sceneId][step] ?? row.title
   const replyLocked = busy || isRecording || micPending
@@ -177,7 +180,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
       }
     } else if (outcome && !wasShowingResult.current && !document.querySelector('dialog[open]')) {
       outcomeRef.current?.focus()
-      const next = document.getElementById('next')?.getBoundingClientRect()
+      const next = document.getElementById(outcome.verdict.pass ? 'next' : 'retry')?.getBoundingClientRect()
       const title = outcomeRef.current?.getBoundingClientRect()
       const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
       if (next && title && next.bottom > innerHeight && next.bottom - title.top + inset + 12 <= innerHeight) {
@@ -203,6 +206,14 @@ export const SceneDock: React.FC<SceneDockProps> = ({
     // A translated option can be several lines tall on a phone. Keep both
     // its label and its focus outline clear of the sticky navigation.
     option?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    if (!showChoices && option) {
+      const button = document.getElementById('reply')?.getBoundingClientRect()
+      const top = option.getBoundingClientRect().top
+      const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+      if (button && button.bottom > innerHeight && button.bottom - top + inset + 12 <= innerHeight) {
+        window.scrollBy({ top: button.bottom - innerHeight + 8, behavior: 'instant' })
+      }
+    }
   }, [selectedOptIdx, showChoices, typingOpen])
 
   // Make room for all the options and their toggle in one gesture.
@@ -210,7 +221,8 @@ export const SceneDock: React.FC<SceneDockProps> = ({
     if (!showChoices || typingOpen || outcome || finished) {
       const saved = pickerScroll.current
       pickerScroll.current = null
-      if (saved && !typingOpen && !outcome && !finished && Math.abs(saved.adjusted - scrollY) <= 1) {
+      const focused = document.activeElement === optionRefs.current[selectedOptIdx]
+      if (saved && !focused && !typingOpen && !outcome && !finished && Math.abs(saved.adjusted - scrollY) <= 1) {
         window.scrollTo({ top: saved.initial, behavior: 'instant' })
       }
       return
@@ -264,6 +276,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
     if (busy || isRecording || micPending) return
     if (e.key === 'Escape' && showChoices) {
       e.preventDefault()
+      focusChoice.current = true
       setShowChoices(false)
       return
     }
@@ -281,22 +294,16 @@ export const SceneDock: React.FC<SceneDockProps> = ({
       pick(prev)
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
-      if (idx === selectedOptIdx) {
-        onSubmitPhrase(options[idx].phrase, options[idx])
-      } else {
-        pick(idx)
-      }
+      if (!e.repeat) handleOptionClick(idx)
     }
   }
 
   const handleOptionClick = (idx: number) => {
     if (busy || isRecording || micPending) return
-    if (idx === selectedOptIdx) {
-      onSubmitPhrase(options[idx].phrase, options[idx])
-    } else {
-      pick(idx)
-      setShowChoices(false)
-    }
+    // The list is a rehearsal aid. Only the explicit action takes a turn.
+    focusChoice.current = true
+    pick(idx)
+    setShowChoices(!showChoices)
   }
 
   const handleMicDown = (e: React.PointerEvent) => {
@@ -421,7 +428,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
             {!typingOpen && (
               <div className="response-picker">
                 <div className={`dialogue-columns${showChoices ? ' with-choices' : ''}`}
-                  id="replyOptions" role="listbox" aria-label="Choose a phrase to practise or press Enter to reply">
+                  id="replyOptions" role="listbox" aria-label={`Practise a line. The conversation is at turn ${step + 1}.`}>
                   {options.map((opt, idx) => {
                     const isSelected = idx === selectedOptIdx
                     return (
@@ -431,12 +438,16 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                         type="button" role="option"
                         aria-selected={isSelected}
                         className={`dialogue-col${isSelected ? ' is-selected' : ''}`}
-                        title={isSelected ? 'Reply with this line' : 'Select this phrase'}
+                        title={showChoices ? 'Select this example' : 'Show all three lines'}
                         onClick={() => handleOptionClick(idx)}
                         onKeyDown={e => handleOptionKeyDown(e, idx)}
                         tabIndex={isSelected ? 0 : -1}
                         disabled={replyLocked}
                       >
+                        {(showChoices || !inTurn) && <span className="phrase-turn">
+                          {opt.index === step ? <strong>Turn {step + 1} · Now</strong>
+                            : <>Turn {opt.index + 1} · {TURN_HEADINGS[sceneId][opt.index]}</>}
+                        </span>}
                         <span className="col-phrase" lang={practiceTag}>{opt.phrase}</span>
                         <span className="col-native" lang={tag(lang)}>{opt.nativeText}</span>
                         <span className="col-meaning" lang={hints === lang ? 'en' : tag(hints)}>{opt.meaning}</span>
@@ -453,19 +464,19 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                         : <path d="M5 3.4 16.5 10 5 16.6Z" />}
                     </svg>
                     <span className="reply-toggle-label">
-                      <span aria-hidden="true">Hear reply</span>
-                      <span>{pendingChoice ? <>Cancel<span className="visually-hidden"> loading reply</span></> : activeChoice ? 'Stop reply' : 'Hear reply'}</span>
+                      <span aria-hidden="true">Play example</span>
+                      <span>{pendingChoice ? <>Cancel<span className="visually-hidden"> loading example</span></> : activeChoice ? 'Stop example' : 'Play example'}</span>
                     </span>
                   </button>
-                  <button type="button" className="text-tool choice-toggle" id="chooseReply"
-                    aria-controls="replyOptions" aria-expanded={showChoices} disabled={replyLocked}
-                    onClick={event => {
-                      if (!showChoices && event.detail === 0) focusChoice.current = true
-                      setShowChoices(v => !v)
+                  <button id="reply" type="button" className="btn-primary-arch"
+                    disabled={replyLocked} onClick={() => {
+                      setShowChoices(false)
+                      if (inTurn) onUseExample()
+                      else pick(step)
                     }}>
-                    {showChoices ? 'Hide choices' : 'Other replies'}
-                    <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
-                      <path d="m3 6 5 5 5-5" />
+                    {inTurn ? 'Use this reply' : 'Back to turn ' + (step + 1)}
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d={inTurn ? 'M5 12h14m-6-6 6 6-6 6' : 'M19 12H5m6-6-6 6 6 6'} />
                     </svg>
                   </button>
                 </div>
@@ -590,7 +601,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   setTypedReply('')
                   onNextTurn()
                 }}>
-                  {step === 2 ? meta.finishAction : 'Next step'}
+                  {step === 2 ? meta.finishAction : 'Continue to turn ' + (step + 2)}
                 </button>
               )}
               {canEdit && (
@@ -703,19 +714,18 @@ export const SceneDock: React.FC<SceneDockProps> = ({
 
       {!finished && (
         <div className="reply-controls">
-          {!outcome && !typingOpen && (
-            <button id="reply" type="button" className="btn-primary-arch"
-              onClick={() => onSubmitPhrase(selected.phrase, selected)} disabled={replyLocked}>
-              Reply to {meta.vendor}
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M5 12h14m-6-6 6 6-6 6" />
-              </svg>
-            </button>
-          )}
-          {isLiveApi && <p id="reply-disclosure">{typingOpen && hasHint
-            ? 'An exact hint stays here. Other replies go to Sarvam.'
-            : 'Voice and text go to Sarvam.'}</p>}
           <div className="record-or-type">
+            {!outcome && !typingOpen && <button type="button" className="text-tool choice-toggle" id="chooseReply"
+              aria-controls="replyOptions" aria-expanded={showChoices} disabled={replyLocked}
+              onClick={event => {
+                if (!showChoices || event.detail === 0) focusChoice.current = true
+                setShowChoices(v => !v)
+              }}>
+              {showChoices ? 'Hide lines' : 'All 3 lines'}
+              <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
+                <path d="m3 6 5 5 5-5" />
+              </svg>
+            </button>}
             <button
                 type="button"
                 id="mic"
@@ -754,6 +764,9 @@ export const SceneDock: React.FC<SceneDockProps> = ({
               Type
             </button>
           </div>
+          {isLiveApi && <p id="reply-disclosure">{typingOpen && hasHint
+            ? 'The exact hint stays here. Other typed replies go to Sarvam.'
+            : 'Sarvam checks your voice and typed replies.'}</p>}
         </div>
       )}
 

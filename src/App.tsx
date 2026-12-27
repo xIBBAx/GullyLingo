@@ -208,14 +208,11 @@ export const App: React.FC = () => {
     const familiar = hints !== 'en' && hints !== lang ? getLesson(hints, sceneId) : null
     return lesson.map((r, idx) => ({
       index: idx,
-      numberLabel: `0${idx + 1}`,
       phrase: r.phonetic,
       nativeText: r.model,
-      meaning: familiar?.[idx]?.model || sceneMeta.englishMeaning[idx] || r.goal,
-      isCorrect: idx === step,
-      stepOrigin: idx
+      meaning: familiar?.[idx]?.model || sceneMeta.englishMeaning[idx] || r.goal
     }))
-  }, [lesson, sceneMeta, step, hints, lang, sceneId])
+  }, [lesson, sceneMeta, hints, lang, sceneId])
 
   const syncUrl = useCallback((nextView: string, nextLang: LangCode, nextHints: HintLangCode, city?: string, panel: LabPanelId | null = null) => {
     restorePocketHints.current = false
@@ -624,7 +621,17 @@ export const App: React.FC = () => {
     }
   }, [step, lang, sceneId, activeRow, playClip, scenesSaved])
 
-  const submitReply = useCallback(async (rawText: string, optMeta?: DialogueOption) => {
+  // A printed example has a known answer. Never put that text through a
+  // network request or let the preview of another turn answer this one.
+  const useExampleReply = () => {
+    if (busy || isRecording || micPending || outcome || finished || selectedOptIdx !== step) return
+    const answer = sampleAnswer(step, activeRow.phonetic, lang, sceneId) as VerdictResult | null
+    if (!answer?.pass || answer.style !== 'example') return
+    stopAudio()
+    presentOutcome(answer, activeRow.phonetic, audioSeqRef.current)
+  }
+
+  const submitReply = useCallback(async (rawText: string) => {
     if (busy || isRecording || micPending) return
     const version = turnVersion.current
     const text = rawText.trim()
@@ -636,7 +643,7 @@ export const App: React.FC = () => {
     const playbackTicket = audioSeqRef.current
     // The printed hint is an exact meaning match. Keep that check local even
     // with the coach connected, and never imply a pronunciation assessment.
-    if (!optMeta && hints !== 'en' && hints !== lang) {
+    if (hints !== 'en' && hints !== lang) {
       const familiar = sampleAnswer(step, text, lang, sceneId, hints) as VerdictResult | null
       if (familiar?.matchedHint === hints) {
         setNotice('')
@@ -671,17 +678,6 @@ export const App: React.FC = () => {
       if (version === turnVersion.current) setBusy(false)
     }
     if (version !== turnVersion.current) return
-
-    // A known phrase from another turn can still receive specific offline guidance.
-    if (!verdict && optMeta) {
-      verdict = {
-        pass: optMeta.isCorrect,
-        feedback: optMeta.isCorrect
-          ? activeRow.tip
-          : `That line fits turn ${optMeta.stepOrigin + 1}. Try “${activeRow.phonetic}”`,
-        style: 'example'
-      }
-    }
 
     if (!verdict) {
       setNotice(`I couldn’t check that. Try “${activeRow.phonetic}” or use a saved reply.`)
@@ -1220,6 +1216,7 @@ export const App: React.FC = () => {
                 if (isComparing || lessonPlayback?.part === 'model' || loadingClip?.part === 'model') stopAudio()
                 setSelectedOptIdx(idx)
               }}
+              onUseExample={useExampleReply}
               onSubmitPhrase={submitReply}
               onMicPointerDown={startLiveRecording}
               onMicPointerUp={cancel => {

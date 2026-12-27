@@ -10,6 +10,8 @@ Choose **Pause for two questions** in the demo to work out both prices before th
 
 I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built [GullyLingo](https://xibbax.github.io/GullyLingo/) to rehearse the next thirty seconds of a conversation. Listen for the word that changes what you owe, then try a reply. You can speak, type or tap. The guided rounds work without an account or a microphone. This is my Beta Testers entry for the Sarvam Year-End Hackathon 2026.
 
+**[Order your first chai](https://xibbax.github.io/GullyLingo/?scene=chai&speak=hi).** Tap **Play example** to hear “Ek cutting chai, please.” Tap **Use this reply** to place the order. Once Mohan answers, choose **Continue to turn 2** to ask for less sugar. Curious how to ask for the bill? **All 3 lines** lets you listen ahead without taking a turn.
+
 ## One tea or one of two?
 
 [Start at the stall](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both). Select **Hear Mohan**. Say the phrase to yourself and tap **Dono mein cheeni kam.** Each cup costs ₹10. Pick what you owe, then play the exchange. The last voice shows how to question a price politely.
@@ -76,10 +78,11 @@ To try this offline, [save a city in Pocket](docs/PRACTICE_TIMING.md#save-a-city
 
 ## Short films
 
-All eight films have chapter links, selectable captions and a transcript. The videos load when you choose to play them.
+Each film has chapter links, selectable captions and a transcript. The videos load when you choose to play them.
 
 | Film | What to listen for |
 |---|---|
+| [What did you hear?](https://xibbax.github.io/GullyLingo/watch/listen/) · 1m 54s | Pause to check a tea bill and a meter fare before the answers appear. English, Hindi and Marathi captions. |
 | [GullyLingo in one minute](https://xibbax.github.io/GullyLingo/watch/) | A changed order, a pause and an offline Kannada lesson |
 | [Check the Bill](https://xibbax.github.io/GullyLingo/watch/bill/) · 37s | Two Hindi orders with different sugar preferences and the same price due |
 | [Can you hear aapo?](https://xibbax.github.io/GullyLingo/watch/aapo/) · 32s | Two transcripts of one Gujarati order. Can you hear the polite ending and say it back? |
@@ -109,8 +112,8 @@ All eight films have chapter links, selectable captions and a transcript. The vi
 
 - **Three scenes** cover a [Mumbai chai stall](https://xibbax.github.io/GullyLingo/), [Bengaluru auto stand](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn) and [fictional pharmacy](https://xibbax.github.io/GullyLingo/?scene=pharmacy). They are speaking exercises. Prices and prescriptions are fictional. Ask a qualified professional for medical advice.
 - **Ten spoken languages** are Hindi, Marathi, Tamil, Kannada, Telugu, Malayalam, Bengali, Gujarati, Punjabi and Odia. Choose hints independently. Reply options show the local script, a Roman reading and the same request in your chosen hint language. An exact typed match for that hint is checked locally and counts for meaning. You can listen to the target example and try again.
-- **Online** features include live speech feedback, open dialogue with Mohan and Ravi, custom speech, uploaded menus and new city drills. Audio, text or an uploaded board is sent to the Worker and relevant Sarvam services. Photos are re-encoded on the device before upload. PDF files retain their metadata. Keep private information out of both. Limits apply.
-- **Offline** practice covers [ten cities](docs/PRACTICE_TIMING.md#save-a-city-for-offline-practice). Save a city in [Pocket](https://xibbax.github.io/GullyLingo/?scene=pocket) for six exchanges and all three scenes. Each pack includes 35 recordings, or 41 if you choose another Indian language under **Hints in**. That gives you 90 directions between ten languages. Saved packs reopen without a connection. Videos stay online.
+- **Online** features include live speech feedback, open dialogue with Mohan and Ravi, custom speech, uploaded menus and new city drills. **Use this reply** checks the printed example on your device. When live coaching is on, voice and free-text replies go to the Worker and relevant Sarvam services, with the exact hint exception above. Photos are re-encoded on the device before upload. PDF files retain their metadata. Keep private information out of both. Limits apply.
+- **Offline** practice covers [ten cities](docs/PRACTICE_TIMING.md#save-a-city-for-offline-practice). Save a city in [Pocket](https://xibbax.github.io/GullyLingo/?scene=pocket) for six exchanges and all three scenes. Each pack includes 35 recordings, or 41 if you choose another Indian language under **Hints in**. That gives you 90 directions between ten languages. The app also tries to save one optional ride ending. It counts separately from the core recordings. Saved packs reopen without a connection. Videos stay online.
 - **[Rehearse a Chennai errand](https://xibbax.github.io/GullyLingo/?scene=agent&panel=city&speak=ta)** with three saved Cowork lines, or open the custom planner for your own situation. In **[Dubbing](https://xibbax.github.io/GullyLingo/?scene=lab&panel=dubbing&speak=hi)**, select **Hear Hindi** and **Hear Tamil dub** to compare the original recording with the completed Content Studio export.
 - **Street practice** and Dubbing can save 13 short audio clips (2.4 MB) on a visit. The worksheet saves seven of them (1.25 MB). Data Saver stops automatic downloads. Select **Save audio for all three cases** to include the four missing turns, even with Data Saver on. Wait for confirmation that all 11 clips are ready. Saving needs a service worker and enough local storage. Typed order checks and [Meera’s receipts](docs/STREET_PRACTICE.md#ask-meera-for-a-bill) run on the device.
 - **Listen first** checks meaning against the written lesson. **Practise from memory** lets you judge your own replies. Both work in all ten saved packs. Scores last for the round. The app makes no judgement about pronunciation. [How the timing works](docs/PRACTICE_TIMING.md#how-the-pause-works).
@@ -125,6 +128,7 @@ React and TypeScript render five environments from 18 desktop and mobile video p
 ~~~mermaid
 flowchart TD
   Learner["Listen, tap, type or speak"] --> Scene["Guided scene or Voice Lab"]
+  Scene -->|printed reply| Example["On-device phrase check and saved reply"]
   Scene -->|speech| Input["Saaras and Dictate"]
   Input --> Language["Mayura and script detection"]
   Language --> Coach["105B and Prism"]

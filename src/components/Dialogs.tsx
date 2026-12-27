@@ -151,11 +151,12 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ open, isLive, onClose })
         </p>
         <p>
           Play <strong>Textbook</strong> and <strong>Street</strong> to hear the same line two ways.
-          Choose Reply to use the line on screen. Open Other replies to try a different line. You can also type, hold the microphone or tap it to start and stop.
+          Choose <strong>Play example</strong> to listen or <strong>Use this reply</strong> to take your turn.
+          Open <strong>All 3 lines</strong> to practise another part of the conversation. Come back to the current turn when you’re ready.
         </p>
         <p>
           {isLive
-            ? 'Live replies go to Sarvam for transcription and coaching. Record up to ten seconds. Voice Lab lets you compare your own phrase and practise a conversation.'
+            ? 'The three examples stay on your device. Sarvam checks your spoken and typed replies. Hold the mic or tap to start and stop. You can record up to ten seconds.'
             : 'Live coaching is unavailable. You can practise with text or listen back to your recording on this device.'}
         </p>
         <p>

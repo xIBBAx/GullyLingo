@@ -89,21 +89,27 @@ export async function saveOfflinePosters(scenes: string[]) {
   const worker = navigator.serviceWorker
   if (!worker) return
   const signal = AbortSignal.timeout(6000)
+  const waitFor = (target: EventTarget, ...events: string[]) => new Promise<void>(resolve => {
+    const done = () => {
+      for (const event of events) target.removeEventListener(event, done)
+      signal.removeEventListener('abort', done)
+      resolve()
+    }
+    for (const event of events) target.addEventListener(event, done)
+    signal.addEventListener('abort', done)
+  })
   // On first install, ready can resolve before clients.claim(). Fetching
   // during that gap would bypass the worker and leave the other scenes blank.
   if (!worker.controller) {
-    await new Promise<void>(resolve => {
-      const done = () => {
-        worker.removeEventListener('controllerchange', done)
-        signal.removeEventListener('abort', done)
-        resolve()
-      }
-      worker.addEventListener('controllerchange', done)
-      signal.addEventListener('abort', done)
-    })
+    await waitFor(worker, 'controllerchange')
     if (signal.aborted || !worker.controller) return
   }
-  const current = document.querySelector<HTMLImageElement>('.stage-poster-img')?.currentSrc
+  // React can mount the picture after window.load. Until the first image
+  // settles, currentSrc can still be empty even with an active worker.
+  const image = document.querySelector<HTMLImageElement>('.stage-poster-img')
+  if (image && !image.currentSrc && !image.complete) await waitFor(image, 'load', 'error')
+  if (signal.aborted) return
+  const current = image?.currentSrc
   const format = current?.match(/poster-(?:mobile|desktop)\.(avif|webp|jpg)$/)?.[1]
   if (!format || !current) return
   const posters = new Set([current])

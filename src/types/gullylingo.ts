@@ -165,12 +165,9 @@ export interface LiveTurnResponse {
 
 export interface DialogueOption {
   index: number
-  numberLabel: string
   phrase: string
   nativeText: string
   meaning: string
-  isCorrect: boolean
-  stepOrigin: number
 }
 
 export interface WavAnalysis {

@@ -25,7 +25,36 @@
 }
 #playView .dialogue-columns.with-choices { gap: .3rem; }
 #playView .dialogue-columns.with-choices .dialogue-col { padding: .5rem .7rem; }
-#playView .response-tools { justify-content: space-between; }
+#playView .phrase-turn { color: var(--forest); font-size: var(--type-small); }
+#playView .response-tools {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-items: stretch;
+  gap: .6rem;
+  margin-top: .65rem;
+}
+#playView .response-tools #hearChoice {
+  justify-self: start;
+  font-weight: 700;
+  min-width: 0;
+}
+#playView .response-tools #reply {
+  min-width: 0;
+  gap: .35rem;
+  padding: .6rem .45rem;
+  height: auto;
+  white-space: normal;
+}
+#playView .response-tools #reply svg { flex: none; }
+#playView .record-or-type:has(#chooseReply) {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .2rem .5rem;
+}
+@container lesson (width < 20em) {
+  #playView .response-tools { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+  #playView .record-or-type:has(#chooseReply) { justify-content: center; }
+}
 #playView .subtitle-native { font: 400 var(--type-body)/1.5 var(--font-sans); }
 .street-round .order-choices:not([data-prices]) {
   grid-template-columns: minmax(0, 1fr);
@@ -92,7 +121,7 @@
     min-height: max-content;
     max-height: calc(100svh - 4rem);
   }
-  :is(#playView,#farePractice,#turnPractice,#fareOffers) .stage-auto :is(.stage-video,.stage-poster-img) { object-position: 72% 16%; }
+  :is(#playView,#farePractice,#turnPractice,#fareOffers,#fareDeal) .stage-auto :is(.stage-video,.stage-poster-img) { object-position: 72% 16%; }
   #playView .stage-pharmacy :is(.stage-video,.stage-poster-img) { object-position: 71% 34%; }
   #playView .stage-chai :is(.stage-video,.stage-poster-img),
   #chaiRepair .cinema-stage :is(.stage-video,.stage-poster-img) { object-position: 75% 34%; }
@@ -155,6 +184,14 @@
   #playView .cinema-stage { padding-top: 4.35rem; }
   #playView .lesson-console { padding-block-start: .7rem; }
   #playView .lesson-console #next { min-height: 46px; }
+}
+@container lesson (min-width: 20em) and (width < 23em) {
+  #playView .response-tools {
+    grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+    column-gap: .45rem;
+  }
+  #playView .response-tools #reply { font-size: var(--type-small); }
+  #playView .response-tools #reply svg { display: none; }
 }
 @container lesson (width < 20em) {
   .mobile-header-shell { position: relative; }

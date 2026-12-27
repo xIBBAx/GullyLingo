@@ -2,6 +2,20 @@
 
 On 26 and 27 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## Taking the first turn in 4.17
+
+On the earlier [chai lesson](https://xibbax.github.io/GullyLingo/?scene=chai&speak=hi), I could play the order, the sugar request and the bill question in sequence. The counter still said **Turn 1 of 3**. Pressing the same reply button after the third preview sent the bill question while Mohan was asking what to serve.
+
+**Play example** now lets you listen ahead. **All 3 lines** shows when to use each phrase. If you preview the bill, the primary button becomes **Back to turn 1**. Only **Use this reply** takes the turn with the printed line. The saved phrase check works on the device even with live coaching available.
+
+Run `python scripts/check-first-turn.py` after `npm run site` with Python Playwright and Chromium installed. [The browser test](../scripts/check-first-turn.py) plays all three recordings at 390 pixels and returns during playback using the keyboard at 320 pixels. It checks the caption, the exact reply, the saved check and focus on the next prompt. It blocks external requests and fails on a POST.
+
+In a separate local run I simulated an available coach and completed all three turns using the examples at three screen sizes. Each session made one readiness request and zero coaching requests. A typed version of the same phrase did reach the grading and dialogue routes. The test intercepted both requests before transmission. These checks establish which code ran. They cannot tell us how many new learners will finish a conversation.
+
+### Saving while the first picture loads
+
+I could still lose the auto stand picture on a quick save, even after the service worker took control. The browser had yet to report which picture it chose. The [offline check](../scripts/check-offline.py) holds the opening picture until a voice request starts, saves Hindi, goes offline and switches to the auto stand. It reproduced the blank scene on the earlier build. The recording downloads now run alongside a wait for the picture, with the same six-second limit for artwork. The test decodes the saved picture after the switch.
+
 ## First offline visit in 4.15.1
 
 A saved pack played the driver’s voice offline but could leave his auto stand blank. The first service worker had signalled readiness before taking control of the page. A quick save in that interval skipped the other scenes’ pictures.
