@@ -20,7 +20,9 @@ export function useWalk(root: RefObject<HTMLElement | null>) {
     let lens: Lens | null = null
     let frame = 0
     const form = () => innerWidth <= 820 ? 'mobile' : 'desktop'
-    const keyOf = (scene: string) => scene + '-' + form()
+    type Form = 'mobile' | 'desktop'
+    const keyOf = (scene: string, shape: string = form()) => scene + '-' + shape
+    const formOf = (stop: HTMLElement) => (stop.dataset.form ?? form()) as Form
     const stops = [...walk.querySelectorAll<HTMLElement>('[data-stop]')]
     const films = new Map<string, HTMLVideoElement>()
 
@@ -42,10 +44,12 @@ export function useWalk(root: RefObject<HTMLElement | null>) {
     function prepare(stop: HTMLElement) {
       const scene = stop.dataset.scene as StageWorldId
       const still = stop.querySelector<HTMLImageElement>('.stop-still img')
-      if (!lens || !still || stop.dataset.ready === form()) return
-      stop.dataset.ready = form()
+      const shape = formOf(stop)
+      const key = keyOf(scene, shape)
+      if (!lens || !still || stop.dataset.ready === key) return
+      stop.dataset.ready = key
       still.loading = 'eager'
-      const view: LensView = { key: keyOf(scene), still, depth: depthMap(scene, form()), position: null, ...LENS_SCENES[scene][form()] }
+      const view: LensView = { key, still, depth: depthMap(scene, shape), position: null, ...LENS_SCENES[scene][shape] }
       void lens.prepare(view, scene === 'chai' ? null : film(scene)).catch(() => { delete stop.dataset.ready })
     }
 
@@ -58,25 +62,27 @@ export function useWalk(root: RefObject<HTMLElement | null>) {
       lens.goOutside(out)
       document.documentElement.toggleAttribute('data-walking', out)
       if (!out) {
+        document.documentElement.style.removeProperty('--shade')
         if (lens.walking) { lens.walking = false; lens.place(keyOf('chai'), keyOf('chai'), 1); lens.dim(0) }
         for (const video of films.values()) video.pause()
         return
       }
       lens.walking = true
-      let from = 'chai', to = 'chai', at = 1, dark = 0, before = 0
+      let from = keyOf('chai'), to = from, at = 1, dark = 0, before = 0, shade = 1, foot = 1
       for (const stop of stops) {
         const box = stop.getBoundingClientRect()
         if (box.top < high * 2.4 && box.bottom > -high) prepare(stop)
         const body = (stop.querySelector('.stop-body') ?? stop).getBoundingClientRect()
         const t = clamp((high * .7 - box.top) / Math.max(1, body.top - box.top - high * .1))
-        const night = Number(stop.dataset.dark)
-        if (t > 0) { from = to; to = stop.dataset.scene!; at = t; dark = before + (night - before) * t }
-        before = night
+        const night = Number(stop.dataset.dark), low = Number(stop.dataset.shade)
+        if (t > 0) { from = to; to = keyOf(stop.dataset.scene!, formOf(stop)); at = t; dark = before + (night - before) * t; shade = foot + (low - foot) * t }
+        before = night; foot = low
       }
       lens.dim(mood.current ?? dark)
-      lens.place(keyOf(from), keyOf(to), from === to ? 1 : at)
+      document.documentElement.style.setProperty('--shade', shade.toFixed(3))
+      lens.place(from, to, from === to ? 1 : at)
       for (const [key, video] of films) {
-        const seen = !document.hidden && (key === keyOf(to) || (key === keyOf(from) && at < 1))
+        const seen = !document.hidden && (key === to || (key === from && at < 1))
         if (seen && video.paused) void video.play().catch(() => {})
         else if (!seen && !video.paused) video.pause()
       }
@@ -97,6 +103,7 @@ export function useWalk(root: RefObject<HTMLElement | null>) {
       document.removeEventListener('visibilitychange', ask)
       for (const video of films.values()) { video.pause(); video.removeAttribute('src'); video.load() }
       document.documentElement.removeAttribute('data-walking')
+      document.documentElement.style.removeProperty('--shade')
       if (lens) { lens.walking = false; lens.goOutside(false); lens.dim(0) }
     }
   }, [root])

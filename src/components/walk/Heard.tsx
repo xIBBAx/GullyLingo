@@ -26,7 +26,7 @@ export function Heard({ watch }: { watch: StopWatch }) {
   const cups = moment === 'wrong' ? 21 : 1
 
   return (
-    <Stop id="heard" scene="lab" dark={.5} title="We asked for one tea">
+    <Stop id="heard" scene="lab" dark={.5} shade={.3} title="We asked for one tea">
       <div className="heard" data-moment={moment}>
         <div className="heard-words">
           <Steady as="div" show={at} of={[

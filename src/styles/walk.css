@@ -17,11 +17,25 @@
   position: absolute;
   inset: 46% 0 0;
   background: linear-gradient(to top, color-mix(in srgb, var(--night) 96%, transparent), color-mix(in srgb, var(--night) 72%, transparent) 46%, transparent);
-  transition: opacity 500ms ease;
+  opacity: var(--shade, 1);
 }
-[data-walking] .street-view::after { opacity: 0; }
+/* And under the navigation, which stays with you. */
+.street-view::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  block-size: 8.5rem;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--night) 80%, transparent), color-mix(in srgb, var(--night) 40%, transparent) 50%, transparent);
+}
 .street > .scene-frame, .walk { position: relative; z-index: 1; }
 @media (min-width: 821px) {
+  /* Navigation walks along. Over the lesson it carries the kettle, after that only words. */
+  .street > .desktop-header-wrap { position: sticky; inset-block-start: 0; z-index: 12; block-size: 0; pointer-events: none; }
+  .street > .desktop-header-wrap :is(a, button) { pointer-events: auto; }
+  .street > .desktop-header-wrap .cinema-header { --bar: var(--paper); background: none; }
+  .street > .desktop-header-wrap .brand-wordmark { color: var(--ink); transition: opacity 260ms ease, translate 260ms ease; }
+  [data-walking] .street > .desktop-header-wrap .brand-wordmark { opacity: 0; translate: 0 -1rem; visibility: hidden; }
   /* The lesson's own picture makes way for the street behind it. */
   .street > .scene-frame .cinema-stage > :is(.stage-poster-picture, .stage-canvas-host, .stage-video) { transition: opacity 240ms ease; }
   [data-street] .street > .scene-frame :is(.cinema-stage, .caption-track) { background: none; }
@@ -33,20 +47,33 @@
   --edge: clamp(.9rem, 1.35vw, 2rem);
   color: var(--paper);
   font: 400 var(--type-body)/1.5 var(--font-sans);
+  overflow-x: clip;
 }
 .stop { position: relative; padding-block-start: 92svh; }
 .stop-body {
   position: relative;
   display: grid;
   gap: clamp(1.2rem, 3svh, 2.4rem);
-  align-content: center;
+  /* Large text makes a stop taller. It must never grow back up over the lesson. */
+  align-content: safe center;
   min-block-size: 100svh;
   padding: 6rem var(--gutter) 4rem;
 }
 /* These stops hold still for a while, so you can use what is on the street. */
-.stop:is(.stop-signs, .stop-silence, .stop-heard)::after { content: ""; display: block; block-size: 46svh; }
-.stop:is(.stop-signs, .stop-silence, .stop-heard) .stop-body { position: sticky; inset-block-start: 0; block-size: 100svh; }
+.stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-heard)::after { content: ""; display: block; block-size: 46svh; }
+.stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-heard) .stop-body { position: sticky; inset-block-start: 0; }
 .stop-signs { padding-block-start: 34svh; }
+/* A title rises into place as you reach it. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .stop h2 { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .sign-wall button { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 140%; }
+    .sign-wall button:nth-child(even) { animation-range: entry 20% entry 190%; }
+    .credit-roll > div { animation: arrive linear both; animation-timeline: view(); animation-range: entry 0% cover 22%; }
+  }
+}
+@keyframes rise { from { opacity: 0; translate: 0 5.5rem; } }
+@keyframes arrive { from { opacity: 0; } }
 .stop h2 { font: 400 var(--type-display)/1.02 var(--font-title); letter-spacing: -.03em; text-wrap: balance; max-inline-size: 13em; }
 /* Without the lens, each stop stands in front of its own picture. */
 .stop-still { position: absolute; inset: 0; overflow: clip; }
@@ -90,6 +117,15 @@
 .sign-order > p { grid-row: 2; }
 .sign-order > .stop-actions { grid-area: 1 / 2 / 3 / 3; }
 
+/* The words stay low and leave the painting to the lens. */
+.stop-sight .stop-body { align-content: space-between; padding-block: 11svh 7svh; }
+.stop-sight h2 { transition: opacity 500ms ease; }
+.stop-sight:has([data-looking]) h2 { opacity: 0; }
+.sight { display: grid; gap: 1.2rem; max-inline-size: 56rem; }
+.sight-line { font: 400 clamp(1.5rem, 2.15vw, 2.9rem)/1.42 var(--font-sans); text-wrap: pretty; }
+.sight > .steady > * { align-self: end; }
+.sight .choose > button { color: var(--pen-on-dark); font-weight: 700; }
+
 /* Ravi says nothing, and the street goes dark with him. */
 .silence { display: grid; gap: .7rem; margin-block-start: 24svh; }
 .silence > .steady > p { transition: opacity 260ms ease; }
@@ -101,6 +137,7 @@
 .silence .voice-line[data-playing]::before { border-color: var(--pen-on-dark); }
 .hasty {
   position: absolute;
+  inset-inline-end: 0;
   inset-block-start: -2.6rem;
   padding-inline-start: .6rem;
   block-size: calc(50% + 2.6rem);
@@ -244,9 +281,9 @@
 @media (max-width: 820px) {
   .walk { --type-display: 2.35rem; --head: 5.9rem; }
   .street > .scene-frame > .lesson-utilities { background: var(--paper); }
-  .stop-body { padding: 1.4rem var(--gutter) 1.6rem; align-content: end; min-block-size: calc(100svh - var(--head)); }
+  .stop-body { padding: 1.4rem var(--gutter) 1.6rem; align-content: safe end; min-block-size: calc(100svh - var(--head)); }
   /* The navigation stays on top of a phone, so a held stop starts below it. */
-  .stop:is(.stop-signs, .stop-silence, .stop-heard) .stop-body { inset-block-start: var(--head); block-size: calc(100svh - var(--head)); }
+  .stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-heard) .stop-body { inset-block-start: var(--head); }
   .stop-silence .stop-body { align-content: space-between; gap: 0; }
   .sign-wall { gap: .9rem 1.5rem; justify-content: start; }
   .sign-order { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
@@ -257,7 +294,7 @@
   .silence-line { margin-block: 3rem .2rem; }
   .silence-price { position: static; display: block; margin-block-start: .5rem; text-align: end; font-size: clamp(4.4rem, 24vw, 6.5rem); }
   .silence-clock { inset: 0 0 auto; font-size: 27vw; }
-  .hasty { inset-block-start: -2.7rem; block-size: 5.4rem; font-size: var(--type-small); inline-size: 11rem; line-height: 1.25; }
+  .hasty { inset-block-start: -2.7rem; block-size: 5.4rem; font-size: var(--type-small); padding-inline-end: max(0rem, 100% - 11rem); line-height: 1.25; }
   .silence .stop-actions { gap: .4rem 1.4rem; }
   .stop-say .stop-body, .stop-station .stop-body {
     inline-size: auto;

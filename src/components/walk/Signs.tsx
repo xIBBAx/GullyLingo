@@ -42,7 +42,7 @@ export function Signs({ lang, watch, onOrder }: { lang: LangCode; watch: StopWat
   }
 
   return (
-    <Stop id="signs" scene="chai" dark={.62} title="Every street has a word for it">
+    <Stop id="signs" scene="chai" dark={.62} shade={.5} title="Every street has a word for it">
       <div className="sign-wall" ref={wall} role="group" aria-label="Hear someone order tea">
         {codes.map(code => (
           <button key={code} type="button" data-lang={code} aria-pressed={code === pick} onClick={() => hear(code)}>

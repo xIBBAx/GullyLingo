@@ -17,6 +17,13 @@ export function SceneMotion({ children }: { children: React.ReactNode }) {
   return <PauseContext.Provider value={preference}>{children}</PauseContext.Provider>
 }
 
+/** The same choice, offered again where the street is long. */
+export function StillToggle() {
+  const [paused, setPaused] = useContext(PauseContext)
+  if (prefersReducedMotionNow()) return null
+  return <button type="button" onClick={() => setPaused(!paused)}>{paused ? 'Let it move' : 'Hold still'}</button>
+}
+
 type HeldFrame = {
   plate: string
   engine: boolean
@@ -353,7 +360,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
   useEffect(() => {
     const still = posterImgRef.current
     if (!lens || !lensAllowed || !still) return
-    if (userPaused) { lens.pause(); return }
+    lens.hold(userPaused)
     const points = LENS_SCENES[sceneId][isMobile ? 'mobile' : 'desktop']
     void lens.show({
       key: plateKey, still, depth: depthMap(sceneId, isMobile ? 'mobile' : 'desktop'),

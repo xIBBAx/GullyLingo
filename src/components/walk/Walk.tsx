@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { useWalk } from './useWalk'
 import { Signs } from './Signs'
+import { Sight } from './Sight'
 import { Silence } from './Silence'
 import { Say } from './Say'
 import { Heard } from './Heard'
@@ -33,6 +34,7 @@ export function Walk({ api, isLive, lang, watch, onOrder, onPocket, onDoor, link
   return (
     <div className="walk" ref={root}>
       <Signs lang={lang} watch={watch} onOrder={onOrder} />
+      <Sight lang={lang} watch={watch} onScan={() => onDoor('scanner')} />
       <Silence lang={lang} watch={watch} mood={mood} />
       <Say api={api} isLive={isLive} lang={lang} watch={watch} />
       <Heard watch={watch} />

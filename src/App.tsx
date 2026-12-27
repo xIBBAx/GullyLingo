@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CinematicStage } from './stage/CinematicStage'
+import { CinematicStage, StillToggle } from './stage/CinematicStage'
 import { EditorialWaveform } from './components/EditorialWaveform'
 import { guidesFor } from './scene-hints'
 import { SceneDock } from './components/SceneDock'
@@ -1210,9 +1210,8 @@ export const App: React.FC = () => {
           </SceneFrame>
         )}
 
-        {isPlayableScene && !billOpen && (<Street>
-          <SceneFrame id="playView" role="tabpanel" aria-labelledby={`tab-${sceneId}`}
-            header={<div className="desktop-header-wrap">{renderDesktopHeader(true)}</div>}>
+        {isPlayableScene && !billOpen && (<Street header={<div className="desktop-header-wrap">{renderDesktopHeader(true)}</div>}>
+          <SceneFrame id="playView" role="tabpanel" aria-labelledby={`tab-${sceneId}`} header={null}>
             <CinematicStage
               sceneId={sceneId}
               animState={animState}
@@ -1335,6 +1334,11 @@ export const App: React.FC = () => {
               onOpenHelp={() => { stopAudio(); stopRecording(true); setHelpDialogOpen(true) }}
               onOpenScanner={() => { stopAudio(); stopRecording(true); setScannerModalOpen(true) }}
             />
+            {sceneId === 'chai' && walkReady && (
+              <button type="button" className="walk-on" onClick={() => document.querySelector('.walk')?.scrollIntoView({
+                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+              })}>Walk down the street <Pen mark="turn" /></button>
+            )}
           </SceneFrame>
           {sceneId === 'chai' && walkReady && (
             <Suspense fallback={null}>
@@ -1367,6 +1371,7 @@ export const App: React.FC = () => {
                   <a href="./watch/" target="_blank" rel="noopener">Films</a>
                   <a href="https://github.com/xIBBAx/GullyLingo" target="_blank" rel="noopener">Source</a>
                   <button type="button" onClick={() => setHelpDialogOpen(true)}>Help</button>
+                  <StillToggle />
                 </nav>} />
             </Suspense>
           )}

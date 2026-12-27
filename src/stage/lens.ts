@@ -20,7 +20,7 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D uPicture, uReaction, uDepth, uBefore, uBeforeDepth;
 uniform vec4 uCover, uBeforeCover;
-uniform vec2 uCamera, uView;
+uniform vec2 uCamera, uView, uCentre;
 uniform float uMix, uFocus, uAperture, uZoom, uTime, uWalk, uTexels, uDark;
 uniform vec3 uLamp, uFace;
 in vec2 v; out vec4 o;
@@ -71,7 +71,7 @@ float near(vec2 s, float d, vec3 light, float reach, out vec3 to) {
 }
 
 vec3 look(vec2 at, float grain, out vec2 p, out float d) {
-  vec2 s = (at - .5) / uZoom + .5;
+  vec2 s = (at - .5) / uZoom + uCentre;
   p = march(uCover.xy + s * uCover.zw, uCamera * uCover.zw, d);
   return focused(p, d, grain);
 }
@@ -132,16 +132,18 @@ void main() {
 
 const DUST_VERTEX = `#version 300 es
 in vec4 seed;
-uniform vec2 uCamera, uView; uniform float uTime, uFocus, uZoom, uPixel;
+uniform vec2 uCamera, uView, uCentre, uClear; uniform float uTime, uFocus, uZoom, uPixel;
 out float vZ; out vec2 vAt; out float vGlow;
 void main() {
   float z = .08 + .9 * seed.z;
   vec2 drift = vec2(sin(uTime * .11 + seed.w * 6.28) * .03 + uTime * .0035 * (seed.w - .35), -uTime * .0045 * (.4 + seed.w) + cos(uTime * .17 + seed.x * 9.) * .012);
   vec2 at = fract(seed.xy + drift) * 1.12 - .06;
-  vAt = at; at -= uCamera * 1.1 * (z - uFocus); at = (at - .5) * uZoom + .5;
+  vAt = at; at -= uCamera * 1.1 * (z - uFocus); at = (at - uCentre) * uZoom + .5;
   float off = abs(z - uFocus);
   gl_PointSize = uPixel * (1.6 + 2.4 * z + 13. * off * off) * uView.y / 760.;
-  vGlow = (.55 + .45 * sin(uTime * (.4 + seed.w) + seed.x * 20.)) / (1. + 9. * off);
+  vGlow = (.55 + .45 * sin(uTime * (.4 + seed.w) + seed.x * 20.)) / (1. + 9. * off) * (.35 + .65 * smoothstep(.0, .12, off));
+  // Nothing drifts across a face. There it would only look like a fault.
+  vGlow *= smoothstep(.1, .26, length((at - uClear) * vec2(uView.x / uView.y, 1.)));
   vZ = z; gl_Position = vec4(at.x * 2. - 1., 1. - at.y * 2., 0., 1.);
 }`
 
@@ -296,6 +298,23 @@ export class Lens {
   /** 0 is day, 1 is as dark as the street gets. */
   dim(to: number) { this.darkAim = to; if (!this.running) this.dark = to }
   get showing() { return this.now?.view.key ?? '' }
+  /**
+   * Look at one thing in the painting, given as x, y and depth. The camera moves
+   * in, focus goes to it and a light falls on it. Null looks up again.
+   */
+  gaze(at: readonly number[] | null) { this.gazing = at }
+  private gazing: readonly number[] | null = null
+  private closeness = 0
+  private centre = [.5, .5]
+  private pan = [0, 0]
+
+  /** Motion stops, but scrolling still walks. For anyone who asked for a still street. */
+  hold(still: boolean) {
+    this.held = still
+    if (still) this.pause()
+    else if (this.host) this.start()
+  }
+  private held = false
 
   /** The stage that wants the lens, and the full-screen street behind the page. */
   private home: HTMLElement | null = null
@@ -395,12 +414,15 @@ export class Lens {
     this.walkAim = from === to ? 1 : at
     a.used = b.used = performance.now()
     if (changed) this.fit()
-    if (!this.running) this.start()
+    if (this.held) { this.walk = this.walkAim; this.draw(0) } else if (!this.running) this.start()
     return true
   }
 
   pause() { this.running = false; cancelAnimationFrame(this.frame) }
-  start() { this.running = true; this.slow = this.count = 0; this.wake() }
+  start() {
+    if (this.held) { this.draw(0); return }
+    this.running = true; this.slow = this.count = 0; this.wake()
+  }
 
   private wake() {
     cancelAnimationFrame(this.frame)
@@ -460,21 +482,26 @@ export class Lens {
     }
     if (this.scrubbing) this.walk = Math.abs(this.walkAim - this.walk) < .0008 ? this.walkAim : ease(this.walk, this.walkAim, 9, dt)
     const walking = this.walk < 1 && this.before && this.before !== now && (this.feed(this.before) || this.before.source)
-    this.settled = Math.min(1, this.settled + dt * .9)
+    this.settled = Math.min(1, this.settled + dt * .75)
+    const gaze = this.gazing
+    this.closeness = ease(this.closeness, gaze ? 1 : 0, 2.1, dt)
     const sway = [Math.sin(this.time * .23) * .34 + Math.sin(this.time * .11 + 1) * .2, Math.cos(this.time * .19) * .3]
     this.camera[0] = ease(this.camera[0], this.aim[0] + sway[0], 3.2, dt)
     this.camera[1] = ease(this.camera[1], this.aim[1] * .75 + sway[1], 3.2, dt)
     const level = voiceLevel()
     this.voice = ease(this.voice, level, level > this.voice ? 24 : 6, dt)
     this.dark = ease(this.dark, this.darkAim, 3.4, dt)
-    this.aperture = ease(this.aperture, (this.focusOn === 'near' ? 24 : level > .02 ? 24 : 17) * high / 760, 1.4, dt)
-    this.lamp[0] = ease(this.lamp[0], this.lampAim[0], 7, dt)
-    this.lamp[1] = ease(this.lamp[1], this.lampAim[1], 7, dt)
-    this.lamp[2] = ease(this.lamp[2], this.lampOn, 3.4, dt)
+    this.aperture = ease(this.aperture, (gaze ? 40 : this.focusOn === 'near' || level > .02 ? 24 : 17) * high / 760, 1.4, dt)
+    // While the camera looks at something, the lantern goes there with it.
+    const lit = gaze ? this.onGlass(now, gaze) : this.lampAim
+    this.lamp[0] = ease(this.lamp[0], lit[0], gaze ? 2.6 : 7, dt)
+    this.lamp[1] = ease(this.lamp[1], lit[1], gaze ? 2.6 : 7, dt)
+    this.lamp[2] = ease(this.lamp[2], gaze ? 1.55 : this.lampOn, gaze ? 1.8 : 3.4, dt)
     for (const plate of walking ? [now, this.before!] : [now]) {
       plate.mix = ease(plate.mix, ready(plate.reaction) ? 1 : 0, 9, dt)
-      plate.focus = ease(plate.focus, this.focusOn === 'near' ? plate.view.near[2] : plate.view.face[2], 3, dt)
+      plate.focus = ease(plate.focus, gaze ? gaze[2] : this.focusOn === 'near' ? plate.view.near[2] : plate.view.face[2], gaze ? 2.4 : 3, dt)
     }
+    this.follow(now, gaze, dt)
     if (walking) {
       this.target()
       this.paint(this.before!, wide, high, 1)
@@ -484,12 +511,41 @@ export class Lens {
     this.scatter(now, wide, high, walking ? Math.abs(this.walk * 2 - 1) : 1)
   }
 
+  private zoom(settled: number) { return 1 + .075 * settled + .34 * this.closeness }
+
+  /** The part of the picture on show. On a narrow screen the gaze slides it along. */
+  private window(plate: Plate) {
+    const [x, y, w, h] = plate.cover
+    return [Math.max(0, Math.min(1 - w, x + this.pan[0])), Math.max(0, Math.min(1 - h, y + this.pan[1])), w, h]
+  }
+
+  /** Where a point of the painting falls on the glass, from 0 to 1. */
+  private onGlass(plate: Plate, at: readonly number[]) {
+    const [x, y, w, h] = this.window(plate)
+    const z = this.zoom(this.settled)
+    return [((at[0] - x) / w - this.centre[0]) * z + .5, ((at[1] - y) / h - this.centre[1]) * z + .5]
+  }
+
+  // Slide and push in until the thing is near the middle, but never past the edge.
+  private follow(plate: Plate, gaze: readonly number[] | null, dt: number) {
+    const [x, y, w, h] = plate.cover
+    const want = gaze ? [Math.max(0, Math.min(1 - w, gaze[0] - w / 2)) - x, Math.max(0, Math.min(1 - h, gaze[1] - h / 2)) - y] : [0, 0]
+    this.pan[0] = ease(this.pan[0], want[0], 1.9, dt)
+    this.pan[1] = ease(this.pan[1], want[1], 1.9, dt)
+    const room = .5 - .5 / this.zoom(this.settled)
+    const middle = gaze ? [(gaze[0] - x - want[0]) / w, (gaze[1] - y - want[1]) / h] : [.5, .5]
+    for (const i of [0, 1]) {
+      const to = .5 + Math.max(-room, Math.min(room, (middle[i] - .5) * .9))
+      this.centre[i] = .5 + Math.max(-room, Math.min(room, ease(this.centre[i], to, 2.1, dt) - .5))
+    }
+  }
+
   private paint(plate: Plate, wide: number, high: number, walk: number) {
     const { gl } = this
     // The camera only moves once the picture has settled into place.
     const s = this.settled * this.settled * (3 - 2 * this.settled)
-    const [x, y, w, h] = plate.cover
-    const spot = this.focusOn === 'near' ? plate.view.near : plate.view.face
+    const [x, y, w, h] = this.window(plate)
+    const spot = this.onGlass(plate, this.focusOn === 'near' ? plate.view.near : plate.view.face)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
     gl.disable(gl.BLEND)
     gl.useProgram(this.main)
@@ -504,20 +560,21 @@ export class Lens {
     gl.activeTexture(gl.TEXTURE0)
     const set = (name: string, ...n: number[]) => this.set(this.main, name, n)
     set('uCover', x, y, w, h)
-    set('uBeforeCover', ...before.cover)
+    set('uBeforeCover', ...this.window(before))
     set('uCamera', this.camera[0] * .036 * s, this.camera[1] * .024 * s)
     set('uView', wide, high)
     set('uMix', plate.mix)
     set('uFocus', plate.focus)
     set('uAperture', this.aperture * s)
     // A new street starts a step further away and walks up to you.
-    set('uZoom', 1 + .075 * s - .06 * (1 - walk) * s)
+    set('uZoom', this.zoom(s) - .06 * (1 - walk) * s)
+    set('uCentre', this.centre[0], this.centre[1])
     set('uTime', this.time)
     set('uWalk', walk)
     set('uTexels', w * size(plate.source!).width / wide)
     set('uDark', this.dark)
     set('uLamp', this.lamp[0], this.lamp[1], this.lamp[2] * s)
-    set('uFace', (spot[0] - x) / w, (spot[1] - y) / h, this.voice)
+    set('uFace', spot[0], spot[1], this.gazing ? 0 : this.voice)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     gl.bindVertexArray(null)
   }
@@ -536,10 +593,12 @@ export class Lens {
     })
     gl.activeTexture(gl.TEXTURE0)
     const set = (name: string, ...n: number[]) => this.set(this.dust, name, n)
-    set('uCover', ...plate.cover)
+    set('uCover', ...this.window(plate))
+    set('uCentre', this.centre[0], this.centre[1])
     set('uCamera', this.camera[0] * .036 * s, this.camera[1] * .024 * s)
     set('uView', wide, high)
-    set('uTime', this.time); set('uFocus', plate.focus); set('uZoom', 1 + .075 * s)
+    set('uClear', ...this.onGlass(plate, plate.view.face) as [number, number])
+    set('uTime', this.time); set('uFocus', plate.focus); set('uZoom', this.zoom(s))
     set('uPixel', this.canvas.width / wide)
     set('uStrength', .5 * s * strength * (1 - .7 * this.dark))
     gl.drawArrays(gl.POINTS, 0, 130)

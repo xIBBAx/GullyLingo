@@ -43,7 +43,7 @@ export function Silence({ lang, watch, mood }: { lang: LangCode; watch: StopWatc
   }
 
   return (
-    <Stop id="silence" scene="auto" dark={.3} title="He pauses before the price">
+    <Stop id="silence" scene="auto" dark={.3} shade={.75} title="He pauses before the price">
       <div className="silence" data-part={part} data-told={told || undefined}>
         <Steady as="div" show={told ? 1 : 0} of={[lines.opening.roman, lines.full.roman].map((words, i) => (
           <p key={i} className="spoken-line" lang={latin}>{words}</p>
