@@ -15,7 +15,6 @@
   .street-round .order-choices:not([data-prices]) button:hover [lang="hi-Latn"] { color: inherit; }
 }
 input, textarea { caret-color: var(--pen); }
-::selection { background: var(--pen); color: var(--paper); }
 
 /* The words are the control. They light up in reading order while they are said. */
 .spoken { box-decoration-break: slice; }

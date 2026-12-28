@@ -12,6 +12,13 @@
 /* Focus lands on a title so a screen reader starts there. A title is not a
    control, so it shows no ring. */
 :is(h1, h2, h3, main)[tabindex="-1"]:focus { outline: none; }
+/* A click on a picture or a control never selects it. Sentences can still be copied. */
+body { -webkit-user-select: none; user-select: none; }
+:is(p, li, dd, dt, td, th, figcaption, blockquote, pre, code, input, textarea) { -webkit-user-select: text; user-select: text; }
+:is(button, a, label, summary) * { -webkit-user-select: none; user-select: none; }
+img { -webkit-user-drag: none; }
+/* Paper gives a little under a finger. */
+:is(button, a.btn-primary-arch):active:not(:disabled) { translate: 0 1px; }
 .icon { inline-size: 1.15em; block-size: 1.15em; flex: none; }
 .mark { display: block; block-size: 100%; inline-size: auto; }
 .brand-wordmark { display: block; block-size: 2.5rem; }

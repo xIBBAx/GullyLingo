@@ -32,10 +32,13 @@ export function streetStyles() {
       root.walkDecls(/^text-decoration/, decl => {
         if (/underline/.test(decl.value)) throw decl.error('GullyLingo does not underline. Use weight or the pen colour.')
       })
-      // "@theme;" expands to the shared variables, once per page.
-      root.walkAtRules('theme', rule => rule.replaceWith(new Rule({
-        selector: ':root', nodes: themeVariables.map(([prop, value]) => new Declaration({ prop, value }))
-      })))
+      // "@theme;" expands to the shared variables, once per page. It also takes away
+      // the two marks a browser paints by itself: the blue flash on a tap and the
+      // blue block behind selected text.
+      root.walkAtRules('theme', rule => rule.replaceWith(
+        new Rule({ selector: ':root', nodes: [...themeVariables, ['-webkit-tap-highlight-color', 'transparent']].map(([prop, value]) => new Declaration({ prop, value })) }),
+        new Rule({ selector: '::selection', nodes: [new Declaration({ prop: 'background', value: 'color-mix(in srgb, currentColor 16%, transparent)' })] })
+      ))
       const inside = root.nodes.filter(node => node.type !== 'comment' && !(node.type === 'atrule' && OUTSIDE.has(node.name)))
       const wrapper = new AtRule({ name: 'layer', params: layer, nodes: [] })
       wrapper.append(inside)

@@ -1,5 +1,4 @@
 /* The scene and the reply share a baseline and an outside margin. */
-::selection { color: var(--paper); background: var(--ink); }
 html { scroll-padding-top: 1rem; scrollbar-color: var(--ink) var(--paper-subtle); }
 button, input, textarea, select { accent-color: var(--ink); caret-color: var(--ink); }
 button, a, select, input { touch-action: manipulation; }

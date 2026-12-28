@@ -198,6 +198,11 @@ def main():
                 hand_over(page)
                 if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
                     raise AssertionError(label + ": sideways scroll")
+                # The browser may not paint anything of its own on a tap or a double click.
+                assert page.evaluate("[...document.querySelectorAll('*')].every(e => ['rgba(0, 0, 0, 0)', 'transparent'].includes(getComputedStyle(e).webkitTapHighlightColor))")
+                at(page, "sight")
+                page.mouse.dblclick(page.viewport_size["width"] - 24, 250)
+                assert page.evaluate("getSelection().toString().trim()") == ""
                 # Without the lens every stop shows its own picture.
                 assert page.locator(".stop-still").first.evaluate("e => getComputedStyle(e).opacity") == "1"
                 if errors:

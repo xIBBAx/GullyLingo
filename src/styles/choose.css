@@ -56,7 +56,6 @@
   min-block-size: 2.75rem;
   padding: 0 .85rem;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 .choose-list > [data-active] { background: var(--paper-subtle); }
 .choose-list > [aria-selected="true"] { color: var(--pen); }

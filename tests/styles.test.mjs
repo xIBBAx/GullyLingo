@@ -39,6 +39,16 @@ test('the theme expands from one file and keeps text readable', async () => {
   }
 })
 
+test('no page keeps the browser’s blue tap flash or blue selection', async () => {
+  const css = await run('@theme;')
+  assert.match(css, /:root \{[^}]*-webkit-tap-highlight-color: transparent/)
+  assert.match(css, /::selection \{[^}]*currentColor/)
+  // One place decides. A stylesheet that brings its own would come back unseen.
+  for (const file of [...readdirSync('src/styles').map(f => 'src/styles/' + f), 'watch/watch.css', 'mohan/sheet.css', 'first-look/first-look.css']) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /::selection|tap-highlight/, file)
+  }
+})
+
 test('pages, icons and the install manifest use the same colours', () => {
   const known = new Set(Object.values(theme))
   const pages = readdirSync('watch', { recursive: true }).filter(f => f.endsWith('.html')).map(f => 'watch/' + f)
