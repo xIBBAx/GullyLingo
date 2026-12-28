@@ -4,7 +4,7 @@ import { posterSet } from '../media/posters.js'
 import { getSceneMedia, resolveVideoPlate, wantsSharpLoop } from '../media/sceneMediaManifest'
 import type { LivingSceneEngine } from './pixiSceneEngine'
 import type { Lens } from './lens'
-import { LENS_SCENES, depthMap, readPosition } from './lens-scenes.js'
+import { LENS_SCENES, depthMap, movingDepth, readPosition } from './lens-scenes.js'
 import { Spoken } from '../components/Hear'
 import { Steady } from '../components/Steady'
 
@@ -367,7 +367,7 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     lens.hold(userPaused)
     const points = LENS_SCENES[sceneId][isMobile ? 'mobile' : 'desktop']
     void lens.show({
-      key: plateKey, still, depth: depthMap(sceneId, isMobile ? 'mobile' : 'desktop'),
+      key: plateKey, still, depth: depthMap(sceneId, isMobile ? 'mobile' : 'desktop'), moving: movingDepth(sceneId, isMobile ? 'mobile' : 'desktop'),
       position: readPosition(getComputedStyle(still).objectPosition), ...points
     }, baseVideoReady ? baseVideoRef.current : null, reactionVideoReady ? reactionVideoRef.current : null)
   }, [lens, lensAllowed, userPaused, plateKey, sceneId, isMobile, baseSrcKey, baseVideoReady, reactionVideoReady, targetSrcKey])

@@ -12,6 +12,18 @@ export const LENS_SCENES = {
 
 export const depthMap = (scene, form) => './scenes/' + scene + '/depth-' + form + '.webp'
 
+// The traveller stands close and turns his head, with the whole street soft
+// behind him. One still map would keep a patch of leaves sharp wherever his head
+// has been. So his loop has a sheet of small maps, one for every fifth frame.
+export const MOVING = { frames: 48, columns: 8, seconds: 5 / 24 }
+export const movingDepth = (scene, form) => scene === 'pocket' ? './scenes/' + scene + '/depth-moving-' + form + '.webp' : null
+
+/** Which two maps to blend at a moment in the loop, and how far along we are. */
+export function mapsAt(time, { frames, seconds } = MOVING) {
+  const at = ((time / seconds) % frames + frames) % frames, from = Math.floor(at)
+  return { from, to: (from + 1) % frames, blend: at - from }
+}
+
 /**
  * How `object-fit: cover` places a picture in a box, as the part of the picture
  * that shows: x, y, width and height from 0 to 1. The lens must agree with the

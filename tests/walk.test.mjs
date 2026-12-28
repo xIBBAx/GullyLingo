@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, statSync } from 'node:fs'
-import { LENS_SCENES, coverWindow, depthMap, drawnInSoftware, ease, readPosition, steadyScale } from '../src/stage/lens-scenes.js'
+import { LENS_SCENES, MOVING, coverWindow, depthMap, drawnInSoftware, ease, mapsAt, movingDepth, readPosition, steadyScale } from '../src/stage/lens-scenes.js'
 import { envelopeOf } from '../src/voice-level.js'
 import { keepsSounds, sameWords } from '../src/say-guard.js'
 import { languages } from '../src/languages.js'
@@ -37,9 +37,21 @@ test('a tall screen keeps the face in view when nothing says how to crop', () =>
 
 test('both halves of every shader agree, or Safari and Firefox refuse to link them', () => {
   const source = readFileSync('src/stage/lens.ts', 'utf8')
-  assert.equal(source.match(/#version 300 es/g).length, 4)
+  assert.equal(source.match(/#version 300 es/g).length, 5)
   // A vertex shader is highp unless told otherwise. Chrome on Windows forgives a mismatch. Others don't.
   assert.doesNotMatch(source, /precision (?:mediump|lowp)|(?:mediump|lowp) (?:float|vec\d|sampler)/)
+})
+
+test('the moving maps cover the whole loop and meet at the seam', () => {
+  // Ten seconds of film, a map for every fifth frame.
+  assert.equal(MOVING.frames * MOVING.seconds, 10)
+  assert.deepEqual(mapsAt(0), { from: 0, to: 1, blend: 0 })
+  const last = mapsAt(9.95)
+  assert.deepEqual([last.from, last.to], [47, 0])
+  assert.ok(last.blend > .7 && last.blend < .8)
+  assert.equal(mapsAt(10).from, 0)
+  for (const form of ['desktop', 'mobile']) assert.ok(statSync('public/' + movingDepth('pocket', form)).size < 128 * 1024)
+  assert.equal(movingDepth('chai', 'desktop'), null)
 })
 
 test('the camera moves the same distance at any frame rate', () => {
@@ -59,7 +71,7 @@ test('a slow device gets a smaller picture, and a very slow one gets the film at
   // It always takes a real step, and never more than two before it gives up.
   assert.ok(steadyScale(smaller, 1 / 36) <= smaller - .12)
   assert.equal(steadyScale(.55, 1 / 30), 0)
-  // 6.0 took two minutes to notice a computer that managed two frames a second.
+  // At two frames a second, 6.0 needed about two minutes to count enough slow frames.
   assert.equal(steadyScale(1, 1 / 2), 0)
   for (const name of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0)))', 'llvmpipe (LLVM 15.0.7, 256 bits)', 'Microsoft Basic Render Driver']) assert.ok(drawnInSoftware(name), name)
   for (const name of ['ANGLE (NVIDIA GeForce GTX 1660 Ti Direct3D11)', 'Apple GPU', 'Adreno (TM) 740', 'Mali-G78', 'Intel(R) UHD Graphics 620']) assert.ok(!drawnInSoftware(name), name)

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import type { Lens, LensView } from '../../stage/lens'
 import { whenLens } from '../../stage/lens-door.js'
-import { LENS_SCENES, depthMap } from '../../stage/lens-scenes.js'
+import { LENS_SCENES, depthMap, movingDepth } from '../../stage/lens-scenes.js'
 import { getSceneMedia, resolveVideoPlate, wantsSharpLoop } from '../../media/sceneMediaManifest'
 import type { StageWorldId } from '../../types/gullylingo'
 
@@ -49,7 +49,7 @@ export function useWalk(root: RefObject<HTMLElement | null>) {
       if (!lens || !still || stop.dataset.ready === key) return
       stop.dataset.ready = key
       still.loading = 'eager'
-      const view: LensView = { key, still, depth: depthMap(scene, shape), position: null, ...LENS_SCENES[scene][shape] }
+      const view: LensView = { key, still, depth: depthMap(scene, shape), moving: movingDepth(scene, shape), position: null, ...LENS_SCENES[scene][shape] }
       void lens.prepare(view, scene === 'chai' ? null : film(scene)).catch(() => { delete stop.dataset.ready })
     }
 

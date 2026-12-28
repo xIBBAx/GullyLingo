@@ -34,7 +34,7 @@ I have not measured a phone. If the graphics are slow, if the reader asks for le
 
 ### A slow computer told me I was wrong
 
-6.0 went out with a promise that slow devices would get still pictures. Then I opened the public page on a machine with no graphics card. It drew two frames a second for two minutes, and Mohan’s order took twice as long to play. The old rule counted slow frames, and a very slow machine takes minutes to draw enough of them to count.
+6.0 went out with a promise that slow devices would get still pictures. Then I opened the public page on a machine with no graphics card. It drew two frames a second, and Mohan’s order took twice as long to play. The old rule counted slow frames. At that speed it needed about two minutes to count enough of them.
 
 6.0.1 judges by the clock. That machine now gets the film before the first word is spoken. The street is also drawn in two passes, with the soft parts at half size. On built-in laptop graphics 6.0 had to shrink the picture to 1046 pixels and then gave up during the walk. 6.0.1 keeps all 1901.
 
@@ -51,6 +51,15 @@ I have not measured a phone. If the graphics are slow, if the reader asks for le
 | “Just one”, in Punjabi, was heard as twenty-one | A recording for the bill is published only if Saaras writes down the right number |
 
 `check-walk.py` also opens all eleven product credits, opens each stop from its link and walks the street with the keyboard alone.
+
+In 6.1.1 the painting you are leaving is drawn at half size once it starts to blur past you. I timed the drawing alone at 1920 × 1080, 60 to 80 frames at a time, on the same built-in graphics.
+
+| Work for one frame | 6.1 | 6.1.1 |
+| --- | ---: | ---: |
+| Standing at a stop | 5.9 ms | 5.1 ms |
+| Between two paintings | 15.0 ms | 8.9 ms |
+
+A 60 Hz screen allows 16.7 ms for everything on the page.
 
 ### Safari and Firefox had never seen the depth
 

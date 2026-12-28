@@ -49,6 +49,8 @@ When I asked for Odia as `od-IN`, the code used by Sarvam’s speech and transla
 
 Each painting has a small depth map, made once on my computer with [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) (Apache 2.0). It weighs less than 24 KB. A WebGL2 shader uses it to move the camera a little, keep the speaker in focus and blur what is behind them. The light follows the recording that is playing, sample by sample. When Ravi stops talking, the light goes too.
 
+The traveller at the station needed more care. He stands close, turns his head, and everything behind him is soft. One still map kept a patch of leaves sharp wherever his head had been. His loop now has a map for every fifth frame, 48 of them on one sheet of about 90 KB. The shader blends the two nearest and follows the outline in the film itself.
+
 The street is drawn twice for every frame. First at half size, for the distances and the soft parts, then at full size with the painting’s own detail. That is what lets an ordinary laptop keep up. If a device still can’t, the picture gets a little smaller. If that isn’t enough, the film takes over for the rest of the visit.
 
 The page works without any of this. If the browser has no fast graphics, asks for less motion or is saving data, each stop stands in front of its own still picture. `python scripts/check-walk.py` tests exactly that version, because the test machine has no graphics card.

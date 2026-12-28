@@ -1,4 +1,4 @@
-import { coverWindow, drawnInSoftware, ease, steadyScale } from './lens-scenes.js'
+import { MOVING, coverWindow, drawnInSoftware, ease, mapsAt, steadyScale } from './lens-scenes.js'
 import { voiceLevel } from '../voice-level.js'
 import { openDoor } from './lens-door.js'
 
@@ -39,7 +39,7 @@ float softness(float d) { return max(0., abs(d - uFocus) - .05) * uAperture; }
 `
 
 const GROUND = SHARED + `
-layout(location = 0) out vec4 oSlide;
+layout(location = 0) out vec2 oSlide;
 layout(location = 1) out vec4 oSoft;
 
 // Walk a ray from the near side until it meets the painting's surface.
@@ -78,7 +78,7 @@ vec3 aperture(vec2 p, float d, float turn) {
 void main() {
   vec2 p = straight(); float d;
   vec2 q = march(p, uCamera * uCover.zw, d);
-  oSlide = vec4(q - p, d, 1.);
+  oSlide = q - p;
   oSoft = vec4(aperture(q, d, noise(gl_FragCoord.xy)), d);
 }`
 
@@ -102,6 +102,14 @@ vec3 soft(vec2 at, float d) {
   return sum / all;
 }
 
+// Where something near meets something far, the half-size drawing jumps. Four
+// looks at it, half a point apart, or the outline of a sleeve would show steps.
+vec2 slide(vec2 at) {
+  vec2 px = .5 / vec2(textureSize(uSlide, 0));
+  return .25 * (texture(uSlide, at + px).xy + texture(uSlide, at - px).xy
+    + texture(uSlide, at + vec2(px.x, -px.y)).xy + texture(uSlide, at + vec2(-px.x, px.y)).xy);
+}
+
 float near(vec2 s, float d, vec3 light, float reach, out vec3 to) {
   to = vec3((light.xy - s) * vec2(uView.x / uView.y, 1.), .2 + .34 * (1. - d));
   return 1. / (1. + reach * dot(to, to));
@@ -110,7 +118,7 @@ float near(vec2 s, float d, vec3 light, float reach, out vec3 to) {
 void main() {
   float grain = noise(gl_FragCoord.xy + fract(uTime) * 61.);
   vec2 back = vec2(v.x, 1. - v.y);
-  vec2 p = straight() + texture(uSlide, back).xy;
+  vec2 p = straight() + slide(back);
   float d = depth(p), blur = softness(d);
   vec3 c = blur < 1.7 ? picture(p, 0.) : vec3(0.);
   if (blur > .45) c = mix(c, soft(back, d), smoothstep(.45, 1.7, blur));
@@ -155,6 +163,29 @@ void main() {
   o = vec4(c + (grain - .5) * .016, 1.);
 }`
 
+// Depth for this very frame of the film. The small maps are blended in time, then
+// each point asks its neighbours and trusts those with its own brightness, so an
+// outline follows the picture and not the coarse map.
+const FOLLOW = `#version 300 es
+precision highp float;
+uniform sampler2D uSheet, uPicture;
+uniform vec2 uGrid, uSmall, uSize; uniform float uFrom, uTo, uBlend;
+out vec4 o;
+float map(vec2 p, float n) { return texture(uSheet, (vec2(mod(n, uGrid.x), floor(n / uGrid.x)) + clamp(p, .5 / uSmall, 1. - .5 / uSmall)) / uGrid).r; }
+float light(vec2 p, float lod) { return dot(textureLod(uPicture, p, lod).rgb, vec3(.333)); }
+void main() {
+  vec2 p = gl_FragCoord.xy / uSize;
+  float here = light(p, 0.), sum = 0., all = 0.;
+  for (int i = 0; i < 25; i++) {
+    vec2 step = vec2(i % 5 - 2, i / 5 - 2);
+    vec2 q = p + step * .8 / uSmall;
+    float unlike = light(q, 1.) - here;
+    float w = exp(-dot(step, step) * .28 - unlike * unlike * 90.) + 1e-4;
+    sum += mix(map(q, uFrom), map(q, uTo), uBlend) * w; all += w;
+  }
+  o = vec4(sum / all);
+}`
+
 const DUST_VERTEX = `#version 300 es
 in vec4 seed;
 uniform vec2 uCamera, uView, uCentre, uClear; uniform float uTime, uFocus, uZoom, uPixel;
@@ -192,6 +223,8 @@ export interface LensView {
   key: string
   still: HTMLImageElement
   depth: string
+  /** A sheet of maps that follow the loop, where one still map is not enough. */
+  moving?: string | null
   /** How the page crops the picture, or null to frame the person in it. */
   position: readonly number[] | null
   face: readonly number[]
@@ -207,6 +240,8 @@ interface Plate {
   react: WebGLTexture
   depth: WebGLTexture
   hasDepth: boolean
+  sheet: WebGLTexture | null
+  follow: { texture: WebGLTexture; buffer: WebGLFramebuffer } | null
   source: Source | null
   stamp: { picture: string; react: string }
   mix: number
@@ -219,6 +254,9 @@ const size = (source: Source) => source instanceof HTMLVideoElement
   ? { width: source.videoWidth, height: source.videoHeight } : { width: source.naturalWidth, height: source.naturalHeight }
 const ready = (source: Source | null): source is Source => Boolean(source) && size(source!).width > 0
   && (source instanceof HTMLVideoElement ? source.readyState >= 2 : (source as HTMLImageElement).complete)
+
+/** The depth that belongs to the picture on this plate right now. */
+const distances = (plate: Plate) => plate.follow?.texture ?? plate.depth
 
 const depths = new Map<string, Promise<HTMLImageElement>>()
 /** Fetch a depth map early, for a painting somebody is about to walk to. */
@@ -241,13 +279,15 @@ export class Lens {
   readonly canvas = document.createElement('canvas')
   private gl: WebGL2RenderingContext
   private sight: WebGLProgram
+  private trace: WebGLProgram
   private main: WebGLProgram
   private dust: WebGLProgram
   private uniforms = new Map<string, WebGLUniformLocation | null>()
   private quad: WebGLVertexArrayObject
   private specks: WebGLVertexArrayObject
   private behind: { texture: WebGLTexture; buffer: WebGLFramebuffer; width: number; height: number }
-  private ground: { slide: WebGLTexture; soft: WebGLTexture; buffer: WebGLFramebuffer; width: number; height: number }
+  /** One for the painting you walk into, one for the painting you leave. */
+  private grounds: { slide: WebGLTexture; soft: WebGLTexture; buffer: WebGLFramebuffer; width: number; height: number }[]
   private host: HTMLElement | null = null
   private plates = new Map<string, Plate>()
   private now: Plate | null = null
@@ -302,6 +342,7 @@ export class Lens {
     this.canvas.setAttribute('aria-hidden', 'true')
     if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw Error('Cannot draw distances on this device')
     this.sight = this.program(VERTEX, GROUND, 'at')
+    this.trace = this.program(VERTEX, FOLLOW, 'at')
     this.main = this.program(VERTEX, GLASS, 'at')
     this.dust = this.program(DUST_VERTEX, DUST_FRAGMENT, 'seed')
     this.quad = this.buffer(new Float32Array([-1, -1, 3, -1, -1, 3]), 2)
@@ -310,7 +351,7 @@ export class Lens {
     for (let i = 0, n = .5; i < seeds.length; i++) { n = (n * 16807.13 + .3719) % 1; seeds[i] = n }
     this.specks = this.buffer(seeds, 4)
     this.behind = { texture: this.texture(false), buffer: gl.createFramebuffer()!, width: 0, height: 0 }
-    this.ground = { slide: this.texture(false), soft: this.texture(false), buffer: gl.createFramebuffer()!, width: 0, height: 0 }
+    this.grounds = [0, 1].map(() => ({ slide: this.texture(false), soft: this.texture(false), buffer: gl.createFramebuffer()!, width: 0, height: 0 }))
     this.watcher = new IntersectionObserver(entries => { this.visible = entries.at(-1)!.isIntersecting; this.wake() })
     this.resizer = new ResizeObserver(() => { this.fit(); if (!this.running) this.draw(0) })
     this.canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); this.retire() })
@@ -407,7 +448,7 @@ export class Lens {
     let plate = this.plates.get(view.key)
     if (!plate) {
       plate = {
-        view, video, reaction, picture: this.texture(true), react: this.texture(true), depth: this.texture(false), hasDepth: false,
+        view, video, reaction, picture: this.texture(true), react: this.texture(true), depth: this.texture(false), hasDepth: false, sheet: null, follow: null,
         source: null, stamp: { picture: '', react: '' }, mix: 0, focus: view.face[2], cover: [0, 0, 1, 1], used: performance.now()
       }
       this.plates.set(view.key, plate)
@@ -419,6 +460,12 @@ export class Lens {
     if (plate.reaction !== reaction) { plate.reaction = reaction; if (reaction) plate.stamp.react = '' }
     const [depth] = await Promise.all([loadDepth(view.depth), view.still.decode().catch(() => {})])
     if (!plate.hasDepth) { this.upload(plate.depth, depth, true); plate.hasDepth = true }
+    // The moving maps are heavier and only matter once the film runs.
+    if (view.moving && !plate.sheet) void loadDepth(view.moving).then(sheet => {
+      if (plate!.sheet || !this.plates.has(view.key)) return
+      this.upload(plate!.sheet = this.texture(false), sheet, true)
+      plate!.stamp.picture = ''
+    }).catch(() => {})
     return plate
   }
 
@@ -512,7 +559,8 @@ export class Lens {
     while (this.plates.size > 6) {
       const old = [...this.plates.values()].filter(p => p !== this.now && p !== this.before).sort((a, b) => a.used - b.used)[0]
       if (!old) return
-      for (const texture of [old.picture, old.react, old.depth]) this.gl.deleteTexture(texture)
+      for (const texture of [old.picture, old.react, old.depth, old.sheet, old.follow?.texture]) if (texture) this.gl.deleteTexture(texture)
+      if (old.follow) this.gl.deleteFramebuffer(old.follow.buffer)
       this.plates.delete(old.view.key)
     }
   }
@@ -562,8 +610,10 @@ export class Lens {
     }
     this.follow(now, gaze, dt)
     if (walking) {
-      this.target()
-      this.paint(this.before!, wide, high, 1, this.behind.buffer)
+      // Once it starts to blur past you, half its size is plenty.
+      const part = this.walk > .12 ? 2 : 1
+      this.target(part)
+      this.paint(this.before!, wide, high, 1, this.behind.buffer, part)
     }
     this.paint(now, wide, high, walking ? this.walk : 1, null)
     this.scatter(now, wide, high, walking ? Math.abs(this.walk * 2 - 1) : 1)
@@ -598,8 +648,9 @@ export class Lens {
     }
   }
 
-  private paint(plate: Plate, wide: number, high: number, walk: number, onto: WebGLFramebuffer | null) {
+  private paint(plate: Plate, wide: number, high: number, walk: number, onto: WebGLFramebuffer | null, part = 1) {
     const { gl } = this
+    const across = Math.ceil(this.canvas.width / part), down = Math.ceil(this.canvas.height / part)
     // The camera only moves once the picture has settled into place.
     const s = this.settled * this.settled * (3 - 2 * this.settled)
     const [x, y, w, h] = this.window(plate)
@@ -629,39 +680,39 @@ export class Lens {
       set('uTexels', w * size(plate.source!).width / wide)
       return set
     }
-    const painting = [['uPicture', plate.picture], ['uReaction', plate.react], ['uDepth', plate.depth]] as const
-    this.lay()
+    const painting = [['uPicture', plate.picture], ['uReaction', plate.react], ['uDepth', distances(plate)]] as const
+    const ground = this.lay(this.grounds[onto ? 1 : 0], Math.ceil(across / 2), Math.ceil(down / 2))
     use(this.sight, painting)
-    gl.viewport(0, 0, this.ground.width, this.ground.height)
+    gl.viewport(0, 0, ground.width, ground.height)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, onto)
-    const set = use(this.main, [...painting, ['uSlide', this.ground.slide], ['uSoft', this.ground.soft],
-      ['uBefore', walk < 1 ? this.behind.texture : plate.picture], ['uBeforeDepth', before.depth]])
+    const set = use(this.main, [...painting, ['uSlide', ground.slide], ['uSoft', ground.soft],
+      ['uBefore', walk < 1 ? this.behind.texture : plate.picture], ['uBeforeDepth', distances(before)]])
     set('uBeforeCover', ...this.window(before))
     set('uWalk', walk)
     set('uDark', this.dark)
     set('uLamp', this.lamp[0], this.lamp[1], this.lamp[2] * s)
     set('uFace', spot[0], spot[1], this.gazing ? 0 : this.voice)
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height)
+    gl.viewport(0, 0, across, down)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     gl.bindVertexArray(null)
   }
 
   /** The half-size drawing under every frame. Resized with the canvas. */
-  private lay() {
-    const { gl, ground, canvas } = this
-    const width = Math.ceil(canvas.width / 2), height = Math.ceil(canvas.height / 2)
+  private lay(ground: Lens['grounds'][number], width: number, height: number) {
+    const { gl } = this
     gl.bindFramebuffer(gl.FRAMEBUFFER, ground.buffer)
-    if (ground.width === width && ground.height === height) return
+    if (ground.width === width && ground.height === height) return ground
     ground.width = width; ground.height = height
     gl.bindTexture(gl.TEXTURE_2D, ground.slide)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, width, height, 0, gl.RG, gl.HALF_FLOAT, null)
     gl.bindTexture(gl.TEXTURE_2D, ground.soft)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ground.slide, 0)
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, ground.soft, 0)
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
+    return ground
   }
 
   private scatter(plate: Plate, wide: number, high: number, strength: number) {
@@ -671,7 +722,7 @@ export class Lens {
     gl.blendFunc(gl.ONE, gl.ONE)
     gl.useProgram(this.dust)
     gl.bindVertexArray(this.specks)
-    ;([['uPicture', plate.picture], ['uDepth', plate.depth]] as const).forEach(([name, texture], i) => {
+    ;([['uPicture', plate.picture], ['uDepth', distances(plate)]] as const).forEach(([name, texture], i) => {
       gl.activeTexture(gl.TEXTURE0 + i)
       gl.bindTexture(gl.TEXTURE_2D, texture)
       gl.uniform1i(this.where(this.dust, name), i)
@@ -696,12 +747,48 @@ export class Lens {
     if (!source) return false
     if (source !== plate.source) { plate.source = source; plate.stamp.picture = ''; this.fit() }
     const stamp = (from: Source) => from instanceof HTMLVideoElement ? from.src + from.currentTime : from.currentSrc
-    if (plate.stamp.picture !== stamp(source)) { plate.stamp.picture = stamp(source); this.upload(plate.picture, source) }
+    if (plate.stamp.picture !== stamp(source)) {
+      plate.stamp.picture = stamp(source)
+      this.upload(plate.picture, source)
+      if (plate.sheet && source instanceof HTMLVideoElement) this.measure(plate, source.currentTime)
+    }
     if (ready(plate.reaction) && plate.stamp.react !== stamp(plate.reaction)) {
       plate.stamp.react = stamp(plate.reaction)
       this.upload(plate.react, plate.reaction)
     }
     return true
+  }
+
+  /** Work out the depth of the frame that was just uploaded. */
+  private measure(plate: Plate, time: number) {
+    const { gl } = this
+    const width = 960, height = 540, { from, to, blend } = mapsAt(time)
+    if (!plate.follow) {
+      plate.follow = { texture: this.texture(false), buffer: gl.createFramebuffer()! }
+      gl.bindTexture(gl.TEXTURE_2D, plate.follow.texture)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width, height, 0, gl.RED, gl.UNSIGNED_BYTE, null)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, plate.follow.buffer)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, plate.follow.texture, 0)
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, plate.follow.buffer)
+    gl.disable(gl.BLEND)
+    gl.useProgram(this.trace)
+    gl.bindVertexArray(this.quad)
+    ;([['uSheet', plate.sheet!], ['uPicture', plate.picture]] as const).forEach(([name, texture], i) => {
+      gl.activeTexture(gl.TEXTURE0 + i)
+      gl.bindTexture(gl.TEXTURE_2D, texture)
+      gl.uniform1i(this.where(this.trace, name), i)
+    })
+    gl.activeTexture(gl.TEXTURE0)
+    const rows = MOVING.frames / MOVING.columns
+    this.set(this.trace, 'uGrid', [MOVING.columns, rows])
+    this.set(this.trace, 'uSmall', [320, 180])
+    this.set(this.trace, 'uSize', [width, height])
+    this.set(this.trace, 'uFrom', [from]); this.set(this.trace, 'uTo', [to]); this.set(this.trace, 'uBlend', [blend])
+    gl.viewport(0, 0, width, height)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.bindVertexArray(null)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
   }
 
   private upload(texture: WebGLTexture, source: Source, depth = false) {
@@ -712,18 +799,19 @@ export class Lens {
   }
 
   // The painting being left is drawn off screen first, still alive.
-  private target() {
+  private target(part: number) {
     const { gl, behind, canvas } = this
-    if (behind.width === canvas.width && behind.height === canvas.height) return
-    behind.width = canvas.width; behind.height = canvas.height
+    const width = Math.ceil(canvas.width / part), height = Math.ceil(canvas.height / part)
+    if (behind.width === width && behind.height === height) return
+    behind.width = width; behind.height = height
     gl.bindTexture(gl.TEXTURE_2D, behind.texture)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, canvas.width, canvas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
     gl.bindFramebuffer(gl.FRAMEBUFFER, behind.buffer)
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, behind.texture, 0)
   }
 
   private where(program: WebGLProgram, name: string) {
-    const key = (program === this.main ? 'm' : program === this.sight ? 's' : 'd') + name
+    const key = (program === this.main ? 'm' : program === this.sight ? 's' : program === this.trace ? 't' : 'd') + name
     if (!this.uniforms.has(key)) this.uniforms.set(key, this.gl.getUniformLocation(program, name))
     return this.uniforms.get(key)!
   }

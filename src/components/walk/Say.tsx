@@ -248,7 +248,7 @@ export function Say({ api, isLive, lang, watch }: { api: Api; isLive: boolean; l
         {steps.length > 0 && (
           <details className="say-steps">
             <summary>What Sarvam just did</summary>
-            <ol>{steps.map((step, i) => <li key={i}><strong>{step.product}</strong> {step.did}{step.ms > 0 && <> <span>{(step.ms / 1000).toFixed(2)} s</span></>}</li>)}</ol>
+            <ol>{steps.map((step, i) => <li key={i}><strong>{step.product}</strong> {step.did}{step.ms > 0 && <> <span>{step.ms > 20 ? (step.ms / 1000).toFixed(2) + ' s' : 'remembered'}</span></>}</li>)}</ol>
           </details>
         )}
       </div>
