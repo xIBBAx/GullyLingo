@@ -14,8 +14,9 @@
 
 ## Live App & Key Routes
 
-- [Walk down the street](https://xibbax.github.io/GullyLingo/) from Mohan’s stall to the station. Seven stops, each one something you do with Sarvam. [How each stop works](https://github.com/xIBBAx/GullyLingo/blob/main/docs/STREET_WALK.md).
+- [Walk down the street](https://xibbax.github.io/GullyLingo/) from Mohan’s stall to the station. Eight stops, each one something you do with Sarvam. [How each stop works](https://github.com/xIBBAx/GullyLingo/blob/main/docs/STREET_WALK.md).
 - [Say anything](https://xibbax.github.io/GullyLingo/?at=say) translates your own sentence into any of ten Indian languages, speaks it and shows what Saaras heard when you say it back. Four everyday lines are saved and work without the live service.
+- [One word went wrong](https://xibbax.github.io/GullyLingo/?at=meera) shows three real translation mistakes from a chemist’s counter and lets you find the word. Without a speaker setting, Sarvam Translate turned “my son” into “my daughter” in nine of ten languages. [The study, its fix and all 2,420 answers](https://github.com/xIBBAx/GullyLingo/blob/main/docs/CHEMIST_STUDY.md).
 - [We asked for one tea](https://xibbax.github.io/GullyLingo/?at=heard) plays a Punjabi order. Saaras and Dictate wrote “just one” (ikk hi) as twenty-one (ikki) in four of six synthetic takes. They never did with “bas ikk”.
 - [What does Sarvam see?](https://xibbax.github.io/GullyLingo/?at=sight) shows a painting to Document AI and follows its own words across the picture in ten languages.
 - [He pauses before the price](https://xibbax.github.io/GullyLingo/?at=silence) plays an auto driver’s line with a silence in the middle, before the ₹20 he adds.

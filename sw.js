@@ -1,7 +1,7 @@
 // Each release installs as a unit. An interrupted update leaves the previous
 // HTML and its matching bundles intact. City recordings survive all upgrades.
 const SHELL_PREFIX = 'gullylingo-shell-'
-const SHELL_CACHE = SHELL_PREFIX + 'd6db6824f3064713'
+const SHELL_CACHE = SHELL_PREFIX + 'cd65fc475e8f0ed9'
 const POCKET_CACHE = 'gullylingo-pocket-v1'
 const SHELL_FILES = [
   './index.html',
@@ -10,25 +10,25 @@ const SHELL_FILES = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  "./assets/index-DM8jLDIW.js",
+  "./assets/index-CGO_pdAF.js",
   "./assets/index-CDx1Y4WJ.css",
   "./assets/modulepreload-polyfill-BnyTyFZV.js",
-  "./assets/PocketPanel-DIk5iceS.js",
+  "./assets/PocketPanel-C6U3tSOF.js",
   "./assets/PocketPanel-DRqkcaX8.css",
-  "./assets/listen-first-BpZ92axL.js",
+  "./assets/listen-first-BnRXPPAA.js",
   "./assets/study-audio-7YiLD-Wn.js",
-  "./assets/VoiceLabPanel-Dc8PSnI_.js",
-  "./assets/VoiceLabPanel-CsntGJJm.css",
+  "./assets/VoiceLabPanel-BxH8YNW-.js",
+  "./assets/VoiceLabPanel-gCPv8nF5.css",
   "./assets/order-BsonRfCN.js",
   "./assets/order-UoJSfSo2.css",
   "./assets/vendor-dialogue-D4BynXQa.js",
-  "./assets/quiet-voices-DCJ6uht8.js",
+  "./assets/quiet-voices-HcbOaMMY.js",
   "./assets/quiet-voices-CxfxalhB.css",
-  "./assets/Walk-KdPB0umJ.js",
-  "./assets/Walk-Cpd6zHv-.css",
-  "./assets/MenuScannerModal-DrKfVMdd.js",
+  "./assets/Walk-DXcvFywX.js",
+  "./assets/Walk-C1rDu_KY.css",
+  "./assets/MenuScannerModal-DIMEwct2.js",
   "./assets/MenuScannerModal-BOjnY-cm.css",
-  "./assets/BillCheck-JmZxIftZ.js",
+  "./assets/BillCheck-DTU-In1n.js",
   "./assets/index-CXvIOtmA.js",
   "./assets/index-BypnQrBb.css",
   "./assets/anek-bangla-BsKHBRAw.woff2",
