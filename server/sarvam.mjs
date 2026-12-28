@@ -3,6 +3,7 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { lesson, getLesson, settings, speeds, sampleAnswer } from '../src/lesson.js'
 import { recentDialogue, vendorPrompt, menuTurn, guidedAcknowledgement } from '../src/vendor-dialogue.js'
+import { readStall, stallMessages } from '../src/stall-order.js'
 import { counterTurn } from '../src/counter-dialogue.js'
 import { languages } from '../src/languages.js'
 import { readPrism } from '../src/prism.js'
@@ -254,7 +255,11 @@ export async function translateSentence(text, targetLang, sourceLang = 'auto', s
   if (source === 'auto') {
     const { languageCode, scriptCode } = await detectLanguageScript(text)
     source = String(languageCode || '').slice(0, 2).replace('or', 'od')
-    if (source !== 'en' && scriptCode === 'Latn') source = 'auto'
+    // Indian words in English letters go back into their own letters first.
+    if (source !== 'en' && scriptCode === 'Latn' && Object.hasOwn(languages, source)) {
+      text = (await transliterateLine(text, 'en', source, false)).romanized
+      if (source === targetLang) return { translated: text, source, target: targetLang + '-IN', model: 'Transliterate', cached: false }
+    }
   }
   if (source === targetLang) return { translated: cleanTextGuard(text.trim()), source, target: targetLang + '-IN', model: 'none', cached: false }
   if (source !== 'en' && !Object.hasOwn(languages, source)) return { ...await translateHint(text, targetLang, 'auto'), model: 'Mayura' }
@@ -561,6 +566,26 @@ export async function agentTurn(sceneId = 'chai', lang = 'hi', history = [], utt
   const raw = cleanTextGuard(data.choices?.[0]?.message?.content || '')
   const [reply, gloss = ''] = raw.split('||').map(s => s.trim())
   return { reply, gloss, vendor: scene.vendor, model: agentModel }
+}
+
+// The same stall as the public Worker. See runOrder there.
+export async function orderTurn({ lang = 'hi', text = '', turns = [], ready = false }) {
+  validateLang(lang)
+  if (typeof text !== 'string' || !text.trim() || text.length > 200) throw fault(400)
+  const t0 = Date.now()
+  const line = ready === true ? { translated: cleanTextGuard(text), source: lang, model: 'none' } : await translateSentence(text, lang)
+  const translateMs = Date.now() - t0
+  let messages
+  try { messages = stallMessages(languages[lang][0], turns, line.translated) } catch { throw fault(400) }
+  for (const temperature of [0.2, 0.7]) {
+    const data = await call('/v2/chat/completions', { model: agentModel, temperature, max_tokens: 700, response_format: { type: 'json_object' }, messages }, 'order')
+    const answer = readStall(data.choices?.[0]?.message?.content || '')
+    if (answer) return {
+      you: line.translated, from: line.source, translator: line.model, translateMs, replyMs: Date.now() - t0 - translateMs,
+      ...answer, say: cleanTextGuard(answer.say), english: cleanTextGuard(answer.english)
+    }
+  }
+  throw fault(502)
 }
 
 // 10. Content Studio (/dubbing/jobs) — Cross-language Voice-Preserved Street Dubbing

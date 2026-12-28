@@ -15,7 +15,7 @@ import saved from '../../say-lines.json'
 import ours from '../../chemist-lines.json'
 import type { LangCode } from '../../types/gullylingo'
 
-interface Api {
+export interface Api {
   postJson: (route: string, payload: unknown, timeoutMs?: number) => Promise<{ data: Record<string, unknown>; latencyMs: number }>
   postBlob: (route: string, blob: Blob, query?: string, timeoutMs?: number) => Promise<{ data: Record<string, unknown>; latencyMs: number }>
   fetchWav: (route: string, payload: unknown, timeoutMs?: number) => Promise<{ blob: Blob; latencyMs: number }>
@@ -23,7 +23,7 @@ interface Api {
 interface Line { native: string; roman: string; lang: LangCode; clip: number | null; words?: string; guessed?: 'son' | 'daughter' }
 type Speaker = 'someone' | 'woman' | 'man'
 /** What was asked of Sarvam and how long it took. Shown to anyone who wants to look. */
-interface Step { product: string; did: string; ms: number }
+export interface Step { product: string; did: string; ms: number }
 type Work = '' | 'writing' | 'hearing' | 'checking'
 
 const tag = (lang: string) => lang === 'od' ? 'or' : lang

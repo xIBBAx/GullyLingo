@@ -116,6 +116,7 @@ function malayalam({ c, at }, before, after) {
 /** @param {string} text @param {string} lang */
 export function spellOut(text, lang) {
   if (!START[lang]) return text
-  const line = text.replace(/\s*[।॥|]+/g, '.').split(/(\s+)/).map(part => /\s/.test(part) ? ' ' : part.replace(/^([^\p{L}\p{M}\p{N}]*)(.*?)([^\p{L}\p{M}\p{N}]*)$/u, (_, a, word, b) => a + word.split(/([\p{P}]+)/u).map((w, i) => i % 2 ? w : w && spellWord(w, lang)).join('') + b)).join('').trim()
+  // Every Indian script has its own digits, ten in a row from its own zero.
+  const line = text.replace(/[^\P{Nd}0-9]/gu, digit => String((digit.codePointAt(0) - 6) % 16)).replace(/\s*[।॥|]+/g, '.').split(/(\s+)/).map(part => /\s/.test(part) ? ' ' : part.replace(/^([^\p{L}\p{M}\p{N}]*)(.*?)([^\p{L}\p{M}\p{N}]*)$/u, (_, a, word, b) => a + word.split(/([\p{P}]+)/u).map((w, i) => i % 2 ? w : w && spellWord(w, lang)).join('') + b)).join('').trim()
   return line.replace(/(^|[.?!]\s+)(\p{Ll})/gu, (_, gap, letter) => gap + letter.toUpperCase())
 }

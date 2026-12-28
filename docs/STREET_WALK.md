@@ -5,6 +5,7 @@ The home page is one street. Scroll from Mohanâ€™s stall and you walk past Raviâ
 | Stop | What you do | Sarvam products |
 | --- | --- | --- |
 | [Every street has a word for it](https://xibbax.github.io/GullyLingo/?at=signs) | Ten boards hang across the street. Tap one and it turns over. Hear how that language orders one tea. | Text to Speech |
+| [Now you order](https://xibbax.github.io/GullyLingo/?at=order) | Order from a live Mohan in your own words, in any language. The glasses are his order. Decide if his sum is right before you pay. | Sarvam 105B, Translate, Transliterate, Text to Speech, Saaras |
 | [What does Sarvam see?](https://xibbax.github.io/GullyLingo/?at=sight) | Tap the painting and hear what Document AI wrote about that part. Or keep scrolling, and the camera goes where the words point. | Document AI, Translate, Text to Speech |
 | [He pauses before the price](https://xibbax.github.io/GullyLingo/?at=silence) | Listen to Ravi. The page goes blank for as long as he is quiet. Then the paper with his voice is cut where a hurried app would stop, and the â‚¹20 is on the wrong half. | Text to Speech |
 | [One word went wrong](https://xibbax.github.io/GullyLingo/?at=meera) | Find the word a translation changed. The pen crosses it out and the right line goes across the counter. Three lines from [my own test](CHEMIST_STUDY.md). | Translate, Text to Speech |
@@ -12,6 +13,14 @@ The home page is one street. Scroll from Mohanâ€™s stall and you walk past Raviâ
 | [We asked for one tea](https://xibbax.github.io/GullyLingo/?at=heard) | Hear a Punjabi order for one tea and watch twenty-one arrive. Tap a glass to send it back and the bill strikes it off. | Text to Speech, Saaras, Dictate |
 | [Take six lines on the train](https://xibbax.github.io/GullyLingo/?at=station) | Pick a city. Tap a line to hear it and the ticket is punched. Keep all six for when the signal goes. | Text to Speech |
 | [Made with eleven Sarvam products](https://xibbax.github.io/GullyLingo/?at=credits) | Tap a name in the credits. It takes you to the place where that product works. | All eleven |
+
+## Now you order
+
+You type or say what you want. If it is English or another Indian language, Sarvam puts it into the one Mohan speaks. If you write Hindi in English letters, it goes back into its own letters first, because a translator reads *do cutting dena* as an instruction to cut.
+
+Sarvam 105B then answers as Mohan and writes down every cup. The page draws those cups and adds them up, but it doesn't say whether his sum is right until you have paid or asked him to count again. [How often he is wrong](ORDER_STUDY.md).
+
+Six lines are saved in all ten languages, so you can order without typing. I wrote them and Sarvam listened to each recording before I kept it.
 
 ## Say anything
 

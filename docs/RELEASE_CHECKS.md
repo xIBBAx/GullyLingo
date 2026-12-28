@@ -2,6 +2,23 @@
 
 From 26 to 28 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## A Mohan you can talk to in 6.3
+
+Until now Mohan only knew his script. In 6.3 you order in your own words and Sarvam 105B answers. A model that talks to strangers needs firmer rules than a recording.
+
+| Promise | Kept by |
+| --- | --- |
+| Only a counter, a sentence and its meaning are accepted as an answer | `tests/stall-order.test.mjs` feeds it chatter, other shops and broken orders |
+| His wrong sum reaches you unchanged, and the page keeps quiet until you decide | `tests/worker.test.mjs` sends a ₹30 sum for ₹20 of tea through the Worker. `check-walk.py` pays it and expects the pen |
+| He is judged by what the learner hears | The amount is read from his sentence in ten languages, in words and in digits. A test rereads all 777 answers of [the study](ORDER_STUDY.md) |
+| The numbers on the page are the numbers in the study | They are counted from the saved answers, and a test compares them with the text |
+| It works without the live service | `check-walk.py` runs offline and gets the answers Mohan gave when I recorded him |
+| Saved answers cost nothing | The Worker uses no budget for a line or a voice it already has |
+
+My first count was wrong. It called a right sum wrong and missed three wrong ones, because it only looked at the turns where I had asked for the bill. I found that by reading every wrong sum myself.
+
+The browser's own blue flash on a tap and its blue selection are gone since 6.2.1. One rule in the build decides that for every page.
+
 ## Words on paper in 6.2
 
 The walk used to darken each painting so that white words could lie on it. The paintings are the best thing on the page and I was hiding them. In 6.2 nothing is darkened. Every word lies on paper, and each scroll and tap gets an answer from the thing you touched.

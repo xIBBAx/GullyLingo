@@ -1,0 +1,23 @@
+{
+  "note": "The learner's lines for Mohan's stall. Written by Ibrahim Sultan. Sarvam translated each one back and listened to each recording. No native speaker has reviewed them yet.",
+  "english": {
+    "two": "Two cutting chais, please.",
+    "dry": "No sugar in one of them.",
+    "full": "And one full chai.",
+    "one": "No, just one.",
+    "bill": "How much is that?",
+    "again": "Please count that again."
+  },
+  "languages": {
+    "hi": { "two": ["दो कटिंग चाय दीजिए।", "Do cutting chai dijiye."], "dry": ["एक में चीनी मत डालिए।", "Ek mein cheeni mat daaliye."], "full": ["और एक फुल चाय।", "Aur ek full chai."], "one": ["नहीं, बस एक ही दीजिए।", "Nahin, bas ek hi dijiye."], "bill": ["कितने हुए?", "Kitne hue?"], "again": ["ज़रा फिर से गिनिए।", "Zara phir se giniye."] },
+    "mr": { "two": ["दोन कटिंग चहा द्या.", "Don cutting chaha dya."], "dry": ["एकात साखर घालू नका.", "Ekaat saakhar ghaalu naka."], "full": ["आणि एक फुल चहा.", "Aani ek full chaha."], "one": ["नाही, एकच द्या.", "Naahi, ekach dya."], "bill": ["किती झाले?", "Kiti zhaale?"], "again": ["परत एकदा मोजा ना.", "Parat ekda moja na."] },
+    "ta": { "two": ["ரெண்டு கட்டிங் டீ குடுங்க.", "Rendu cutting tea kudunga."], "dry": ["ஒண்ணுல சர்க்கரை போடாதீங்க.", "Onnula sakkarai podaadheenga."], "full": ["இன்னும் ஒரு ஃபுல் டீ.", "Innum oru full tea."], "one": ["இல்ல, ஒண்ணு மட்டும் குடுங்க.", "Illa, onnu mattum kudunga."], "bill": ["எவ்ளோ ஆச்சு?", "Evlo aachu?"], "again": ["இன்னொரு தடவை எண்ணிப் பாருங்க.", "Innoru thadavai ennip paarunga."] },
+    "kn": { "two": ["ಎರಡು ಕಟಿಂಗ್ ಟೀ ಕೊಡಿ.", "Eradu cutting tea kodi."], "dry": ["ಒಂದರಲ್ಲಿ ಸಕ್ಕರೆ ಹಾಕಬೇಡಿ.", "Ondaralli sakkare haakabedi."], "full": ["ಇನ್ನೊಂದು ಫುಲ್ ಟೀ.", "Innondu full tea."], "one": ["ಇಲ್ಲ, ಒಂದೇ ಕೊಡಿ.", "Illa, onde kodi."], "bill": ["ಎಷ್ಟಾಯ್ತು?", "Eshtaaytu?"], "again": ["ಇನ್ನೊಮ್ಮೆ ಎಣಿಸಿ ನೋಡಿ.", "Innomme enisi nodi."] },
+    "te": { "two": ["రెండు కటింగ్ టీలు ఇవ్వండి.", "Rendu cutting teelu ivvandi."], "dry": ["ఒకదానిలో చక్కెర వేయకండి.", "Okadaanilo chakkera veyakandi."], "full": ["ఇంకా ఒక ఫుల్ టీ.", "Inkaa oka full tea."], "one": ["కాదు, ఒకటే ఇవ్వండి.", "Kaadu, okate ivvandi."], "bill": ["ఎంత అయింది?", "Entha ayindi?"], "again": ["ఇంకోసారి లెక్కపెట్టండి.", "Inkosaari lekkapettandi."] },
+    "ml": { "two": ["രണ്ട് കട്ടിങ് ചായ തരൂ.", "Randu cutting chaaya tharoo."], "dry": ["ഒന്നിൽ പഞ്ചസാര ഇടരുത്.", "Onnil panchasaara idaruthu."], "full": ["പിന്നെ ഒരു ഫുൾ ചായ.", "Pinne oru full chaaya."], "one": ["അല്ല, ഒരെണ്ണം മാത്രം തരൂ.", "Alla, orennam maathram tharoo."], "bill": ["എത്രയായി?", "Ethrayaayi?"], "again": ["ഒന്നുകൂടി എണ്ണി നോക്കൂ.", "Onnukoodi enni nokkoo."] },
+    "bn": { "two": ["দুটো কাটিং চা দিন।", "Duto cutting cha din."], "dry": ["একটাতে চিনি দেবেন না।", "Ektaate chini deben na."], "full": ["আর একটা ফুল চা।", "Aar ekta full cha."], "one": ["না, একটাই দিন।", "Na, ektaai din."], "bill": ["কত হলো?", "Koto holo?"], "again": ["আরেকবার গুনে দেখুন।", "Aarekbaar gune dekhun."] },
+    "gu": { "two": ["બે કટિંગ ચા આપો.", "Be cutting cha aapo."], "dry": ["એકમાં ખાંડ ન નાખતા.", "Ekmaan khaand na naakhta."], "full": ["અને એક ફુલ ચા.", "Ane ek full cha."], "one": ["ના, એક જ આપો.", "Na, ek ja aapo."], "bill": ["કેટલા થયા?", "Ketla thaya?"], "again": ["ફરી એકવાર ગણી જુઓ.", "Fari ekvaar gani juo."] },
+    "pa": { "two": ["ਦੋ ਕਟਿੰਗ ਚਾਹ ਦਿਓ ਜੀ।", "Do cutting chaah deo ji."], "dry": ["ਇੱਕ ਵਿੱਚ ਖੰਡ ਨਾ ਪਾਇਓ।", "Ikk vich khand na paaio."], "full": ["ਤੇ ਇੱਕ ਫੁੱਲ ਚਾਹ।", "Te ikk full chaah."], "one": ["ਨਹੀਂ, ਬੱਸ ਇੱਕ ਦਿਓ ਜੀ।", "Nahin, bas ikk deo ji."], "bill": ["ਕਿੰਨੇ ਹੋਏ?", "Kinne hoye?"], "again": ["ਇੱਕ ਵਾਰ ਫੇਰ ਗਿਣੋ ਜੀ।", "Ikk vaar pher gino ji."] },
+    "od": { "two": ["ଦୁଇଟି କଟିଂ ଚା ଦିଅନ୍ତୁ।", "Duiti cutting cha diantu."], "dry": ["ଗୋଟିଏରେ ଚିନି ପକାନ୍ତୁ ନାହିଁ।", "Gotiere chini pakaantu naahin."], "full": ["ଆଉ ଗୋଟିଏ ଫୁଲ୍ ଚା।", "Aau gotie full cha."], "one": ["ନା, ଗୋଟିଏ ଦିଅନ୍ତୁ।", "Na, gotie diantu."], "bill": ["କେତେ ହେଲା?", "Kete hela?"], "again": ["ଆଉ ଥରେ ଗଣନ୍ତୁ।", "Aau thare ganantu."] }
+  }
+}

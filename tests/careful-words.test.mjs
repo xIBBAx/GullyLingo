@@ -72,6 +72,7 @@ test('our own spelling says the word, and reads like the lessons', () => {
   assert.equal(spellOut('मेरे बेटे को बुखार है।', 'hi'), 'Mere bete ko bukhaar hai.')
   assert.equal(spellOut('என் மகனுக்கு காய்ச்சல்.', 'ta'), 'En maganukku kaaicchal.')
   assert.equal(spellOut('ଏହା କେତେ |', 'od'), 'Eha kete.')
+  for (const [lang, line] of [['bn', '২০ টাকা হলো।'], ['hi', '२० रुपये।'], ['ta', '௨௦ ரூபாய்.'], ['ml', '൨൦ രൂപ.'], ['pa', '੨੦ ਰੁਪਏ।']]) assert.match(spellOut(line, lang), /^20 /, line)
 })
 
 test('a line of our own exists for every illness in every language', () => {

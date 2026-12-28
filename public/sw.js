@@ -7,7 +7,7 @@ const SHELL_FILES = [
   './index.html',
   './mohan/index.html',
   './manifest.webmanifest',
-  './icon.svg',
+  './kettle.svg',
   './icon-192.png',
   './icon-512.png',
   /*__PRECACHE_ASSETS__*/

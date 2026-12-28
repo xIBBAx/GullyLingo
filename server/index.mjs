@@ -7,7 +7,7 @@ import {
   ready, PRODUCT_CATALOG, talk, talkCustom, listen, judge, fault,
   translateHint, translateSentence, transliterateLine, detectLanguageScript,
   decideIntent, dictate, culturalNote, semanticSimilarity,
-  scanStreetCard, agentTurn, liveTurn, coworkPlan
+  scanStreetCard, agentTurn, orderTurn, liveTurn, coworkPlan
 } from './sarvam.mjs'
 
 export function pageWithOrigin(html, base) {
@@ -148,7 +148,7 @@ export function createServer({ assetRoot = new URL('../dist/', import.meta.url) 
 
         if (type !== 'application/json') throw fault(415)
         let body
-        const bytes = await read(req, 3000)
+        const bytes = await read(req, url.pathname === '/api/order' ? 9000 : 3000)
         try { body = JSON.parse(bytes) } catch { throw fault(400) }
         if (!body || typeof body !== 'object') throw fault(400)
 
@@ -170,6 +170,7 @@ export function createServer({ assetRoot = new URL('../dist/', import.meta.url) 
         if (url.pathname === '/api/detect-language') return json(200, await detectLanguageScript(body.text))
         if (url.pathname === '/api/culture') return json(200, await culturalNote(body.step, body.lang, body.scene || 'chai'))
         if (url.pathname === '/api/similarity') return json(200, await semanticSimilarity(body.utterance, body.expected))
+        if (url.pathname === '/api/order') return json(200, await orderTurn(body))
         if (url.pathname === '/api/agent-turn') {
           const r = await agentTurn(body.scene || 'chai', body.lang || 'hi', body.history || [], body.utterance || '')
           if (body.speak && r.reply && r.source !== 'guided-counter') {
@@ -193,7 +194,7 @@ export function createServer({ assetRoot = new URL('../dist/', import.meta.url) 
       const rel = url.pathname.slice(1) + (url.pathname.endsWith('/') ? 'index.html' : '')
       const page = rel.endsWith('/index.html') && publicDirectories.has('/' + rel.slice(0, -'/index.html'.length))
       if (!page && !filmFiles.has(rel) &&
-          !/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|practice\/(?:chai-[\w-]+\.wav|study\/[a-z]{2}-(?:native|codemix|p\d+-t\d+)\.wav|voice-lab-hindi\.(?:mp4|vtt))|scenes\/[\w/-]+\.(?:avif|webp|png|jpg|webm|mp4)|index\.html|share\.png|icon\.svg|icon-192\.png|icon-512\.png|manifest\.webmanifest|sw\.js|robots\.txt|sitemap\.xml|llms\.txt)$/.test(rel)) throw fault(404)
+          !/^(?:assets\/[\w.-]+|voices\/[\w.-]+\.wav|practice\/(?:(?:chai|bill|say|heard|sight|meera|stall)-[\w-]+\.wav|study\/[a-z]{2}-(?:native|codemix|p\d+-t\d+)\.wav|voice-lab-hindi\.(?:mp4|vtt))|scenes\/[\w/-]+\.(?:avif|webp|png|jpg|webm|mp4)|index\.html|share\.png|kettle\.svg|icon-192\.png|icon-512\.png|manifest\.webmanifest|sw\.js|robots\.txt|sitemap\.xml|llms\.txt)$/.test(rel)) throw fault(404)
       const file = path.resolve(root, rel)
       if (!file.startsWith(root) || !types[path.extname(file)] || !fs.existsSync(file)) throw fault(404)
       if (file.endsWith('.mp4') || file.endsWith('.webm')) return serveVideo(req, res, file)

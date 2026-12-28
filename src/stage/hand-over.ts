@@ -19,12 +19,14 @@ function hand(scene: SceneId) {
  * The learner's words leave the sheet on a slip of paper and go to the person
  * who asked. If they were not understood, the slip comes back.
  */
-export function handOver(scene: SceneId, words: string, lang: string, taken: boolean) {
+export function handOver(scene: SceneId, words: string, lang: string, taken: boolean, start?: Element | null, above = Infinity) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const from = document.querySelector('#input, .dialogue-col.is-selected .col-phrase')
+  const from = start ?? document.querySelector('#input, .dialogue-col.is-selected .col-phrase')
   const to = hand(scene)
   if (!from || !to) return
-  const start = from.getBoundingClientRect()
+  // On a phone the paper covers his hand. Then he takes the slip above it.
+  to[1] = Math.min(to[1], above)
+  const begin = from.getBoundingClientRect()
   const slip = document.createElement('p')
   slip.className = 'handed'
   slip.lang = lang
@@ -33,7 +35,7 @@ export function handOver(scene: SceneId, words: string, lang: string, taken: boo
   document.body.append(slip)
   const { offsetWidth: w, offsetHeight: h } = slip
   const at = (x: number, y: number, scale: number, turn: number) => `translate3d(${x - w / 2}px, ${y - h / 2}px, 0) rotate(${turn}deg) scale(${scale})`
-  const x = Math.min(start.left + w / 2, innerWidth - w / 2), y = start.top + start.height / 2
+  const x = Math.min(begin.left + w / 2, innerWidth - w / 2), y = begin.top + begin.height / 2
   const lift = Math.min(y, to[1]) - innerHeight * .07
   const away = [
     { transform: at(x, y, 1, 0), easing: 'cubic-bezier(.3, 0, .5, 1)' },

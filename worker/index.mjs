@@ -4,6 +4,7 @@
 // and strict NDA output sanitization so public visitors & judges experience real-time Sarvam inference safely.
 
 import { recentDialogue, vendorPrompt, menuTurn, guidedAcknowledgement } from '../src/vendor-dialogue.js'
+import { readStall, stallMessages } from '../src/stall-order.js'
 import { counterTurn } from '../src/counter-dialogue.js'
 import { languages } from '../src/languages.js'
 import { readPrism } from '../src/prism.js'
@@ -37,6 +38,7 @@ const UNIT_WEIGHTS = {
   culture: 1,
   similarity: 1,
   agent: 2,
+  order: 3,
   liveTurn: 8,
   scanMenu: 10,
   dub: 25,
@@ -332,14 +334,19 @@ async function cachedJson(env, ctx, cacheKey, ttlSeconds, fn) {
   return { value: res.value, cached: false, latencyMs: res.latencyMs }
 }
 
+// An answer that is already saved costs nothing upstream, so it uses no budget.
+const isSaved = async (env, key) => Boolean(env.BUDGET_KV && await env.BUDGET_KV.get(key, 'arrayBuffer'))
+const speechKey = async (clean, lang, pace, pitch) => 'wav:' + (await sha256Hex([clean, lang, pace, pitch])).slice(0, 28)
+const streetVoice = { pace: 1.04, pitch: 0.065 }, clearVoice = { pace: 0.88, pitch: 0 }
+
 async function synthesizeSpeech(env, ctx, { text, lang, mode = 'street', speed = 1, paceOverride, pitchOverride }) {
   validateLang(lang)
   if (typeof text !== 'string' || !text.trim() || text.trim().length > 160) throw new HttpError(400, 'Text must be 1-160 characters.')
   if (!settings.includes(mode)) throw new HttpError(400, 'Invalid delivery mode.')
-  const pace = Number.isFinite(paceOverride) ? Math.min(1.3, Math.max(0.7, Number(paceOverride))) : Number(((mode === 'clear' ? 0.88 : 1.04) * speed).toFixed(3))
-  const pitch = Number.isFinite(pitchOverride) ? Math.min(0.2, Math.max(-0.2, Number(pitchOverride))) : (mode === 'clear' ? 0 : 0.065)
+  const pace = Number.isFinite(paceOverride) ? Math.min(1.3, Math.max(0.7, Number(paceOverride))) : Number(((mode === 'clear' ? clearVoice : streetVoice).pace * speed).toFixed(3))
+  const pitch = Number.isFinite(pitchOverride) ? Math.min(0.2, Math.max(-0.2, Number(pitchOverride))) : (mode === 'clear' ? clearVoice : streetVoice).pitch
   const clean = text.trim().replace(/[<>{}]/g, '')
-  const cacheKey = 'wav:' + (await sha256Hex([clean, lang, pace, pitch])).slice(0, 28)
+  const cacheKey = await speechKey(clean, lang, pace, pitch)
 
   if (env.BUDGET_KV) {
     const cachedBuf = await env.BUDGET_KV.get(cacheKey, 'arrayBuffer')
@@ -496,7 +503,14 @@ async function runSentence(env, ctx, text, targetLang, sourceLang = 'auto', spea
     const { value, latencyMs } = await runLid(env, ctx, text)
     spent = latencyMs
     source = String(value.languageCode || '').slice(0, 2).replace('or', 'od')
-    if (source !== 'en' && value.scriptCode === 'Latn') source = 'auto'
+    // "Bhaiya do cutting dena" is already Hindi. Put it back into its own letters
+    // first, or a translator reads "do" and "cutting" as English.
+    if (source !== 'en' && value.scriptCode === 'Latn' && Object.hasOwn(languages, source)) {
+      const spelled = await runTransliterate(env, ctx, text, 'en', source, false)
+      text = spelled.value.romanized
+      spent += spelled.latencyMs
+      if (source === targetLang) return { value: { translated: text, source, target: targetLang + '-IN', model: 'Transliterate' }, latencyMs: spent, cached: false }
+    }
   }
   if (source === targetLang) return { value: { translated: cleanTextGuard(text.trim(), env), source, target: targetLang + '-IN', model: 'none' }, latencyMs: spent, cached: false }
   if (source !== 'en' && !Object.hasOwn(languages, source)) {
@@ -554,6 +568,41 @@ async function runAgentTurn(env, sceneId, lang, history = [], utterance = '') {
   const raw = cleanTextGuard(data.choices?.[0]?.message?.content || '', env)
   const [reply, gloss = ''] = raw.split('||').map(s => s.trim())
   return { reply, gloss, vendor: scene.vendor, model: env.SARVAM_AGENT_MODEL || 'sarvam-105b-conversations', latencyMs }
+}
+
+// Mohan takes an order in the learner's own words. The answer is checked for its
+// shape and never for its sum, because the page checks the sum in front of you.
+const orderKey = async (lang, messages) => 'ord:' + (await sha256Hex([lang, messages])).slice(0, 24)
+async function runOrder(env, ctx, { lang, text, turns = [], ready = false }) {
+  validateLang(lang)
+  if (typeof text !== 'string' || !text.trim() || text.length > 200) throw new HttpError(400)
+  let line
+  if (ready === true) line = { value: { translated: cleanTextGuard(text, env), source: lang, model: 'none' }, latencyMs: 0 }
+  else if (/[^\p{Script=Latin}\p{P}\p{N}\p{Z}₹]/u.test(text)) line = await runSentence(env, ctx, text, lang)
+  else {
+    // Most people here write English. Translate it while we find out whether it was.
+    const t0 = Date.now()
+    const [guess, { value }] = await Promise.all([runSentence(env, ctx, text, lang, 'en').catch(() => null), runLid(env, ctx, text)])
+    line = guess && String(value.languageCode).startsWith('en') ? { ...guess, latencyMs: Date.now() - t0 } : await runSentence(env, ctx, text, lang)
+  }
+  const you = line.value.translated
+  let messages
+  try { messages = stallMessages(languages[lang][0], turns, you) } catch { throw new HttpError(400) }
+  // The same words in the same conversation get the answer he gave before, right or wrong.
+  const { value, latencyMs } = await cachedJson(env, ctx, await orderKey(lang, messages), 86400 * 7, async () => {
+    let spent = 0
+    for (const temperature of [0.2, 0.7]) {
+      const reply = await sarvamCall(env, '/v2/chat/completions', {
+        model: env.SARVAM_AGENT_MODEL || 'sarvam-105b-conversations',
+        temperature, max_tokens: 700, response_format: { type: 'json_object' }, messages
+      })
+      spent += reply.latencyMs
+      const answer = readStall(reply.data.choices?.[0]?.message?.content || '')
+      if (answer) return { value: { ...answer, say: cleanTextGuard(answer.say, env), english: cleanTextGuard(answer.english, env) }, latencyMs: spent }
+    }
+    throw new HttpError(502)
+  })
+  return { you, from: line.value.source, translator: line.value.model, translateMs: line.latencyMs, replyMs: latencyMs, ...value }
 }
 
 async function runScanMenu(env, ctx, bytes, filename, mimeType, language = 'en-IN', targetLang = 'hi') {
@@ -817,7 +866,7 @@ export default {
       }
 
       // 4. JSON Routes
-      const body = await readJsonBody(request)
+      const body = await readJsonBody(request, url.pathname === '/api/order' ? 9000 : 3500)
 
       if (url.pathname === '/api/say') {
         const sceneId = validateScene(body.scene || 'chai')
@@ -848,7 +897,9 @@ export default {
         const text = typeof body.text === 'string' ? body.text.trim() : ''
         if (!text || text.length > 120) throw new HttpError(400, 'Enter 1 to 120 characters.')
         if (/https?:|\bsk_[A-Za-z0-9_-]{12,}|[<>{}]/i.test(text)) throw new HttpError(400, 'Plain spoken street text only.')
-        const budget = await checkAndConsumeBudget(request, env, ctx, 'sayCustom', UNIT_WEIGHTS.sayCustom)
+        const voice = mode === 'clear' ? clearVoice : streetVoice
+        const known = body.pace === undefined && body.pitch === undefined && await isSaved(env, await speechKey(text, lang, voice.pace, voice.pitch))
+        const budget = await checkAndConsumeBudget(request, env, ctx, known ? 'say' : 'sayCustom', known ? 0 : UNIT_WEIGHTS.sayCustom)
         const res = await synthesizeSpeech(env, ctx, {
           text,
           lang,
@@ -932,6 +983,15 @@ export default {
           return { value: { score, model: env.SARVAM_EMBED_MODEL || 'embeddinggemma-2', dimensions: data.data?.[0]?.embedding?.length || 768 }, latencyMs }
         })
         return respondJson(200, { ...r.value, cached: r.cached, latencyMs: r.latencyMs }, { 'X-Sarvam-Latency-Ms': String(r.latencyMs), 'X-Budget-Remaining-Pct': String(budget.remainingPct) })
+      }
+      if (url.pathname === '/api/order') {
+        let known = false
+        if (body.ready === true) try {
+          known = await isSaved(env, await orderKey(body.lang, stallMessages(languages[validateLang(body.lang)][0], body.turns ?? [], body.text)))
+        } catch { /* runOrder explains what is wrong with it. */ }
+        const budget = await checkAndConsumeBudget(request, env, ctx, 'order', known ? 0 : body.ready === true ? UNIT_WEIGHTS.agent : UNIT_WEIGHTS.order)
+        const res = await runOrder(env, ctx, body)
+        return respondJson(200, res, { 'X-Sarvam-Latency-Ms': String(res.translateMs + res.replyMs), 'X-Budget-Remaining-Pct': String(budget.remainingPct) })
       }
       if (url.pathname === '/api/agent-turn') {
         const budget = await checkAndConsumeBudget(request, env, ctx, 'agent', UNIT_WEIGHTS.agent)

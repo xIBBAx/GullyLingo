@@ -18,9 +18,9 @@
 }
 .stop-body[data-sheet] { justify-items: stretch; background: var(--paper); box-shadow: var(--sheet-shadow); }
 /* These stops hold still for a while, so you can use what is on the street. */
-.stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-meera, .stop-heard)::after { content: ""; display: block; block-size: 46svh; }
+.stop:is(.stop-signs, .stop-order, .stop-sight, .stop-silence, .stop-meera, .stop-heard)::after { content: ""; display: block; block-size: 46svh; }
 .stop.stop-sight::after { block-size: 210svh; }
-.stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-meera, .stop-heard) .stop-body { position: sticky; inset-block-start: 0; }
+.stop:is(.stop-signs, .stop-order, .stop-sight, .stop-silence, .stop-meera, .stop-heard) .stop-body { position: sticky; inset-block-start: 0; }
 .stop-signs { padding-block-start: 34svh; }
 
 /* Every word lies on paper. A title is one strip to a line, a paragraph is a slip. */
@@ -83,6 +83,43 @@
 .sign-order > .steady { grid-row: 1; }
 .sign-order > p { grid-row: 2; }
 .sign-order > .stop-actions { grid-area: 1 / 2 / 3 / 3; }
+
+/* You and the live Mohan. Your lines hang above, his answer is on the paper, his
+   order stands on the counter. Nothing marks his sum before you have decided. */
+.stop-order { --cup: clamp(2.5rem, 4.7vw, 6.8rem); }
+.stop-order .stop-body { align-content: space-between; padding-block: 11svh 6svh; }
+.order-talk { display: grid; gap: 1rem; justify-items: start; inline-size: min(100%, 41rem); }
+.order-mohan { inline-size: 100%; gap: .8rem; }
+.order-who { color: var(--ink-muted); }
+.order-who [lang] { color: var(--pen); font-family: var(--font-spoken); font-size: 1.12em; }
+.order-mohan .spoken-line { color: var(--ink); }
+.order-start { font: 400 clamp(1.5rem, 2.1vw, 2.9rem)/1.3 var(--font-title); }
+.order-lines { order: -1; display: flex; flex-wrap: wrap; gap: .8rem 1rem; }
+.order-lines .slip { gap: 0; padding: .7rem 1.2rem .8rem; text-align: start; transform-origin: 50% 0; }
+.order-lines .slip > span:first-child { font: 400 1.5rem/1.25 var(--font-spoken); color: var(--pen); }
+.order-lines .slip > span:last-child { font-size: var(--type-small); }
+.order-say { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.2rem; align-items: center; min-block-size: 3.2rem; }
+.order-say input { min-block-size: 3.2rem; padding: 0; border: 0; border-block-end: 1px solid var(--ink); border-radius: 0; background: none; color: var(--pen); font-size: var(--type-title); }
+.order-say input::placeholder { color: var(--ink-muted); opacity: 1; }
+.order-pay p { flex: 1 1 14rem; }
+.order-verdict { display: grid; gap: .6rem; animation: print 420ms ease both; }
+.order-foot { justify-content: space-between; }
+/* His bill stands just above the glasses it is about. */
+.stop-order .stall-tab { inset: auto 3.5vw calc(4svh + var(--cup) * 1.95) auto; gap: .3rem; inline-size: 15.5rem; padding-block-end: 1rem; }
+.stall-tab > p:first-child { font-size: var(--type-small); color: var(--ink-muted); }
+.stall-tab ol { line-height: 1.5; }
+.stall-tab .counter-bill { position: relative; inline-size: fit-content; }
+.counter-bill [data-mark="strike"] { position: absolute; inset: 0 -6%; inline-size: 112%; block-size: 100%; color: var(--pen); }
+.counter-bill [data-mark="tick"] { position: absolute; inset: -.1em -.62em auto auto; inline-size: .62em; block-size: .62em; color: var(--pen); }
+.stall-tab .stall-sum { margin-block-start: 0; color: var(--pen); animation: print 520ms ease 380ms both; }
+.stall-counter { position: absolute; inset: auto 3.5vw 4svh auto; display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; align-items: end; inline-size: 44vw; row-gap: calc(var(--cup) * .12); pointer-events: none; }
+.stall-cup { position: relative; inline-size: 0; opacity: 0; translate: 0 -40svh; transition: inline-size 420ms cubic-bezier(.3, .9, .3, 1) 160ms, translate 200ms ease-in, opacity 140ms ease; }
+.stall-cup[data-here] { inline-size: calc(var(--cup) * 1.34); opacity: 1; translate: 0 0; transition: inline-size 300ms cubic-bezier(.3, .9, .3, 1), translate 520ms cubic-bezier(.3, 1.25, .5, 1) calc(var(--i) * 60ms), opacity 90ms linear calc(var(--i) * 60ms); }
+.stall-cup > img { display: block; inline-size: var(--cup); block-size: auto; transform-origin: 50% 100%; transition: scale 460ms cubic-bezier(.3, 1.25, .5, 1); scale: .8; filter: drop-shadow(0 .3rem .3rem color-mix(in srgb, var(--night) 55%, transparent)); }
+.stall-cup[data-size="full"] > img:first-child { scale: 1.08; }
+.stall-cup > .stall-cube { position: absolute; inset: auto auto -6% -4%; inline-size: calc(var(--cup) * .25); scale: 1; transition: transform 520ms cubic-bezier(.4, 0, .7, .6), opacity 360ms ease; }
+.stall-cup > .stall-cube + .stall-cube { inset-block-end: -11%; inset-inline-start: 17%; }
+.stall-cube[data-gone] { transform: translate(-90%, 90%) rotate(-40deg); opacity: 0; }
 
 /* The words stay low and leave the painting to the lens. */
 .stop-sight { cursor: pointer; }
@@ -309,6 +346,22 @@ html:not([data-street]) .stop:has(.silence[data-part="quiet"]) .stop-still { opa
   .sign-order { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
   .sign-order > :is(.steady, p, .stop-actions) { grid-area: auto; }
   .sign-order > .stop-actions { margin-block-start: .4rem; }
+  .stop-order { --cup: 10.4vw; }
+  /* The top edge of his paper is the counter. A long talk scrolls by itself. */
+  .stop.stop-order .stop-body { position: relative; inset: auto; padding-block: 1.2rem; grid-template-rows: auto minmax(10.5rem, 1fr) auto auto auto; gap: 0; }
+  .order-talk { display: contents; }
+  .stop-order .order-mohan { grid-row: 4; }
+  /* Your own lines lie on your side of the counter, where your thumb is. */
+  .stop-order .order-lines { grid-row: 5; order: 0; margin-block-start: .8rem; }
+  .order-lines { gap: .55rem; }
+  .order-lines .slip { inline-size: auto; padding: .45rem .8rem .5rem; }
+  .order-lines .slip > span:first-child { font-size: 1.25rem; }
+  .order-say { gap: .9rem; }
+  .order-say input { font-size: 1.15rem; }
+  .order-say .btn-primary-arch { padding-inline: 1.1rem; }
+  .stall-counter { position: relative; z-index: 1; inset: auto; grid-area: 3 / 1; inline-size: 74%; padding-inline-start: .5rem; margin-block-end: -.35rem; justify-content: flex-start; }
+  .stop-order .stall-tab { position: relative; inset: auto; grid-area: 3 / 1; align-self: end; justify-self: end; inline-size: auto; margin: 0 .6rem .6rem 0; padding: .4rem 1rem .5rem; }
+  .stall-tab > :is(p:first-child, ol), .stall-tab:not(:has(.counter-bill)) { display: none; }
   .silence { gap: 1rem; }
   /* Room above the strip, where the price will land. */
   .silence-line { margin-inline: -.9rem; margin-block-start: 3.6rem; }
@@ -349,7 +402,7 @@ html:not([data-street]) .stop:has(.silence[data-part="quiet"]) .stop-still { opa
 /* A stop taller than the screen may not hold still, or its last line would stay out of reach. */
 @media (max-width: 820px) and (max-height: 700px) { .stop:is(.stop-meera, .stop-silence) .stop-body { position: relative; inset-block-start: auto; } }
 @media (prefers-reduced-motion: reduce) {
-  .counter img, .counter img:is([data-here], [data-back]), .silence-price, .hasty, .board, .tape, .stop-still img { transition: none; }
-  .tab li[data-here], .meera-told, .meera-right, .meera-right .spoken-line, .chad { animation: none; }
+  .counter img, .counter img:is([data-here], [data-back]), .stall-cup, .stall-cup[data-here], .stall-cup > img, .stall-cup > .stall-cube, .silence-price, .hasty, .board, .tape, .stop-still img { transition: none; }
+  .tab li[data-here], .order-verdict, .stall-tab .stall-sum, .meera-told, .meera-right, .meera-right .spoken-line, .chad { animation: none; }
   .chad { display: none; }
 }

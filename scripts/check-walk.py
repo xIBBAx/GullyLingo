@@ -14,7 +14,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from seen import stacked, unseen
 
-STOPS = ["signs", "sight", "silence", "meera", "say", "heard", "station", "credits"]
+STOPS = ["signs", "order", "sight", "silence", "meera", "say", "heard", "station", "credits"]
 DOORS = {"Text to Speech": "#sayInput", "Saaras": "#diagnosticsTitle", "Dictate": "#diagnosticsTitle", "Translate": "#sayInput",
          "Sarvam 105B": "#reply", "Prism": "#reply", "Document AI": "#menuScannerDialog", "Voice Agents": "#billTitle",
          "Content Studio": "#dubTitle", "Cowork": "#coworkCoachHeading", "Token Factory": "#sayInput"}
@@ -60,6 +60,26 @@ def use(page):
     expect(signs.locator(".sign-order .steady > [data-on]").first).to_contain_text("Ekta chhoto cha din.")
     expect(signs.get_by_role("button", name="Order in Bengali")).to_be_visible()
     clear(page, "a sign is chosen")
+
+    order = at(page, "order")
+    # With no live service Mohan gives the answers he gave in our test, sum and all.
+    for line in ("Do cutting chai dijiye.", "Ek mein cheeni mat daaliye.", "Kitne hue?"):
+        order.locator(".order-lines button", has_text=line).click()
+        expect(order.locator(".order-who")).to_have_text(line)
+        expect(order.locator(".order-mohan .stop-actions").first).to_be_visible()
+        page.wait_for_function("() => document.querySelector('.order-pay') || [...document.querySelectorAll('.order-lines button')].some(b => !b.disabled)", timeout=15000)
+    expect(order.locator(".stall-cup[data-here]")).to_have_count(2)
+    expect(order.locator(".stall-cup[data-here] .stall-cube:not([data-gone])")).to_have_count(2)
+    # He asks for ₹30. The page may not say that this is wrong before you decide.
+    expect(order.locator(".counter-bill")).to_have_text("₹30")
+    assert "20" not in order.locator(".order-mohan").inner_text().replace("₹20.", "")
+    clear(page, "Mohan has added up two teas")
+    order.get_by_role("button", name="Pay ₹30").click()
+    expect(order.locator(".order-verdict")).to_contain_text("That was ₹10 too much. Two cuttings come to ₹20.")
+    expect(order.locator(".stall-sum")).to_have_text("₹20")
+    clear(page, "the learner paid too much")
+    order.get_by_role("button", name="Order again").click()
+    expect(order.locator(".stall-cup[data-here]")).to_have_count(0)
 
     sight = at(page, "sight")
     sight.get_by_role("button", name="Ask it to look").click()

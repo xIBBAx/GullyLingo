@@ -52,7 +52,7 @@ test('no page keeps the browser’s blue tap flash or blue selection', async () 
 test('pages, icons and the install manifest use the same colours', () => {
   const known = new Set(Object.values(theme))
   const pages = readdirSync('watch', { recursive: true }).filter(f => f.endsWith('.html')).map(f => 'watch/' + f)
-  for (const file of ['index.html', 'mohan/index.html', 'first-look/index.html', 'public/icon.svg', 'docs/logo.svg', 'docs/logo-light.svg', 'public/manifest.webmanifest', ...pages]) {
+  for (const file of ['index.html', 'mohan/index.html', 'first-look/index.html', 'public/kettle.svg', 'docs/logo.svg', 'docs/logo-light.svg', 'public/manifest.webmanifest', ...pages]) {
     for (const [hex] of readFileSync(file, 'utf8').matchAll(/#[0-9a-f]{6}\b/gi)) assert.ok(known.has(hex.toLowerCase()), `${file} uses ${hex}`)
   }
 })
