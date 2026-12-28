@@ -1,6 +1,6 @@
 {
-  "name": "GullyLingo by Ibrahim Sultan",
-  "short_name": "GullyLingo",
+  "name": "Gully Lingo",
+  "short_name": "Gully Lingo",
   "description": "Practise street conversations in ten Indian languages. Save a city to hear both sides of six exchanges offline.",
   "start_url": "./",
   "scope": "./",
@@ -28,7 +28,7 @@
       "purpose": "any maskable"
     },
     {
-      "src": "./icon.svg",
+      "src": "./kettle.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
