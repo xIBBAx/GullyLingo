@@ -1,7 +1,7 @@
 .walk {
-  --type-display: clamp(2.5rem, 6.2vw, 8.5rem);
+  --type-display: clamp(2.4rem, 4.5vw, 6.2rem);
   --edge: clamp(.9rem, 1.35vw, 2rem);
-  color: var(--paper);
+  color: var(--ink);
   font: 400 var(--type-body)/1.5 var(--font-sans);
   overflow-x: clip;
 }
@@ -9,130 +9,139 @@
 .stop-body {
   position: relative;
   display: grid;
-  gap: clamp(1.2rem, 3svh, 2.4rem);
+  gap: clamp(1rem, 2.6svh, 2rem);
   /* Large text makes a stop taller. It must never grow back up over the lesson. */
   align-content: safe center;
+  justify-items: start;
   min-block-size: 100svh;
   padding: 6rem var(--gutter) 4rem;
 }
-.stop-body[data-sheet] { background: var(--paper); color: var(--ink); box-shadow: var(--sheet-shadow); }
+.stop-body[data-sheet] { justify-items: stretch; background: var(--paper); box-shadow: var(--sheet-shadow); }
 /* These stops hold still for a while, so you can use what is on the street. */
 .stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-meera, .stop-heard)::after { content: ""; display: block; block-size: 46svh; }
+.stop.stop-sight::after { block-size: 210svh; }
 .stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-meera, .stop-heard) .stop-body { position: sticky; inset-block-start: 0; }
 .stop-signs { padding-block-start: 34svh; }
-/* A title rises into place as you reach it. */
+
+/* Every word lies on paper. A title is one strip to a line, a paragraph is a slip. */
+.stop h2 { font: 400 var(--type-display)/1.2 var(--font-title); letter-spacing: -.03em; text-wrap: balance; max-inline-size: 13em; }
+.stop-body:not([data-sheet]) h2 { padding-inline: .3em; }
+.stop-body:not([data-sheet]) h2 > span { background: var(--paper); box-shadow: var(--slip-shadow); -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: .02em .3em .05em; margin-inline-start: -.3em; }
+.slip {
+  display: grid;
+  gap: .9rem;
+  max-inline-size: 100%;
+  padding: clamp(1.1rem, 1.5vw, 1.9rem) clamp(1.3rem, 1.9vw, 2.4rem);
+  background: var(--paper);
+  box-shadow: var(--slip-shadow);
+}
+/* Paper slides in from the side you are reading from. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .stop h2 { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
-    .sign-wall button { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 140%; }
-    .sign-wall button:nth-child(even) { animation-range: entry 20% entry 190%; }
-    .credit-roll > div { animation: arrive linear both; animation-timeline: view(); animation-range: entry 0% cover 22%; }
+    .stop h2 { animation: slide-in linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+    .stop-body[data-sheet] h2 { animation: none; }
+    .sign-wall button { animation: lower linear both; animation-timeline: view(); animation-range: entry 0% entry 150%; }
+    .sign-wall button:nth-child(3n) { animation-range: entry 30% entry 200%; }
+    .sign-wall button:nth-child(3n+1) { animation-range: entry 10% entry 230%; }
+    .tape { animation: feed linear both; animation-timeline: view(); animation-range: entry 0% entry 190%; }
+    /* Finished as soon as a line is all on the screen, so nobody rests on half a line. */
+    .credit-roll > div { animation: print linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
   }
 }
-@keyframes rise { from { opacity: 0; translate: 0 5.5rem; } }
-@keyframes arrive { from { opacity: 0; } }
-.stop h2 { font: 400 var(--type-display)/1.02 var(--font-title); letter-spacing: -.03em; text-wrap: balance; max-inline-size: 13em; }
+@keyframes slide-in { from { translate: -40vw 0; } }
+@keyframes lower { from { translate: 0 -38svh; } }
+@keyframes feed { from { translate: 100vw 0; } }
+@keyframes print { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 /* Without the lens, each stop stands in front of its own picture. */
 .stop-still { position: absolute; inset: 0; overflow: clip; }
-.stop-still img { position: sticky; inset-block-start: 0; inline-size: 100%; block-size: 100svh; object-fit: cover; object-position: 62% 40%; display: block; }
-.stop-still::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--night) 58%, transparent); }
-.stop:is(.stop-say, .stop-station) .stop-still::after { background: none; }
+.stop-still img { position: sticky; inset-block-start: 0; inline-size: 100%; block-size: 100svh; object-fit: cover; object-position: 62% 40%; display: block; transition: scale 900ms cubic-bezier(.3, .1, .2, 1); }
+[data-look="0"] .stop-still img { scale: 1.4; transform-origin: 66% 46%; }
+[data-look="1"] .stop-still img { scale: 1.6; transform-origin: 90% 14%; }
+[data-look="2"] .stop-still img { scale: 1.5; transform-origin: 15% 55%; }
 [data-street] .stop-still { opacity: 0; }
 
-.spoken-line { font: 400 clamp(1.9rem, 3.3vw, 4.4rem)/1.12 var(--font-spoken); letter-spacing: -.01em; }
-.stop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.9rem; }
-.btn-on-street {
-  min-block-size: 3.4rem;
-  padding: .5rem 1.7rem;
-  border-radius: var(--radius-control);
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 700;
-  transition: background 160ms ease;
-}
-.btn-on-street .steady { justify-items: center; }
-.word-on-street { min-block-size: 44px; color: inherit; font-weight: 700; display: inline-flex; align-items: center; }
-.walk :focus-visible { outline-color: currentColor; }
+.spoken-line { font: 400 clamp(1.8rem, 2.9vw, 4rem)/1.12 var(--font-spoken); letter-spacing: -.01em; color: var(--pen); }
+.stop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.8rem; }
+.walk .btn-primary-arch { min-block-size: 3.2rem; padding-inline: 1.6rem; }
+.plain-word { min-block-size: 44px; color: var(--ink); font-weight: 700; display: inline-flex; align-items: center; text-align: start; }
 
-/* Ten stalls. Each sign is as wide as its own word. */
-.sign-wall { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: clamp(.4rem, 2.4svh, 2rem) 2.2vw; }
-.sign-wall button { display: grid; justify-items: start; color: inherit; text-align: start; transition: color 160ms ease; }
-.sign-wall .tea-sign {
-  font-size: clamp(3.1rem, 8.1vw, 11.5rem);
-  line-height: 1.26;
-  white-space: nowrap;
-  transform-origin: 0 80%;
-  scale: calc(1 + var(--voice, 0) * .09);
-  text-shadow: 0 0 calc(var(--voice, 0) * .5em) color-mix(in srgb, var(--pen-on-dark) 85%, transparent);
-}
-.sign-wall button > span:last-child { font-size: var(--type-small); }
-.sign-wall button[aria-pressed="true"] { color: var(--pen-on-dark); }
-@media (hover: hover) and (pointer: fine) { .sign-wall button:hover { color: var(--pen-on-dark); } }
-.sign-order { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 3rem; align-items: end; }
-.sign-order > .steady { grid-row: 1; color: var(--pen-on-dark); }
+/* Ten boards on pins. The one you ask for turns over. They leave Mohan alone. */
+.stop-signs .stop-body { align-content: space-between; padding-block: 11svh 6svh; }
+.sign-wall { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; justify-items: start; align-items: start; gap: clamp(.6rem, 2.6svh, 2.2rem) 1rem; inline-size: min(100%, 57vw); }
+.sign-wall button { perspective: 50rem; transform-origin: 50% .5rem; }
+.sign-wall button:nth-child(3n+2) { margin-block-start: .9rem; }
+.sign-wall button:nth-child(4n) { margin-block-start: 1.7rem; }
+.board { display: grid; transform-style: preserve-3d; transition: transform 560ms cubic-bezier(.3, .9, .3, 1); scale: calc(1 + var(--voice, 0) * .1); }
+.board-side { grid-area: 1 / 1; display: grid; justify-items: start; padding: .2rem 1rem .65rem; background: var(--paper); color: var(--ink); text-align: start; box-shadow: var(--slip-shadow); backface-visibility: hidden; transition: visibility 0s 190ms; }
+.board-side > span:last-child { font-size: var(--type-small); }
+.board-side + .board-side { transform: rotateY(180deg); background: var(--pen); color: var(--paper); visibility: hidden; }
+.sign-wall button[aria-pressed="true"] .board { transform: rotateY(180deg); }
+.sign-wall button[aria-pressed="true"] .board-side { visibility: hidden; }
+.sign-wall button[aria-pressed="true"] .board-side + .board-side { visibility: visible; }
+.sign-wall .tea-sign { font-size: clamp(2.2rem, min(4.3vw, 9.4svh), 7rem); line-height: 1.24; white-space: nowrap; }
+.sign-order { grid-template-columns: minmax(0, 1fr) auto; gap: .3rem 4rem; align-items: end; }
+.sign-order > .steady { grid-row: 1; }
 .sign-order > p { grid-row: 2; }
 .sign-order > .stop-actions { grid-area: 1 / 2 / 3 / 3; }
 
 /* The words stay low and leave the painting to the lens. */
-.stop-sight .stop-body { align-content: space-between; padding-block: 11svh 7svh; }
-.stop-sight h2 { transition: opacity 500ms ease; }
-.stop-sight:has([data-looking]) h2 { opacity: 0; }
-.sight { display: grid; gap: 1.2rem; max-inline-size: 56rem; }
-.sight-line { font: 400 clamp(1.5rem, 2.15vw, 2.9rem)/1.42 var(--font-sans); text-wrap: pretty; }
-.sight > .steady > * { align-self: end; }
-.sight .choose > button { color: var(--pen-on-dark); font-weight: 700; }
+.stop-sight { cursor: pointer; }
+.stop-sight .slip { cursor: auto; }
+.stop-sight .stop-body { align-content: space-between; padding-block: 11svh 6svh; }
+.stop-sight h2 { transition: opacity 400ms ease; }
+.stop-sight[data-look] h2 { opacity: 0; }
+.sight { inline-size: min(100%, 47rem); }
+.sight-line { font: 400 clamp(1.35rem, 1.65vw, 2.3rem)/1.42 var(--font-sans); text-wrap: pretty; }
+.sight .choose > button { font-weight: 700; }
 
-/* Ravi says nothing, and the street goes dark with him. */
-.silence { display: grid; gap: .7rem; margin-block-start: 24svh; }
-.silence > .steady > p { transition: opacity 260ms ease; }
-.silence-line { position: relative; margin-block: 1.6rem 1rem; }
-.silence .voice-line { block-size: clamp(7rem, 20svh, 14rem); }
-.silence .voice-line line { stroke: var(--paper); stroke-width: 4; }
-.silence .voice-line[data-unfinished]::after { border-color: color-mix(in srgb, var(--paper) 60%, transparent); }
-.silence .voice-pause::before { border-color: var(--paper); }
-.silence .voice-line[data-playing]::before { border-color: var(--pen-on-dark); }
-.hasty {
-  position: absolute;
-  inset-inline-start: calc(var(--gone) * 100%);
-  inset-block-start: -2.6rem;
-  padding-inline-start: .6rem;
-  block-size: calc(50% + 2.6rem);
-  border-inline-start: 2px solid var(--pen-on-dark);
-  color: var(--pen-on-dark);
-  font-weight: 700;
-  opacity: 0;
-  transition: opacity 300ms ease 300ms;
-}
-/* Late in the line there is more room for the words on the other side of the mark. */
-.hasty[data-late] { inset-inline: auto calc(100% - var(--gone) * 100%); padding-inline: 0 .6rem; border-inline-width: 0 2px; border-inline-end-style: solid; border-inline-end-color: var(--pen-on-dark); text-align: end; }
+/* Ravi goes quiet and the street empties to a blank page. */
+.stop-silence .stop-body { align-content: space-between; padding-block: 11svh 6svh; }
+.silence { display: grid; gap: clamp(1.4rem, 4svh, 3rem); justify-items: start; inline-size: 100%; }
+.silence-line { position: relative; display: grid; inline-size: 100vw; margin-inline: calc(-1 * var(--gutter)); }
+/* His voice is a strip of paper, in two halves. Together they look like one. */
+.tape { grid-area: 1 / 1; position: relative; padding: 3.4rem var(--gutter) .9rem; background: var(--paper); box-shadow: var(--slip-shadow); --cut: calc(var(--gutter) + (100% - 2 * var(--gutter)) * var(--gone)); transition: transform 700ms cubic-bezier(.3, .9, .3, 1); }
+.tape:first-child { clip-path: inset(-3rem calc(100% - var(--cut)) -3rem 0); }
+.tape:nth-child(2) { clip-path: inset(-3rem 0 -3rem calc(var(--cut) - 1px)); transform-origin: calc(var(--gutter) + (100% - 2 * var(--gutter)) * var(--gone)) 0; }
+/* This is where a hurried app stops listening. What he says next is lost. */
+.silence[data-told] .tape:nth-child(2) { transform: translate(1.1rem, 1.5rem) rotate(1.1deg); }
+.tape .voice-line { block-size: clamp(6rem, 17svh, 12rem); }
+.tape .voice-line line { stroke-width: 4; }
+/* The label ends where the strip is cut, so the cut never goes through it. */
+.tape .voice-pause > span { inset-inline: auto calc((1 - var(--share)) * 100% + .6rem); translate: none; }
+.hasty { position: absolute; inset-block-start: .9rem; inset-inline-end: calc(100% - var(--cut) + .7rem); max-inline-size: calc(var(--cut) - 1.4rem); color: var(--pen); font-weight: 700; line-height: 1.25; text-align: end; opacity: 0; transition: opacity 300ms ease 300ms; }
 .silence[data-told] .hasty { opacity: 1; }
-.silence-clock { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; font: 400 clamp(5rem, 15vw, 17rem)/1 var(--font-title); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
-.silence-price { position: absolute; inset: auto 0 calc(100% - .6rem) auto; opacity: 0; translate: 0 1.2rem; font: 400 clamp(5rem, 13vw, 15rem)/.8 var(--font-title); letter-spacing: -.05em; color: var(--paper); transition: opacity 420ms ease, translate 620ms cubic-bezier(.2, .7, .2, 1); }
+.silence-line > input { grid-area: 1 / 1; z-index: 2; margin: 0 var(--gutter); inline-size: calc(100% - 2 * var(--gutter)); block-size: 100%; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.silence-line:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 4px; }
+.silence-price { position: absolute; z-index: 3; inset: auto var(--gutter) calc(100% - 2.6rem) auto; padding: .12em .22em .06em; background: var(--paper); box-shadow: var(--slip-shadow); transform-origin: 50% 0; font: 400 clamp(3.6rem, 7.4vw, 9rem)/.95 var(--font-title); letter-spacing: -.05em; opacity: 0; translate: 0 -9svh; transition: opacity 160ms ease, translate 620ms cubic-bezier(.3, 1.4, .5, 1); }
 .silence[data-told] .silence-price { opacity: 1; translate: 0 0; }
-.silence[data-told] .voice-line { opacity: .96; }
+.silence-clock { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; pointer-events: none; font: 400 clamp(7rem, 25vw, 30rem)/1 var(--font-title); font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
 .silence[data-part="quiet"] .silence-clock { opacity: 1; }
-.silence[data-part="quiet"] :is(.steady > p, .stop-actions, .voice-line, .hasty, .silence-price) { opacity: 0; transition-duration: 120ms; transition-delay: 0ms; }
-.stop:has(.silence[data-part="quiet"]) h2 { opacity: 0; }
-.stop-silence h2 { transition: opacity 160ms ease; }
+.stop-silence .stop-body > h2, .silence > :is(.silence-line, .slip), .stop-silence .stop-still { transition: opacity 260ms ease; }
+.stop:has(.silence[data-part="quiet"]) .stop-body > h2, .silence[data-part="quiet"] > :is(.silence-line, .slip) { opacity: 0; transition-duration: 110ms; }
+html:not([data-street]) .stop:has(.silence[data-part="quiet"]) .stop-still { opacity: 0; transition-duration: 110ms; }
 
-/* One wrong word in a line. You find it, and the pen crosses it out. */
+/* A line for the chemist, in the learner's own hand. One word in it is wrong. */
 .stop-meera .stop-body { align-content: space-between; padding-block: 11svh 6svh; }
-.meera { display: grid; gap: 1.2rem; }
-.meera > .steady { max-inline-size: 46rem; font-size: clamp(1.1rem, 1.35vw, 1.9rem); line-height: 1.48; text-wrap: pretty; }
-.meera > .steady > * { align-self: end; }
-.meera-line { display: flex; flex-wrap: wrap; gap: 0 .3em; font: 400 clamp(2.5rem, 5.4vw, 6.8rem)/1.12 var(--font-spoken); color: var(--pen-on-dark); }
-.meera-line[lang="en"] { color: var(--paper); }
-.meera-line > * { position: relative; font: inherit; color: inherit; min-block-size: 44px; transition: color 160ms ease; }
-.meera-line del { text-decoration: none; opacity: .5; }
-.meera-line .pen { position: absolute; inset-inline: -4%; inset-block-start: 8%; inline-size: 108%; block-size: 1.05em; color: var(--paper); }
-@media (hover: hover) and (pointer: fine) { .meera-line button:hover { color: var(--paper); } .meera-line[lang="en"] button:hover { color: var(--pen-on-dark); } }
-.meera-right { min-block-size: 5.6rem; }
-.meera-right .spoken-line { color: var(--pen-on-dark); font-size: clamp(1.8rem, 2.7vw, 3.4rem); }
-.meera em { font-style: normal; font-family: var(--font-spoken); color: var(--pen-on-dark); font-size: 1.08em; }
+.meera { position: relative; display: grid; gap: .9rem; justify-items: start; inline-size: 100%; }
+.meera > .slip:first-child { inline-size: min(100%, 47rem); }
+/* The slip stands on its foot. A longer answer makes it taller and moves no word. */
+.meera-told { text-wrap: pretty; animation: print 420ms ease both; }
+/* The right line is written on a second slip, and handed across the counter. */
+.meera-right { z-index: 1; animation: hand 520ms cubic-bezier(.2, .8, .3, 1) 160ms both; }
+.meera-right .spoken-line { inline-size: fit-content; animation: print 620ms cubic-bezier(.4, .1, .3, 1) 420ms both; }
+@keyframes hand { from { opacity: 0; translate: -5rem 1.4rem; rotate: -5deg; } }
+@media (min-width: 1100px) { .meera-right { position: absolute; inset: auto auto 1.6rem min(100% - 24rem, 45.5rem); max-inline-size: 25rem; } }
+.meera-line { display: flex; flex-wrap: wrap; gap: 0 .3em; font: 400 clamp(2.1rem, 3.7vw, 5rem)/1.16 var(--font-spoken); color: var(--pen); }
+.meera-line[lang="en"] { color: var(--ink); }
+.meera-line > * { position: relative; font: inherit; color: inherit; min-block-size: 44px; transition: translate 160ms ease; }
+.meera-line del { text-decoration: none; opacity: .45; }
+.meera-line [data-mark="strike"] { position: absolute; inset-inline: -4%; inset-block-start: 8%; inline-size: 108%; block-size: 1.05em; color: var(--ink); }
+.meera-line [data-mark="tick"] { position: absolute; inset: -.18em -.32em auto auto; inline-size: .62em; block-size: .62em; color: var(--ink); pointer-events: none; }
+@media (hover: hover) and (pointer: fine) { .meera-line button:hover { translate: 0 -.08em; } }
+.meera em { font-style: normal; font-family: var(--font-spoken); color: var(--pen); font-size: 1.08em; }
 
 /* Meera's counter. A sheet wide enough for a question and its answer. */
 .stop-say { padding-block-end: 12svh; }
-.stop-station { padding-block-end: 30svh; }
 .stop-say .stop-body {
   --type-display: clamp(2.4rem, 4vw, 5rem);
   inline-size: min(66rem, 58vw);
@@ -162,7 +171,6 @@
 .say-mic, .say-answer .stop-actions button { display: inline-flex; align-items: center; gap: .5rem; min-block-size: 44px; font-weight: 700; }
 .say-mic[aria-pressed="true"], .say-turn[aria-pressed="true"] { color: var(--pen); }
 .walk button:disabled { opacity: .45; }
-.say-ask .btn-primary-arch { min-block-size: 3.4rem; }
 .say-answer { grid-area: answer; display: grid; gap: .7rem; align-content: start; min-block-size: 17rem; }
 .say-answer .spoken-line { color: var(--pen); font-size: clamp(1.8rem, 2.7vw, 3.4rem); }
 .say-answer:not([data-ready]) { color: var(--ink-muted); }
@@ -181,16 +189,14 @@
 .say-saved button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
 @media (hover: hover) and (pointer: fine) { .say-saved button:hover { color: var(--ink); } }
 
-/* One tea, then twenty-one. */
+/* One tea, then twenty-one. Tap a glass and it goes back. */
 .stop-heard .stop-body { align-content: start; padding-block-start: 11svh; }
 .heard { display: contents; }
-.heard-words { display: grid; gap: 1.1rem; max-inline-size: 36rem; }
-.heard-words .spoken-line { font-size: clamp(2.2rem, 4.2vw, 5.4rem); color: var(--pen-on-dark); }
-.heard-words em { font-style: normal; font-family: var(--font-spoken); color: var(--pen-on-dark); }
-.heard-words > .steady p:not(.spoken-line) { max-inline-size: 34rem; }
+.heard-words { max-inline-size: 37rem; }
+.heard-words em { font-style: normal; font-family: var(--font-spoken); color: var(--pen); }
 /* The glasses stand on the desk in the painting. */
 .stop-heard { --cup: clamp(2.7rem, 6.6vw, 9rem); }
-.counter { position: absolute; pointer-events: none; inset: auto 3vw 4svh auto; inline-size: 56vw; block-size: calc(var(--cup) * 2.6); }
+.counter { position: absolute; inset: auto 3vw 4svh auto; inline-size: 56vw; block-size: calc(var(--cup) * 2.6); pointer-events: none; }
 .counter img {
   position: absolute;
   inline-size: calc(var(--cup) * (.72 + .14 * var(--row)));
@@ -200,7 +206,7 @@
   z-index: calc(var(--row));
   opacity: 0;
   translate: 0 -46svh;
-  filter: brightness(calc(.62 + .19 * var(--row))) drop-shadow(0 .5rem .5rem color-mix(in srgb, var(--night) 70%, transparent));
+  filter: brightness(calc(.76 + .12 * var(--row))) drop-shadow(0 .35rem .35rem color-mix(in srgb, var(--night) 55%, transparent));
   transition: translate 190ms ease-in, opacity 130ms ease;
 }
 .counter img[data-here] {
@@ -209,62 +215,112 @@
   transition: translate 460ms cubic-bezier(.3, 1.25, .5, 1), opacity 90ms linear;
   transition-delay: calc(var(--i) * 46ms);
 }
-.counter-bill { position: absolute; inset: 25svh var(--gutter) auto auto; font: 400 clamp(3.4rem, 9vw, 11rem)/1 var(--font-title); letter-spacing: -.05em; }
-.counter-bill .steady { justify-items: end; }
+[data-moment="wrong"] .counter img[data-here] { pointer-events: auto; cursor: pointer; }
+/* Sent back, a glass slides along the desk and out of the door. */
+.counter img[data-back] { opacity: 0; translate: 70vw 0; transition: translate 620ms cubic-bezier(.5, 0, .8, .4), opacity 120ms linear 500ms; }
+/* The bill hangs beside it and grows a line for every glass. */
+.tab { position: absolute; z-index: 4; inset: 11svh var(--gutter) auto auto; gap: 0; inline-size: 14.5rem; padding: 1rem 1.4rem .4rem; transform-origin: 50% .4rem; }
+.tab ol { list-style: none; margin: 0; padding: 0; font: 400 var(--type-small)/1.03 var(--font-sans); font-variant-numeric: tabular-nums; }
+.tab li { position: relative; display: none; justify-content: space-between; }
+.tab li[data-here] { display: flex; animation: print 260ms ease calc(var(--i) * 46ms) both; }
+.tab li .pen { position: absolute; inset: 0 -4%; inline-size: 108%; block-size: 100%; color: var(--ink); }
+.counter-bill { margin-block-start: .5rem; font: 400 4.2rem/1 var(--font-title); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.tab .steady { min-block-size: 44px; }
+.tab .steady > * { align-self: center; }
 
-/* A ticket for the train. */
+/* A ticket for the train. Each line you listen to is punched. */
+.stop-station { padding-block-end: 30svh; }
 .stop-station .stop-body {
-  --type-display: clamp(2.1rem, 3.3vw, 4.2rem);
+  --type-display: clamp(2.1rem, 2.9vw, 3.8rem);
+  isolation: isolate;
+  gap: clamp(.6rem, 1.8svh, 1.4rem);
   inline-size: min(39rem, 44vw);
   min-block-size: 0;
   margin-inline-start: var(--edge);
   padding: clamp(1.6rem, 2.4vw, 3rem);
+  background: none;
+  box-shadow: none;
+}
+.ticket-paper { position: absolute; inset: 0; z-index: -1; filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--night) 40%, transparent)) drop-shadow(0 18px 22px color-mix(in srgb, var(--night) 34%, transparent)); }
+.ticket-paper > span {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  mask:
+    radial-gradient(circle .66rem at calc(100% - 2.1rem) var(--hole-0, -9rem), transparent 95%, var(--ink)),
+    radial-gradient(circle .66rem at calc(100% - 2.1rem) var(--hole-1, -9rem), transparent 95%, var(--ink)),
+    radial-gradient(circle .66rem at calc(100% - 2.1rem) var(--hole-2, -9rem), transparent 95%, var(--ink)),
+    radial-gradient(circle .66rem at calc(100% - 2.1rem) var(--hole-3, -9rem), transparent 95%, var(--ink)),
+    radial-gradient(circle .66rem at calc(100% - 2.1rem) var(--hole-4, -9rem), transparent 95%, var(--ink)),
+    radial-gradient(circle .66rem at calc(100% - 2.1rem) var(--hole-5, -9rem), transparent 95%, var(--ink));
+  mask-composite: intersect;
 }
 .ticket-city { font: 400 var(--type-title)/1.3 var(--font-title); }
 .ticket-city .choose { font-size: inherit; }
 .ticket-lines { list-style: none; margin: 0; padding: 0; display: grid; }
-.ticket-lines li { display: grid; gap: .05rem; padding-block: .55rem; border-block-start: 1px solid var(--hairline); }
-.ticket-lines li span:first-child { font: 400 var(--type-title)/1.25 var(--font-spoken); color: var(--pen); }
-.ticket-lines li span:last-child { color: var(--ink-muted); }
-.stop-station .btn-primary-arch { min-block-size: 3.4rem; padding-inline: 1.7rem; }
+.ticket-lines li { border-block-start: 1px solid var(--hairline); }
+.ticket-lines button { display: grid; gap: .05rem; inline-size: 100%; padding-block: clamp(.3rem, .95svh, .6rem); padding-inline-end: 3.4rem; text-align: start; }
+.ticket-lines button > span:first-child { font: 400 var(--type-title)/1.25 var(--font-spoken); color: var(--pen); }
+.ticket-lines button > span:last-child { color: var(--ink-muted); }
+.ticket-lines [data-said] button > span:last-child { color: var(--ink); }
+.ticket-lines li { display: grid; align-items: center; }
+.ticket-lines li > * { grid-area: 1 / 1; }
+/* The little disc that a punch leaves behind. */
+.chad { justify-self: end; inline-size: 1.3rem; block-size: 1.3rem; margin-inline-end: calc(2.1rem - .65rem - clamp(1.6rem, 2.4vw, 3rem)); border-radius: 50%; background: var(--paper); box-shadow: 0 1px 3px color-mix(in srgb, var(--night) 40%, transparent); pointer-events: none; animation: fall 1100ms cubic-bezier(.5, 0, .9, .6) forwards; }
+@keyframes fall { 60% { opacity: 1; } to { opacity: 0; translate: -2.4rem 60svh; rotate: 640deg; } }
 .stop-station .stop-actions p { color: var(--ink-muted); flex: 1 1 12rem; }
 
-/* The film ends the way films do. */
-.stop-credits .stop-body { justify-items: center; text-align: center; padding-block: 22svh 5rem; gap: 14svh; }
-.stop-credits h2 { max-inline-size: 11em; }
-.credit-roll { display: grid; gap: 1.5rem; margin: 0; inline-size: min(100%, 66rem); }
-.credit-roll > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.8rem; align-items: baseline; }
-.credit-roll dt { text-align: end; color: color-mix(in srgb, var(--paper) 72%, transparent); }
-.credit-roll dd { margin: 0; text-align: start; font: 400 var(--type-title)/1.25 var(--font-title); }
-.credit-roll button { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; min-block-size: 44px; font: inherit; color: inherit; text-align: start; align-content: center; }
-.credit-roll button span { font: 700 var(--type-small)/1.4 var(--font-sans); color: var(--pen-on-dark); }
-.credit-roll > div:nth-child(12), .credit-author { margin-block-start: 3.5rem; }
-.credit-author dd { font-size: clamp(1.8rem, 3.2vw, 4rem); }
+/* The bill for the whole street, printed as you scroll. It is narrow enough to
+   pass beside the navigation, never under it. */
+.stop-credits { padding-block-end: 16svh; }
+.stop-credits .stop-body { --type-display: clamp(2.1rem, 3.3vw, 4.4rem); inline-size: min(46rem, 43vw); margin-inline-start: var(--edge); padding: clamp(2rem, 4vw, 4.4rem) clamp(1.5rem, 3.2vw, 3.6rem) 3rem; gap: clamp(1.8rem, 5svh, 3.6rem); }
+.credit-roll { display: grid; margin: 0; }
+.credit-roll > div { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: .9rem; align-items: baseline; padding-block: .5rem; }
+.credit-roll dt { color: var(--ink-muted); text-wrap: balance; }
+.credit-roll dd { margin: 0; font: 400 var(--type-title)/1.25 var(--font-title); }
+.credit-roll button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; inline-size: 100%; min-block-size: 44px; font: inherit; color: inherit; text-align: start; align-content: center; }
+.credit-roll button span { font: 700 var(--type-small)/1.4 var(--font-sans); color: var(--pen); transition: translate 160ms ease; }
+@media (hover: hover) and (pointer: fine) { .credit-roll button:hover span { translate: -.4rem 0; } }
+.credit-roll > div:nth-child(12), .credit-author { margin-block-start: 2.6rem; }
+.credit-author dd { font-size: clamp(1.7rem, 2.6vw, 3rem); }
 .credit-author a { color: inherit; font-weight: 400; }
-.credit-end { display: grid; justify-items: center; align-content: center; gap: 2.2rem; min-block-size: 100svh; }
-.credit-end .mark { block-size: clamp(12rem, 38svh, 26rem); }
+.credit-end { display: grid; justify-items: center; gap: 1.8rem; padding-block-start: 2rem; }
+.credit-mark { block-size: clamp(9rem, 26svh, 17rem); }
 .end-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem 2.2rem; }
-.end-links > * { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--paper); font-weight: 700; }
+.end-links > * { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--ink); font-weight: 700; }
 
 @media (max-width: 820px) {
-  .walk { --type-display: 2.35rem; --head: 5.9rem; }
-  .street > .scene-frame > .lesson-utilities { background: var(--paper); }
-  .stop-body { padding: 1.4rem var(--gutter) 1.6rem; align-content: safe end; min-block-size: calc(100svh - var(--head)); }
+  .walk { --type-display: 2.15rem; --head: 5.9rem; }
+  /* Keep the person in the picture. */
+  .stop-still img { object-position: 97% 40%; }
+  .stop-sight .stop-still img { object-position: 83% 40%; }
+  .stop-body { padding: 1.2rem .9rem 1.2rem; align-content: safe end; min-block-size: calc(100svh - var(--head)); }
+  .slip { padding: 1rem 1.1rem; gap: .7rem; inline-size: 100%; }
   /* The navigation stays on top of a phone, so a held stop starts below it. */
   .stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-meera, .stop-heard) .stop-body { inset-block-start: var(--head); }
-  .stop-silence .stop-body { gap: .9rem; }
-  .sign-wall { gap: .9rem 1.5rem; justify-content: start; }
-  .sign-order { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+  .stop:is(.stop-sight, .stop-silence, .stop-meera) .stop-body { padding-block: 1.2rem; }
+  .stop-silence .stop-body { align-content: safe end; }
+  /* Title at the top, boards at the bottom, and Mohan's face between them. */
+  .stop-signs .stop-body { padding-block: 1.2rem; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .sign-wall { display: flex; flex-wrap: wrap; align-self: end; inline-size: 100%; gap: .55rem; justify-content: start; }
+  .sign-wall .tea-sign { font-size: 1.95rem; }
+  .board-side { padding: .05rem .6rem .3rem; }
+  .sign-wall button:nth-child(n) { margin-block-start: 0; }
+  .sign-order { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
   .sign-order > :is(.steady, p, .stop-actions) { grid-area: auto; }
-  .sign-order > .stop-actions { margin-block-start: .8rem; }
-  .silence { margin-block-start: 0; gap: .35rem; }
-  .silence .voice-line { block-size: clamp(5.4rem, 14svh, 8rem); }
-  .silence-line { margin-block: 3rem .2rem; }
-  .silence-price { inset: calc(100% + 1.1rem) 0 auto auto; font-size: clamp(3.4rem, 18vw, 6.5rem); }
-  .silence-clock { inset: 0 0 auto; font-size: 27vw; }
-  .hasty { inset-block-start: -2.7rem; block-size: 5.4rem; max-inline-size: 11rem; font-size: var(--type-small); line-height: 1.25; }
-  /* One under the other. The price takes the other half of the first row. */
-  .silence .stop-actions { display: grid; justify-items: start; gap: .4rem; }
+  .sign-order > .stop-actions { margin-block-start: .4rem; }
+  .silence { gap: 1rem; }
+  /* Room above the strip, where the price will land. */
+  .silence-line { margin-inline: -.9rem; margin-block-start: 3.6rem; }
+  .tape { padding: 3.2rem 1.1rem .7rem; --cut: calc(1.1rem + (100% - 2.2rem) * var(--gone)); }
+  .tape:nth-child(2) { transform-origin: calc(1.1rem + (100% - 2.2rem) * var(--gone)) 0; }
+  .silence-line > input { margin: 0 1.1rem; inline-size: calc(100% - 2.2rem); }
+  .silence[data-told] .tape:nth-child(2) { transform: translate(.5rem, 1.1rem) rotate(1.6deg); }
+  .tape .voice-line { block-size: clamp(5rem, 13svh, 7.5rem); }
+  .tape .voice-line line { stroke-width: 3; }
+  .hasty { font-size: var(--type-small); inset-block-start: .6rem; }
+  .silence-price { inset: auto 1.1rem calc(100% + .5rem) auto; font-size: clamp(3.4rem, 17vw, 5.4rem); }
+  .silence-clock { font-size: 38vw; }
   .stop-say .stop-body, .stop-station .stop-body {
     inline-size: auto;
     margin-inline: 0;
@@ -273,25 +329,27 @@
     grid-template-columns: minmax(0, 1fr);
     box-shadow: none;
   }
-  .stop-say .stop-body > *, .stop-station .stop-body > * { grid-area: auto; }
+  .stop-say .stop-body > *, .stop-station .stop-body > :not(.ticket-paper) { grid-area: auto; }
   .say-saved { display: grid; }
   .say-answer { min-block-size: 13rem; }
-  .stop-meera .stop-body { padding-block: 1.4rem; }
-  .meera { gap: .9rem; }
-  .meera > .steady { font-size: var(--type-body); }
-  .meera-line { font-size: 2.3rem; }
-  .meera-right { min-block-size: 0; }
+  .meera-line { font-size: 2.05rem; }
+  .chad { margin-inline-end: calc(2.1rem - .65rem - var(--gutter)); }
   .stop-heard { --cup: 12.6vw; }
   .counter { inset: auto 0 2svh; inline-size: 100%; }
-  .counter-bill { inset: auto var(--gutter) calc(var(--cup) * 3 + 2svh) auto; }
+  .tab { inset: auto .9rem calc(var(--cup) * 3.1 + 2svh) auto; inline-size: auto; justify-items: end; padding: .5rem 1rem 0; }
+  .tab ol { display: none; }
+  .counter-bill { font-size: 3.2rem; }
   /* A short phone needs the room for the teas. */
-  .stop-heard .stop-body { padding-block-start: max(1.2rem, 22svh - 6.9rem); }
-  .heard-words { gap: .7rem; }
-  .credit-roll > div { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1rem; }
+  .stop-heard .stop-body { padding-block-start: 1.2rem; }
+  .heard-words .spoken-line { font-size: 1.9rem; }
+  .stop-credits .stop-body { inline-size: auto; margin-inline: 0; padding: 2rem var(--gutter); }
+  .credit-roll > div { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: .3rem; }
   .credit-roll dt { font-size: var(--type-small); }
 }
 /* A stop taller than the screen may not hold still, or its last line would stay out of reach. */
 @media (max-width: 820px) and (max-height: 700px) { .stop:is(.stop-meera, .stop-silence) .stop-body { position: relative; inset-block-start: auto; } }
 @media (prefers-reduced-motion: reduce) {
-  .counter img, .counter img[data-here], .silence-price, .hasty, .sign-wall button { transition: none; }
+  .counter img, .counter img:is([data-here], [data-back]), .silence-price, .hasty, .board, .tape, .stop-still img { transition: none; }
+  .tab li[data-here], .meera-told, .meera-right, .meera-right .spoken-line, .chad { animation: none; }
+  .chad { display: none; }
 }

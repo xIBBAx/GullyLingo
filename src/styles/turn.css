@@ -118,7 +118,6 @@
 }
 @media (max-height: 630px) and (max-width: 820px) {
   :is(#fareOffers, #fareDeal) .cinema-stage { padding-top: 4.5rem; min-height: 0; }
-  :is(#fareOffers, #fareDeal) .order-caption { padding-block: 2.4rem 1rem; }
   :is(#fareOffers, #fareDeal) .order-sheet { padding-block-start: .65rem; }
 }
 @media (max-width: 820px) {
@@ -128,7 +127,6 @@
 }
 @media (max-height: 630px) and (max-width: 820px) {
   #turnPractice .cinema-stage { padding-top: 4.5rem; min-height: 0; }
-  #turnPractice .order-caption { padding-block: 2.4rem 1rem; }
   #turnPractice .order-sheet { padding-block-start: .65rem; row-gap: .45rem; }
   #turnPractice .order-brief { gap: .35rem; }
   #turnPractice .order-work { gap: .35rem; }

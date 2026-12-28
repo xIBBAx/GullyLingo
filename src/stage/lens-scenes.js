@@ -1,13 +1,16 @@
 // Where to look in each painting. `face` is whoever is speaking and `near` is
 // the thing on your side of the counter. Positions run from 0 to 1 across the
 // picture. Depth runs from 0, the far end of the street, to 1, your own hands.
-// Measured on the depth maps beside each poster.
+// Measured on the depth maps beside each poster. The traveller stands so close,
+// against a street that is already painted soft, that a step to the side would
+// tear his outline. `reach` keeps the camera's steps small there, and `soft` at 0
+// leaves the focus to the painting.
 export const LENS_SCENES = {
   chai: { desktop: { face: [.735, .33, .18], near: [.345, .77, .52] }, mobile: { face: [.81, .33, .18], near: [.255, .77, .52] } },
   auto: { desktop: { face: [.715, .235, .22], near: [.485, .4, .34] }, mobile: { face: [.739, .235, .22], near: [.412, .4, .34] } },
   pharmacy: { desktop: { face: [.675, .375, .25], near: [.22, .84, .68] }, mobile: { face: [.7, .375, .25], near: [.052, .84, .68] } },
   lab: { desktop: { face: [.65, .4, .51], near: [.45, .7, .53] }, mobile: { face: [.65, .42, .53], near: [.45, .7, .51] } },
-  pocket: { desktop: { face: [.64, .5, .72], near: [.09, .63, .8] }, mobile: { face: [.637, .5, .68], near: [.1, .63, .8] } }
+  pocket: { desktop: { face: [.64, .5, .72], near: [.09, .63, .8], reach: .25, soft: 0 }, mobile: { face: [.637, .5, .68], near: [.1, .63, .8], reach: .25, soft: 0 } }
 }
 
 export const depthMap = (scene, form) => './scenes/' + scene + '/depth-' + form + '.webp'

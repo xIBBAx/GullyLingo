@@ -21,7 +21,7 @@ I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo to rehear
 
 The home page is one street. Mohan’s stall is at the top. Scroll and you pass Ravi’s auto and Meera’s counter on the way to the station. Every stop is something you do with a different part of Sarvam. [What happens at each stop, and how it was checked](docs/STREET_WALK.md).
 
-The paintings have depth. The camera moves a little as you do, keeps the speaker in focus and lets the light follow their voice. When Ravi goes quiet before the price, the street goes dark for exactly as long as he does. On a slow device, or if you ask for less motion, you get the same street on still pictures.
+The paintings have depth. The camera moves a little as you do, keeps the speaker in focus and lets the light follow their voice. Every word lies on paper, and the paper behaves like paper. Boards swing as you pass, a reply is handed to Mohan, twenty-one teas can be sent back one by one. When Ravi goes quiet before the price, the page goes blank for exactly as long as he does. On a slow device, or if you ask for less motion, you get the same street on still pictures.
 
 ## What testing turned up
 

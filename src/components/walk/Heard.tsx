@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Hear } from '../Hear'
+import { Pen } from '../Pen'
 import { Steady } from '../Steady'
 import { Stop } from './Stop'
 import { readRecording, useStudyPlayback, type StopWatch } from '../useStudyPlayback'
@@ -15,20 +16,24 @@ export const teaCount = { asked: wrong('just'), of: takes('just').length, fixed:
 type Clip = 'one' | 'bas'
 type Moment = 'ask' | 'wrong' | 'right'
 
-/** We asked for one tea in Punjabi. This is what turned up. */
+/** We asked for one tea in Punjabi. This is what turned up, and you can send it back. */
 export function Heard({ watch }: { watch: StopWatch }) {
   const [moment, setMoment] = useState<Moment>('ask')
+  const [back, setBack] = useState<readonly number[]>([])
   const audio = useStudyPlayback<Clip>(watch, 'This recording is unavailable. Reconnect and try again.')
   const say = (clip: Clip, then: Moment) => void audio.play(clip, clip === 'one' ? 'the order' : 'the safer order', async signal => ({
-    bytes: await readRecording(`./practice/heard-${clip}.wav`, signal), onEnd: () => setMoment(then)
+    bytes: await readRecording(`./practice/heard-${clip}.wav`, signal), onEnd() { setMoment(then); setBack([]) }
   }))
   const at = moment === 'ask' ? 0 : moment === 'wrong' ? 1 : 2
-  const cups = moment === 'wrong' ? 21 : 1
+  const came = moment === 'wrong' ? 21 : 1
+  const left = came - back.length
+  const here = (i: number) => i < came && !back.includes(i)
+  const sendBack = (i: number) => { if (left > 1 && here(i)) setBack(old => [...old, i]) }
 
   return (
-    <Stop id="heard" scene="lab" dark={.5} shade={.3} title="We asked for one tea">
+    <Stop id="heard" scene="lab" title="We asked for one tea">
       <div className="heard" data-moment={moment}>
-        <div className="heard-words">
+        <div className="slip heard-words">
           <Steady as="div" show={at} of={[
             <p key="a" className="spoken-line" lang="pa-Latn">Ikk hi deo ji</p>,
             <p key="b" className="spoken-line" lang="pa-Latn">Ikk hi, <span>ikki</span></p>,
@@ -41,18 +46,33 @@ export function Heard({ watch }: { watch: StopWatch }) {
           ]} />
           <div className="stop-actions">
             <Steady as="div" show={moment === 'ask' ? 0 : 1} of={[
-              <button key="a" type="button" className="btn-on-street" onClick={() => say('one', 'wrong')}><Hear on={audio.active === 'one'} play="Hear the order" /></button>,
-              <button key="b" type="button" className="btn-on-street" onClick={() => say('bas', 'right')}><Hear on={audio.active === 'bas'} play="Hear the safer way" /></button>
+              <button key="a" type="button" className="btn-primary-arch" onClick={() => say('one', 'wrong')}><Hear on={audio.active === 'one'} play="Hear the order" /></button>,
+              <button key="b" type="button" className="btn-primary-arch" onClick={() => say('bas', 'right')}><Hear on={audio.active === 'bas'} play="Hear the safer way" /></button>
             ]} />
-            {moment !== 'ask' && <button type="button" className="word-on-street" onClick={() => say('one', 'wrong')}><Hear on={audio.active === 'one'} play="Hear the mix-up" /></button>}
+            {moment !== 'ask' && <button type="button" className="plain-word" onClick={() => say('one', 'wrong')}><Hear on={audio.active === 'one'} play="Hear the mix-up" /></button>}
           </div>
           <p role="status" className={audio.failed ? '' : 'visually-hidden'}>{audio.message}</p>
         </div>
-        <p className="counter-bill"><Steady show={cups === 1 ? 0 : 1} of={['₹10', '₹210']} /></p>
-        <div className="counter" role="img" aria-label={cups === 1 ? 'One glass of tea on the counter' : 'Twenty-one glasses of tea on the counter'}>
+        <div className="slip tab" data-hang>
+          <ol aria-hidden="true">
+            {PLACES.map((_, i) => (
+              <li key={i} data-here={i < came || undefined} style={{ '--i': i } as CSSProperties}>
+                <span>Tea</span><span>₹10</span>{back.includes(i) && <Pen mark="strike" draw stretch />}
+              </li>
+            ))}
+          </ol>
+          <p className="counter-bill">₹{left * 10}</p>
+          <Steady as="div" show={moment !== 'wrong' ? 0 : left > 1 ? 1 : 2} of={[
+            <p key="a">One tea</p>,
+            <button key="b" type="button" className="plain-word" onClick={() => sendBack(Math.max(...PLACES.map((_, i) => here(i) ? i : 0)))}>Send one back</button>,
+            <p key="c">One tea, at last</p>
+          ]} />
+        </div>
+        <div className="counter" role="img" aria-label={left === 1 ? 'One glass of tea on the counter' : left + ' glasses of tea on the counter'}>
           {PLACES.map((place, i) => (
-            <img key={i} src={glass} alt="" width="372" height="520" loading="lazy" data-here={i < cups || undefined}
-              style={{ '--i': i, '--row': Math.floor(place / 7), '--col': place % 7 } as React.CSSProperties} />
+            <img key={i} src={glass} alt="" width="372" height="520" loading="lazy" draggable={false}
+              data-here={here(i) || undefined} data-back={back.includes(i) || undefined} onClick={() => sendBack(i)}
+              style={{ '--i': i, '--row': Math.floor(place / 7), '--col': place % 7 } as CSSProperties} />
           ))}
         </div>
       </div>

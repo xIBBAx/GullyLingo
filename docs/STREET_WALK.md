@@ -4,13 +4,13 @@ The home page is one street. Scroll from Mohan’s stall and you walk past Ravi�
 
 | Stop | What you do | Sarvam products |
 | --- | --- | --- |
-| [Every street has a word for it](https://xibbax.github.io/GullyLingo/?at=signs) | Tap a tea sign in one of ten scripts. Hear how that language orders one tea. | Text to Speech |
-| [What does Sarvam see?](https://xibbax.github.io/GullyLingo/?at=sight) | Ask it to look at the painting. The camera goes where the words point. | Document AI, Translate, Text to Speech |
-| [He pauses before the price](https://xibbax.github.io/GullyLingo/?at=silence) | Listen to Ravi. The street goes dark for as long as he is quiet, then the ₹20 arrives. | Text to Speech |
-| [One word went wrong](https://xibbax.github.io/GullyLingo/?at=meera) | Find the word a translation changed. Three lines from [my own test](CHEMIST_STUDY.md). | Translate, Text to Speech |
+| [Every street has a word for it](https://xibbax.github.io/GullyLingo/?at=signs) | Ten boards hang across the street. Tap one and it turns over. Hear how that language orders one tea. | Text to Speech |
+| [What does Sarvam see?](https://xibbax.github.io/GullyLingo/?at=sight) | Tap the painting and hear what Document AI wrote about that part. Or keep scrolling, and the camera goes where the words point. | Document AI, Translate, Text to Speech |
+| [He pauses before the price](https://xibbax.github.io/GullyLingo/?at=silence) | Listen to Ravi. The page goes blank for as long as he is quiet. Then the paper with his voice is cut where a hurried app would stop, and the ₹20 is on the wrong half. | Text to Speech |
+| [One word went wrong](https://xibbax.github.io/GullyLingo/?at=meera) | Find the word a translation changed. The pen crosses it out and the right line goes across the counter. Three lines from [my own test](CHEMIST_STUDY.md). | Translate, Text to Speech |
 | [Say anything](https://xibbax.github.io/GullyLingo/?at=say) | Write or say what you need. Hear it in another language, then say it back. | Translate, Text to Speech, Saaras, Token Factory |
-| [We asked for one tea](https://xibbax.github.io/GullyLingo/?at=heard) | Hear a Punjabi order for one tea and watch twenty-one arrive. | Text to Speech, Saaras, Dictate |
-| [Take six lines on the train](https://xibbax.github.io/GullyLingo/?at=station) | Pick a city and keep its six lines for when the signal goes. | Text to Speech |
+| [We asked for one tea](https://xibbax.github.io/GullyLingo/?at=heard) | Hear a Punjabi order for one tea and watch twenty-one arrive. Tap a glass to send it back and the bill strikes it off. | Text to Speech, Saaras, Dictate |
+| [Take six lines on the train](https://xibbax.github.io/GullyLingo/?at=station) | Pick a city. Tap a line to hear it and the ticket is punched. Keep all six for when the signal goes. | Text to Speech |
 | [Made with eleven Sarvam products](https://xibbax.github.io/GullyLingo/?at=credits) | Tap a name in the credits. It takes you to the place where that product works. | All eleven |
 
 ## Say anything
@@ -47,9 +47,11 @@ When I asked for Odia as `od-IN`, the code used by Sarvam’s speech and transla
 
 ## How the street moves
 
-Each painting has a small depth map, made once on my computer with [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) (Apache 2.0). It weighs less than 24 KB. A WebGL2 shader uses it to move the camera a little, keep the speaker in focus and blur what is behind them. The light follows the recording that is playing, sample by sample. When Ravi stops talking, the light goes too.
+Each painting has a small depth map, made once on my computer with [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) (Apache 2.0). It weighs less than 24 KB. A WebGL2 shader uses it to move the camera a little, keep the speaker in focus and soften what is behind them. The light follows the recording that is playing, sample by sample. When you tap, light runs down the street from your finger and reaches near things first. When Ravi stops talking, the street empties into blank paper, the far end first.
 
-The traveller at the station needed more care. He stands close, turns his head, and everything behind him is soft. One still map kept a patch of leaves sharp wherever his head had been. His loop now has a map for every fifth frame, 48 of them on one sheet of about 90 KB. The shader blends the two nearest and follows the outline in the film itself.
+The picture is never darkened. Until 6.2 I put shade behind words to keep them readable. It hid the paintings. Now every word lies on its own piece of paper.
+
+The traveller at the station needed more care. He stands close and turns his head, so one still map can’t follow him. His loop has a map for every fifth frame, 48 of them on one sheet of about 90 KB. The shader blends the two nearest and follows the outline in the film itself. The camera takes smaller steps there and leaves the whole painting sharp, because softening the street behind him also softened half his face.
 
 The street is drawn twice for every frame. First at half size, for the distances and the soft parts, then at full size with the painting’s own detail. That is what lets an ordinary laptop keep up. If a device still can’t, the picture gets a little smaller. If that isn’t enough, the film takes over for the rest of the visit.
 

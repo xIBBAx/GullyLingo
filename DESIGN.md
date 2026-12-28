@@ -20,7 +20,9 @@ Anek, by Ek Type in Mumbai, is one design drawn for Latin and all ten scripts he
 
 The street fills the screen and the lesson is a sheet of paper lying on it. A sheet has a head, a middle and a shelf. The head and the shelf never move. Screens may style what is inside, but only `frame.css` places the street, the sheet and the navigation.
 
-Scrolling walks down the street. The street stays, the paper passes. Every stop has one thing to do and stands in its own painting. A sheet that reaches the top slides into the shade under the navigation, so words never lie on words.
+Scrolling walks down the street. The street stays, the paper passes. Every stop has one thing to do and stands in its own painting.
+
+Every word on the street lies on paper: a slip, a board, a ticket, a bill. The picture is never darkened to make a word readable. If a word is hard to read, it needs a better piece of paper.
 
 `Shelf` is the edge of the counter. An object stands on it once the learner has asked for it. `Steady` shows alternatives in one cell, so changing words never moves a neighbour.
 
@@ -36,11 +38,11 @@ Languages are chosen from ten tea signs. You don’t need to know the name of a 
 
 ## The lens
 
-`src/stage/lens.ts` looks at a painting through a lens. It knows how far away everything is, so it can move a little, focus on the speaker and let the street behind them go soft. Light follows the recording that is playing. If a voice stops, the light stops. It never moves for its own sake, and a still picture tells the same story.
+`src/stage/lens.ts` looks at a painting through a lens. It knows how far away everything is, so it can move a little, focus on the speaker and let the street behind them go soft. Light follows the recording that is playing and only ever adds to the picture. A tap sends a wave of light down the street, near things first. A still picture tells the same story.
 
 ## Motion
 
-Motion shows cause. A glass leaves because the order changed. Objects are set down once. Reduced motion removes all of it and loses no meaning.
+Motion shows cause. A glass leaves because the order changed. Paper behaves like paper. A board swings when you walk past it, a slip is handed over, a ticket is punched and the hole is a real hole. Every scroll and every tap gets an answer, and it is the thing you touched that answers. Reduced motion removes all of it and loses no meaning.
 
 ## The mark
 

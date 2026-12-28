@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Hear } from '../Hear'
 import { Pen } from '../Pen'
-import { Steady } from '../Steady'
 import { Stop } from './Stop'
 import { readRecording, useStudyPlayback, type StopWatch } from '../useStudyPlayback'
 import { languages } from '../../languages.js'
@@ -59,48 +58,51 @@ export function Meera({ lang, watch, onSay }: { lang: LangCode; watch: StopWatch
   const [at, setAt] = useState(0)
   const [found, setFound] = useState(false)
   const [miss, setMiss] = useState('')
+  const [fine, setFine] = useState<readonly number[]>([])
   const audio = useStudyPlayback<string>(watch, 'This recording is unavailable. Reconnect and try again.')
   const rounds = roundsFor(lang)
   const round = rounds[at]
   const play = (clip: string) => void audio.play(clip, 'the line', async signal => ({ bytes: await readRecording(`./practice/meera-${clip}.wav`, signal) }))
-  const go = (next: number) => { audio.stop(); setAt(next); setFound(false); setMiss('') }
+  const go = (next: number) => { audio.stop(); setAt(next); setFound(false); setMiss(''); setFine([]) }
   const tap = (i: number) => {
     if (round.wrong.includes(i)) { setFound(true); setMiss(''); if (round.right) play(round.right.clip) }
-    else setMiss(round.words[i].replace(/[.,?]/g, ''))
+    else { setMiss(round.words[i].replace(/[.,?]/g, '')); setFine(old => old.includes(i) ? old : [...old, i]) }
   }
 
   return (
-    <Stop id="meera" scene="pharmacy" dark={.5} shade={.9} title="One word went wrong">
+    <Stop id="meera" scene="pharmacy" title="One word went wrong">
       <div className="meera" data-found={found || undefined}>
-        <Steady as="div" show={at * 2 + (found ? 1 : 0)} of={rounds.flatMap(({ id, ask, why }) => [<p key={id}>{ask}</p>, <p key={id + 'why'}>{why}</p>])} />
-        <div>
-          <p className="meera-line" lang={round.lang} aria-label={round.words.join(' ')}>
-            {round.words.map((word, i) => {
-              const struck = found && round.wrong.includes(i)
-              return found
-                ? <span key={at + '-' + i} data-struck={struck || undefined}>{struck ? <del>{word}</del> : word}{struck && <Pen mark="strike" draw stretch />}</span>
-                : <button key={at + '-' + i} type="button" onClick={() => tap(i)}>{word}</button>
-            })}
-          </p>
-          {round.under && <p lang={round.under.lang}>{round.under.text}</p>}
+        <div className="slip">
+          <p className="meera-told" key={round.id + found}>{found ? round.why : round.ask}</p>
+          <div>
+            <p className="meera-line" lang={round.lang} aria-label={round.words.join(' ')}>
+              {round.words.map((word, i) => {
+                const struck = found && round.wrong.includes(i)
+                return found
+                  ? <span key={at + '-' + i} data-struck={struck || undefined}>{struck ? <del>{word}</del> : word}{struck && <Pen mark="strike" draw stretch />}</span>
+                  : <button key={at + '-' + i} type="button" onClick={() => tap(i)}>{word}{fine.includes(i) && <Pen mark="tick" draw />}</button>
+              })}
+            </p>
+            {round.under && <p lang={round.under.lang}>{round.under.text}</p>}
+          </div>
+          <div className="stop-actions">
+            {found
+              ? <button type="button" className="btn-primary-arch" onClick={() => at < 2 ? go(at + 1) : onSay()}>{at < 2 ? 'Next line' : 'Say something to Meera'}</button>
+              : round.first
+                ? <button type="button" className="btn-primary-arch" onClick={() => play(round.first!.clip)}><Hear on={audio.active !== null} play={round.first.play} /></button>
+                : <button type="button" className="plain-word" onClick={() => { setFound(true); setMiss('') }}>Show me</button>}
+            {found && round.right && <button type="button" className="plain-word" onClick={() => play(round.right!.clip)}><Hear on={audio.active !== null} play="Hear it right" /></button>}
+            {found && at === 2 && <button type="button" className="plain-word" onClick={() => go(0)}>Start again</button>}
+            {!found && round.first && <button type="button" className="plain-word" onClick={() => { setFound(true); setMiss('') }}>Show me</button>}
+            <p role="status">{audio.failed ? audio.message : miss ? <>“{miss}” is fine. Try another word.</> : ''}</p>
+          </div>
         </div>
-        <div className="meera-right">
-          {found && round.right && <>
+        {found && round.right && (
+          <div className="slip meera-right" key={round.id}>
             <p className="spoken-line" lang={tag(round.right.lang) + '-Latn'}>{round.right.line[1]}</p>
             <p lang={tag(round.right.lang)}>{round.right.line[0]}</p>
-          </>}
-        </div>
-        <div className="stop-actions">
-          {found
-            ? <button type="button" className="btn-on-street" onClick={() => at < 2 ? go(at + 1) : onSay()}>{at < 2 ? 'Next line' : 'Say something to Meera'}</button>
-            : round.first
-              ? <button type="button" className="btn-on-street" onClick={() => play(round.first!.clip)}><Hear on={audio.active !== null} play={round.first.play} /></button>
-              : <button type="button" className="word-on-street" onClick={() => { setFound(true); setMiss('') }}>Show me</button>}
-          {found && round.right && <button type="button" className="word-on-street" onClick={() => play(round.right!.clip)}><Hear on={audio.active !== null} play="Hear it right" /></button>}
-          {found && at === 2 && <button type="button" className="word-on-street" onClick={() => go(0)}>Start again</button>}
-          {!found && round.first && <button type="button" className="word-on-street" onClick={() => { setFound(true); setMiss('') }}>Show me</button>}
-          <p role="status">{audio.failed ? audio.message : miss ? <>“{miss}” is fine. Try another word.</> : ''}</p>
-        </div>
+          </div>
+        )}
       </div>
     </Stop>
   )

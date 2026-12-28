@@ -37,8 +37,12 @@ input, textarea { caret-color: var(--pen); }
   font-weight: 700;
   color: inherit;
 }
-.order-caption > button { order: 2; }
-.order-caption > button:focus-visible { outline-color: var(--paper); }
+/* The control stands at the end of the last line. An empty stretch of that line
+   keeps its place free, or takes a new line when there is none. */
+.order-caption > button { position: absolute; inset: auto 1.4rem .4rem auto; min-inline-size: 44px; text-align: end; }
+.order-caption > button > .hear { justify-items: end; }
+.order-caption > button ~ div p:last-child::after { content: ""; display: inline-block; inline-size: 3.8rem; }
+@media (max-width: 820px) { .order-caption > button { inset-inline-end: .9rem; } }
 .hear-word { font-weight: 700; }
 .cinema-subtitle, .subtitle-text { inline-size: 100%; }
 .modal-x-btn { flex: none; min-block-size: 44px; font-size: var(--type-small); font-weight: 700; }
@@ -47,7 +51,7 @@ input, textarea { caret-color: var(--pen); }
 :is(p, li, dd, details, figcaption, .author-line) a { font-weight: 700; }
 :is(a, button):hover { text-decoration: none; }
 mark { background: none; color: var(--pen); font-weight: 700; }
-:is(.order-caption, .caption-track) mark { color: var(--pen-on-dark); font-weight: inherit; }
+:is(.order-caption, .caption-track) mark { font-weight: inherit; }
 
 /* Width says who is talking. Spoken lines are compact. The app's titles are wide and light. */
 .subtitle-quote[lang$="-Latn"], .col-phrase, .outcome-title[lang$="-Latn"], .finish-phrase-row strong,

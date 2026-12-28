@@ -193,7 +193,7 @@ export function Say({ api, isLive, lang, watch }: { api: Api; isLive: boolean; l
   const verdicts = ['Sarvam heard something else. Listen once more.', 'Close enough to be understood.', 'Sarvam heard exactly that.']
 
   return (
-    <Stop id="say" scene="pharmacy" dark={.12} sheet title="Say anything">
+    <Stop id="say" scene="pharmacy" sheet title="Say anything">
       <form className="say-ask" onSubmit={submit}>
         <label htmlFor="sayInput">What do you need to say?</label>
         <textarea id="sayInput" rows={2} maxLength={120} value={text} placeholder="Type it, or say it in your own language"

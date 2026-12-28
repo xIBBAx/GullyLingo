@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useSway } from './useSway'
 import { useWalk } from './useWalk'
 import { Signs } from './Signs'
 import { Sight } from './Sight'
@@ -38,7 +39,8 @@ function stand(walk: HTMLElement | null, id: string, behavior: ScrollBehavior = 
 /** The rest of the street, from Mohan's stall to the station. Scroll to walk. */
 export function Walk({ api, isLive, lang, watch, onOrder, onPocket, onDoor, links }: Props) {
   const root = useRef<HTMLDivElement>(null)
-  const mood = useWalk(root)
+  const fade = useWalk(root)
+  useSway(root)
   // A link such as ?at=say starts at that stop.
   useLayoutEffect(() => {
     const at = new URLSearchParams(location.search).get('at')
@@ -52,11 +54,11 @@ export function Walk({ api, isLive, lang, watch, onOrder, onPocket, onDoor, link
     <div className="walk" ref={root}>
       <Signs lang={lang} watch={watch} onOrder={onOrder} />
       <Sight lang={lang} watch={watch} onScan={() => onDoor('scanner')} />
-      <Silence lang={lang} watch={watch} mood={mood} />
+      <Silence lang={lang} watch={watch} fade={fade} />
       <Meera key={lang} lang={lang} watch={watch} onSay={() => door('say')} />
       <Say api={api} isLive={isLive} lang={lang} watch={watch} />
       <Heard watch={watch} />
-      <Station lang={lang} onPocket={onPocket} />
+      <Station lang={lang} watch={watch} onPocket={onPocket} />
       <Credits onDoor={door} onTop={() => window.scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' })} links={links} />
     </div>
   )

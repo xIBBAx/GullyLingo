@@ -9,8 +9,8 @@
 .bill-check .order-brief { gap: .35rem; }
 .bill-check .order-brief h1 { min-block-size: 2lh; max-inline-size: 11.5em; }
 
-/* The last line of a caption rests on the Hear control below it. */
-.bill-lines > * { align-self: end; }
+/* Every line starts at the same place on the slip, so your eye never has to look for it. */
+.bill-lines > * { align-self: start; }
 
 .bill-counter {
   display: grid;
@@ -107,11 +107,12 @@
   .bill-cups > p { min-block-size: 2lh; }
   .bill-slip :is(th, td) { padding-block: .3rem; }
   .bill-work { gap: .7rem; }
-  .bill-check .cinema-stage { min-height: 0; }
+  /* The picture has one height for the whole round, however much Mohan says. */
+  .bill-check .cinema-stage { min-height: 20.8rem; padding-top: 1rem; }
+  .bill-check :is(.stage-video, .stage-poster-img) { object-position: 50% 62%; }
 }
 @media (max-width: 820px) and (max-height: 700px) {
   .bill-check .order-caption p:first-child { font-size: var(--type-body); }
-  .bill-check .cinema-stage { padding-top: 3.6rem; }
 }
 @media (max-width: 355px) {
   .tea-pair { --glass: 2.9rem; }

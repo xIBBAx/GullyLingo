@@ -85,7 +85,8 @@ void main() {
 const GLASS = SHARED + `
 uniform sampler2D uSlide, uSoft, uBefore, uBeforeDepth;
 uniform vec4 uBeforeCover;
-uniform float uWalk, uDark;
+uniform float uWalk, uFade;
+uniform vec3 uTap;
 uniform vec3 uLamp, uFace;
 out vec4 o;
 
@@ -119,7 +120,18 @@ void main() {
   float grain = noise(gl_FragCoord.xy + fract(uTime) * 61.);
   vec2 back = vec2(v.x, 1. - v.y);
   vec2 p = straight() + slide(back);
-  float d = depth(p), blur = softness(d);
+  float d = depth(p), wave = 0.;
+  if (uTap.z < 2.6) {
+    // A tap sends light down the street. It reaches what is close by first, in
+    // depth as well as across, and everything it passes gives a little.
+    vec2 from = v - uTap.xy;
+    float there = depth(uCover.xy + ((uTap.xy - .5) / uZoom + uCentre) * uCover.zw);
+    float far = length(vec3(from * vec2(uView.x / uView.y, 1.), (d - there) * 1.5));
+    wave = exp(-pow((far - uTap.z * .95) * 8., 2.)) * exp(-uTap.z * 1.5);
+    p -= normalize(from + 1e-5) * wave * .014 * uCover.zw;
+    d = depth(p);
+  }
+  float blur = softness(d);
   vec3 c = blur < 1.7 ? picture(p, 0.) : vec3(0.);
   if (blur > .45) c = mix(c, soft(back, d), smoothstep(.45, 1.7, blur));
 
@@ -131,19 +143,16 @@ void main() {
     g += .17 * vec2(dot(picture(p + vec2(e.x, 0.), 1.), vec3(.333)) - l, dot(picture(p + vec2(0., e.y), 1.), vec3(.333)) - l);
     vec3 n = normalize(vec3(-g * 8., 1.));
     vec3 to;
-    // The pointer is a lantern. The street around it falls back a little.
+    // The pointer is a lantern and a voice lights the face it comes from. They
+    // only ever add light. Nothing on this street gets darker.
     float pool = near(v, d, uLamp, 8., to);
-    float lit = max(dot(n, normalize(to)), 0.);
-    c *= mix(1., .74 + .5 * pool, uLamp.z);
-    c += c * (1.2 - c) * uLamp.z * pool * 1.9 * lit;
-    // A voice lights the face it comes from.
+    c += c * (1.2 - c) * uLamp.z * pool * 1.5 * max(dot(n, normalize(to)), 0.);
     pool = near(v, d, uFace, 6., to);
-    lit = max(dot(n, normalize(to)), 0.);
-    c *= mix(1., .8 + .4 * pool, min(1., uFace.z));
-    c += c * (1.15 - c) * uFace.z * pool * 1.7 * lit;
+    c += c * (1.15 - c) * uFace.z * pool * 1.7 * max(dot(n, normalize(to)), 0.);
   }
-  // Dusk. The far end of the street goes first.
-  c *= 1. - uDark * (.62 + .3 * (1. - d));
+  c += c * (1.4 - c) * wave * 1.5 + wave * .05;
+  // The street can empty out into blank paper, the far end first.
+  c = mix(c, vec3(.957, .961, .961), smoothstep(0., 1., uFade * 1.3 - .3 * d));
 
   if (uWalk < 1.) {
     // Walk through the old painting. What is near goes past first.
@@ -229,6 +238,9 @@ export interface LensView {
   position: readonly number[] | null
   face: readonly number[]
   near: readonly number[]
+  /** How far the camera may step in this painting, and how soft it may go. Both 1 unless given. */
+  reach?: number
+  soft?: number
 }
 
 /** One painting on the lens: its picture, its depth and what is in focus. */
@@ -309,8 +321,9 @@ export class Lens {
   private lampAim = [.5, .4]
   private lampOn = 0
   private voice = 0
-  private dark = 0
-  private darkAim = 0
+  private pale = 0
+  private paleAim = 0
+  private tapped = { x: .5, y: .5, at: -1e6 }
   private running = false
   private visible = true
   private scale = 1
@@ -367,6 +380,11 @@ export class Lens {
       this.lampOn = onStreet && x > 0 && x < 1 && y > 0 && y < 1 ? 1 : 0
       if (this.lampOn) { if (this.lamp[2] < .02) { this.lamp[0] = x; this.lamp[1] = y } this.lampAim = [x, y] }
     }, { passive: true })
+    // Every tap or click on the page reaches the street behind it.
+    window.addEventListener('click', event => {
+      if (!this.host || !event.detail) return
+      this.touchAt(event.clientX, event.clientY)
+    }, { passive: true })
     document.documentElement.addEventListener('pointerleave', () => { this.lampOn = 0; this.look(0, 0) })
     window.addEventListener('deviceorientation', event => {
       if (typeof event.gamma !== 'number' || typeof event.beta !== 'number') return
@@ -376,9 +394,34 @@ export class Lens {
 
   look(x: number, y: number) { this.aim = [x, y]; this.livelyUntil = performance.now() + 1500 }
   focusTo(on: 'face' | 'near') { this.focusOn = on }
-  /** 0 is day, 1 is as dark as the street gets. */
-  dim(to: number) { this.darkAim = to; if (!this.running) this.dark = to }
+  /** 0 is the street, 1 is blank paper. */
+  fade(to: number) { this.paleAim = to; if (!this.running) this.pale = to }
+  /** Somebody touched the window here. Light runs down the street from that point. */
+  touchAt(left: number, top: number) {
+    const box = this.canvas.getBoundingClientRect(), x = (left - box.left) / box.width, y = (top - box.top) / box.height
+    if (!(x > 0 && x < 1 && y > 0 && y < 1)) return
+    this.tapped = { x, y, at: performance.now() }
+    this.look((x - .5) * 1.7, (y - .5) * 1.7)
+    this.livelyUntil = performance.now() + 2600
+  }
   get showing() { return this.now?.view.key ?? '' }
+  /** What part of the painting is under this point of the window, as x and y. */
+  under(left: number, top: number) {
+    if (!this.now || !this.host) return null
+    const box = this.canvas.getBoundingClientRect(), [x, y, w, h] = this.window(this.now), z = this.zoom(this.settled)
+    return [x + (((left - box.left) / box.width - .5) / z + this.centre[0]) * w, y + (((top - box.top) / box.height - .5) / z + this.centre[1]) * h]
+  }
+  /** Where a point of the painting is in the window right now, in pixels. */
+  spot(at: readonly number[]) {
+    if (!this.now?.source || !this.host) return null
+    const box = this.canvas.getBoundingClientRect(), [x, y] = this.onGlass(this.now, at)
+    return [box.left + x * box.width, box.top + y * box.height]
+  }
+  /** The page moved by this many pixels. What is near you moves further than what is far. */
+  step(by: number) {
+    this.camera[1] = Math.max(-2.6, Math.min(2.6, this.camera[1] + by * .012))
+    this.livelyUntil = performance.now() + 900
+  }
   /**
    * Look at one thing in the painting, given as x, y and depth. The camera moves
    * in, focus goes to it and a light falls on it. Null looks up again.
@@ -597,8 +640,8 @@ export class Lens {
     this.camera[1] = ease(this.camera[1], this.aim[1] * .75 + sway[1], 3.2, dt)
     const level = voiceLevel()
     this.voice = ease(this.voice, level, level > this.voice ? 24 : 6, dt)
-    this.dark = ease(this.dark, this.darkAim, 3.4, dt)
-    this.aperture = ease(this.aperture, (gaze ? 40 : this.focusOn === 'near' || level > .02 ? 24 : 17) * high / 760, 1.4, dt)
+    this.pale = ease(this.pale, this.paleAim, this.paleAim > this.pale ? 28 : 7, dt)
+    this.aperture = ease(this.aperture, (gaze ? 26 : this.focusOn === 'near' || level > .02 ? 11 : 7) * high / 760, 1.4, dt)
     // While the camera looks at something, the lantern goes there with it.
     const lit = gaze ? this.onGlass(now, gaze) : this.lampAim
     this.lamp[0] = ease(this.lamp[0], lit[0], gaze ? 2.6 : 7, dt)
@@ -658,6 +701,7 @@ export class Lens {
     gl.disable(gl.BLEND)
     gl.bindVertexArray(this.quad)
     const before = this.before ?? plate
+    const { reach = 1, soft = 1 } = plate.view
     const use = (program: WebGLProgram, textures: readonly (readonly [string, WebGLTexture])[]) => {
       gl.useProgram(program)
       textures.forEach(([name, texture], i) => {
@@ -668,11 +712,11 @@ export class Lens {
       gl.activeTexture(gl.TEXTURE0)
       const set = (name: string, ...n: number[]) => this.set(program, name, n)
       set('uCover', x, y, w, h)
-      set('uCamera', this.camera[0] * .036 * s, this.camera[1] * .024 * s)
+      set('uCamera', this.camera[0] * .036 * s * reach, this.camera[1] * .024 * s * reach)
       set('uView', wide, high)
       set('uMix', plate.mix)
       set('uFocus', plate.focus)
-      set('uAperture', this.aperture * s)
+      set('uAperture', this.aperture * s * soft)
       // A new street starts a step further away and walks up to you.
       set('uZoom', this.zoom(s) - .06 * (1 - walk) * s)
       set('uCentre', this.centre[0], this.centre[1])
@@ -691,7 +735,8 @@ export class Lens {
       ['uBefore', walk < 1 ? this.behind.texture : plate.picture], ['uBeforeDepth', distances(before)]])
     set('uBeforeCover', ...this.window(before))
     set('uWalk', walk)
-    set('uDark', this.dark)
+    set('uFade', this.pale)
+    set('uTap', this.tapped.x, this.tapped.y, (performance.now() - this.tapped.at) / 1000)
     set('uLamp', this.lamp[0], this.lamp[1], this.lamp[2] * s)
     set('uFace', spot[0], spot[1], this.gazing ? 0 : this.voice)
     gl.viewport(0, 0, across, down)
@@ -731,12 +776,12 @@ export class Lens {
     const set = (name: string, ...n: number[]) => this.set(this.dust, name, n)
     set('uCover', ...this.window(plate))
     set('uCentre', this.centre[0], this.centre[1])
-    set('uCamera', this.camera[0] * .036 * s, this.camera[1] * .024 * s)
+    set('uCamera', this.camera[0] * .036 * s * (plate.view.reach ?? 1), this.camera[1] * .024 * s * (plate.view.reach ?? 1))
     set('uView', wide, high)
     set('uClear', ...this.onGlass(plate, plate.view.face) as [number, number])
     set('uTime', this.time); set('uFocus', plate.focus); set('uZoom', this.zoom(s))
     set('uPixel', this.canvas.width / wide)
-    set('uStrength', .5 * s * strength * (1 - .7 * this.dark))
+    set('uStrength', .5 * s * strength * (1 - this.pale))
     gl.drawArrays(gl.POINTS, 0, 130)
     gl.bindVertexArray(null)
   }

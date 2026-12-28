@@ -22,9 +22,7 @@
   display: grid;
   justify-items: start;
   gap: .5rem;
-  padding: 5rem var(--gutter) 1.5rem;
-  color: var(--paper);
-  background: linear-gradient(to top, var(--ink), color-mix(in srgb, var(--ink) 81%, transparent) calc(100% - 4.5rem), transparent);
+  padding: 1.1rem 1.4rem 1rem;
   z-index: 6;
   scroll-margin-block: 1rem;
 }
@@ -213,10 +211,9 @@
     min-height: clamp(17rem, 38svh, 28rem);
     padding-top: clamp(6rem, 15svh, 10rem);
   }
-  .order-caption {
-    padding: 3.7rem var(--gutter) 1.1rem;
-    background: linear-gradient(to top, var(--ink), color-mix(in srgb, var(--ink) 81%, transparent) calc(100% - 3.4rem), transparent);
-  }
+  .order-caption { padding: .7rem .9rem 1rem; }
+  /* Mohan's face stays above what he says. */
+  #chaiRepair .stage-video, #chaiRepair .stage-poster-img { object-position: 50% 62%; }
   .order-caption p:nth-child(2) { font-size: var(--type-small); margin: 0; }
   .order-sheet {
     grid-template-columns: minmax(0,1fr);
@@ -248,12 +245,10 @@
 }
 @media (max-width: 420px) {
   .street-round .cinema-stage { padding-top: 6.3rem; }
-  .order-caption { padding-top: 3rem; }
   .order-caption strong { margin-inline-end: .35rem; }
 }
 @media (max-width: 355px) {
   .street-round .cinema-stage { padding-top: 5.5rem; }
-  .order-caption { padding-top: 2.8rem; }
   .order-caption { gap: .55rem; }
   .repair-entry input { flex-basis: 7.5rem; }
   .order-choices .btn-secondary-arch { padding-inline: .45rem; }

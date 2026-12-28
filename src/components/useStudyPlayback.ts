@@ -17,6 +17,7 @@ interface Take {
 export function useStudyPlayback<K extends string>(watch: StopWatch, unavailable?: string) {
   const player = useRef<HTMLAudioElement | null>(null)
   const release = useRef<(() => void) | null>(null)
+  const from = useRef(0)
   const [active, setActive] = useState<K | null>(null)
   const [message, setMessage] = useState('')
   const [failed, setFailed] = useState<K | null>(null)
@@ -42,6 +43,7 @@ export function useStudyPlayback<K extends string>(watch: StopWatch, unavailable
   async function play(key: K, label: string, prepare: (signal: AbortSignal) => Promise<Take>) {
     stop()
     if (active === key) return
+    from.current = 0
     const audio = player.current ??= followVoice(new Audio())
     const request = new AbortController()
     const { signal } = request
@@ -103,6 +105,7 @@ export function useStudyPlayback<K extends string>(watch: StopWatch, unavailable
       }
       audio.src = url
       audio.playbackRate = take.rate ?? 1
+      if (from.current) audio.currentTime = from.current
       await audio.play()
     } catch (err) {
       fail(err instanceof Error && err.name === 'NotAllowedError'
@@ -118,7 +121,14 @@ export function useStudyPlayback<K extends string>(watch: StopWatch, unavailable
     return audio.currentTime
   }
 
-  return { play, stop, active, message, failed, position }
+  /** Go to a moment in the recording that is playing, or that is about to. */
+  function seek(seconds: number) {
+    from.current = seconds
+    const audio = player.current
+    if (release.current && audio && audio.readyState > 0) audio.currentTime = Math.min(seconds, audio.duration - .05)
+  }
+
+  return { play, stop, seek, active, message, failed, position }
 }
 
 export async function readRecording(url: string, signal: AbortSignal) {

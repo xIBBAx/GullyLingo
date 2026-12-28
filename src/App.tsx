@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CinematicStage, StillToggle } from './stage/CinematicStage'
+import { handOver } from './stage/hand-over'
 import { EditorialWaveform } from './components/EditorialWaveform'
 import { guidesFor } from './scene-hints'
 import { SceneDock } from './components/SceneDock'
@@ -644,6 +645,7 @@ export const App: React.FC = () => {
     simpleLatencyMs: number | null = null
   ) => {
     setNotice('')
+    handOver(sceneId, text, lang === 'od' ? 'or' : lang, verdict.pass)
     const exampleCheck = (checks as Record<string, Array<{ cue: string }>>)?.[lang]?.[step]
     const feedback = sceneId === 'chai' && verdict.style === 'example' && verdict.pass && exampleCheck
       // Research notes on other recordings are not feedback on this learner.

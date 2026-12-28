@@ -329,26 +329,6 @@ button:disabled {
   opacity: 1;
 }
 
-/* Mode-A & Mode-B synchronized diegetic Pharmacy dosage / GST receipt card (clear of bottom dock & subtitle) */
-/* Warm morning sky integration veil across top edge (subtle, crisp nav legibility over bright foliage/sky) */
-.stage-sky-veil {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 102px;
-  z-index: 5;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--paper) 94%, transparent) 0%,
-    color-mix(in srgb, var(--paper) 68%, transparent) 50%,
-    transparent 100%
-  );
-}
-
-/* Subtle WCAG 2.2.2 motion pause control (quiet corner icon) */
-
 /* === FULL-WIDTH WARM-PAPER EDITORIAL LEARNING DOCK (BOTTOM ~36%) === */
 .editorial-dock {
   flex: 0 0 auto;
@@ -2145,10 +2125,7 @@ dialog::backdrop {
 
 /* === AUTHORITATIVE MOBILE ADAPTATION (<= 820px, VERIFIED FOR 320 / 360 / 390 / 768) === */
 @media (max-width: 820px) {
-  .desktop-header-wrap,
-  .stage-sky-veil {
-    display: none;
-  }
+  .desktop-header-wrap { display: none; }
 
   .mobile-header-shell {
     display: block;

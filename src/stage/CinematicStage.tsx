@@ -487,9 +487,20 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
     : animState === 'wrong' ? 'retry'
     : step === 1 ? 'negotiating' : 'request'
 
+  // Tap the person in the painting and they say their line, as the button does.
+  const onThePerson = ({ target, clientX, clientY }: { target: EventTarget; clientX: number; clientY: number }) => {
+    if (!onToggleAudio || voiceDisabled || !lens || lens.retired) return false
+    if (!(target instanceof Element) || target.closest('button, a, .caption-track, .order-caption, .desktop-header-wrap')) return false
+    const at = lens.under(clientX, clientY)
+    const [x, y] = LENS_SCENES[sceneId][isMobile ? 'mobile' : 'desktop'].face
+    return at !== null && Math.hypot(at[0] - x, (at[1] - y) * .5) < .12
+  }
+
   return (
     <section
       ref={stageRef}
+      onClick={event => { if (event.detail && onThePerson(event)) onToggleAudio?.() }}
+      onPointerMove={event => { event.currentTarget.style.cursor = onThePerson(event) ? 'pointer' : '' }}
       className={`cinema-stage stage-${sceneId} stage-variant-${stageVariant}`}
       data-renderer={rendererKind}
       data-anim-state={animState}
@@ -594,9 +605,6 @@ export const CinematicStage: React.FC<CinematicStageProps> = ({
 
       {/* The lens draws the same picture with depth, above the video it reads. */}
       <div ref={lensHostRef} className="stage-lens-host" aria-hidden="true" />
-
-      {/* Subtle warm sky veil across upper edge so the floating desktop header stays effortless to read */}
-      <div className="stage-sky-veil" aria-hidden="true" />
 
       {/* Integrated floating desktop header */}
       {headerOverlay}

@@ -2,6 +2,21 @@
 
 From 26 to 28 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## Words on paper in 6.2
+
+The walk used to darken each painting so that white words could lie on it. The paintings are the best thing on the page and I was hiding them. In 6.2 nothing is darkened. Every word lies on paper, and each scroll and tap gets an answer from the thing you touched.
+
+| Promise | Kept by |
+| --- | --- |
+| Every line can be read on its paper and no word lies on another | `check-screens.py` reads the real pixels on 23 screens at seven sizes. `check-walk.py` does the same at every stop, before and after each tap |
+| A tap on the painting is about the part you tapped | `check-walk.py` taps the road and expects the sentence about the road |
+| A glass you send back leaves the counter and the bill | The same script sends back two of twenty-one and expects ₹190 and two crossed lines |
+| A line you listen to is punched, beside its own line | It taps the second line and looks for the hole there |
+| The blank page lasts as long as Ravi’s silence | Both follow the clock of the recording, not a timer |
+| Nothing depends on a pointer | The keyboard reaches all 59 controls on the walk. Everything a tap on the picture does also has a button |
+
+Three things I only saw by looking. On phones the desktop navigation lay over the phone’s own after I deleted one rule too many. The kettle lost its paper on a small laptop and could not be seen against the tree. And the traveller lost half his face to a blur that was meant for the street behind him.
+
 ## The right word at the chemist in 6.1
 
 I tested what happens to a person and an illness in translation, [2,420 answers in ten languages](CHEMIST_STUDY.md). The app had been sending a learner’s own sentences to the model that swapped illnesses. In 6.1 they go to the one that didn’t, with the speaker setting it needs, and a check reads every answer before it is spoken.

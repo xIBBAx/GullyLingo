@@ -67,6 +67,11 @@ def use(page):
         expect(sight.locator(".sight > .steady > [data-on]")).to_contain_text(line, timeout=15000)
     expect(sight.locator(".sight > .steady > [data-on]")).to_contain_text("It wrote all of that by itself", timeout=15000)
     clear(page, "the painting is described")
+    # Tap the painting and hear about that part of it. A phone shows only the stall.
+    page.mouse.click(20, 230)
+    wide = page.viewport_size["width"] > 820
+    expect(sight.locator(".sight > .steady > [data-on]")).to_contain_text("On the left is a road" if wide else "a man stands at a tea stall")
+    expect(sight.get_by_role("button", name="Look again")).to_be_visible(timeout=15000)
 
     silence = at(page, "silence")
     expect(silence.locator(".silence-price")).to_have_css("opacity", "0")
@@ -76,7 +81,7 @@ def use(page):
     expect(silence.get_by_role("button", name="Hear him again")).to_be_visible(timeout=9000)
     clear(page, "Ravi has said the price")
     # The mark sits above the drawn voice and beside its own line, in any language.
-    mark, drawn = silence.locator(".hasty").bounding_box(), silence.locator(".voice-line").bounding_box()
+    mark, drawn = silence.locator(".hasty").bounding_box(), silence.locator(".voice-line").first.bounding_box()
     words = page.evaluate("() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.hasty')); const b = r.getBoundingClientRect(); return [b.left, b.bottom, b.right] }")
     if words[1] > drawn["y"] + 6 or words[0] < 0 or words[2] > page.viewport_size["width"]:
         raise AssertionError(f"The hurried mark lies on the voice: {words} {drawn} {mark}")
@@ -89,15 +94,15 @@ def use(page):
     words.nth(1).click()
     expect(meera.locator(".meera-line del")).to_have_text(["Meri", "beti"])
     expect(meera.locator(".meera-right .spoken-line")).to_have_text("Mere bete ko bukhaar hai.")
-    expect(meera.locator(".meera > .steady > [data-on]")).to_contain_text("9 of our 10 languages")
+    expect(meera.locator(".meera-told")).to_contain_text("9 of our 10 languages")
     clear(page, "the son is a daughter")
     meera.get_by_role("button", name="Next line").click()
     meera.locator(".meera-line button").last.click()
-    expect(meera.locator(".meera > .steady > [data-on]")).to_contain_text("3 of our 4 tries")
+    expect(meera.locator(".meera-told")).to_contain_text("3 of our 4 tries")
     clear(page, "the kid is throwing a party")
     meera.get_by_role("button", name="Next line").click()
     meera.get_by_role("button", name="Show me").click()
-    expect(meera.locator(".meera > .steady > [data-on]")).to_contain_text("Tamil, Telugu and Kannada")
+    expect(meera.locator(".meera-told")).to_contain_text("Tamil, Telugu and Kannada")
     clear(page, "the opposite illness")
     expect(meera.get_by_role("button", name="Say something to Meera")).to_be_visible()
 
@@ -118,9 +123,18 @@ def use(page):
     expect(heard.locator(".counter img[data-here]")).to_have_count(1)
     heard.get_by_role("button", name="Hear the order").click()
     expect(heard.locator(".counter img[data-here]")).to_have_count(21, timeout=9000)
-    expect(heard.locator(".counter-bill [data-on]")).to_have_text("₹210")
+    expect(heard.locator(".counter-bill")).to_have_text("₹210")
     expect(heard.locator(".heard-words")).to_contain_text("4 of our 6 takes")
     clear(page, "twenty-one teas")
+    # Tap a glass and it goes back. The bill strikes it off.
+    page.wait_for_timeout(1500)
+    heard.locator(".counter img").nth(1).click(position={"x": 12, "y": 30}, force=True)
+    expect(heard.locator(".counter-bill")).to_have_text("₹200")
+    heard.get_by_role("button", name="Send one back").click()
+    expect(heard.locator(".counter-bill")).to_have_text("₹190")
+    expect(heard.locator(".counter img[data-here]")).to_have_count(19)
+    expect(heard.locator(".tab li .pen")).to_have_count(2)
+    clear(page, "two teas went back")
     heard.get_by_role("button", name="Hear the safer way").click()
     expect(heard.locator(".counter img[data-here]")).to_have_count(1, timeout=9000)
 
@@ -129,9 +143,25 @@ def use(page):
     page.get_by_role("option", name="Chennai").click()
     expect(station.locator(".ticket-lines li")).to_have_count(6)
     expect(station.locator(".ticket-lines li").first).to_contain_text("Anna, meter podunga, please.")
+    # A line you listen to is punched, and the hole goes through the paper.
+    station.locator(".ticket-lines button").nth(1).click()
+    expect(station.locator(".ticket-lines [data-said]")).to_have_count(1)
+    assert station.locator(".ticket-paper").evaluate("e => parseFloat(e.style.getPropertyValue('--hole-1')) > 60")
     clear(page, "a ticket for Chennai")
     page.evaluate("scrollTo({ top: 1e7, behavior: 'instant' })")
     clear(page, "the end of the street")
+
+
+def hand_over(page):
+    """A reply leaves the learner's sheet as a slip of paper and is gone once it is taken."""
+    page.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
+    page.evaluate("""() => { window.slips = []; new MutationObserver(changes => changes.forEach(({ addedNodes }) => addedNodes.forEach(node => {
+      if (node.className === 'handed') slips.push(node.textContent) }))).observe(document.body, { childList: true }) }""")
+    page.get_by_role("button", name="Use this reply").click()
+    expect(page.locator("#outcome")).to_have_text("Ek cutting chai, please.")
+    calm = page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")
+    assert page.evaluate("slips") == ([] if calm else ["Ek cutting chai, please."])
+    expect(page.locator(".handed")).to_have_count(0, timeout=4000)
 
 
 def main():
@@ -165,6 +195,7 @@ def main():
                         raise AssertionError(f"{label}, {stop}: words on words, {pairs}")
                 reader.close()
                 use(page)
+                hand_over(page)
                 if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
                     raise AssertionError(label + ": sideways scroll")
                 # Without the lens every stop shows its own picture.
