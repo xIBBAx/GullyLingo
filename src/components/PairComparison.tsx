@@ -73,7 +73,7 @@ export function PairComparison({ selection, onChange, onOpen }: Props) {
           options={sample.rows.map(item => ({ value: item.code, text: item.language }))} />
       </div>
       <div className="pair-chart" role="status" aria-atomic="true">
-        <strong>Mean score gap · mixed minus native</strong>
+        <strong>Mean score gap, mixed minus native</strong>
         <GapBar name={`All ${sample.n} pairs`} value={sample.mean} />
         <GapBar name={`Without ${row.language}`} value={row.without} />
         <div className="pair-axis" aria-hidden="true"><span>−{extent}</span><span>0</span><span>+{extent}</span></div>

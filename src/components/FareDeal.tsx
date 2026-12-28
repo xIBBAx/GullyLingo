@@ -99,11 +99,11 @@ export function FareDeal({ lang, hints, watch }: Props) {
         showSubtitle={false} isPlayingAudio={driver} animState={driver ? 'speaking' : 'idle'}
         headerOverlay={<div className="order-caption"><div>
           <p>{activeSpeaker ?? 'Auto stand'}</p>
-          <p>To Indiranagar · Meter ₹{meter}</p>
+          <p>To Indiranagar, meter ₹{meter}</p>
         </div></div>} />
       <div className="order-sheet">
         <div className="order-brief">
-          <p className="order-source">{languages[lang][0]} · Auto ride</p>
+          <p className="order-source">{languages[lang][0]} on an auto ride</p>
           <h1 id="dealTitle" tabIndex={-1} ref={heading}>
             {result ? result.agreed === null ? 'No deal.' : 'Meter only.' : 'What did they agree on?'}
           </h1>

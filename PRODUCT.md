@@ -26,7 +26,7 @@ A phone on the way to an errand or a browser at home. A learner can tap, type or
 
 - Ten city packs, ten spoken languages and three guided conversations. Offline access depends on saving a pack and the browser retaining its storage.
 - The optional customer recording in Street practice stays in browser memory. Playback replaces one line in the saved exchange. The other recorded lines stay in place.
-- The home page is a street with seven stops. Each one can be opened with a link and works without fast graphics, sound or motion.
+- The home page is a street with eight stops. Each one can be opened with a link and works without fast graphics, sound or motion.
 - Microphone and menu upload are optional. Live recognition, translation, new speech and generated drills need connectivity. Keep private credentials on the server.
 - The chai correction uses a recorded test conversation. Distinguish transcript observations from automated grades, recorded examples from live responses and self-checks from speech recognition.
 - Keep fictional prices and medical role-play distinct from real advice. Keep study findings tied to the actual recordings.
@@ -40,6 +40,7 @@ Preserve the painted streets, the recurring characters and the original film mas
 
 - [What happens at each stop on the street](docs/STREET_WALK.md)
 - [Mohan’s bill in ten languages](docs/BILL_VOICES.md)
+- [What two translation models did to a person and an illness](docs/CHEMIST_STUDY.md)
 - [Study recordings and method](docs/LISTENING_STUDY.md)
 - [Saved conversation and city drills](docs/STREET_PRACTICE.md)
 - [Timing method](docs/PRACTICE_TIMING.md)

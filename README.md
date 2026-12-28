@@ -7,6 +7,7 @@ Learn to order tea, take an auto and buy medicine in ten Indian languages. **[Wa
 | Start here | In the first minute |
 |---|---|
 | **[Did Mohan get the bill right?](https://xibbax.github.io/GullyLingo/?scene=bill)** | Hear one tea order. Decide if his price is right. Try it in [any of ten languages](docs/BILL_VOICES.md). |
+| **[One word went wrong](https://xibbax.github.io/GullyLingo/?at=meera)** | Sarvam turned a son into a daughter. Find the word before the chemist hears it. |
 | **[Say anything](https://xibbax.github.io/GullyLingo/?at=say)** | Write what you need, or say it in your language. Hear it in another one. Say it back and read what Sarvam heard. |
 | **[We asked for one tea](https://xibbax.github.io/GullyLingo/?at=heard)** | Listen to a Punjabi order for one tea. Two of Sarvam’s listening models wrote twenty-one. |
 | **[What does Sarvam see?](https://xibbax.github.io/GullyLingo/?at=sight)** | Document AI reads bills. I showed it a painting. |
@@ -26,11 +27,13 @@ The paintings have depth. The camera moves a little as you do, keeps the speaker
 
 | I found | Hear or read it |
 |---|---|
+| “My son has a fever” became “my daughter has a fever” in 9 of 10 languages. Sarvam Translate has a setting for who is speaking. Leave it out and it assumes a woman, then changes the people she talks about. Send the relative’s own gender and nothing changed in 160 sentences. | [Find the word](https://xibbax.github.io/GullyLingo/?at=meera) · [How I tested it](docs/CHEMIST_STUDY.md) |
+| Mayura, the older translation model, wrote constipation for loose motions in Tamil, Telugu and Kannada. Sarvam Translate named no wrong illness in 300 sentences, so **Say anything** now uses it and checks the answer. | [Both charts](https://xibbax.github.io/GullyLingo/?scene=report&study=chemist) · [2,420 answers](docs/chemist-study.json) |
 | “Just one tea” in Punjabi became twenty-one in 4 of 6 takes, in both Saaras and Dictate. *Bas ikk* was right every time, so the lesson teaches that. | [Hear the order](https://xibbax.github.io/GullyLingo/?at=heard) · [18 takes](src/one-or-twenty-one.json) |
 | Mohan charged ₹10 for two ₹10 teas and still passed his test. Nobody had asked the test to check the price. | [Judge the bill](https://xibbax.github.io/GullyLingo/?scene=bill) · [Which checks ran](docs/AGENT_COVERAGE.md) |
 | Ravi is silent for 459 ms in the middle of a Marathi sentence. An app that stops listening after 350 ms would miss the ₹20 he adds. | [Hear the pause](https://xibbax.github.io/GullyLingo/?at=silence) · [All ten recordings](docs/INTERNAL_PAUSES.md) |
 | Document AI answers in English if you ask for Odia as `od-IN`, the code speech and translation use. It wants `or-IN`. | [How I asked](docs/STREET_WALK.md#what-sarvam-saw) |
-| Transliteration can swap in a word from another language. The app compares the sounds and hides a spelling that doesn’t match. | [The check](docs/STREET_WALK.md#say-anything) |
+| Transliteration kept every sound in 58 of 100 medicine questions. When a spelling says another word, the app spells the line itself, by rule. | [The check](docs/CHEMIST_STUDY.md#spelling-it-in-english-letters) |
 | The same reply can start 1.25 seconds sooner without losing a word. The wait was silence at the edge of the recording. | [Hear both](https://xibbax.github.io/GullyLingo/?scene=report&listen=hi-p100-t65) · [44 clips](docs/LISTENING_STUDY.md) |
 
 These are small tests with synthetic voices. Each page says how many recordings it used and what they can’t show.

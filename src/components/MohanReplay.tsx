@@ -39,7 +39,7 @@ export function MohanReplay({ play, stop, watch, lines, lastHint }: ReplayProps)
   const voice = lines[current?.index ?? partIndex]
   const isMine = current?.part === 'mine' && current.index === partIndex
   const speaker = (row: ExchangeLine) => row.key === 'check-bill' ? 'Suggested reply' : row.role === 'user' ? 'Customer' : 'Mohan'
-  const playing = (who: string, index: number) => 'Playing · ' + who + ' · ' + (index + 1) + ' of ' + lines.length
+  const playing = (who: string, index: number) => 'Playing ' + who + ', ' + (index + 1) + ' of ' + lines.length
 
   useLayoutEffect(() => {
     // A hidden page must not keep a recording or resume it on return.
@@ -161,7 +161,7 @@ export function MohanReplay({ play, stop, watch, lines, lastHint }: ReplayProps)
           <div className="replay-cue" aria-live="polite" aria-atomic="true">
             <strong>{current
               ? playing(isMine ? 'You' : speaker(voice), current.index)
-              : checkBill ? 'Your line · Suggested reply' : 'Your line'}</strong>
+              : checkBill ? 'Your line, a suggested reply' : 'Your line'}</strong>
             {isMine ? <p>Your recording is playing.</p> : <>
               <p lang="hi">{voice.text}</p>
               <p lang="hi-Latn">{voice.roman}</p>

@@ -5,16 +5,18 @@ import { CinematicStage } from '../stage/CinematicStage'
 import fieldStudy from '../field-study.json'
 import studyIndex from '../study-index.json'
 import { questionId } from '../study-audio.js'
+import { ChemistGrid } from './ChemistGrid'
 import { PairComparison, requestedPair, type Selection } from './PairComparison'
 import { buildFieldReportMarkdown } from '../field-report.js'
 import { ReverseVoices } from './ReverseVoices'
 import type { StopWatch } from './useStudyPlayback'
 import orderResults from '../reversed-pair.json'
 
-type ReportFilter = 'all' | 'order' | 'timing' | 'codemix' | 'transcription' | 'translation'
+type ReportFilter = 'all' | 'chemist' | 'order' | 'timing' | 'codemix' | 'transcription' | 'translation'
 
 const FILTER_TABS: Array<{ id: ReportFilter; label: string }> = [
   { id: 'all', label: 'All findings' },
+  { id: 'chemist', label: 'At the chemist' },
   { id: 'timing', label: 'Speech timing' },
   { id: 'order', label: 'Swap languages' },
   { id: 'codemix', label: 'Code-switching' },
@@ -30,9 +32,9 @@ const clipLanguage = (take: string | null) =>
 
 // Update the two controls together. Keep unrelated app settings and avoid
 // creating a history entry for every arrow-key change in the selectors.
-function reportUrl(pair?: Selection, take?: string, swap = false) {
+function reportUrl(pair?: Selection, take?: string, study?: 'order' | 'chemist') {
   const url = new URL(location.href)
-  if (swap) url.searchParams.set('study', 'order')
+  if (study) url.searchParams.set('study', study)
   else {
     url.searchParams.delete('study')
     url.searchParams.delete('order')
@@ -66,7 +68,8 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
   })
   const [filter, updateFilter] = useState<ReportFilter>(() => {
     const query = new URLSearchParams(location.search)
-    if (!initial && !query.has('listen') && query.get('study') === 'order') return 'order'
+    const study = query.get('study')
+    if (!initial && !query.has('listen') && (study === 'order' || study === 'chemist')) return study
     return initial ? 'codemix' : 'all'
   })
   const swap = filter === 'order'
@@ -75,7 +78,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
     if (filter === next && !take) return
     stop()
     setExportStatus('')
-    reportUrl(next === 'codemix' ? selection : undefined, take, next === 'order')
+    reportUrl(next === 'codemix' ? selection : undefined, take, next === 'order' || next === 'chemist' ? next : undefined)
     updateFilter(next)
     remount(v => v + 1)
   }
@@ -199,7 +202,8 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
               <h1 className="report-title" tabIndex={-1}><em>{swap ? 'One small tea' : 'Beta Field Report'}</em></h1>
               <span className="hairline-v-tall" aria-hidden="true" />
               <span className="report-meta-subtitle">
-                {swap ? 'Two recordings · Punjabi and Odia' : fieldStudy.summary.totalClipsEvaluated + ' synthetic clips · ' + fieldStudy.summary.languagesTested + ' Indian languages'}
+                {swap ? 'Two recordings, Punjabi and Odia' : filter === 'chemist' ? '2,420 translations in ten languages'
+                  : fieldStudy.summary.totalClipsEvaluated + ' recordings and 2,420 translations in ten languages'}
               </span>
             </div>
 
@@ -233,6 +237,8 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                 options={FILTER_TABS.map(t => ({ value: t.id, text: t.label }))} />
             </div>
           </div>
+
+          {(filter === 'all' || filter === 'chemist') && <ChemistGrid />}
 
           {/* INTERACTIVE DATA-DRIVEN EMPIRICAL CHARTS */}
           {(showTimingChart || showCodemixChart) && (
@@ -282,7 +288,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                     {hoveredSweep ? (() => {
                       const sel = silenceRanges.find(r => r.code === hoveredSweep)
                       return sel
-                        ? <>{sel.language} · <span lang={tag(sel.code)}>{sel.prompt}</span> · {sel.peakRun.paddingMs} ms of {sel.peakRun.clipMs} ms outside speech at {sel.peakRun.pace}× speed and pitch {sel.peakRun.pitch}.</>
+                        ? <>{sel.language}, <span lang={tag(sel.code)}>{sel.prompt}</span>, {sel.peakRun.paddingMs} ms of {sel.peakRun.clipMs} ms outside speech at {sel.peakRun.pace}× speed and pitch {sel.peakRun.pitch}.</>
                         : ''
                     })() : (
                       <>The {twoClauseCount} longer phrases averaged {twoClauseMeanPad}% quiet time at their edges.</>
@@ -298,7 +304,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
             </div>
           )}
 
-          {filter === 'order' ? <ReverseVoices watch={watch} /> :
+          {filter === 'order' ? <ReverseVoices watch={watch} /> : filter === 'chemist' ? null :
           <StudyListening key={version} filter={filter} isPlaying={isPlaying} play={play} stop={stop}
             pairCode={filter === 'codemix' || requestedPair() ? selection.code : undefined}
             onSelect={selectClip} />}
@@ -312,7 +318,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                   <div>
                     <h3>{iss.title}</h3>
                     <p>{iss.impact}</p>
-                    <p className="finding-fix"><strong>Try this</strong> · {iss.workaround}</p>
+                    <p className="finding-fix"><strong>Try this:</strong> {iss.workaround}</p>
                   </div>
                 </article>
               ))}
@@ -397,7 +403,7 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
                     <div>
                       <h3>{iss.title}</h3>
                       <p>{iss.impact}</p>
-                      <p className="finding-fix"><strong>Try this</strong> · {iss.workaround}</p>
+                      <p className="finding-fix"><strong>Try this:</strong> {iss.workaround}</p>
                     </div>
                   </article>
                 ))}

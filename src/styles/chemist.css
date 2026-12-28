@@ -1,0 +1,30 @@
+/* Two small charts. A grey dot kept its word, a stroke of the pen did not. */
+.chemist { display: grid; gap: 1rem; padding-block: .5rem 2.2rem; margin-block-end: 1.6rem; border-block-end: 1px solid var(--hairline); }
+.chemist > p { max-inline-size: 46rem; }
+.chemist a { font-weight: 700; color: inherit; }
+.chemist-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: 2.4rem clamp(2rem, 5vw, 5rem); margin-block-start: .6rem; }
+.chemist figure { margin: 0; display: grid; gap: .5rem; align-content: start; min-inline-size: 0; }
+.chemist h3 { font: 400 var(--type-title)/1.2 var(--font-title); }
+.chemist-pick { display: flex; flex-wrap: wrap; gap: 0 1.6rem; }
+.dots { inline-size: 100%; border-collapse: collapse; table-layout: fixed; margin-block-start: .4rem; }
+.dots thead th:first-child { inline-size: 6.1rem; }
+.dots th[scope="row"] { text-align: start; font-weight: 400; padding-inline: 0; }
+.dots thead th { padding-block: .3rem; font-weight: 400; vertical-align: bottom; }
+.dots .tea-sign { font-size: clamp(.6rem, 2vw, .95rem); white-space: nowrap; }
+.dots td { padding: 0; text-align: center; block-size: 1.75rem; }
+.dots tbody tr { border-block-start: 1px solid var(--hairline); }
+.dot { display: inline-block; inline-size: 5px; block-size: 5px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 30%, transparent); vertical-align: middle; }
+.dots button { inline-size: 100%; min-block-size: 1.75rem; display: grid; place-items: center; color: var(--pen); }
+.dots button .pen { inline-size: 1.6rem; block-size: 1.6rem; }
+.dots button[aria-pressed="true"] { background: var(--pen); color: var(--paper); }
+.dots-line { min-block-size: 8.4rem; padding-block-start: .5rem; display: grid; gap: .7rem; align-content: start; }
+.dots-line p:not(.dots-roman), .dots-note { color: var(--ink-muted); }
+.dots-roman { font: 400 var(--type-title)/1.25 var(--font-spoken); color: var(--pen); }
+/* On the narrowest phones the word goes above its row, so every mark stays wide enough to tap. */
+@media (max-width: 365px) {
+  .dots, .dots thead, .dots tbody { display: block; }
+  .dots tr { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .dots thead th:first-child { display: none; }
+  .dots th[scope="row"] { grid-column: 1 / -1; padding-block-start: .35rem; }
+  .dots td { block-size: auto; min-block-size: 1.75rem; display: grid; place-items: center; }
+}

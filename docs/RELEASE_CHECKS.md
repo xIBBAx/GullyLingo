@@ -2,9 +2,20 @@
 
 From 26 to 28 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## The right word at the chemist in 6.1
+
+I tested what happens to a person and an illness in translation, [2,420 answers in ten languages](CHEMIST_STUDY.md). The app had been sending a learner’s own sentences to the model that swapped illnesses. In 6.1 they go to the one that didn’t, with the speaker setting it needs, and a check reads every answer before it is spoken.
+
+| Promise | Kept by |
+| --- | --- |
+| A line that names another illness or another relative is never spoken | `tests/careful-words.test.mjs` runs the check on the study’s own mistakes and on its right answers |
+| The public Worker picks the model, the language and the speaker the same way | `tests/worker.test.mjs` reads the requests it would send. I also sent four sentences to the staged version before any visitor reached it |
+| Our own spelling says the word | It is tested on the 220 lines already spelled by hand. Every one keeps its sounds and the letters match 92% of the time |
+| The numbers on the page, in the charts and in the study are the same | They are counted from the saved answers. A test compares them with the written study |
+
 ## A street you walk down in 6.0
 
-The home page used to end under the first lesson. Now you can keep walking. [The seven stops](STREET_WALK.md) each let you do something with a Sarvam product, and the credits at the end open all eleven. Mohan’s three orders play in ten languages instead of one. Every dropdown, tick and arrow is the app’s own.
+The home page used to end under the first lesson. Now you can keep walking. [The stops](STREET_WALK.md) each let you do something with a Sarvam product, and the credits at the end open all eleven. Mohan’s three orders play in ten languages instead of one. Every dropdown, tick and arrow is the app’s own.
 
 | Local Pages build, phone at 1.6 Mbps, 150 ms delay and a 4x slower processor, median of five | 4.17 | 5.0 | 6.0 |
 | --- | ---: | ---: | ---: |
@@ -32,7 +43,7 @@ I have not measured a phone. If the graphics are slow, if the reader asks for le
 | Fault | What finds it now |
 | --- | --- |
 | The kettle turned white on its white sheet as soon as the street below had loaded | `check-screens.py` and `check-walk.py` read the real pixels behind every line of text and every logo, and want at least 3 to 1 |
-| On a small laptop one tab lay under the language name. With large text the navigation lay on the lesson | The same scripts look for lines that lie on each other. They cover 22 screens at seven sizes, ten languages and every stop |
+| On a small laptop one tab lay under the language name. With large text the navigation lay on the lesson | The same scripts look for lines that lie on each other. They cover 23 screens at seven sizes, ten languages and every stop |
 | A list closed the moment it opened, because the page was still finishing a scroll | `check-walk.py` picks from every list right after scrolling, at three sizes |
 | A Kannada shop sign came apart and Malayalam letters sat too far apart after I had cut the fonts down | `python scripts/check-lettering.py` shapes every word with the original font and with ours. Any difference fails |
 | Mohan jumped 30 pixels on phones when the film replaced the still picture | The stills are now cut from the film’s own frames |
@@ -45,7 +56,7 @@ I have not measured a phone. If the graphics are slow, if the reader asks for le
 
 I had only looked at the moving street in Chrome on Windows. When I opened it in WebKit, the engine inside Safari, and in Firefox, both quietly showed the plain film. One number in the shader was declared with two different precisions. Chrome on Windows forgives that. The other two refuse to link the program.
 
-6.0.2 fixes it, and a unit test now fails if the two halves of a shader disagree. I opened the home page, the bill and all seven stops in both engines at 1440 and 390 pixels. Nothing scrolled sideways and no script failed. My WebKit build has no video codecs, so there I checked the still pictures and drew one painting through the lens by hand. I have not tested a real iPhone or a Mac.
+6.0.2 fixes it, and a unit test now fails if the two halves of a shader disagree. I opened the home page, the bill and every stop in both engines at 1440 and 390 pixels. Nothing scrolled sideways and no script failed. My WebKit build has no video codecs, so there I checked the still pictures and drew one painting through the lens by hand. I have not tested a real iPhone or a Mac.
 
 ## A silver street and a bill you can judge in 5.0
 

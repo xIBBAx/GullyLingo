@@ -100,3 +100,21 @@ test('the stop on the street shows real answers and counts them from the study',
   const hashes = json('server/meera-hashes.json')
   assert.equal(Object.keys(hashes).length, 27)
 })
+
+test('the charts and the written study say the same numbers', () => {
+  const { sentences, people, illness } = json('src/chemist-grid.json')
+  const men = rows => rows.filter(([who]) => ['son', 'brother', 'father', 'husband'].includes(who)).length
+  assert.deepEqual(sentences, { people: 80, illness: 300 })
+  assert.deepEqual([men(people.none), people.none.length - men(people.none)], [44, 0])
+  assert.deepEqual([men(people.Male), people.Male.length], [0, 13])
+  // Given the relative's own gender, all 160 sentences keep the person.
+  const own = study.people.filter(row => row.model === 'translate' && row.who !== 'child' && row.speaker === speakerFor(row.text, 'en'))
+  assert.equal(own.length, 160)
+  assert.equal(own.filter(row => whatChanged(row.text, 'en', row.answer, row.to)).length, 0)
+  const count = (model, into) => illness.filter(row => row[0] === model && row[1] === into).length
+  assert.deepEqual([count('mayura', 'in'), count('translate', 'in'), count('mayura', 'en'), count('translate', 'en')], [11, 0, 11, 6])
+  assert.equal(illness.filter(row => row[0] === 'translate' && row[7] === 'fever').length, 5)
+  const written = readFileSync(new URL('../docs/CHEMIST_STUDY.md', import.meta.url), 'utf8')
+  for (const line of ['| Left out | 44 of 80 | 0 of 80 |', '| Male | 0 of 80 | 13 of 80 |', '| The relative’s own | 0 of 80 | 0 of 80 |',
+    '| Mayura | 11 of 300 | 11 of 300 |', '| Sarvam Translate | 0 of 300 | 6 of 300 |']) assert.ok(written.includes(line), line)
+})

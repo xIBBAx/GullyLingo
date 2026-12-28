@@ -102,11 +102,11 @@ export function FareOffers({ lang, hints, watch }: Props) {
         showSubtitle={false} isPlayingAudio={!!audio.active} animState={audio.active ? 'speaking' : 'idle'}
         headerOverlay={<div className="order-caption"><div>
           <p>Meter ₹{meter}</p>
-          <p>Ravi · To Indiranagar</p>
+          <p>Ravi, to Indiranagar</p>
         </div></div>} />
       <div className="order-sheet">
         <div className="order-brief">
-          <p className="order-source">{languages[lang][0]} · Auto ride</p>
+          <p className="order-source">{languages[lang][0]} on an auto ride</p>
           <h1 id="offerQuestion" tabIndex={-1} ref={heading}>
             {pick ? pick === original.winner ? 'You got it.' : 'Check the fare.' : 'Which offer costs less?'}
           </h1>
@@ -120,7 +120,7 @@ export function FareOffers({ lang, hints, watch }: Props) {
             <Choose label="Meter reading" value={String(meter)} onChange={next => setMeter(Number(next))}
               options={meterReadings.map(amount => ({ value: String(amount), text: '₹' + amount }))} />
             <div id="offerTotals" aria-live="polite" aria-atomic="true">
-              {round.steps.map((step, i) => <p key={step}>{labels[i]} · {step === 0 ? '₹150 flat'
+              {round.steps.map((step, i) => <p key={step}>{labels[i]}: {step === 0 ? '₹150 flat'
                 : <>₹{meter} + ₹20 = ₹{current.totals[i]}</>}</p>)}
               <p><strong>{summary(current)}</strong></p>
             </div>

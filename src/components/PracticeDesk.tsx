@@ -82,13 +82,13 @@ function TestNotes({ tea }: { tea: Tea }) {
     <details className="repair-details" onToggle={revealDetails}>
       <summary>What Samvaad checked</summary>
       {tea === 'one' ? <>
-        <p>First order · <span lang="hi">{exercise.order.text}</span></p>
-        <p><strong>Graded by Samvaad</strong> · {exercise.reportedChecks} of {savedChecks} checks. Mohan passed by asking how much sugar to add.</p>
-        <p><strong>Checked against the transcript</strong> · The Tests API left {exercise.ungradedChecks} checks ungraded. Mohan confirmed one tea with less sugar in turn 5 and quoted ₹{exercise.totalRupees} in turn 7.</p>
+        <p>First order: <span lang="hi">{exercise.order.text}</span></p>
+        <p><strong>Graded by Samvaad:</strong> {exercise.reportedChecks} of {savedChecks} checks. Mohan passed by asking how much sugar to add.</p>
+        <p><strong>Checked against the transcript:</strong> The Tests API left {exercise.ungradedChecks} checks ungraded. Mohan confirmed one tea with less sugar in turn 5 and quoted ₹{exercise.totalRupees} in turn 7.</p>
       </> : <>
-        <p>First order · <span lang="hi-Latn">{orders.openingOrder}</span></p>
-        <p><strong>Graded by Samvaad</strong> · {orders[tea].check} The agent passed that check.</p>
-        <p><strong>Checked against the menu</strong> · Mohan quoted ₹{price(tea)} in turn 5. Two teas cost ₹{menu(tea)}.
+        <p>First order: <span lang="hi-Latn">{orders.openingOrder}</span></p>
+        <p><strong>Graded by Samvaad:</strong> {orders[tea].check} The agent passed that check.</p>
+        <p><strong>Checked against the menu:</strong> Mohan quoted ₹{price(tea)} in turn 5. Two teas cost ₹{menu(tea)}.
           {tea === 'both' && ' The test only graded sweetness. We added the question about the price as a suggested reply.'}</p>
         {tea === 'both' && <p>In a separate conversation, Mohan quoted ₹20 and passed both checks. <a href="./mohan/#retest" target="_blank" rel="noreferrer">Compare the new reply</a>.</p>}
       </>}
@@ -293,7 +293,7 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange, on
       )}
       <div className="order-sheet" data-step={phase}>
         <div className="order-brief">
-          <p className="order-source">Saved Hindi · Sarvam Voice Agents</p>
+          <p className="order-source">Saved Hindi from Sarvam Voice Agents</p>
           <h1 id="repairTitle" tabIndex={-1} aria-live="polite">{phase === 0 ? scene.title
             : phase === 1 ? tea === 'one' ? 'How much do you owe?' : 'What should the bill be?' : scene.end}</h1>
           {phase === 0 ? <>
@@ -400,7 +400,7 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange, on
           <div className="order-actions">
             {phase !== 0 && <button type="button" className="order-text-button" onClick={() => reset(tea)}>Try again</button>}
             <button type="button" className="order-text-button" onClick={() => reset(scene.next)}>
-              Next order · {scripts[scene.next].label}
+              Next order: {scripts[scene.next].label}
             </button>
               {tea !== 'one' && <a href="./watch/bill/" className="text-tool" target="_blank" rel="noreferrer">Watch both orders</a>}
           </div>
@@ -416,7 +416,7 @@ export function DubComparison({ play: start }: Pick<RehearsalAudio, 'play'>) {
   return (
     <section className="practice-section" id="dubComparison" aria-labelledby="dubTitle">
       <header>
-        <strong>Content Studio · Hindi to Tamil</strong>
+        <strong>Content Studio, Hindi to Tamil</strong>
         <h2 id="dubTitle" tabIndex={-1}>What would you like?</h2>
         <p>Compare the same invitation at two tea stalls. Listen for the pause after the opening word.</p>
       </header>

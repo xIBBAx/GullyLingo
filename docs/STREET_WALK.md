@@ -7,6 +7,7 @@ The home page is one street. Scroll from Mohan’s stall and you walk past Ravi�
 | [Every street has a word for it](https://xibbax.github.io/GullyLingo/?at=signs) | Tap a tea sign in one of ten scripts. Hear how that language orders one tea. | Text to Speech |
 | [What does Sarvam see?](https://xibbax.github.io/GullyLingo/?at=sight) | Ask it to look at the painting. The camera goes where the words point. | Document AI, Translate, Text to Speech |
 | [He pauses before the price](https://xibbax.github.io/GullyLingo/?at=silence) | Listen to Ravi. The street goes dark for as long as he is quiet, then the ₹20 arrives. | Text to Speech |
+| [One word went wrong](https://xibbax.github.io/GullyLingo/?at=meera) | Find the word a translation changed. Three lines from [my own test](CHEMIST_STUDY.md). | Translate, Text to Speech |
 | [Say anything](https://xibbax.github.io/GullyLingo/?at=say) | Write or say what you need. Hear it in another language, then say it back. | Translate, Text to Speech, Saaras, Token Factory |
 | [We asked for one tea](https://xibbax.github.io/GullyLingo/?at=heard) | Hear a Punjabi order for one tea and watch twenty-one arrive. | Text to Speech, Saaras, Dictate |
 | [Take six lines on the train](https://xibbax.github.io/GullyLingo/?at=station) | Pick a city and keep its six lines for when the signal goes. | Text to Speech |
@@ -16,7 +17,9 @@ The home page is one street. Scroll from Mohan’s stall and you walk past Ravi�
 
 Your words go to Sarvam Translate, which finds the language by itself. Then the line is spoken, at a normal speed and slowly. When you say it back, Saaras writes down what it heard and the page puts the two lines together. If the letters differ but the meaning may not, Token Factory compares the two sentences. Nothing here grades your accent. **What Sarvam just did** lists each step and how long it took.
 
-The spelling in English letters comes from Sarvam’s transliteration. It sometimes swaps in a word from another language. Odia *lagai* came back as *lagaakar*, and Kannada *nimage* as *Aapnaku*. A learner could not see that. So [a small check](../src/say-guard.js) compares the consonants of both spellings and leaves the English letters out if they don’t match. It keeps more than 92% of the 220 spellings already in the lessons and turned away all six wrong ones I had saved. You still see the script and hear the line.
+Before the line is spoken, the app checks that it still names the same illness and the same person. [A test at the chemist](CHEMIST_STUDY.md) showed why. If you say *I*, you can choose whether a man or a woman is speaking, because many Indian verbs change with it.
+
+The spelling in English letters comes from Sarvam’s transliteration. It sometimes swaps in a word from another language. Odia *lagai* came back as *lagaakar*, and Kannada *nimage* as *Aapnaku*. A learner could not see that. So [a small check](../src/say-guard.js) compares the consonants of both spellings. If they don’t match, the app [spells the line by rule](../src/spell-out.js) instead.
 
 Four lines are saved in all ten languages, so this stop works without the live service. I wrote them. Sarvam translated each one back and listened to each recording before I kept it. No native speaker has checked them yet.
 

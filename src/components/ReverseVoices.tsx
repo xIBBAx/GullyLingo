@@ -68,7 +68,7 @@ export function ReverseVoices({ watch }: { watch: StopWatch }) {
             <button type="button" className={original ? 'btn-primary-arch' : 'btn-secondary-arch'} onClick={() => play(version)}>
               {audio.active === version ? 'Stop' : 'Play'} {original ? 'original' : 'practice'}
             </button>
-            <span><strong>{ms(m.gapMs)}</strong> gap · {length(m.frames)} total</span>
+            <span><strong>{ms(m.gapMs)}</strong> gap, {length(m.frames)} total</span>
           </div>
           {audio.failed === version && <p ref={problem} role="alert">{audio.message}</p>}
           <div className="exchange-bar" aria-hidden="true">

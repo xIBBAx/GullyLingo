@@ -18,7 +18,7 @@ SCREENS = {
     "bill": "?scene=bill", "agent": "?scene=agent&tea=both", "fare": "?scene=fare&speak=mr", "turn": "?scene=turn&speak=mr",
     "offers": "?scene=turn&check=offers&speak=mr", "deal": "?scene=turn&check=deal&speak=mr", "lab": "?scene=lab",
     "transcripts": "?scene=lab&panel=diagnostics&speak=gu", "dubbing": "?scene=lab&panel=dubbing", "pause": "?scene=pause",
-    "report": "?scene=report", "pocket": "?scene=pocket&city=pune", "listen": "?scene=pocket&city=pune&practice=listen",
+    "report": "?scene=report", "chemist": "?scene=report&study=chemist", "pocket": "?scene=pocket&city=pune", "listen": "?scene=pocket&city=pune&practice=listen",
     "recall": "?scene=pocket&city=mumbai&practice=recall", "scanner": "?scene=scanner",
     "worksheet": "mohan/", "film": "watch/listen/", "films": "watch/", "first-look": "first-look/",
 }

@@ -54,7 +54,7 @@ def try_lines(page):
     for index in (1, 2):
         page.locator("#chooseReply").tap()
         lines = page.locator("#replyOptions [role=option]")
-        expect(lines.first).to_contain_text("Turn 1 · Now")
+        expect(lines.first).to_contain_text("Turn 1, now")
         lines.nth(index).tap()
         preview(page, index)
 

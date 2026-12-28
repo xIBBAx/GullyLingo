@@ -269,7 +269,7 @@ export function PocketRecall({ pack, primary, fromHint, saving, listenFirst, hin
     <section className="recall" data-paired={fromHint} aria-labelledby="recallHeading">
       <div className="recall-head">
         <Heading id="recallHeading" ref={heading} tabIndex={-1} className="pocket-list-title">
-          {fromHint ? pack.hintName + ' to ' + pack.langName : pack.city + ' · ' + pack.langName} · {item ? (position + 1) + ' of ' + round.length : 'Round complete'}
+          {fromHint ? pack.hintName + ' to ' + pack.langName : pack.city + ', ' + pack.langName}, {item ? (position + 1) + ' of ' + round.length : 'Round complete'}
         </Heading>
         <button type="button" onClick={onExit} className="btn-ghost-link" aria-label="Back to phrases"><span className="recall-back">Back to phrases</span><span className="recall-compact">Phrases</span></button>
       </div>
@@ -280,7 +280,7 @@ export function PocketRecall({ pack, primary, fromHint, saving, listenFirst, hin
           )}
           <p>You marked {remembered} of {round.length} replies as remembered.</p>
           {review.length > 0 && (
-            <p>To revisit · {review.map(p => p.title).join(' · ')}</p>
+            <p>To revisit: {review.map(p => p.title).join(', ')}</p>
           )}
           <div className="recall-actions">
             {review.length > 0 &&

@@ -332,7 +332,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
   const playing = (delivery: DeliveryMode) => playback?.delivery === delivery
   const comparing = customBusy || playback?.pair
   const voiceName = (delivery: DeliveryMode) => delivery === 'clear' ? 'Textbook' : 'Street'
-  const position = playback?.pair ? (playback.delivery === 'clear' ? ' · 1 of 2' : ' · 2 of 2') : ''
+  const position = playback?.pair ? (playback.delivery === 'clear' ? ', 1 of 2' : ', 2 of 2') : ''
   const playbackStatus = playback
     ? `${isPlayingAudio ? 'Playing' : 'Loading'} ${voiceName(playback.delivery)}${position}`
     : statusMsg
@@ -382,7 +382,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
     if (!text || comparing) return
     const request = ++comparisonId.current
     if (hasPair) {
-      if (sceneInput) setStatusMsg(`Recorded ${languages[labLang][0]} prompt · ${SCENES[labScene].shortName} · Turn ${labStep + 1}`)
+      if (sceneInput) setStatusMsg(`Recorded ${languages[labLang][0]} prompt, ${SCENES[labScene].shortName}, turn ${labStep + 1}`)
       await playDelivery('clear', true, request)
       return
     }
@@ -477,7 +477,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       const reply = String(data.reply || '').trim()
       if (!reply) throw Error('Missing vendor reply')
       const gloss = String(data.gloss || '')
-      const role = String(data.vendor) + (data.receipt ? ' · Scene price' : data.model === 'scene-menu' ? ' · Scene menu' : ' · 105B Conversations')
+      const role = String(data.vendor) + (data.receipt ? ', scene price' : data.model === 'scene-menu' ? ', scene menu' : ', 105B Conversations')
       addExchange(text, role, reply, gloss)
       setAgentHistory(prev => [...prev.slice(-8), { role: 'user', content: text }, { role: 'assistant', content: reply }])
       setAgentStatus('Spoken reply unavailable. You can still read the response.')
@@ -699,7 +699,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
                   plan={(city, language, goal) => api.postJson('cowork-plan', { city, lang: language, goal }, 50000)} />
                 <section className="practice-section" aria-labelledby="openVendorTitle">
                   <header>
-                    <strong>{atCounter ? 'Guided counter' : '105B Conversations'} · {languages[labLang][0]}</strong>
+                    <strong>{atCounter ? 'Guided counter' : '105B Conversations'} in {languages[labLang][0]}</strong>
                     <h2 id="openVendorTitle">{atCounter ? 'Ask Meera for a bill' : 'Try your own words with ' + SCENES[agentScene].vendor}</h2>
                     {atCounter
                       ? <p>Ask for the total or a receipt in {languages[labLang][0]}, Roman script or English. This fictional exchange stays on this device. Ask a pharmacist about real medicines.</p>

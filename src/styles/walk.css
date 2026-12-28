@@ -171,6 +171,7 @@
 .say-verdict .pen { color: var(--pen); inline-size: 1.7rem; block-size: 1.7rem; }
 .say-verdict span { color: var(--ink-muted); }
 .say-note { font-weight: 700; }
+.say-fix { min-block-size: 44px; font-weight: 700; color: var(--pen); }
 .say-steps summary { min-block-size: 44px; align-content: center; font-weight: 700; }
 .say-steps ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; font-size: var(--type-small); }
 .say-steps li { display: grid; grid-template-columns: 8.2rem minmax(0, 1fr) auto; gap: .8rem; }

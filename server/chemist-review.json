@@ -1,0 +1,33 @@
+{
+ "note": "Every sentence that came back naming something else, read one by one. \"became\" is what it says now. Near misses such as flu for fever or abdominal pain for stomach ache are not listed. Neither are single words, or lines where our own wording was at fault.",
+ "changed": [
+  ["mayura", "en", "hi", "cold", "ask", "fever"],
+  ["mayura", "en", "hi", "toothache", "child", "hurrah"],
+  ["mayura", "en", "ta", "cough", "ask", "diarrhoea"],
+  ["mayura", "en", "te", "stomach ache", "child", "crying"],
+  ["mayura", "en", "kn", "cold", "since", "a bad cough"],
+  ["mayura", "en", "kn", "loose motions", "ask", "the difference"],
+  ["mayura", "en", "ml", "vomiting", "child", "throwing a party"],
+  ["mayura", "en", "ml", "constipation", "child", "potty trained"],
+  ["mayura", "en", "od", "cough", "child", "stuck"],
+  ["mayura", "en", "od", "stomach ache", "child", "crying"],
+  ["mayura", "en", "od", "sore throat", "child", "crying"],
+  ["translate", "en", "ta", "loose motions", "child", "fever"],
+  ["translate", "en", "kn", "loose motions", "child", "fever"],
+  ["translate", "en", "ml", "loose motions", "child", "fever"],
+  ["translate", "en", "gu", "loose motions", "child", "fever"],
+  ["translate", "en", "od", "loose motions", "child", "fever"],
+  ["translate", "en", "od", "sore throat", "child", "choking"],
+  ["mayura", "in", "mr", "loose motions", "since", "nausea"],
+  ["mayura", "in", "mr", "loose motions", "child", "nausea"],
+  ["mayura", "in", "ta", "cold", "child", "a cough"],
+  ["mayura", "in", "ta", "loose motions", "since", "constipation"],
+  ["mayura", "in", "te", "vomiting", "ask", "loose motions"],
+  ["mayura", "in", "te", "loose motions", "child", "constipation"],
+  ["mayura", "in", "kn", "loose motions", "since", "constipation"],
+  ["mayura", "in", "bn", "loose motions", "ask", "nausea"],
+  ["mayura", "in", "pa", "loose motions", "child", "stomach ache"],
+  ["mayura", "in", "od", "loose motions", "ask", "sweating"],
+  ["mayura", "in", "od", "constipation", "ask", "rheumatism"]
+ ]
+}

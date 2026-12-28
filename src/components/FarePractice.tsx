@@ -148,7 +148,7 @@ export function FarePractice({ lang, hints, watch }: Props) {
         } />
       <div className="order-sheet" data-step={step}>
         <div className="order-brief">
-          <p className="order-source">{languages[lang][0]} · Auto stand</p>
+          <p className="order-source">{languages[lang][0]} at the auto stand</p>
           <h1 id="fareTitle" ref={heading} tabIndex={-1}>{title}</h1>
           {step === 0 ? <p>You asked to go by meter. Listen until the first pause.</p>
             : step === 1 ? <p>So far he’s only mentioned traffic. Listen to the whole line.</p>

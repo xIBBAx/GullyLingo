@@ -102,7 +102,7 @@ function Evidence({ item }: { item: Reveal }) {
               width: (100 * (end - start) / durationMs) + '%'
             }} />)}
           </div>
-          <p><strong>{ms(gaps[side].beforeMs)} before</strong> · {ms(gaps[side].afterMs)} after</p>
+          <p><strong>{ms(gaps[side].beforeMs)} before</strong>, {ms(gaps[side].afterMs)} after</p>
         </div>
       </div>)}
     </figure>
@@ -159,7 +159,7 @@ export function PausePractice({ headerOverlay, watch, back, openReport, direct }
         <div className="pause-turn">
           <div className="pause-top">
             <button type="button" className="text-tool" onClick={back}>Voice Lab</button>
-            <span>{name}{item.warmup ? ' warm-up' : ''} · {number} of 4</span>
+            <span>{name}{item.warmup ? ' warm-up' : ''}, {number} of 4</span>
           </div>
           <h1 ref={heading} tabIndex={-1} id="pauseHeading">{shown ? finding(shown) : 'Which reply starts later?'}</h1>
           {shown ? <Evidence item={shown} /> : <p>Listen for the gap between Mohan’s first line and your reply.</p>}

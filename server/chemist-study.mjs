@@ -5,6 +5,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { setTimeout as pause } from 'node:timers/promises'
+import { keepsSounds } from '../src/say-guard.js'
+import { spellOut } from '../src/spell-out.js'
 
 const record = process.argv.includes('--record')
 if (record && !process.env.SARVAM_API_KEY) throw Error('Check the publisher environment.')
@@ -30,7 +32,22 @@ async function translate(input, from, to, model, speaker, take = 0) {
   return text
 }
 
-const illness = [], people = []
+async function spell(input, lang, spoken) {
+  const body = { input, source_language_code: lang + '-IN', target_language_code: 'en-IN', spoken_form: spoken }
+  const file = `${cache}/${createHash('sha256').update(JSON.stringify(body)).digest('hex').slice(0, 16)}-s.json`
+  if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8')).text
+  if (!record) throw Error('Not saved yet: ' + JSON.stringify(body))
+  const response = await fetch('https://api.sarvam.ai/transliterate', { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000),
+    headers: { 'api-subscription-key': process.env.SARVAM_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  if (!response.ok) throw Error('Transliterate returned HTTP ' + response.status)
+  const text = (await response.json()).transliterated_text.trim()
+  writeFileSync(file, JSON.stringify({ body, text }), { flag: 'wx', mode: 0o600 })
+  calls++; characters += input.length
+  await pause(420)
+  return text
+}
+
+const illness = [], people = [], spelling = []
 for (const [lang, { words, forms = words, ask, since, child, plural }] of Object.entries(languages)) {
   if (words.length !== complaints.length || forms.length !== complaints.length) throw Error('Check the words for ' + lang)
   for (const [i, complaint] of complaints.entries()) {
@@ -44,6 +61,11 @@ for (const [lang, { words, forms = words, ask, since, child, plural }] of Object
       for (const [name, model] of Object.entries(MODELS)) illness.push({ from: 'en', to: lang, complaint, kind, model: name, text, answer: await translate(text, 'en', lang, model) })
       illness.push({ from: 'en', to: lang, complaint, kind, model: 'translate', speaker: 'Male', text, answer: await translate(text, 'en', lang, MODELS.translate, 'Male') })
     }
+  }
+  for (const form of forms) {
+    const text = ask.replace('{}', form)
+    const spoken = await spell(text, lang, true), plain = await spell(text, lang, false)
+    spelling.push({ from: lang, text, spoken, spokenKept: keepsSounds(text, spoken), plain, plainKept: keepsSounds(text, plain), ours: spellOut(text, lang) })
   }
   for (const who of family.people) for (const sentence of family.sentences) {
     const text = sentence.replace('{}', who)
@@ -64,5 +86,5 @@ for (const [lang, complaint, kind, name] of [['hi', 'cold', 'ask', 'mayura'], ['
   repeats.push({ from: lang, to: 'en', complaint, model: name, text, answers })
 }
 const lines = rows => '[\n  ' + rows.map(row => JSON.stringify(row)).join(',\n  ') + '\n ]'
-writeFileSync('docs/chemist-study.json', `{\n "day": "2026-12-28",\n "mode": "formal",\n "note": "Every sentence once. A blank speaker means the setting was left out.",\n "repeats": ${lines(repeats)},\n "illness": ${lines(illness)},\n "people": ${lines(people)}\n}\n`)
-console.log(illness.length, 'illness answers', people.length, 'family answers')
+writeFileSync('docs/chemist-study.json', `{\n "day": "2026-12-28",\n "mode": "formal",\n "note": "Every sentence once. A blank speaker means the setting was left out.",\n "repeats": ${lines(repeats)},\n "illness": ${lines(illness)},\n "people": ${lines(people)},\n "spelling": ${lines(spelling)}\n}\n`)
+console.log(illness.length, 'illness answers', people.length, 'family answers', spelling.filter(row => row.spokenKept).length, 'and', spelling.filter(row => row.plainKept).length, 'of', spelling.length, 'spellings kept')

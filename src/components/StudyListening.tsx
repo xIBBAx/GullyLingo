@@ -21,11 +21,11 @@ type Signature = { sha256: string; leadingMs: number; trailingMs: number; skippe
 const signatures: Record<string, Signature> = index
 const questions = study.prosodySweep.flatMap(group => group.runs.map(run => ({
   ...run, code: group.code, prompt: group.prompt, id: questionId(group.code, run),
-  label: 'Question · ' + run.pace + '× · pitch ' + (run.pitch ? '+' : '') + run.pitch
+  label: 'Question at ' + run.pace + '×, pitch ' + (run.pitch ? '+' : '') + run.pitch
 })))
 const sentences = study.pairs.flatMap(pair => [
   { code: pair.code, id: pair.code + '-native', label: 'Native script' },
-  { code: pair.code, id: pair.code + '-codemix', label: 'Mixed · ' + pair.codemixLabel }
+  { code: pair.code, id: pair.code + '-codemix', label: 'Mixed, ' + pair.codemixLabel }
 ])
 const allOptions: Option[] = [...questions, ...sentences]
 const bestQuestion = (code: string) => questions.filter(q => q.code === code)
@@ -174,14 +174,14 @@ export function StudyListening({ filter, pairCode, onSelect, isPlaying, play, st
         ) : (
           <div className="study-lines">
             <p lang={mixed ? tag + '-Latn' : tag}>{sample.input}</p>
-            <p>{mixed ? 'Mixed-language prompt' : 'Native-script prompt'} · {ms(sample.clipMs)}</p>
+            <p>{mixed ? 'Mixed-language prompt' : 'Native-script prompt'}, {ms(sample.clipMs)}</p>
           </div>
         )}
       </div>
       <div className="study-results">
         {question ? <>
-          <p><strong>{ms(question.clipMs)} question</strong> · {ms(question.spanMs)} active span</p>
-          <p>Quiet time · {ms(version.leadingMs)} before speech and {ms(version.trailingMs)} after.</p>
+          <p><strong>{ms(question.clipMs)} question</strong>, {ms(question.spanMs)} active span</p>
+          <p>Quiet time: {ms(version.leadingMs)} before speech and {ms(version.trailingMs)} after.</p>
           <p>{version.skippedMs
             ? (version.leadingMs > version.trailingMs ? 'The question starts ' : 'The same reply starts ') +
               ms(version.skippedMs) + ' sooner in the shorter replay. The words and pauses inside the question stay intact.'

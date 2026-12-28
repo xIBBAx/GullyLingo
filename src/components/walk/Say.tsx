@@ -40,8 +40,9 @@ const KEY = 'gullylingo-speaker'
 const remembered = (): Speaker => { try { const was = localStorage.getItem(KEY); return was === 'woman' || was === 'man' ? was : 'someone' } catch { return 'someone' } }
 const SPEAKERS = [{ value: 'someone', text: 'anyone' }, { value: 'woman', text: 'a woman' }, { value: 'man', text: 'a man' }] as const
 const VOICE = { someone: undefined, woman: 'Female', man: 'Male' } as const
-// Only a sentence about yourself changes with the person who says it.
-const aboutMe = (words: string) => /\b(?:i|i['’]?(?:m|ve|ll|d)|we|my|me)\b/i.test(words)
+// Only a sentence about yourself changes with the person who says it. If it is
+// about a relative, the relative decides.
+const aboutMe = (words: string) => /\b(?:i|i['’]?(?:m|ve|ll|d)|we)\b/i.test(words) && speakerFor(words, 'en') === undefined
 
 /** Say what you need in your own words. Hear it, then say it to Meera. */
 export function Say({ api, isLive, lang, watch }: { api: Api; isLive: boolean; lang: LangCode; watch: StopWatch }) {
@@ -63,6 +64,7 @@ export function Say({ api, isLive, lang, watch }: { api: Api; isLive: boolean; l
   useEffect(() => () => { ticket.current++ }, [])
 
   function speak(next: Line, slow = false) {
+    const mine = ticket.current
     void audio.play(slow ? 'slow' : 'say', 'the line', async signal => {
       const key = next.lang + next.native
       let bytes = clips.current.get(key)
@@ -71,7 +73,7 @@ export function Say({ api, isLive, lang, watch }: { api: Api; isLive: boolean; l
         else {
           const { blob, latencyMs } = await api.fetchWav('say-custom', { text: next.native.slice(0, 120), lang: next.lang, mode: 'street' })
           bytes = await blob.arrayBuffer()
-          log('Text to speech', 'said it', latencyMs)
+          if (mine === ticket.current) log('Text to speech', 'said it', latencyMs)
         }
         clips.current.set(key, bytes)
       }

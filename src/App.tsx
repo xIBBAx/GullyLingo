@@ -908,7 +908,7 @@ export const App: React.FC = () => {
     setNotice('Saving ' + pack.city + ' for offline practice…')
     try {
       const n = await saveCityPackOffline(pack.id, (done, total) => {
-        if (current() && done % 5 === 0) setNotice('Saving ' + pack.city + ' · ' + done + ' of ' + total + ' clips')
+        if (current() && done % 5 === 0) setNotice('Saving ' + pack.city + ', ' + done + ' of ' + total + ' clips')
       }, hints)
       if (current()) {
         chosenLanguage.current = lang
@@ -927,7 +927,7 @@ export const App: React.FC = () => {
 
   const handleDownloadShareCard = useCallback(() => {
     stopAudio()
-    const badge = `Three phrases to practise in ${languages[lang][0]} · ${sceneMeta.city}`
+    const badge = `Three phrases to practise in ${languages[lang][0]}, ${sceneMeta.city}`
     const cardCanvas = makeCard(
       {
         paintCard: (ctx: CanvasRenderingContext2D) => {
@@ -994,7 +994,7 @@ export const App: React.FC = () => {
       }
     }
     if (lessonPlayback?.part === 'line' || !isConfirmation) return {
-      speaker: captionRow.questionOnly ? 'Meera · Sample dialogue' : sceneMeta.vendor,
+      speaker: captionRow.questionOnly ? 'Meera, sample dialogue' : sceneMeta.vendor,
       quote: captionRow.latin, lang: tag(lang) + '-Latn', native: captionRow.line,
       meaning: guidesFor(sceneId, hints, captionStep).meaning, meaningLang: tag(hints)
     }

@@ -366,7 +366,7 @@ function TimingPractice({ lang, hints, watch }: Props) {
         } />
       <div className="order-sheet">
         <div className="order-brief">
-          <p className="order-source">{languages[lang][0]} · {city}</p>
+          <p className="order-source">{languages[lang][0]} in {city}</p>
           <h1 id="turnTitle" tabIndex={-1} ref={heading}>{review ? title : 'When would you reply?'}</h1>
           {review ? <p>{detail} Ravi asks for <strong>₹20 extra</strong>.</p>
             : reading ? <p>Ravi pauses between these two lines. Choose where you’d start speaking.</p>
@@ -384,7 +384,7 @@ function TimingPractice({ lang, hints, watch }: Props) {
               <p lang={otherTag}>{familiar?.reply.text ?? 'I’ll pay just the meter fare, or I’ll find another auto.'}</p>
             </div>
             {comparing ? <div className="turn-comparison">
-              <p role="status">{second ? '2 of 2 · After the fare' : '1 of 2 · In the pause'}</p>
+              <p role="status">{second ? '2 of 2, after the fare' : '1 of 2, in the pause'}</p>
               <button ref={comparisonStop} type="button" className="btn-primary-arch" onClick={audio.stop}>Stop comparison</button>
             </div> : personal ? <TurnRecording stop={audio.stop} watch={watch} onExit={() => {
               audio.stop()

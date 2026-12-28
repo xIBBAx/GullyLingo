@@ -89,15 +89,15 @@ export function DiagnosticsEvidence({ code, onLanguageChange, watch, stop }: Pro
         </>}
       </div>
       {picked && code === 'gu' && <a className="text-tool" href="./watch/aapo/?t=22.25#player">
-        Answer Mohan in Gujarati · Watch from 0:22
+        Answer Mohan in Gujarati, from 0:22 in the film
       </a>}
       <details key={code} onToggle={revealDetails}>
         <summary>What did the models measure?</summary>
         <p>Both recognizers heard the same synthetic recording. Dictate also received tea stall vocabulary.
           These are saved results. Your choice stays on this device.</p>
-        <p><strong>Original order</strong> · <span lang={tag}>{row.original}</span></p>
-        <p><strong>Sarvam transliteration</strong> · <span lang={roman}>{row.mayuraSpokenRoman}</span></p>
-        <p><strong>Text-LID</strong> · Original ({scriptLabel(row.origScript)}), Saaras ({scriptLabel(row.saarasScript)})
+        <p><strong>Original order:</strong> <span lang={tag}>{row.original}</span></p>
+        <p><strong>Sarvam transliteration:</strong> <span lang={roman}>{row.mayuraSpokenRoman}</span></p>
+        <p><strong>Text-LID:</strong> Original ({scriptLabel(row.origScript)}), Saaras ({scriptLabel(row.saarasScript)})
           and Dictate ({scriptLabel(row.dictateScript)}).</p>
         <p><strong>Prism</strong> read the original order as a cutting chai request with {percent(row.prism.confidence)} confidence.
           It rated the wording {row.prism.politenessLabel} ({row.prism.politenessScore}/5).

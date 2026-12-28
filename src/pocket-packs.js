@@ -7,7 +7,7 @@ import { languages } from './languages.js'
 function teaAndTravelPack({ id, city, lang, greeting, upiTip }) {
   return {
     id, city, lang, greeting, upiTip,
-    area: 'Tea stall · Auto · Pharmacy',
+    area: 'Tea stall, Auto, Pharmacy',
     fareTip: 'The driver asks for extra in this example. Practise asking to pay only the meter fare.',
     picks: [
       { scene: 'chai', step: 0, tag: 'Order Tea' },
@@ -24,9 +24,9 @@ export const POCKET_CITIES = [
   {
     id: 'bengaluru',
     city: 'Bengaluru',
-    area: 'Indiranagar · Koramangala · Metro',
+    area: 'Indiranagar, Koramangala, Metro',
     lang: 'kn',
-    greeting: 'Namaskara · Anna / Akka',
+    greeting: 'Namaskara, Anna / Akka',
     fareTip: 'Before you sit down, ask “Anna, meter haaki” to request the meter.',
     upiTip: 'If the signal drops near a Metro station, ask if the driver can take cash.',
     picks: [
@@ -41,10 +41,10 @@ export const POCKET_CITIES = [
   {
     id: 'mumbai',
     city: 'Mumbai',
-    area: 'Dadar · Bandra · Andheri',
+    area: 'Dadar, Bandra, Andheri',
     lang: 'hi',
     altLang: 'mr',
-    greeting: 'Namaste · Bhaiya / Dada / Tai',
+    greeting: 'Namaste, Bhaiya / Dada / Tai',
     fareTip: 'At a Mumbai tea stall, ask for “cutting chai” for a small serving.',
     upiTip: 'Ask the driver to use the meter before starting the trip. Check how you can pay.',
     picks: [
@@ -59,9 +59,9 @@ export const POCKET_CITIES = [
   {
     id: 'chennai',
     city: 'Chennai',
-    area: 'T. Nagar · Adyar · Guindy',
+    area: 'T. Nagar, Adyar, Guindy',
     lang: 'ta',
-    greeting: 'Vanakkam · Anna / Akka',
+    greeting: 'Vanakkam, Anna / Akka',
     fareTip: 'Ask for the meter, then name the Metro gate or landmark where you want to get out.',
     upiTip: 'At a tea counter, try “konjam kammi” to ask for a little less sugar.',
     picks: [
@@ -76,9 +76,9 @@ export const POCKET_CITIES = [
   {
     id: 'hyderabad',
     city: 'Hyderabad',
-    area: 'HITEC City · Madhapur · Secunderabad',
+    area: 'HITEC City, Madhapur, Secunderabad',
     lang: 'te',
-    greeting: 'Namaskaram · Anna / Akka',
+    greeting: 'Namaskaram, Anna / Akka',
     fareTip: 'Agree on a drop landmark near the Metro gate before you set off.',
     upiTip: 'At an Irani chai counter, practise asking for less sugar and checking the total.',
     picks: [
@@ -93,9 +93,9 @@ export const POCKET_CITIES = [
   {
     id: 'kolkata',
     city: 'Kolkata',
-    area: 'Park Street · Salt Lake · Ballygunge',
+    area: 'Park Street, Salt Lake, Ballygunge',
     lang: 'bn',
-    greeting: 'Nomoshkar · Dada / Didi',
+    greeting: 'Nomoshkar, Dada / Didi',
     fareTip: 'Try “Dada” when greeting a driver. Check whether the auto is shared before boarding.',
     upiTip: 'For a less sweet cup of tea, ask for “chini ektu kom”.',
     picks: [
@@ -110,9 +110,9 @@ export const POCKET_CITIES = [
   {
     id: 'ahmedabad',
     city: 'Ahmedabad',
-    area: 'Navrangpura · SG Highway · Maninagar',
+    area: 'Navrangpura, SG Highway, Maninagar',
     lang: 'gu',
-    greeting: 'Kem Cho · Bhai / Ben',
+    greeting: 'Kem Cho, Bhai / Ben',
     fareTip: 'Start with “Bhai” and ask the driver to use the meter.',
     upiTip: 'At the chemist, ask for a printed bill and repeat the instructions back to the pharmacist.',
     picks: [

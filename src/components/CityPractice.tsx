@@ -90,21 +90,21 @@ export function CityPractice({ isLive, lang, plan }: Planner) {
   return (
     <section className="practice-section" id="cityPractice" tabIndex={-1} aria-labelledby="coworkCoachHeading">
       <header>
-        <strong>Sarvam Cowork · Managed Agents</strong>
+        <strong>Sarvam Cowork</strong>
         <h2 id="coworkCoachHeading" tabIndex={-1}>Rehearse an errand in three steps</h2>
       </header>
       <div className="practice-actions" role="group" aria-label="Saved Cowork drills">
         {presets.map(item => (
           <button type="button" key={item.city} className="practice-listen" onClick={() => restore(item)}>
-            {item.city === 'Chennai' ? 'Chennai · Change a tea order' : 'Bengaluru · Ask for the meter'}
+            {item.city === 'Chennai' ? 'Change a tea order in Chennai' : 'Ask for the meter in Bengaluru'}
           </button>
         ))}
       </div>
       <div>
         <h3 id="coworkDrillHeading" ref={heading} tabIndex={-1} aria-describedby="coworkDrillInfo">
-          {drill.city} · {languages[drill.lang][0]}
+          {drill.city}, in {languages[drill.lang][0]}
         </h3>
-        <p id="coworkDrillInfo">{origin} · Say each line aloud, then mark it complete.</p>
+        <p id="coworkDrillInfo">{origin}. Say each line aloud, then mark it complete.</p>
       </div>
       <ol className="cowork-steps-list" aria-labelledby="coworkDrillHeading">
         {drill.steps.map((step, idx) => (
@@ -116,7 +116,7 @@ export function CityPractice({ isLive, lang, plan }: Planner) {
       <p role="status">{done.length === 3 ? 'All three lines rehearsed. Try them again without looking.' : done.length + ' of 3 rehearsed'}</p>
       {done.length === 3 && <button type="button" className="practice-listen" onClick={restart}>Practise again</button>}
       <details onToggle={revealDetails}>
-        <summary>{isLive ? 'Plan your own drill' : 'Custom planner · Offline'}</summary>
+        <summary>{isLive ? 'Plan your own drill' : 'The planner needs a connection'}</summary>
         <p>Describe your errand. Leave out names, addresses and personal details.</p>
         <form id="coworkPlanForm" className="city-form" onSubmit={submit}>
           <Choose id="coworkCitySelect" label="City" value={city} disabled={busy} onChange={next => setDraft({ city: next, lang: language, goal })}

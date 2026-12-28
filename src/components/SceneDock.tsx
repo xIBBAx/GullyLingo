@@ -446,8 +446,8 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                         disabled={replyLocked}
                       >
                         {(showChoices || !inTurn) && <span className="phrase-turn">
-                          {opt.index === step ? <strong>Turn {step + 1} · Now</strong>
-                            : <>Turn {opt.index + 1} · {TURN_HEADINGS[sceneId][opt.index]}</>}
+                          {opt.index === step ? <strong>Turn {step + 1}, now</strong>
+                            : <>Turn {opt.index + 1}: {TURN_HEADINGS[sceneId][opt.index]}</>}
                         </span>}
                         <span className="col-phrase" lang={practiceTag}>{opt.phrase}</span>
                         <span className="col-native" lang={tag(lang)}>{opt.nativeText}</span>
@@ -521,7 +521,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                 {savedExample ? row.phonetic : outcome.verdict.pass ? row.english : 'Try it another way'}
               </h2>
               <span className="outcome-model" lang={tag(lang)}>
-                {row.questionOnly && <strong lang="en">Your question · </strong>}{row.model}{!savedExample && <> · <em lang={practiceTag}>{row.phonetic}</em></>}
+                {row.questionOnly && <strong lang="en">Your question: </strong>}{row.model}{!savedExample && <> <em lang={practiceTag}>{row.phonetic}</em></>}
               </span>
             </div>
 
@@ -534,7 +534,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
             </details> : <p className="reply-source">
               <strong>{recognise ? 'Heard' : 'Your reply'}</strong>{' '}
               <bdi lang={replyLanguage(outcome.text, matchedHint || lang, meaningOnly && !matchedHint)}>{outcome.text}</bdi>
-              {meaningOnly ? ' · Meaning matched' : outcome.verdict.style === 'example' && ' · Checked against saved phrases'}
+              {meaningOnly ? ', meaning matched' : outcome.verdict.style === 'example' && ', checked against saved phrases'}
             </p>}
             {recognise?.transcriptsDiffer && (
               <p className="outcome-feedback">The two transcripts differ. Check the words above or edit them before trying again.</p>
@@ -543,7 +543,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
               <p className="prism-inline">
                 Prism read this as <strong>{intent}</strong>
                 {typeof prismData.confidence === 'number' && <> · {Math.round(prismData.confidence * 100)}% confidence</>}
-                {typeof prismData.politenessScore === 'number' && <> · Politeness {prismData.politenessScore}/5</>}
+                {typeof prismData.politenessScore === 'number' && <>, politeness {prismData.politenessScore}/5</>}
               </p>
             )}
             {!savedExample && cultureTip && <p className="culture-inline">{cultureTip}</p>}
@@ -558,8 +558,8 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                       <div key={name}>
                         <strong>{name}</strong>{' '}
                         <bdi lang={item.languageCode || tag(lang)}>{item.text}</bdi>
-                        {item.scriptCode && <> · {item.scriptCode}</>}
-                        {typeof item.latencyMs === 'number' && <> · {item.latencyMs} ms</>}
+                        {item.scriptCode && <>, {item.scriptCode}</>}
+                        {typeof item.latencyMs === 'number' && <>, {item.latencyMs} ms</>}
                         {item.text !== outcome.text && (
                           <button type="button" className="btn-ghost-link" onClick={() => editTranscript(item.text)}>
                             Use this transcript
@@ -571,9 +571,9 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   {recognise.timingsMs?.total != null && (
                     <p className="telemetry-ms">
                       Server time {recognise.timingsMs.total} ms
-                      {recognise.timingsMs.coach ? ` · Coach ${recognise.timingsMs.coach} ms` : ''}
-                      {recognise.timingsMs.prism ? ` · Prism ${recognise.timingsMs.prism} ms` : ''}
-                      {recognise.timingsMs.tts ? ` · Voice ${recognise.timingsMs.tts} ms` : ''}
+                      {recognise.timingsMs.coach ? `, coach ${recognise.timingsMs.coach} ms` : ''}
+                      {recognise.timingsMs.prism ? `, Prism ${recognise.timingsMs.prism} ms` : ''}
+                      {recognise.timingsMs.tts ? `, voice ${recognise.timingsMs.tts} ms` : ''}
                     </p>
                   )}
                 </div>
@@ -641,7 +641,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                 Save phrase card
               </button>
               <button type="button" id="nextScene" className="btn-secondary-arch btn-compact" onClick={onNextScene}>
-                Next · {nextSceneMeta.shortName}
+                Next, the {nextSceneMeta.shortName}
               </button>
               <button type="button" id="restart" className="btn-ghost-link" onClick={() => {
                 focusNext.current = true
@@ -675,7 +675,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                   <button type="button" className="btn-secondary-arch btn-compact" onClick={e => playFrom(e.currentTarget, () => onPlayCompare(abStep, 'street'))}>{compareLoading === 'street' ? 'Cancel' : comparePlaying === 'street' ? 'Stop' : 'Play'} Street</button>
                   {clearMs && streetMs && (
                     <span className="ab-delta">
-                      Textbook {clearMs} ms · Street {streetMs} ms (Δ {streetMs - clearMs >= 0 ? '+' : ''}{streetMs - clearMs} ms)
+                      Textbook {clearMs} ms, Street {streetMs} ms ({streetMs - clearMs >= 0 ? '+' : ''}{streetMs - clearMs} ms)
                     </span>
                   )}
                 </div>
