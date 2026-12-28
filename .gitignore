@@ -12,6 +12,7 @@ coverage/
 !public/practice/say-*.wav
 !public/practice/heard-*.wav
 !public/practice/sight-*.wav
+!public/practice/meera-*.wav
 !public/practice/study/*.wav
 !public/practice/ride/*.wav
 !public/voices/hi-1-model-clear.wav

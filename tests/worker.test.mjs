@@ -336,3 +336,40 @@ test('Hindi order corrections and cancelled tea bills use the scene menu without
   }
   assert.equal(calls.mock.callCount(), 0)
 })
+
+test('a learner\'s own sentence goes to Sarvam Translate, with its language and the right speaker', async t => {
+  const asked = []
+  const original = globalThis.fetch
+  t.after(() => { globalThis.fetch = original })
+  globalThis.fetch = async (url, init) => {
+    const { pathname } = new URL(String(url)), body = JSON.parse(init.body)
+    asked.push([pathname, body])
+    if (pathname === '/text-lid') return Response.json(/[a-z]/i.test(body.input)
+      ? { language_code: /yeh/.test(body.input) ? 'hi-IN' : 'en-IN', script_code: 'Latn' } : { language_code: 'od-IN', script_code: 'Orya' })
+    return Response.json({ translated_text: 'ठीक है', source_language_code: body.source_language_code === 'auto' ? 'hi-IN' : body.source_language_code })
+  }
+  const env = makeEnv(makeMockKv())
+  const send = body => worker.fetch(new Request('https://api.example.workers.dev/api/translate', {
+    method: 'POST', headers: { Origin: 'https://xibbax.github.io', 'X-GullyLingo': '1', 'Content-Type': 'application/json', 'CF-Connecting-IP': '9.9.9.9' }, body: JSON.stringify(body)
+  }), env, makeCtx())
+
+  const own = await (await send({ text: 'My son has a fever.', target: 'hi', source: 'auto', sentence: true, speaker: 'Male' })).json()
+  assert.equal(own.model, 'Sarvam Translate')
+  assert.deepEqual(asked.map(([path]) => path), ['/text-lid', '/translate'])
+  assert.deepEqual(asked[1][1], { input: 'My son has a fever.', source_language_code: 'en-IN', target_language_code: 'hi-IN', model: 'sarvam-translate:v1', mode: 'formal', speaker_gender: 'Male' })
+
+  // Native script keeps its own language code. English letters that are not English still go to Mayura.
+  asked.length = 0
+  await send({ text: 'ଏହି ବସ୍ କୁଆଡ଼େ ଯାଏ?', target: 'hi', source: 'auto', sentence: true })
+  assert.deepEqual([asked[1][1].source_language_code, asked[1][1].model, 'speaker_gender' in asked[1][1]], ['od-IN', 'sarvam-translate:v1', false])
+  asked.length = 0
+  const roman = await (await send({ text: 'yeh bus kahan jaati hai', target: 'ta', source: 'auto', sentence: true })).json()
+  assert.deepEqual([roman.model, asked[1][1].model, asked[1][1].source_language_code], ['Mayura', 'mayura:v1', 'auto'])
+
+  // Every other caller keeps the route it had.
+  asked.length = 0
+  await send({ text: 'One tea please', target: 'hi', source: 'en' })
+  assert.deepEqual([asked.length, asked[0][1].model, asked[0][1].source_language_code], [1, 'mayura:v1', 'en-IN'])
+  assert.equal((await send({ text: 'x', target: 'hi', sentence: true, speaker: 'Robot' })).status, 400)
+  assert.equal((await send({ text: 'x'.repeat(201), target: 'hi', sentence: true })).status, 400)
+})

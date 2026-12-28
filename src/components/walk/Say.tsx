@@ -8,8 +8,11 @@ import { Stop } from './Stop'
 import { useTake } from './useTake'
 import { readRecording, useStudyPlayback, type StopWatch } from '../useStudyPlayback'
 import { keepsSounds, sameWords } from '../../say-guard.js'
+import { COMPLAINTS, speakerFor, whatChanged } from '../../careful-words.js'
+import { spellOut } from '../../spell-out.js'
 import { languages } from '../../languages.js'
 import saved from '../../say-lines.json'
+import ours from '../../chemist-lines.json'
 import type { LangCode } from '../../types/gullylingo'
 
 interface Api {
@@ -17,7 +20,8 @@ interface Api {
   postBlob: (route: string, blob: Blob, query?: string, timeoutMs?: number) => Promise<{ data: Record<string, unknown>; latencyMs: number }>
   fetchWav: (route: string, payload: unknown, timeoutMs?: number) => Promise<{ blob: Blob; latencyMs: number }>
 }
-interface Line { native: string; roman: string | null; lang: LangCode; clip: number | null }
+interface Line { native: string; roman: string; lang: LangCode; clip: number | null; words?: string; guessed?: 'son' | 'daughter' }
+type Speaker = 'someone' | 'woman' | 'man'
 /** What was asked of Sarvam and how long it took. Shown to anyone who wants to look. */
 interface Step { product: string; did: string; ms: number }
 type Work = '' | 'writing' | 'hearing' | 'checking'
@@ -32,6 +36,13 @@ const tired = (error: unknown) => (error as { status?: number }).status === 429
   ? 'Too many people are talking right now. The four lines below always work.'
   : 'Sarvam did not answer. The four lines below always work.'
 
+const KEY = 'gullylingo-speaker'
+const remembered = (): Speaker => { try { const was = localStorage.getItem(KEY); return was === 'woman' || was === 'man' ? was : 'someone' } catch { return 'someone' } }
+const SPEAKERS = [{ value: 'someone', text: 'anyone' }, { value: 'woman', text: 'a woman' }, { value: 'man', text: 'a man' }] as const
+const VOICE = { someone: undefined, woman: 'Female', man: 'Male' } as const
+// Only a sentence about yourself changes with the person who says it.
+const aboutMe = (words: string) => /\b(?:i|i['’]?(?:m|ve|ll|d)|we|my|me)\b/i.test(words)
+
 /** Say what you need in your own words. Hear it, then say it to Meera. */
 export function Say({ api, isLive, lang, watch }: { api: Api; isLive: boolean; lang: LangCode; watch: StopWatch }) {
   const [text, setText] = useState(saved.english[0])
@@ -45,6 +56,7 @@ export function Say({ api, isLive, lang, watch }: { api: Api; isLive: boolean; l
   const ticket = useRef(0)
   const clips = useRef(new Map<string, ArrayBuffer>())
   const audio = useStudyPlayback<'say' | 'slow'>(watch, 'The voice is unavailable. Read the line aloud instead.')
+  const [me, setMe] = useState<Speaker>(() => remembered())
   const log = (product: string, did: string, ms: number) => setSteps(old => [...old, { product, did, ms: Math.round(ms) }])
 
   useEffect(() => { setTo(lang); setLine(savedLine(0, lang)); setText(saved.english[0]); setVerdict(null); setSteps([]) }, [lang])
@@ -67,7 +79,34 @@ export function Say({ api, isLive, lang, watch }: { api: Api; isLive: boolean; l
     })
   }
 
-  async function write(words: string, target: LangCode) {
+  /**
+   * Ask for the line and make sure it still names the same illness and the same
+   * person. If it does not, ask once more in the way our test says works.
+   */
+  async function translate(words: string, target: LangCode, speaker: 'Male' | 'Female' | undefined) {
+    const text = words.trim().slice(0, 200)
+    const ask = async (extra: object) => {
+      const { data, latencyMs } = await api.postJson('translate', { text, target, source: 'auto', ...extra })
+      const native = String(data.translated || '').trim()
+      if (!native) throw Error('Empty translation')
+      const product = data.model === 'Mayura' || !('sentence' in extra) ? 'Mayura' : 'Translate'
+      const from = String(data.source || 'en').slice(0, 2).replace('or', 'od')
+      return { native, latencyMs, product, changed: whatChanged(text, from, native, target) }
+    }
+    const as = speakerFor(text, 'en', speaker)
+    let answer = await ask({ sentence: true, speaker: as })
+    log(answer.product, 'wrote it in ' + languages[target][0], answer.latencyMs)
+    const first = answer.changed
+    if (first && first.kind !== 'child') {
+      const name = first.got ? `wrote ${first.got} instead of ${first.asked}` : `left out the ${first.asked}`
+      log('Our check', `saw that it ${name}, so we asked again`, 0)
+      answer = first.kind === 'person' ? await ask({ sentence: true, speaker: as === 'Male' ? 'Female' : 'Male' }) : await ask({})
+      log(answer.product, answer.changed ? 'changed it again' : 'wrote it correctly', answer.latencyMs)
+    }
+    return answer
+  }
+
+  async function write(words: string, target: LangCode, speaker = VOICE[me] as 'Male' | 'Female' | undefined) {
     const mine = ++ticket.current
     audio.stop()
     setVerdict(null); setNote(''); setSteps([])
@@ -80,22 +119,28 @@ export function Say({ api, isLive, lang, watch }: { api: Api; isLive: boolean; l
     if (!isLive) return setNote('The live service is resting. The four lines below are saved and always work.')
     setWork('writing')
     try {
-      const translated = await api.postJson('translate', { text: words.trim().slice(0, 200), target, source: 'auto' })
+      const { native, changed } = await translate(words, target, speaker)
       if (mine !== ticket.current) return
-      const native = String(translated.data.translated || '').trim()
-      if (!native) throw Error('Empty translation')
-      log('Translate', 'wrote it in ' + languages[target][0], translated.latencyMs)
-      let roman: string | null = null
+      if (changed && changed.kind !== 'child') {
+        // Two wrong answers. Say so, and give a line of our own if we have one.
+        const own = changed.kind === 'illness' ? ours[target][COMPLAINTS.indexOf(changed.asked)] : ''
+        setWork('')
+        setNote(`Sarvam wrote ${changed.got || 'something else'} instead of ${changed.asked}, twice. ` + (own ? 'This is a simple line of our own.' : 'Try saying it another way.'))
+        if (own) { const next = { native: own, roman: spellOut(own, target), lang: target, clip: null }; setLine(next); speak(next) }
+        return
+      }
+      // If Sarvam's spelling says another word, spell it by our own rules.
+      let roman = spellOut(native, target)
       try {
         const spelled = await api.postJson('transliterate', { text: native, source: target, target: 'en' })
         if (mine !== ticket.current) return
         const spelling = String(spelled.data.romanized || '').trim()
         const sound = keepsSounds(native, spelling)
-        log('Transliterate', sound ? 'spelled it for you' : 'spelled another word, so we left it out', spelled.latencyMs)
+        log('Transliterate', sound ? 'spelled it for you' : 'spelled another word, so we spelled it by rule', spelled.latencyMs)
         if (sound) roman = spelling
       } catch { /* The voice still teaches the line. */ }
       if (mine !== ticket.current) return
-      const next = { native, roman, lang: target, clip: null }
+      const next = { native, roman, lang: target, clip: null, words, guessed: changed?.kind === 'child' ? changed.got as 'son' | 'daughter' : undefined }
       setLine(next); setWork('')
       speak(next)
     } catch (error) { if (mine === ticket.current) { setWork(''); setNote(tired(error)) } }
@@ -168,10 +213,8 @@ export function Say({ api, isLive, lang, watch }: { api: Api; isLive: boolean; l
 
       <div className="say-answer" data-ready={line !== null || undefined}>
         {line ? <>
-          {line.roman ? <p className="spoken-line" lang={tag(line.lang) + '-Latn'}>{line.roman}</p>
-            : <p className="spoken-line is-native" lang={tag(line.lang)}>{line.native}</p>}
-          {line.roman ? <p lang={tag(line.lang)}>{line.native}</p>
-            : <p>The spelling we got back did not match the sound. Learn this one by ear.</p>}
+          <p className="spoken-line" lang={tag(line.lang) + '-Latn'}>{line.roman}</p>
+          <p lang={tag(line.lang)}>{line.native}</p>
           <div className="stop-actions">
             <button type="button" onClick={() => speak(line)}><Hear on={audio.active === 'say'} play="Hear it" /></button>
             <button type="button" onClick={() => speak(line, true)}><Hear on={audio.active === 'slow'} play="Hear it slowly" /></button>
@@ -181,6 +224,17 @@ export function Say({ api, isLive, lang, watch }: { api: Api; isLive: boolean; l
               <Steady show={turn.state === 'recording' ? 1 : work === 'checking' ? 2 : 0} of={['Now you say it', 'Done', 'Checking…']} />
             </button>
           </div>
+          {line.guessed && (
+            <p>You said child. Sarvam wrote {line.guessed}. <button type="button" className="say-fix"
+              onClick={() => void write(line.words!, line.lang, line.guessed === 'son' ? 'Female' : 'Male')}>Say {line.guessed === 'son' ? 'daughter' : 'son'}</button></p>
+          )}
+          {line.words && !line.guessed && aboutMe(line.words) && (
+            <Choose label="Spoken by" value={me} options={SPEAKERS} onChange={next => {
+              setMe(next as Speaker)
+              try { localStorage.setItem(KEY, next) } catch { /* It still works for this visit. */ }
+              void write(line.words!, line.lang, VOICE[next as Speaker])
+            }} />
+          )}
           {verdict && (
             <p className="say-verdict" role="status">
               {verdict.level > 0 && <Pen mark="tick" draw />}<strong>{verdicts[verdict.level]}</strong> <span lang={tag(line.lang)}>{verdict.heard}</span>
@@ -192,7 +246,7 @@ export function Say({ api, isLive, lang, watch }: { api: Api; isLive: boolean; l
         {steps.length > 0 && (
           <details className="say-steps">
             <summary>What Sarvam just did</summary>
-            <ol>{steps.map((step, i) => <li key={i}><strong>{step.product}</strong> {step.did} <span>{(step.ms / 1000).toFixed(2)} s</span></li>)}</ol>
+            <ol>{steps.map((step, i) => <li key={i}><strong>{step.product}</strong> {step.did}{step.ms > 0 && <> <span>{(step.ms / 1000).toFixed(2)} s</span></>}</li>)}</ol>
           </details>
         )}
       </div>

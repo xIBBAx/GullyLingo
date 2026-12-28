@@ -484,6 +484,36 @@ async function runTranslate(env, ctx, text, targetLang, sourceLang = 'en') {
   })
 }
 
+// A learner's own sentence goes to Sarvam Translate. In docs/CHEMIST_STUDY.md it
+// kept the illness where Mayura swapped it. It needs to know the language first,
+// and it only reads native script, so anything else still goes to Mayura.
+async function runSentence(env, ctx, text, targetLang, sourceLang = 'auto', speaker) {
+  if (typeof text !== 'string' || !text.trim() || text.length > 200) throw new HttpError(400)
+  validateLang(targetLang)
+  if (speaker !== undefined && speaker !== 'Male' && speaker !== 'Female') throw new HttpError(400)
+  let source = sourceLang, spent = 0
+  if (source === 'auto') {
+    const { value, latencyMs } = await runLid(env, ctx, text)
+    spent = latencyMs
+    source = String(value.languageCode || '').slice(0, 2).replace('or', 'od')
+    if (source !== 'en' && value.scriptCode === 'Latn') source = 'auto'
+  }
+  if (source === targetLang) return { value: { translated: cleanTextGuard(text.trim(), env), source, target: targetLang + '-IN', model: 'none' }, latencyMs: spent, cached: false }
+  if (source !== 'en' && !Object.hasOwn(languages, source)) {
+    const r = await runTranslate(env, ctx, text, targetLang, 'auto')
+    return { ...r, value: { ...r.value, model: 'Mayura' }, latencyMs: r.latencyMs + spent }
+  }
+  const body = {
+    input: text.trim(), source_language_code: source + '-IN', target_language_code: targetLang + '-IN',
+    model: env.SARVAM_SENTENCE_MODEL || 'sarvam-translate:v1', mode: 'formal', ...(speaker && { speaker_gender: speaker })
+  }
+  const r = await cachedJson(env, ctx, 'ts:' + (await sha256Hex(Object.values(body))).slice(0, 24), 86400 * 7, async () => {
+    const { data, latencyMs } = await sarvamCall(env, '/translate', body)
+    return { value: { translated: cleanTextGuard(data.translated_text, env), source: body.source_language_code, target: body.target_language_code, model: 'Sarvam Translate' }, latencyMs }
+  })
+  return { ...r, latencyMs: r.latencyMs + spent }
+}
+
 async function runTransliterate(env, ctx, text, sourceLang = 'hi', targetLang = 'en', spokenForm = true) {
   if (typeof text !== 'string' || !text.trim() || text.length > 400) throw new HttpError(400)
   if (sourceLang !== 'en') validateLang(sourceLang)
@@ -852,7 +882,9 @@ export default {
       }
       if (url.pathname === '/api/translate') {
         const budget = await checkAndConsumeBudget(request, env, ctx, 'translate', UNIT_WEIGHTS.translate)
-        const r = await runTranslate(env, ctx, body.text, body.target || 'hi', body.source || 'en')
+        const r = body.sentence === true
+          ? await runSentence(env, ctx, body.text, body.target || 'hi', body.source || 'auto', body.speaker)
+          : await runTranslate(env, ctx, body.text, body.target || 'hi', body.source || 'en')
         return respondJson(200, { ...r.value, cached: r.cached, latencyMs: r.latencyMs }, { 'X-Sarvam-Latency-Ms': String(r.latencyMs), 'X-GullyLingo-Cache': r.cached ? 'hit' : 'miss', 'X-Budget-Remaining-Pct': String(budget.remainingPct) })
       }
       if (url.pathname === '/api/transliterate') {

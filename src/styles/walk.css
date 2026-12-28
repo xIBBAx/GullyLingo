@@ -17,8 +17,8 @@
 }
 .stop-body[data-sheet] { background: var(--paper); color: var(--ink); box-shadow: var(--sheet-shadow); }
 /* These stops hold still for a while, so you can use what is on the street. */
-.stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-heard)::after { content: ""; display: block; block-size: 46svh; }
-.stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-heard) .stop-body { position: sticky; inset-block-start: 0; }
+.stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-meera, .stop-heard)::after { content: ""; display: block; block-size: 46svh; }
+.stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-meera, .stop-heard) .stop-body { position: sticky; inset-block-start: 0; }
 .stop-signs { padding-block-start: 34svh; }
 /* A title rises into place as you reach it. */
 @supports (animation-timeline: view()) {
@@ -40,7 +40,6 @@
 [data-street] .stop-still { opacity: 0; }
 
 .spoken-line { font: 400 clamp(1.9rem, 3.3vw, 4.4rem)/1.12 var(--font-spoken); letter-spacing: -.01em; }
-.spoken-line.is-native { font-family: var(--font-sans); line-height: 1.4; }
 .stop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.9rem; }
 .btn-on-street {
   min-block-size: 3.4rem;
@@ -115,6 +114,21 @@
 .silence[data-part="quiet"] :is(.steady > p, .stop-actions, .voice-line, .hasty, .silence-price) { opacity: 0; transition-duration: 120ms; transition-delay: 0ms; }
 .stop:has(.silence[data-part="quiet"]) h2 { opacity: 0; }
 .stop-silence h2 { transition: opacity 160ms ease; }
+
+/* One wrong word in a line. You find it, and the pen crosses it out. */
+.stop-meera .stop-body { align-content: space-between; padding-block: 11svh 6svh; }
+.meera { display: grid; gap: 1.2rem; }
+.meera > .steady { max-inline-size: 46rem; font-size: clamp(1.1rem, 1.35vw, 1.9rem); line-height: 1.48; text-wrap: pretty; }
+.meera > .steady > * { align-self: end; }
+.meera-line { display: flex; flex-wrap: wrap; gap: 0 .3em; font: 400 clamp(2.5rem, 5.4vw, 6.8rem)/1.12 var(--font-spoken); color: var(--pen-on-dark); }
+.meera-line[lang="en"] { color: var(--paper); }
+.meera-line > * { position: relative; font: inherit; color: inherit; min-block-size: 44px; transition: color 160ms ease; }
+.meera-line del { text-decoration: none; opacity: .5; }
+.meera-line .pen { position: absolute; inset-inline: -4%; inset-block-start: 8%; inline-size: 108%; block-size: 1.05em; color: var(--paper); }
+@media (hover: hover) and (pointer: fine) { .meera-line button:hover { color: var(--paper); } .meera-line[lang="en"] button:hover { color: var(--pen-on-dark); } }
+.meera-right { min-block-size: 5.6rem; }
+.meera-right .spoken-line { color: var(--pen-on-dark); font-size: clamp(1.8rem, 2.7vw, 3.4rem); }
+.meera em { font-style: normal; font-family: var(--font-spoken); color: var(--pen-on-dark); font-size: 1.08em; }
 
 /* Meera's counter. A sheet wide enough for a question and its answer. */
 .stop-say { padding-block-end: 12svh; }
@@ -236,7 +250,7 @@
   .street > .scene-frame > .lesson-utilities { background: var(--paper); }
   .stop-body { padding: 1.4rem var(--gutter) 1.6rem; align-content: safe end; min-block-size: calc(100svh - var(--head)); }
   /* The navigation stays on top of a phone, so a held stop starts below it. */
-  .stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-heard) .stop-body { inset-block-start: var(--head); }
+  .stop:is(.stop-signs, .stop-sight, .stop-silence, .stop-meera, .stop-heard) .stop-body { inset-block-start: var(--head); }
   .stop-silence .stop-body { gap: .9rem; }
   .sign-wall { gap: .9rem 1.5rem; justify-content: start; }
   .sign-order { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
@@ -261,6 +275,11 @@
   .stop-say .stop-body > *, .stop-station .stop-body > * { grid-area: auto; }
   .say-saved { display: grid; }
   .say-answer { min-block-size: 13rem; }
+  .stop-meera .stop-body { padding-block: 1.4rem; }
+  .meera { gap: .9rem; }
+  .meera > .steady { font-size: var(--type-body); }
+  .meera-line { font-size: 2.3rem; }
+  .meera-right { min-block-size: 0; }
   .stop-heard { --cup: 12.6vw; }
   .counter { inset: auto 0 2svh; inline-size: 100%; }
   .counter-bill { inset: auto var(--gutter) calc(var(--cup) * 3 + 2svh) auto; }
@@ -270,6 +289,8 @@
   .credit-roll > div { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1rem; }
   .credit-roll dt { font-size: var(--type-small); }
 }
+/* A stop taller than the screen may not hold still, or its last line would stay out of reach. */
+@media (max-width: 820px) and (max-height: 700px) { .stop:is(.stop-meera, .stop-silence) .stop-body { position: relative; inset-block-start: auto; } }
 @media (prefers-reduced-motion: reduce) {
   .counter img, .counter img[data-here], .silence-price, .hasty, .sign-wall button { transition: none; }
 }

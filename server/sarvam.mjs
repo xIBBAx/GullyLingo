@@ -245,6 +245,29 @@ export async function translateHint(text, targetLang, sourceLang = 'en') {
   return { ...result, cached: false }
 }
 
+// The same choice the public Worker makes for a learner's own sentence.
+export async function translateSentence(text, targetLang, sourceLang = 'auto', speaker) {
+  if (typeof text !== 'string' || !text.trim() || text.length > 200) throw fault(400)
+  validateLang(targetLang)
+  if (speaker !== undefined && speaker !== 'Male' && speaker !== 'Female') throw fault(400)
+  let source = sourceLang
+  if (source === 'auto') {
+    const { languageCode, scriptCode } = await detectLanguageScript(text)
+    source = String(languageCode || '').slice(0, 2).replace('or', 'od')
+    if (source !== 'en' && scriptCode === 'Latn') source = 'auto'
+  }
+  if (source === targetLang) return { translated: cleanTextGuard(text.trim()), source, target: targetLang + '-IN', model: 'none', cached: false }
+  if (source !== 'en' && !Object.hasOwn(languages, source)) return { ...await translateHint(text, targetLang, 'auto'), model: 'Mayura' }
+  const body = { input: text.trim(), source_language_code: source + '-IN', target_language_code: targetLang + '-IN',
+    model: process.env.SARVAM_SENTENCE_MODEL || 'sarvam-translate:v1', mode: 'formal', ...(speaker && { speaker_gender: speaker }) }
+  const id = digest(['sentence', ...Object.values(body)])
+  if (auxCache.has(id)) return { ...auxCache.get(id), cached: true }
+  const data = await call('/translate', body, 'translate')
+  const result = { translated: cleanTextGuard(data.translated_text), source: body.source_language_code, target: body.target_language_code, model: 'Sarvam Translate' }
+  auxCache.set(id, result)
+  return { ...result, cached: false }
+}
+
 export async function transliterateLine(text, sourceLang = 'hi', targetLang = 'en', spokenForm = true) {
   if (typeof text !== 'string' || !text.trim() || text.length > 400) throw fault(400)
   if (sourceLang !== 'en') validateLang(sourceLang)

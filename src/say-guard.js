@@ -20,7 +20,7 @@ const NASAL = new Set([0x01, 0x02])
 function nativeBones(word, nasals = true, flap = 'r') {
   if (/[a-z]/i.test(word)) return word.split(/(?<=[a-z])(?![a-z])|(?<![a-z])(?=[a-z])/i).map(part => /[a-z]/i.test(part) ? romanBones(part) : nativeBones(part, nasals, flap)).join('')
   // Two rolled letters side by side are said as a "t", with an "r" in Tamil.
-  const text = [...word.normalize('NFC').replace(/ற்ற/g, 'ட்ர').replace(/റ്റ/g, 'ട')]
+  const text = [...word.normalize('NFC').replace(/ற்ற/g, 'ட்ர').replace(/റ്റ/g, 'ട').replace(/ങ്ങ/g, 'ങ്ക').replace(/(?:ൻ്|ന്\u200d?|ൻ)റ/g, 'ന്ട')]
   let bones = ''
   text.forEach((letter, i) => {
     const code = letter.codePointAt(0)
@@ -30,15 +30,20 @@ function nativeBones(word, nasals = true, flap = 'r') {
     if (NASAL.has(at) && !nasals) return
     // A dot below turns these two into a flap, and "ph" into "f".
     const dotted = text[i + 1] && text[i + 1].codePointAt(0) - block === 0x3c
-    bones += dotted && (at === 0x21 || at === 0x22) ? flap : (block === 0x0d00 && ENDINGS[at]) || BONES[at] || ''
+    // Bengali and Odia say this one as "j" unless it leans on another letter.
+    const leans = text[i - 1] && text[i - 1].codePointAt(0) - block === 0x4d
+    if ((block === 0x0980 || block === 0x0b00) && at === 0x2f && !dotted && !leans) { bones += 's'; return }
+    if (block === 0x0b00 && at === 0x71) { bones += 'p'; return }
+    bones += (dotted && (at === 0x21 || at === 0x22)) || at === 0x5c || at === 0x5d ? flap : (block === 0x0d00 && ENDINGS[at]) || BONES[at] || ''
   })
   return bones
 }
 
-function romanBones(word) {
+function romanBones(word, glide = false) {
   let left = word.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   // Two letters that write one sound. Breath after a consonant belongs to it.
-  left = left.replace(/tion/g, 'sn').replace(/w$|(?<=[ao])w(?=[ad])/g, '').replace(/c+h+|zh/g, 's').replace(/ck/g, 'k').replace(/(?<=[kgjtdpbs])h/g, '')
+  // "aw" may be one vowel, as in "kawn", or two sounds, as in "dawa".
+  left = left.replace(/tion/g, 'sn').replace(glide ? /w$/g : /w$|(?<=[ao])w(?=[ad])/g, '').replace(/c+h+|zh/g, 's').replace(/ck/g, 'k').replace(/(?<=[kgjtdpbs])h/g, '')
   for (const [from, to] of LETTERS) left = left.replace(from, to.toUpperCase())
   return left.replace(/[^A-Z]/g, '').toLowerCase()
 }
@@ -64,9 +69,8 @@ export function keepsSounds(native, roman) {
   const a = words(native), b = words(roman)
   if (!a.length || !b.length) return false
   if (a.length === b.length) return a.every((word, i) => {
-    const y = tidy(romanBones(b[i]))
     // A nasal vowel may be written with an "n" or without, and a flap as "r" or "d".
-    return [true, false].some(nasals => ['r', 't'].some(flap => near(tidy(nativeBones(word, nasals, flap)), y)))
+    return [false, true].some(glide => { const y = tidy(romanBones(b[i], glide)); return [true, false].some(nasals => ['r', 't'].some(flap => near(tidy(nativeBones(word, nasals, flap)), y))) })
   })
   // The words were divided differently. Compare the whole line instead.
   const x = tidy(a.map(word => nativeBones(word)).join('')), y = tidy(b.map(romanBones).join(''))

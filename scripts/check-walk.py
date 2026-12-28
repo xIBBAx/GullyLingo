@@ -14,7 +14,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from seen import stacked, unseen
 
-STOPS = ["signs", "sight", "silence", "say", "heard", "station", "credits"]
+STOPS = ["signs", "sight", "silence", "meera", "say", "heard", "station", "credits"]
 DOORS = {"Text to Speech": "#sayInput", "Saaras": "#diagnosticsTitle", "Dictate": "#diagnosticsTitle", "Translate": "#sayInput",
          "Sarvam 105B": "#reply", "Prism": "#reply", "Document AI": "#menuScannerDialog", "Voice Agents": "#billTitle",
          "Content Studio": "#dubTitle", "Cowork": "#coworkCoachHeading", "Token Factory": "#sayInput"}
@@ -80,6 +80,26 @@ def use(page):
     words = page.evaluate("() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.hasty')); const b = r.getBoundingClientRect(); return [b.left, b.bottom, b.right] }")
     if words[1] > drawn["y"] + 6 or words[0] < 0 or words[2] > page.viewport_size["width"]:
         raise AssertionError(f"The hurried mark lies on the voice: {words} {drawn} {mark}")
+
+    meera = at(page, "meera")
+    words = meera.locator(".meera-line button")
+    expect(words).to_have_count(5)
+    words.nth(3).click()
+    expect(meera.get_by_role("status").last).to_contain_text("is fine. Try another word.")
+    words.nth(1).click()
+    expect(meera.locator(".meera-line del")).to_have_text(["Meri", "beti"])
+    expect(meera.locator(".meera-right .spoken-line")).to_have_text("Mere bete ko bukhaar hai.")
+    expect(meera.locator(".meera > .steady > [data-on]")).to_contain_text("9 of our 10 languages")
+    clear(page, "the son is a daughter")
+    meera.get_by_role("button", name="Next line").click()
+    meera.locator(".meera-line button").last.click()
+    expect(meera.locator(".meera > .steady > [data-on]")).to_contain_text("3 of our 4 tries")
+    clear(page, "the kid is throwing a party")
+    meera.get_by_role("button", name="Next line").click()
+    meera.get_by_role("button", name="Show me").click()
+    expect(meera.locator(".meera > .steady > [data-on]")).to_contain_text("Tamil, Telugu and Kannada")
+    clear(page, "the opposite illness")
+    expect(meera.get_by_role("button", name="Say something to Meera")).to_be_visible()
 
     say = at(page, "say")
     expect(say.locator(".say-answer .spoken-line")).to_have_text("Khaansi ke liye kuchh hai?")

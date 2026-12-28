@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   ready, PRODUCT_CATALOG, talk, talkCustom, listen, judge, fault,
-  translateHint, transliterateLine, detectLanguageScript,
+  translateHint, translateSentence, transliterateLine, detectLanguageScript,
   decideIntent, dictate, culturalNote, semanticSimilarity,
   scanStreetCard, agentTurn, liveTurn, coworkPlan
 } from './sarvam.mjs'
@@ -164,7 +164,8 @@ export function createServer({ assetRoot = new URL('../dist/', import.meta.url) 
         }
         if (url.pathname === '/api/grade') return json(200, await judge(body.step, body.text, body.lang, body.scene || 'chai'))
         if (url.pathname === '/api/decide') return json(200, await decideIntent(body.step, body.text, body.lang, body.scene || 'chai'))
-        if (url.pathname === '/api/translate') return json(200, await translateHint(body.text, body.target, body.source || 'en'))
+        if (url.pathname === '/api/translate') return json(200, body.sentence === true
+          ? await translateSentence(body.text, body.target, body.source || 'auto', body.speaker) : await translateHint(body.text, body.target, body.source || 'en'))
         if (url.pathname === '/api/transliterate') return json(200, await transliterateLine(body.text, body.source || 'hi', body.target || 'en', body.spoken !== false))
         if (url.pathname === '/api/detect-language') return json(200, await detectLanguageScript(body.text))
         if (url.pathname === '/api/culture') return json(200, await culturalNote(body.step, body.lang, body.scene || 'chai'))
