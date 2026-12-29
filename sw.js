@@ -1,7 +1,7 @@
 // Each release installs as a unit. An interrupted update leaves the previous
 // HTML and its matching bundles intact. City recordings survive all upgrades.
 const SHELL_PREFIX = 'gullylingo-shell-'
-const SHELL_CACHE = SHELL_PREFIX + '872096a6c7d172f5'
+const SHELL_CACHE = SHELL_PREFIX + '634865049905d811'
 const POCKET_CACHE = 'gullylingo-pocket-v1'
 const SHELL_FILES = [
   './index.html',
@@ -10,27 +10,27 @@ const SHELL_FILES = [
   './kettle.svg',
   './icon-192.png',
   './icon-512.png',
-  "./assets/index-FPgDhj63.js",
-  "./assets/index-D4ooTuSi.css",
+  "./assets/index-BW5z6tK2.js",
+  "./assets/index-DLlR0hPc.css",
   "./assets/modulepreload-polyfill-BnyTyFZV.js",
-  "./assets/PocketPanel-zFR63Im-.js",
-  "./assets/PocketPanel-DRqkcaX8.css",
-  "./assets/listen-first-CspJwiuw.js",
+  "./assets/lens-DtdS8a6f.js",
+  "./assets/PocketPanel-BjAgd44B.js",
+  "./assets/listen-first-BSbSyXhd.js",
+  "./assets/street-words-DeNpoDYR.js",
   "./assets/study-audio-7YiLD-Wn.js",
-  "./assets/VoiceLabPanel-B6Y9y0Rg.js",
-  "./assets/VoiceLabPanel-DvmTajV8.css",
-  "./assets/order-Bnn7liMr.js",
-  "./assets/order-Cx632emR.css",
+  "./assets/VoiceLabPanel-DV34qnA2.js",
+  "./assets/revealDetails-XtqREUNO.js",
   "./assets/vendor-dialogue-D4BynXQa.js",
-  "./assets/quiet-voices-DJFxQp0O.js",
-  "./assets/quiet-voices-CxfxalhB.css",
-  "./assets/Walk-DRGk7i3i.js",
-  "./assets/Walk-CkKZhfDe.css",
-  "./assets/MenuScannerModal-B69WSIGz.js",
-  "./assets/MenuScannerModal-BOjnY-cm.css",
-  "./assets/BillCheck-CGzsxGqD.js",
-  "./assets/index-DQQ4xpNP.js",
-  "./assets/index-BPyavpnE.css",
+  "./assets/quiet-voices-Q84cY3u6.js",
+  "./assets/quiet-voices-CFdifjq_.css",
+  "./assets/Walk-CV-TVSBq.js",
+  "./assets/Walk-B016yR_9.css",
+  "./assets/MenuScannerModal-B_8HKxej.js",
+  "./assets/BillCheck-CPPn1UYm.js",
+  "./assets/scroll-D7dEzrKu.js",
+  "./assets/scroll-BN0Upuuy.css",
+  "./assets/index-B-mU_cw7.js",
+  "./assets/index-zz9ApETi.css",
   "./assets/anek-bangla-BsKHBRAw.woff2",
   "./assets/anek-devanagari-4L1RH8jv.woff2",
   "./assets/anek-gujarati-yaDGd7JL.woff2",
@@ -58,6 +58,16 @@ const SHELL_FILES = [
   "./assets/sign-odia-weDqJ1se.woff2",
   "./assets/sign-tamil-BbCu7wF9.woff2",
   "./assets/sign-telugu-BglAcG25.woff2",
+  "./assets/street-bangla-ZiD4yJSA.woff2",
+  "./assets/street-devanagari-C8iHGz91.woff2",
+  "./assets/street-gujarati-Dl_G_bdy.woff2",
+  "./assets/street-gurmukhi-D3CJ5eR9.woff2",
+  "./assets/street-kannada-AjD8xdWO.woff2",
+  "./assets/street-latin-DwPlaa-3.woff2",
+  "./assets/street-malayalam-BPUj5MYn.woff2",
+  "./assets/street-odia-W14Arhvg.woff2",
+  "./assets/street-tamil-BTeh0PTY.woff2",
+  "./assets/street-telugu-BMYLNyKT.woff2",
   "./assets/strip-300-CU0VtA4g.webp",
   "./assets/strip-547-C1ioebk8.webp"
 ]
@@ -251,7 +261,7 @@ self.addEventListener('fetch', event => {
       return
     }
     if (path && !['index.html', 'mohan/', 'mohan/index.html'].includes(path)) return
-  } else if (!appShell.has(url.href) && !recordings.has(url.href) && !/^scenes\/[a-z]+\/poster-(mobile|desktop)\.(avif|webp|jpg)$/.test(path)) {
+  } else if (!appShell.has(url.href) && !recordings.has(url.href) && !/^scenes\/[a-z]+\/(?:poster-(?:mobile|desktop)\.(?:avif|webp|jpg)|plate-(?:mobile|desktop)\.avif)$/.test(path)) {
     return
   }
   event.respondWith(serveShell(req, url))

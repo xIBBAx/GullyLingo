@@ -1,0 +1,1 @@
+var e={mumbai:`मुंबई`,pune:`पुणे`,chennai:`சென்னை`,bengaluru:`ಬೆಂಗಳೂರು`,hyderabad:`హైదరాబాద్`,kolkata:`কলকাতা`,ahmedabad:`અમદાવાદ`,kochi:`കൊച്ചി`,amritsar:`ਅੰਮ੍ਰਿਤਸਰ`,bhubaneswar:`ଭୁବନେଶ୍ୱର`},t={hi:`धन्यवाद`,mr:`धन्यवाद`,ta:`நன்றி`,kn:`ಧನ್ಯವಾದ`,te:`ధన్యవాదాలు`,ml:`നന്ദി`,bn:`ধন্যবাদ`,gu:`આભાર`,pa:`ਧੰਨਵਾਦ`,od:`ଧନ୍ୟବାଦ`};export{t as n,e as t};
