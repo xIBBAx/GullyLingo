@@ -1,4 +1,4 @@
-# GullyLingo by Ibrahim Sultan
+# Gully Lingo by Ibrahim Sultan
 
 > Practise a tea order, a metered ride or a fictional pharmacy visit in ten Indian languages. Listen, speak, type or tap. Save a city before going offline.
 
@@ -61,7 +61,7 @@
 - Source Repository: https://github.com/xIBBAx/GullyLingo
 
 ## All 11 Integrated Sarvam AI Products
-1. **Bulbul (Sarvam's latest TTS model)** (`/text-to-speech`): Textbook vs. Street prosody synthesis across 10 Indian languages and 3 scenes (360 verified WAV clips + live custom phrase A/B bench).
+1. **Text to Speech, Sarvam’s latest TTS model** (`/text-to-speech`): Textbook vs. Street prosody synthesis across 10 Indian languages and 3 scenes (360 verified WAV clips + live custom phrase A/B bench).
 2. **Saaras** (`/speech-to-text`, `saaras:v4`): Raw multilingual learner speech recognition and transcript-vs-intent diagnostic bench.
 3. **Sarvam 105B** (`/v2/chat/completions`, `sarvam-105b`): Coaches the intended meaning of a reply. Learners can correct recognition errors.
 4. **Mayura / Sarvam Translate** (`/translate`, `/transliterate`, `/text-lid`): Independent home-language hints, spoken Romanization, and automated script-mismatch detection.
