@@ -43,7 +43,8 @@ if (app?.softwareVersion !== version) throw Error('Check the software version in
 {
   const { build } = await import('vite')
   const out = path.resolve('dist-first-frame')
-  await build({ mode: 'pages', base: './', logLevel: 'error', build: { ssr: 'src/first-frame.tsx', outDir: out, emptyOutDir: true, rolldownOptions: { input: 'src/first-frame.tsx', output: { entryFileNames: 'frame.mjs' } } } })
+  // Without renderBuiltUrl Vite names every file here from the root of the domain, and on GitHub the app lives in a folder.
+  await build({ mode: 'pages', base: './', logLevel: 'error', experimental: { renderBuiltUrl: file => './' + file }, build: { ssr: 'src/first-frame.tsx', outDir: out, emptyOutDir: true, rolldownOptions: { input: 'src/first-frame.tsx', output: { entryFileNames: 'frame.mjs' } } } })
   // Offline here means "still picture": the page must never start two films.
   const place = { location: new URL(site.href), navigator: { onLine: false }, localStorage: { getItem: () => null }, sessionStorage: { getItem: () => null } }
   for (const [name, value] of Object.entries(place)) Object.defineProperty(globalThis, name, { value, configurable: true })
@@ -53,7 +54,9 @@ if (app?.softwareVersion !== version) throw Error('Check the software version in
     if (!frame.includes(need)) throw Error('The first frame is missing ' + need)
   }
   if (/<video|autoplay/i.test(frame)) throw Error('The first frame must not start a film.')
-  for (const [, file] of frame.matchAll(/\.\/(assets\/[\w.-]+)/g)) if (!fs.existsSync(path.join(root, file))) throw Error('The first frame names a missing file ' + file)
+  const named = [...frame.matchAll(/\.\/(assets\/[\w.-]+)/g)]
+  if (!named.length) throw Error('The first frame names no files')
+  for (const [, file] of named) if (!fs.existsSync(path.join(root, file))) throw Error('The first frame names a missing file ' + file)
   if (!html.includes('<!--first-frame-->')) throw Error('No place for the first frame')
   html = html.replace('<!--first-frame-->', () => frame)
 }
@@ -156,5 +159,11 @@ fs.mkdirSync(path.join(root, 'licenses'), { recursive: true })
 for (const f of ['Anek-OFL.txt', 'React-MIT.txt', 'Lenis-MIT.txt']) {
   const src = path.join('licenses', f)
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(root, 'licenses', f))
+}
+// The app lives in a folder on one address and at the top of another. A page may never name a file from the root.
+for (const page of fs.readdirSync(root, { recursive: true })) {
+  if (!page.endsWith('.html')) continue
+  const lost = /(?:href|src|srcset|poster)="(?:[^"]*, )?\/(?!\/)[^"]*"/i.exec(fs.readFileSync(path.join(root, page), 'utf8'))
+  if (lost) throw Error(page + ' names a file from the root of the domain: ' + lost[0])
 }
 console.log('Static release ready with', count, 'verified clips across', SCENE_IDS.length, 'scenes.')
