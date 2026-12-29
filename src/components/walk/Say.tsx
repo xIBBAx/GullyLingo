@@ -193,10 +193,11 @@ export function Say({ api, isLive, lang, watch }: { api: Api; isLive: boolean; l
   const verdicts = ['Sarvam heard something else. Listen once more.', 'Close enough to be understood.', 'Sarvam heard exactly that.']
 
   return (
-    <Stop id="say" scene="pharmacy" sheet title="Say anything">
+    <Stop id="say" scene="pharmacy" title="Say anything">
+      <div className="say" data-clear="20">
       <form className="say-ask" onSubmit={submit}>
         <label htmlFor="sayInput">What do you need to say?</label>
-        <textarea id="sayInput" rows={2} maxLength={120} value={text} placeholder="Type it, or say it in your own language"
+        <textarea id="sayInput" className="wash" rows={2} maxLength={120} value={text} placeholder="Type it, or say it in your own language"
           onChange={event => setText(event.target.value)}
           onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); if (text.trim()) void write(text, to) } }} />
         <div className="say-row">
@@ -258,6 +259,7 @@ export function Say({ api, isLive, lang, watch }: { api: Api; isLive: boolean; l
           <li key={english}><button type="button" aria-pressed={plain(english) === plain(text)} onClick={() => { setText(english); void write(english, to) }}>{english}</button></li>
         ))}
       </ul>
+      </div>
     </Stop>
   )
 }

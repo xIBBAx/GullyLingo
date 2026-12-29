@@ -21,10 +21,10 @@ function pairFindings() {
   ]
   for (const [i, row] of a.rows.entries()) {
     const other = b.rows[i]
-    const link = 'https://xibbax.github.io/GullyLingo/?scene=report&listen=' + row.code
+    const link = 'https://gullylingo.ibrahimsultan.com/?scene=report&listen=' + row.code
     lines.push(`| ${row.language} | ${formatPoints(row.gap)} | ${formatPoints(row.without)} | ${formatPoints(other.gap)} | ${formatPoints(other.without)} | [Native](${link}-native) · [Mixed](${link}-codemix) |`)
   }
-  return [...lines, '', '[Change the language and recogniser](https://xibbax.github.io/GullyLingo/?scene=report&compare=ml-saaras)', '',
+  return [...lines, '', '[Change the language and recogniser](https://gullylingo.ibrahimsultan.com/?scene=report&compare=ml-saaras)', '',
     'Mayura translated the ten original native-script texts in a separate check. It did not translate the speech transcripts.', '']
 }
 
@@ -37,7 +37,7 @@ export function buildFieldReportMarkdown() {
     '',
     `This run used ${s.totalClipsEvaluated} synthetic clips. We tested one pair of prompts in each of ${s.languagesTested} languages and varied pace and pitch on 24 short questions. No human listeners were scored.`,
     '',
-    '[Hear the same Hindi exchange with both pauses](https://xibbax.github.io/GullyLingo/?scene=report&listen=hi-p100-t65) · [Compare the Bengali transcripts](https://xibbax.github.io/GullyLingo/?scene=report&listen=bn-codemix) · [Check all recording hashes](https://github.com/xIBBAx/GullyLingo/blob/main/src/study-index.json)',
+    '[Hear the same Hindi exchange with both pauses](https://gullylingo.ibrahimsultan.com/?scene=report&listen=hi-p100-t65) · [Compare the Bengali transcripts](https://gullylingo.ibrahimsultan.com/?scene=report&listen=bn-codemix) · [Check all recording hashes](https://github.com/xIBBAx/GullyLingo/blob/main/src/study-index.json)',
     '',
     '## What changed',
     '',
@@ -58,7 +58,7 @@ export function buildFieldReportMarkdown() {
     '',
     'We checked 360 lesson recordings separately. Across 60 Pocket exchanges in ten languages, gaps between the recorded voices ranged from 84 to 1,412 ms. Twelve exceeded 350 ms. You can wait until you are ready or set a pause of 0.35, 2 or 5 seconds. The timed replay keeps the original active speech samples.',
     '',
-    '[Try the Mumbai exercise](https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall) · [Check all 180 replays](https://github.com/xIBBAx/GullyLingo/blob/main/docs/PRACTICE_TIMING.md#reproduce-the-result)',
+    '[Try the Mumbai exercise](https://gullylingo.ibrahimsultan.com/?scene=pocket&city=mumbai&practice=recall) · [Check all 180 replays](https://github.com/xIBBAx/GullyLingo/blob/main/docs/PRACTICE_TIMING.md#reproduce-the-result)',
     '',
     '## Short question measurements',
     '',
@@ -71,7 +71,7 @@ export function buildFieldReportMarkdown() {
     ...fieldStudy.prosodySweep.flatMap(item => item.runs.map(run =>
       `| ${item.language} | ${item.prompt} | ${run.pace} | ${run.pitch} | ${run.clipMs} | ${run.spanMs} | ${run.paddingMs} |`)),
     '',
-    '[Play Gully Lingo](https://xibbax.github.io/GullyLingo/?scene=report) · [Review the measured data](https://github.com/xIBBAx/GullyLingo/blob/main/src/field-study.json)'
+    '[Play Gully Lingo](https://gullylingo.ibrahimsultan.com/?scene=report) · [Review the measured data](https://github.com/xIBBAx/GullyLingo/blob/main/src/field-study.json)'
   ]
   return lines.join('\n')
 }

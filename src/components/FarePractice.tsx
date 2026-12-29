@@ -127,11 +127,11 @@ export function FarePractice({ lang, hints, watch }: Props) {
   const langTag = tag(lang)
   return (
     <section className="street-round" id="farePractice" aria-labelledby="fareTitle" data-step={step}>
-      <CinematicStage sceneId="auto" stageVariant="lab" step={1}
+      <CinematicStage sceneId="auto" view="ride"
         showSubtitle={false} isPlayingAudio={Boolean(audio.active)}
         animState={driverSpeaking ? 'speaking' : 'idle'}
         headerOverlay={
-          <div className="order-caption">
+          <div className="order-caption" data-clear="14">
             <button type="button" aria-label={audio.active ? 'Stop ' + label[audio.active] : 'Hear ' + label[prompt]}
               onClick={() => audio.active ? audio.stop() : say(prompt)}>
               <Hear on={Boolean(audio.active)} />
@@ -146,7 +146,7 @@ export function FarePractice({ lang, hints, watch }: Props) {
             </div>
           </div>
         } />
-      <div className="order-sheet" data-step={step}>
+      <div className="order-sheet" data-clear="14" data-step={step}>
         <div className="order-brief">
           <p className="order-source">{languages[lang][0]} at the auto stand</p>
           <h1 id="fareTitle" ref={heading} tabIndex={-1}>{title}</h1>

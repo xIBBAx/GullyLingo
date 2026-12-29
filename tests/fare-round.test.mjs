@@ -1,12 +1,12 @@
-import { withPosterSets } from '../src/media/posters.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { fareLines, fareQuestions } from '../src/fare-round.js'
 import { fareBreaks } from '../src/internal-pause.js'
 import { getLesson } from '../src/lesson.js'
 import { POCKET_CITIES, getPocketPack } from '../src/pocket-packs.js'
+import { plateStill } from '../src/stage/lens-scenes.js'
 
 test('each fare prompt and answer come from its own offline pack and preserve both clauses', () => {
   assert.equal(POCKET_CITIES.length, 10)
@@ -47,9 +47,9 @@ test('the spoken number is distinct from the extra charge and absent before the 
 })
 
 test('the first image request matches each exercise at the phone and desktop cutoffs', () => {
-  const html = withPosterSets(readFileSync('index.html', 'utf8'))
+  const html = readFileSync('index.html', 'utf8')
   const script = html.match(/<script id="stage-preload">([\s\S]*?)<\/script>/)[1]
-  const posters = (search, innerWidth) => {
+  const paintings = (search, innerWidth) => {
     const requests = []
     const document = { head: { append: link => requests.push(link.href) }, createElement: () => ({}) }
     runInNewContext(script, { URLSearchParams, innerWidth, document, navigator: { onLine: true }, location: { search } })
@@ -57,8 +57,9 @@ test('the first image request matches each exercise at the phone and desktop cut
   }
   for (const [scene, world] of [['turn&speak=mr', 'auto'], ['fare&speak=mr', 'auto'], ['agent&tea=both', 'chai'], ['pause', 'lab'], ['auto', 'auto']]) {
     for (const [width, size] of [[320, 'mobile'], [820, 'mobile'], [821, 'desktop'], [1440, 'desktop']]) {
-      assert.deepEqual(posters('?scene=' + scene, width), ['./scenes/' + world + '/poster-' + size + '.avif'])
+      assert.deepEqual(paintings('?scene=' + scene, width), [plateStill(world, size)])
+      assert.ok(statSync('public/' + plateStill(world, size)).size > 4096)
     }
   }
-  assert.deepEqual(posters('?scene=pocket&practice=reply', 390), [])
+  assert.deepEqual(paintings('?scene=pocket&practice=reply', 390), [])
 })

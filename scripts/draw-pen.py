@@ -161,7 +161,28 @@ MARKS = {
 }
 
 
+def block(w=240, h=60, seed=11):
+    """One pull of a broad brush, for the button that moves the lesson on. Its
+    edges are never quite straight, and it runs a little dry where it ends."""
+    rng = np.random.default_rng(seed)
+    def edge(n, waves):
+        x = np.linspace(0, 1, n)
+        return x*w, sum(a*np.sin(2*np.pi*(f*x + rng.random())) for f, a in waves)
+    slow = ((.8, .55), (2.1, .35), (5.3, .22), (11, .12))
+    x, up = edge(26, slow); _, down = edge(26, slow)
+    top = np.c_[2.2 + x*.978, 1.5 + up]; foot = np.c_[1.4 + x*.974, h - 1.5 + down]
+    rows = np.linspace(2.5, h - 2.5, 15)
+    left = np.c_[1.6 + 1.1*np.sin(rows*.21) + rng.normal(0, .35, len(rows)), rows][::-1]
+    right = np.c_[w - 1.2 - 5.2*rng.random(len(rows))**1.8, rows]
+    d = curve(np.vstack([top, right, foot[::-1], left]), closed=True, tension=.42)
+    for y, long, thick in ((.17, 20, .55), (.33, 34, .75), (.395, 15, .5), (.66, 27, .7), (.81, 40, .6)):
+        a, b = w - 4 - long, w + 3
+        d += f'M{fmt(a)} {fmt(y*h)}L{fmt(a + long*.4)} {fmt(y*h - thick*.6)}L{fmt(b)} {fmt(y*h - thick)}L{fmt(b)} {fmt(y*h + thick)}L{fmt(a + long*.5)} {fmt(y*h + thick*.5)}Z'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" preserveAspectRatio="none"><path fill-rule="evenodd" d="{d}"/></svg>\n'
+
+
 def main():
+    Path("src/media/ink-block.svg").write_text(block())
     Path("src/pen-marks.json").write_text(json.dumps(MARKS, separators=(",", ":")) + "\n")
     # Stylesheets use one mark as a mask, for the arrow on anything that unfolds.
     shape = "".join(f'<path d="{d}"/>' for d in MARKS["turn"]["ink"])

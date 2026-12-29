@@ -4,7 +4,7 @@ import { Choose } from './Choose'
 import { Hear } from './Hear'
 import { Shelf, type ShelfObject } from './Shelf'
 import { errand } from '../errand.js'
-import '../styles/bill.css'
+import '../styles/desk.css'
 import { replyLanguage } from '../lesson.js'
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { SCENES, SCENE_IDS } from '../scenes.js'
@@ -31,7 +31,12 @@ const TURN_HEADINGS: Record<SceneId, string[]> = {
   pharmacy: ['Ask for medicine.', 'Check what you heard.', 'Ask for a bill.']
 }
 
+/** Four lines of the largest letters would leave no room for anything else. */
+const long = (phrase: string) => phrase.length > 42 || undefined
+
 interface SceneDockProps {
+  /** The page already has a title above this lesson. */
+  chapter?: boolean
   sceneId: SceneId
   lang: LangCode
   hints: HintLangCode
@@ -85,6 +90,7 @@ interface SceneDockProps {
 }
 
 export const SceneDock: React.FC<SceneDockProps> = ({
+  chapter = false,
   sceneId,
   lang,
   hints,
@@ -154,6 +160,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   const focusNext = useRef(false)
   const wasShowingResult = useRef(false)
   const previousStep = useRef(step)
+  const Title = chapter ? 'h2' : 'h1'
   const titleRef = useRef<HTMLHeadingElement>(null)
   const outcomeRef = useRef<HTMLHeadingElement>(null)
 
@@ -412,10 +419,10 @@ export const SceneDock: React.FC<SceneDockProps> = ({
   return (
     <>
     <section className="lesson-console" aria-label="Lesson console">
-      <div className="lesson-instruction">
-        <h1 ref={titleRef} id="title" className="lesson-title" tabIndex={-1}>
+      <div className="lesson-instruction" data-clear="16">
+        <Title ref={titleRef} id="title" className="lesson-title" tabIndex={-1}>
           {finished ? meta.finishTitle : questionTitle}
-        </h1>
+        </Title>
         {hints !== 'en' && !finished && !outcome?.verdict.pass && !(typingOpen && hasHint) && <p className="hint-goal" lang={tag(hints)}>{hintGoal}</p>}
         <p className="lesson-place">
           <span>{meta.city}</span>
@@ -423,7 +430,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
         </p>
       </div>
 
-      <div className={`lesson-response${finished ? ' is-finished' : ''}`}>
+      <div className={`lesson-response${finished ? ' is-finished' : ''}`} data-clear="16">
         {!outcome && !finished && (
           <>
             {!typingOpen && (
@@ -439,6 +446,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
                         type="button" role="option"
                         aria-selected={isSelected}
                         className={`dialogue-col${isSelected ? ' is-selected' : ''}`}
+                        data-long={long(opt.phrase)}
                         title={showChoices ? 'Select this example' : 'Show all three lines'}
                         onClick={() => handleOptionClick(idx)}
                         onKeyDown={e => handleOptionKeyDown(e, idx)}
@@ -516,7 +524,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
         {outcome && !finished && (
           <div id="result" className="outcome-panel" aria-live="polite">
             <div className="outcome-header">
-              <h2 ref={outcomeRef} id="outcome" className="outcome-title" tabIndex={-1}
+              <h2 ref={outcomeRef} id="outcome" className="outcome-title" tabIndex={-1} data-long={long(row.phonetic)}
                 lang={savedExample ? practiceTag : 'en'}>
                 {savedExample ? row.phonetic : outcome.verdict.pass ? row.english : 'Try it another way'}
               </h2>
@@ -637,11 +645,11 @@ export const SceneDock: React.FC<SceneDockProps> = ({
             </div>
 
             <div className="outcome-actions">
-              <button type="button" id="card" className="btn-primary-arch btn-compact" onClick={onDownloadCard}>
-                Save phrase card
-              </button>
-              <button type="button" id="nextScene" className="btn-secondary-arch btn-compact" onClick={onNextScene}>
+              <button type="button" id="nextScene" className="btn-primary-arch btn-compact" onClick={onNextScene}>
                 Next, the {nextSceneMeta.shortName}
+              </button>
+              <button type="button" id="card" className="btn-secondary-arch btn-compact" onClick={onDownloadCard}>
+                Save phrase card
               </button>
               <button type="button" id="restart" className="btn-ghost-link" onClick={() => {
                 focusNext.current = true
@@ -703,7 +711,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
 
       {/* A turn that passed has one next step. Speaking or typing belongs to a turn still open. */}
       {!finished && !outcome?.verdict.pass && (
-        <div className="reply-controls">
+        <div className="reply-controls" data-clear="14">
           <div className="record-or-type">
             {!outcome && !typingOpen && <button type="button" className="text-tool choice-toggle" id="chooseReply"
               aria-controls="replyOptions" aria-expanded={showChoices} disabled={replyLocked}
@@ -756,7 +764,7 @@ export const SceneDock: React.FC<SceneDockProps> = ({
         </Shelf>
       ) : <Shelf>For language practice only. Ask a pharmacist about real medicines.</Shelf>}
     </section>
-      <div className="lesson-utilities" role="group" aria-label="Practice tools">
+      <div className="lesson-utilities" role="group" aria-label="Practice tools" data-clear="14">
             <button
               type="button"
               id="saveOfflineAction"

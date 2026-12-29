@@ -4,6 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { once } from 'node:events'
 import { languages } from '../src/languages.js'
 import { SCENE_IDS } from '../src/scenes.js'
+import { plateStill } from '../src/stage/lens-scenes.js'
 
 process.env.SARVAM_ENV_FILE = 'tests/absent.test.env'
 for (const k of Object.keys(process.env)) if (k.startsWith('SARVAM_') && k !== 'SARVAM_ENV_FILE') delete process.env[k]
@@ -29,7 +30,7 @@ test('precomputed genuine PCM waveforms cover all 3 scenes × 10 languages × 3 
   }
 })
 
-test('all 5 cinematic worlds have optimized desktop/mobile AVIF+WebP+JPG posters and 4 separated depth layers', () => {
+test('all five streets have a finished drawing in every format and a painting to draw from', () => {
   const worlds = ['chai', 'auto', 'pharmacy', 'lab', 'pocket']
   for (const w of worlds) {
     const dir = `public/scenes/${w}`
@@ -41,26 +42,12 @@ test('all 5 cinematic worlds have optimized desktop/mobile AVIF+WebP+JPG posters
       assert.ok(statSync(dp).size <= 500 * 1024, `${dp} exceeds 500 KB budget`)
       assert.ok(statSync(mp).size <= 250 * 1024, `${mp} exceeds 250 KB budget`)
     }
-    for (const layer of ['layer-bg.webp', 'layer-mid.webp', 'layer-char.webp', 'layer-fg.webp']) {
-      const lp = `${dir}/${layer}`
-      assert.ok(existsSync(lp), `Missing depth layer ${lp}`)
-      assert.ok(statSync(lp).size > 4000, `${lp} unexpectedly tiny`)
-    }
+    // The painting, who stands in front of it and how near everything is, in one picture.
+    for (const [form, most] of [['mobile', 130], ['desktop', 260]]) assert.ok(statSync('public/' + plateStill(w, form)).size < most * 1024, w + ' ' + form)
   }
 })
 
-test('video-plates manifest covers all 5 scenes and Service Worker never precaches videos or full WAV set', () => {
-  const plates = JSON.parse(readFileSync('src/media/video-plates.json', 'utf8'))
-  for (const w of ['chai', 'auto', 'pharmacy', 'lab', 'pocket']) {
-    assert.ok(plates[w]?.idle?.desktop?.mp4, `Missing desktop idle video plate for ${w}`)
-    assert.ok(plates[w]?.idle?.mobile?.mp4, `Missing mobile idle video plate for ${w}`)
-  }
-  // The wide success clip carries its generator's mark where the page now shows
-  // the pause control. Desktop keeps the ordinary loop, so the mark is neither
-  // cropped away nor covered.
-  assert.equal(plates.chai?.success?.desktop, undefined)
-  assert.ok(plates.chai?.success?.mobile?.mp4, 'Missing chai success mobile video plate')
-  assert.ok(plates.auto?.wrong?.desktop?.mp4, 'Missing auto wrong desktop video plate')
+test('the pages search engines need are there, and films are never saved for offline use', () => {
   for (const seo of ['public/robots.txt', 'public/sitemap.xml', 'public/llms.txt']) {
     assert.ok(existsSync(seo), `Missing SEO file ${seo}`)
   }

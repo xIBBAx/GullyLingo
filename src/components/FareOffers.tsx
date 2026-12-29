@@ -98,13 +98,13 @@ export function FareOffers({ lang, hints, watch }: Props) {
 
   return (
     <section id="fareOffers" className="street-round" aria-labelledby="offerQuestion">
-      <CinematicStage sceneId="auto" stageVariant="lab" step={1}
+      <CinematicStage sceneId="auto" view="ride"
         showSubtitle={false} isPlayingAudio={!!audio.active} animState={audio.active ? 'speaking' : 'idle'}
-        headerOverlay={<div className="order-caption"><div>
+        headerOverlay={<div className="order-caption" data-clear="14"><div>
           <p>Meter ₹{meter}</p>
           <p>Ravi, to Indiranagar</p>
         </div></div>} />
-      <div className="order-sheet">
+      <div className="order-sheet" data-clear="14">
         <div className="order-brief">
           <p className="order-source">{languages[lang][0]} on an auto ride</p>
           <h1 id="offerQuestion" tabIndex={-1} ref={heading}>

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { Choose, languageOptions } from '../Choose'
 import { Hear, Spoken } from '../Hear'
 import { LiveVoice } from '../LiveVoice'
-import { Pen } from '../Pen'
 import { Steady } from '../Steady'
 import { Stop } from './Stop'
 import { useTake } from './useTake'
@@ -45,7 +44,7 @@ function nextLines(cups: Cup[], asked: number | null): Key[] {
  * adds it up in its head, sometimes wrongly. The glasses are his order. The page
  * says nothing about his sum until you have decided whether to pay it.
  */
-export function Order({ api, isLive, lang, watch }: { api: Api; isLive: boolean; lang: LangCode; watch: StopWatch }) {
+export function Order({ api, isLive, lang, watch, colour }: { api: Api; isLive: boolean; lang: LangCode; watch: StopWatch; colour: number }) {
   const [to, setTo] = useState<LangCode>(lang)
   const [text, setText] = useState('')
   const [you, setYou] = useState<Line | null>(null)
@@ -165,77 +164,74 @@ export function Order({ api, isLive, lang, watch }: { api: Api; isLive: boolean;
   const finished = !live && at >= path.length
   const count = cups.length === 0 ? 'Nothing on the counter yet' : `On the counter: ${cups.map(cup => (cup.size === 'full' ? 'full chai' : 'cutting chai') + NOTE[cup.sugar]).join('; ')}`
 
+  // His sum stands in the street as a number. Pay a wrong one and the pen takes it back.
+  const sum = asked === null ? undefined : '₹' + (paid === null ? asked : right)
+
   return (
-    <Stop id="order" scene="chai" title="Now you order">
-      <div className="order-talk" data-paid={paid === null ? undefined : paid === right ? 'right' : 'wrong'}>
-        <div className="slip order-mohan" ref={box}>
-          <p className="order-who">{mohan ? <>{you && <span lang={tag(to) + '-Latn'}>{you.roman}</span>}</> : live ? 'Say it in any language. Mohan answers in the one you choose.' : 'These are the answers Mohan gave when we tested him.'}</p>
-          <div aria-live="polite">
-            {mohan ? <>
-              <p className="spoken-line" lang={tag(to) + '-Latn'}><Spoken key={mohan.native} on={audio.active === 'mohan'} ms={ms}>{mohan.roman}</Spoken></p>
-              <p lang={tag(to)}>{mohan.native}</p>
-              <p><strong>Mohan</strong> {mohan.english}</p>
-            </> : <p className="order-start">What would you like?</p>}
+    <Stop id="order" scene="chai" title="Now you order" word={sum} colour={colour}>
+      <div className="order-talk" data-clear="18" ref={box} data-paid={paid === null ? undefined : paid === right ? 'right' : 'wrong'}>
+        <p className="order-who">{mohan ? you && <span lang={tag(to) + '-Latn'}>{you.roman}</span> : live ? 'Say it in any language. Mohan answers in the one you choose.' : 'These are the answers Mohan gave when we tested him.'}</p>
+        <div className="order-mohan" aria-live="polite">
+          {mohan ? <>
+            <p className="spoken-line" lang={tag(to) + '-Latn'}><Spoken key={mohan.native} on={audio.active === 'mohan'} ms={ms}>{mohan.roman}</Spoken></p>
+            <p lang={tag(to)}>{mohan.native}</p>
+            <p><strong>Mohan</strong> {mohan.english}</p>
+          </> : <p className="spoken-line">What would you like?</p>}
+        </div>
+        {asked !== null && paid === null && (
+          <div className="stop-actions order-pay">
+            <button type="button" className="btn-primary-arch" onClick={() => { audio.stop(); setPaid(asked) }}>Pay ₹{asked}</button>
+            <p>He says ₹{asked}. A cutting is ₹{MENU.cutting}, a full one ₹{MENU.full}.</p>
           </div>
-          {asked !== null && paid === null && (
-            <div className="stop-actions order-pay">
-              <button type="button" className="btn-primary-arch" onClick={() => { audio.stop(); setPaid(asked) }}>Pay ₹{asked}</button>
-              <p>He says ₹{asked}. A cutting is ₹{MENU.cutting}, a full one ₹{MENU.full}.</p>
+        )}
+        {paid !== null && (
+          <div className="order-verdict" role="status">
+            <p><strong>{paid === right ? 'That was right.' : `That was ₹${Math.abs(paid - right)} too ${paid > right ? 'much' : 'little'}.`}</strong> {sumInWords(cups)}</p>
+            {paid !== right && <p>Sarvam 105B did that sum in its head. In our test {study.wrong} of the {study.totals} sums it named were wrong, {study.mixedWrong} of them when the cups had different sugar.</p>}
+            <div className="stop-actions">
+              <button type="button" className="btn-primary-arch" onClick={clear}>Order again</button>
+              <a className="plain-word" href="https://github.com/xIBBAx/GullyLingo/blob/main/docs/ORDER_STUDY.md" target="_blank" rel="noopener">How we tested him</a>
             </div>
-          )}
-          {paid !== null && (
-            <div className="order-verdict" role="status">
-              <p><strong>{paid === right ? 'That was right.' : `That was ₹${Math.abs(paid - right)} too ${paid > right ? 'much' : 'little'}.`}</strong> {sumInWords(cups)}</p>
-              {paid !== right && <p>Sarvam 105B did that sum in its head. In our test {study.wrong} of the {study.totals} sums it named were wrong, {study.mixedWrong} of them when the cups had different sugar.</p>}
-              <div className="stop-actions">
-                <button type="button" className="btn-primary-arch" onClick={clear}>Order again</button>
-                <a className="plain-word" href="https://github.com/xIBBAx/GullyLingo/blob/main/docs/ORDER_STUDY.md" target="_blank" rel="noopener">How we tested him</a>
-              </div>
-            </div>
-          )}
-          {paid === null && !finished && (live ? (
-            <form className="order-say" onSubmit={submit}>
-              <label className="visually-hidden" htmlFor="orderInput">Your order, in any language</label>
-              <input id="orderInput" value={text} maxLength={160} autoComplete="off" enterKeyHint="send" placeholder="Two teas, no sugar" onChange={event => setText(event.target.value)} />
-              {/* One button, for whichever of the two you are doing. */}
-              {text.trim() ? <button type="submit" className="btn-primary-arch" disabled={busy !== ''}>Say it</button> : (
-                <button type="button" className="say-mic" aria-pressed={recording} disabled={busy !== '' && !recording} onClick={() => recording ? take.stop() : void take.start()}>
-                  <LiveVoice on={take.state === 'recording'} />
-                  <Steady show={take.state === 'recording' ? 1 : busy === 'hearing' ? 2 : busy === 'waiting' ? 3 : 0} of={['Speak', 'Done', 'Listening', 'Mohan…']} />
+          </div>
+        )}
+        {offers.length > 0 && (
+          <div className="order-lines" role="group" aria-label="Lines you can say">
+            {offers.map(key => {
+              const line = lineOf(to, key)
+              return (
+                <button key={to + key} type="button" disabled={busy !== '' || recording} onClick={event => void say(line, '', key, event.currentTarget)}>
+                  <span className="spoken-line" lang={tag(to) + '-Latn'}>{line.roman}</span><span>{line.english}</span>
                 </button>
-              )}
-            </form>
-          ) : null)}
-          <div className="stop-actions order-foot">
-            <Choose id="orderLanguage" label="Mohan speaks" value={to} options={languageOptions} onChange={next => { setTo(next as LangCode); clear() }} />
-            {mohan && <button type="button" className="plain-word" onClick={() => speak('mohan', mohan.native, null)}><Hear on={audio.active === 'mohan'} play="Hear Mohan" /></button>}
-            {finished && paid === null && asked === null && <button type="button" className="plain-word" onClick={clear}>Start again</button>}
+              )
+            })}
           </div>
-          {note && <p role="status" className="say-note">{note}</p>}
-          {audio.failed && <p role="status" className="say-note">{audio.message}</p>}
-          {steps.length > 0 && (
-            <details className="say-steps">
-              <summary>What Sarvam just did</summary>
-              <ol>{steps.map((step, i) => <li key={i}><strong>{step.product}</strong> {step.did} <span>{step.ms > 20 ? (step.ms / 1000).toFixed(2) + ' s' : 'remembered'}</span></li>)}</ol>
-            </details>
-          )}
-        </div>
-        <div className="order-lines" role="group" aria-label="Lines you can say">
-          {offers.map(key => {
-            const line = lineOf(to, key)
-            return (
-              <button key={to + key} type="button" className="slip" data-hang disabled={busy !== '' || recording} onClick={event => void say(line, '', key, event.currentTarget)}>
-                <span lang={tag(to) + '-Latn'}>{line.roman}</span><span>{line.english}</span>
+        )}
+        {paid === null && !finished && live && (
+          <form className="order-say" onSubmit={submit}>
+            <label className="visually-hidden" htmlFor="orderInput">Your order, in any language</label>
+            <input id="orderInput" className="wash" value={text} maxLength={160} autoComplete="off" enterKeyHint="send" placeholder="Two teas, no sugar" onChange={event => setText(event.target.value)} />
+            {/* One button, for whichever of the two you are doing. */}
+            {text.trim() ? <button type="submit" className="btn-primary-arch" disabled={busy !== ''}>Say it</button> : (
+              <button type="button" className="say-mic" aria-pressed={recording} disabled={busy !== '' && !recording} onClick={() => recording ? take.stop() : void take.start()}>
+                <LiveVoice on={take.state === 'recording'} />
+                <Steady show={take.state === 'recording' ? 1 : busy === 'hearing' ? 2 : busy === 'waiting' ? 3 : 0} of={['Speak', 'Done', 'Listening', 'Mohan…']} />
               </button>
-            )
-          })}
+            )}
+          </form>
+        )}
+        <div className="stop-actions">
+          <Choose id="orderLanguage" label="Mohan speaks" value={to} options={languageOptions} onChange={next => { setTo(next as LangCode); clear() }} />
+          {mohan && <button type="button" className="plain-word" onClick={() => speak('mohan', mohan.native, null)}><Hear on={audio.active === 'mohan'} play="Hear Mohan" /></button>}
+          {finished && paid === null && asked === null && <button type="button" className="plain-word" onClick={clear}>Start again</button>}
         </div>
-      </div>
-      <div className="slip tab stall-tab" data-hang>
-        <p>Cutting ₹{MENU.cutting}, full ₹{MENU.full}</p>
-        {cups.length > 0 && <ol aria-hidden="true">{cups.map((cup, i) => <li key={i} data-here style={{ '--i': i } as CSSProperties}><span>{cup.size === 'full' ? 'Full' : 'Cutting'}{NOTE[cup.sugar]}</span>{paid !== null && <span>₹{MENU[cup.size as keyof typeof MENU]}</span>}</li>)}</ol>}
-        {asked !== null && <p className="counter-bill" data-wrong={(paid !== null && paid !== right) || undefined}>₹{asked}{paid !== null && <Pen key={String(paid === right)} mark={paid === right ? 'tick' : 'strike'} draw stretch={paid !== right} />}</p>}
-        {paid !== null && paid !== right && <p className="counter-bill stall-sum">₹{right}</p>}
+        {note && <p role="status" className="say-note">{note}</p>}
+        {audio.failed && <p role="status" className="say-note">{audio.message}</p>}
+        {steps.length > 0 && (
+          <details className="say-steps">
+            <summary>What Sarvam just did</summary>
+            <ol>{steps.map((step, i) => <li key={i}><strong>{step.product}</strong> {step.did} <span>{step.ms > 20 ? (step.ms / 1000).toFixed(2) + ' s' : 'remembered'}</span></li>)}</ol>
+          </details>
+        )}
       </div>
       <div className="stall-counter" role="img" aria-label={count}>
         {Array.from({ length: MAX_CUPS }, (_, i) => {

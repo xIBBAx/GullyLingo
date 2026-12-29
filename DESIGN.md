@@ -1,53 +1,57 @@
 ---
 name: Gully Lingo
-description: A silver street, a sheet of paper lying on it and one thing in colour, the thing you asked for.
-source: src/theme.js, src/styles/frame.css, src/styles/voice.css, src/stage/lens.ts, src/pen-marks.json
+description: One sheet of white paper, one blue pen, and the person in front of you in full colour.
+source: src/theme.js, src/styles, src/stage/pen.ts, src/stage/lens.ts, src/stage/frames.js, src/pen-marks.json
 ---
 
 ## The idea
 
-The street is silver, like a film still. The page is plain. The one object in colour is what the learner has just asked for, set down in front of them. Blue ink belongs to words the learner says, like a school ballpoint, and to nothing else.
+You are holding a sheet of paper and a ballpoint. The street around you is a drawing you are making. The person you are talking to is real, so they are painted, in colour. When you say a line the street gets some of its own colour too. After thirty lessons nothing on it is blue any more.
 
 ## Colour
 
-Colours live in `src/theme.js` and nowhere else. Black is for actions. Grey is for waiting. The build refuses a raw colour in a stylesheet.
+White paper, black ink, one blue pen. Colours live in `src/theme.js` and nowhere else, and the build refuses a raw colour in a stylesheet.
+
+Blue is the pen. It draws the street, it writes the words a learner says, and it fills the one button that matters on a page. Colour from the painting belongs to a person, to the glass that was ordered, and to a street you have practised in.
 
 ## Type
 
-Anek, by Ek Type in Mumbai, is one design drawn for Latin and all ten scripts here. Width says who is talking. Compact is a spoken line. Wide and light is the app’s own title. Text is regular, with bold for emphasis and links. Nothing is underlined and nothing is italic.
+Anek, by Ek Type in Mumbai, is one design drawn for Latin and all ten scripts here. Width says who is talking. Compact is a spoken line. Wide and light is the app’s own voice. Text is regular, bold is for controls. Nothing is underlined and nothing is italic. There are four sizes, and the two large ones also follow the height of the window, because most laptops show a page about 730 pixels tall.
 
 ## Composition
 
-The street fills the screen and the lesson is a sheet of paper lying on it. A sheet has a head, a middle and a shelf. The head and the shelf never move. Screens may style what is inside, but only `frame.css` places the street, the sheet and the navigation.
+There are no cards, no panels and no boxes. Words lie on the same sheet as the drawing. Every block of words with `data-clear` gets blank paper around it, and the pen draws up to that edge and stops. So the picture is never darkened, faded or covered to make a word readable. The drawing gives way.
 
-Scrolling walks down the street. The street stays, the paper passes. Every stop has one thing to do and stands in its own painting.
+A wide page has words and drawing side by side, with a place set by hand for each scene in `src/stage/frames.js`. On any other page `frameInGap` measures the blank paper between the words and fits the painting into it, from the hair to the hands. Both know nothing about particular devices.
 
-Every word on the street lies on paper: a slip, a board, a ticket, a bill. The picture is never darkened to make a word readable. If a word is hard to read, it needs a better piece of paper.
+One large word can stand in the street. It is the word the page is about: चाय, ₹20, 21, मुंबई. It stands behind the person and in front of the houses, and it never touches the title.
 
 `Shelf` is the edge of the counter. An object stands on it once the learner has asked for it. `Steady` shows alternatives in one cell, so changing words never moves a neighbour.
 
-## Sound
-
-There are no speaker, play or pause icons. The words are the control, and they light up in reading order while they are said. Ravi’s pause is drawn from the recording.
-
 ## The pen
 
-Everything the learner decides is in the same blue pen. The dropdown is a word in a sentence, written in blue. Its list opens with the chosen line exactly over the word you tapped. A tick, a ring and the arrows are strokes of that pen, drawn by `scripts/draw-pen.py` and kept in `src/pen-marks.json`. There are no borrowed icons.
+`src/stage/pen.ts` is a shader that draws like a hand. Shadows are hatched in the direction the light falls, edges are pressed harder, far things are drawn lighter than near ones. It draws the living film, not a filter over a photo of it, so the steam and the leaves are ink too.
 
-Languages are chosen from ten tea signs. You don’t need to know the name of a script to recognise the word on the stall you buy from.
+The same pen makes every mark a learner decides with. The dropdown is a word in a sentence. Its list opens with the chosen line exactly over the word you tapped. A tick, a ring and the arrows are strokes, drawn by `scripts/draw-pen.py` and kept in `src/pen-marks.json`. There are no borrowed icons.
 
-## The lens
+## Sound
 
-`src/stage/lens.ts` looks at a painting through a lens. It knows how far away everything is, so it can move a little, focus on the speaker and let the street behind them go soft. Light follows the recording that is playing and only ever adds to the picture. A tap sends a wave of light down the street, near things first. A still picture tells the same story.
+There are no speaker, play or pause icons. The words are the control, and they light up in reading order while they are said. Ravi’s pause is drawn from the recording and lasts as long as his silence does.
 
 ## Motion
 
-Motion shows cause. A glass leaves because the order changed. Paper behaves like paper. A board swings when you walk past it, a slip is handed over, a ticket is punched and the hole is a real hole. Every scroll and every tap gets an answer, and it is the thing you touched that answers. Reduced motion removes all of it and loses no meaning.
+Something moves only when it has a reason. You scroll, so you walk, and what is near passes faster than what is far. You arrive, so the street is drawn. You leave, so it is lifted off the paper. A voice plays, so its words colour as they are said and the street takes on some colour with it.
+
+Nothing chases the pointer, tilts, shakes, bounces or bursts. If an effect can be taken away and nobody would miss what it said, it is taken away. Scrolling is a little slower than the wheel asks, so there is time to look. Reduced motion and **Hold still** stop all of it and lose no meaning.
+
+## Without the pen
+
+If a device can’t draw this at a steady pace, asks for less motion or asks to save data, it gets finished drawings made with the same pen. Every page works without WebGL, and the first drawing is in the HTML before any script arrives.
 
 ## The mark
 
-GULLY LINGO fills the shape of Mohan’s kettle and the Y pours. GL is the short form for phones, tabs and app icons. Use ink on the page and paper over a picture. Leave a clear space as wide as the G around it.
+GULLY LINGO fills the shape of Mohan’s kettle and the Y pours. GL is the short form for phones, tabs and app icons. Use ink on paper. Leave a clear space as wide as the G around it.
 
 ## Avoid
 
-Cards, pills, borrowed icons, gradients as decoration, glass panels, scores without evidence, confetti, and any object that doesn’t do a job.
+Cards, pills, borders, borrowed icons, gradients as decoration, dark shade under words, glass panels, scores without evidence, confetti, and any object that doesn’t do a job.

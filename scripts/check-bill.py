@@ -28,7 +28,9 @@ class Files(SimpleHTTPRequestHandler):
 
 
 def place(page):
-    return [page.locator(s).bounding_box() for s in (".bill-counter", ".order-caption")]
+    # Where they are on the page, wherever the page has been scrolled to.
+    return page.evaluate("""() => ['.bill-counter', '.order-caption'].map(s => { const b = document.querySelector(s).getBoundingClientRect()
+      return { x: b.x + scrollX, y: b.y + scrollY, width: b.width, height: b.height } })""")
 
 
 def still(page, before, label):
@@ -54,6 +56,9 @@ def answer(page, order, listen):
     expect(slip).to_have_text(["₹10", quoted, "?"])
     expect(page.locator("#billTitle")).to_be_focused()
     still(page, before, tea + " question")
+    # The question and both answers are in view without looking for them.
+    for part in (page.locator("#billTitle"), decide):
+        expect(part).to_be_in_viewport(ratio=.99)
     decide.click()
     expect(slip).to_have_text(["₹10", quoted, due])
     expect(page.locator("#billTitle")).to_be_focused()

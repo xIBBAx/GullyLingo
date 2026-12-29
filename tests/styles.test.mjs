@@ -6,7 +6,7 @@ import { LAYERS, streetStyles } from '../build/styles.mjs'
 import { theme } from '../src/theme.js'
 
 // These run the build rule on small samples in memory. Nothing is written.
-const run = (css, name = 'bill.css') => postcss([streetStyles()]).process(css, { from: '/sample/' + name }).then(result => result.css)
+const run = (css, name = 'page.css') => postcss([streetStyles()]).process(css, { from: '/sample/' + name }).then(result => result.css)
 
 test('a raw colour, a misspelt layer or an unregistered stylesheet stops the build', async () => {
   for (const css of ['a { color: #194d39 }', 'a { background: rgb(74 41 14 / .4) }', 'a { border: 1px solid #fff }']) {
@@ -19,7 +19,7 @@ test('a raw colour, a misspelt layer or an unregistered stylesheet stops the bui
 
 test('every stylesheet states the same layer order, so loading order cannot change the look', async () => {
   const first = '@layer ' + LAYERS.join(', ')
-  for (const name of ['bill.css', 'frame.css', 'order.css']) {
+  for (const name of ['page.css', 'frame.css', 'walk.css']) {
     const css = await run('@import "x.css";\n.a { color: var(--ink) }', name)
     assert.ok(css.indexOf(first) > css.indexOf('@import') && css.indexOf(first) < css.indexOf('.a'), name)
   }

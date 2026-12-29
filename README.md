@@ -2,19 +2,19 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo-light.svg"><img src="docs/logo.svg" width="150" alt="Gully Lingo, lettered in the shape of a tea kettle"></picture>
 
-Learn to order tea, take an auto and buy medicine in ten Indian languages. **[Walk down the street](https://xibbax.github.io/GullyLingo/)**. You don’t need an account or a microphone.
+Learn to order tea, take an auto and buy medicine in ten Indian languages. **[Walk down the street](https://gullylingo.ibrahimsultan.com/)**. You don’t need an account or a microphone. The same street is also at [xibbax.github.io/GullyLingo](https://xibbax.github.io/GullyLingo/).
 
 | Start here | In the first minute |
 |---|---|
-| **[Did Mohan get the bill right?](https://xibbax.github.io/GullyLingo/?scene=bill)** | Hear one tea order. Decide if his price is right. Try it in [any of ten languages](docs/BILL_VOICES.md). |
-| **[Now you order](https://xibbax.github.io/GullyLingo/?at=order)** | Order tea from a live Mohan in your own words, in any language. Check his sum before you pay. He gets some wrong. |
-| **[One word went wrong](https://xibbax.github.io/GullyLingo/?at=meera)** | Sarvam turned a son into a daughter. Find the word before the chemist hears it. |
-| **[Say anything](https://xibbax.github.io/GullyLingo/?at=say)** | Write what you need, or say it in your language. Hear it in another one. Say it back and read what Sarvam heard. |
-| **[We asked for one tea](https://xibbax.github.io/GullyLingo/?at=heard)** | Listen to a Punjabi order for one tea. Two of Sarvam’s listening models wrote twenty-one. |
-| **[What does Sarvam see?](https://xibbax.github.io/GullyLingo/?at=sight)** | Document AI reads bills. I showed it a painting. |
-| **[Watch the 1:54 demo](https://xibbax.github.io/GullyLingo/watch/listen/)** | Pause for two questions and work out both prices. Captions in English, Hindi and Marathi. [Transcript](https://xibbax.github.io/GullyLingo/watch/listen/#transcript-text). |
+| **[Did Mohan get the bill right?](https://gullylingo.ibrahimsultan.com/?scene=bill)** | Hear one tea order. Decide if his price is right. Try it in [any of ten languages](docs/BILL_VOICES.md). |
+| **[Now you order](https://gullylingo.ibrahimsultan.com/?at=order)** | Order tea from a live Mohan in your own words, in any language. Check his sum before you pay. He gets some wrong. |
+| **[One word went wrong](https://gullylingo.ibrahimsultan.com/?at=meera)** | Sarvam turned a son into a daughter. Find the word before the chemist hears it. |
+| **[Say anything](https://gullylingo.ibrahimsultan.com/?at=say)** | Write what you need, or say it in your language. Hear it in another one. Say it back and read what Sarvam heard. |
+| **[We asked for one tea](https://gullylingo.ibrahimsultan.com/?at=heard)** | Listen to a Punjabi order for one tea. Two of Sarvam’s listening models wrote twenty-one. |
+| **[What does Sarvam see?](https://gullylingo.ibrahimsultan.com/?at=sight)** | Document AI reads bills. I showed it a painting. |
+| **[Watch the 1:54 demo](https://gullylingo.ibrahimsultan.com/watch/listen/)** | Pause for two questions and work out both prices. Captions in English, Hindi and Marathi. [Transcript](https://gullylingo.ibrahimsultan.com/watch/listen/#transcript-text). |
 
-[![Did Mohan get the bill right? Mohan pours chai at his stall in Mumbai.](public/share.png)](https://xibbax.github.io/GullyLingo/)
+[![A tea stall in Mumbai drawn in blue ink. Mohan pours chai behind the word चाय.](public/share.png)](https://gullylingo.ibrahimsultan.com/)
 
 I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built Gully Lingo to rehearse the next thirty seconds of a conversation. Listen for the word that changes what you owe, then try a reply. You can speak, type or tap. This is my Beta Testers entry for the Sarvam Year-End Hackathon 2026.
 
@@ -22,21 +22,21 @@ I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built Gully Lingo to rehea
 
 The home page is one street. Mohan’s stall is at the top. Scroll and you pass Ravi’s auto and Meera’s counter on the way to the station. Every stop is something you do with a different part of Sarvam. [What happens at each stop, and how it was checked](docs/STREET_WALK.md).
 
-The paintings have depth. The camera moves a little as you do, keeps the speaker in focus and lets the light follow their voice. Every word lies on paper, and the paper behaves like paper. Boards swing as you pass, a reply is handed to Mohan, twenty-one teas can be sent back one by one. When Ravi goes quiet before the price, the page goes blank for exactly as long as he does. On a slow device, or if you ask for less motion, you get the same street on still pictures.
+The page is one white sheet and the street is a drawing on it. A shader draws the painted film live in blue ink, and only the person you are talking to stays in colour. Say a line and the street takes on some colour too. Scroll and you walk through it, with near things passing faster than far ones. Twenty-one teas can be sent back one by one. When Ravi goes quiet before the price, the page goes blank for exactly as long as he does. On a slow device, or if you ask for less motion, you get the same street as finished drawings.
 
 ## What testing turned up
 
 | I found | Hear or read it |
 |---|---|
-| “My son has a fever” became “my daughter has a fever” in 9 of 10 languages. Sarvam Translate has a setting for who is speaking. Leave it out and it assumes a woman, then changes the people she talks about. Send the relative’s own gender and nothing changed in 160 sentences. | [Find the word](https://xibbax.github.io/GullyLingo/?at=meera) · [How I tested it](docs/CHEMIST_STUDY.md) |
-| Mayura, the older translation model, wrote constipation for loose motions in Tamil, Telugu and Kannada. Sarvam Translate named no wrong illness in 300 sentences, so **Say anything** now uses it and checks the answer. | [Both charts](https://xibbax.github.io/GullyLingo/?scene=report&study=chemist) · [2,420 answers](docs/chemist-study.json) |
-| Sarvam 105B keeps a tea order well but adds it up less well. 26 of 385 sums were wrong, 23 of them when the cups had different sugar. Sugar is free. | [Order and check him](https://xibbax.github.io/GullyLingo/?at=order) · [777 answers](docs/ORDER_STUDY.md) |
-| “Just one tea” in Punjabi became twenty-one in 4 of 6 takes, in both Saaras and Dictate. *Bas ikk* was right every time, so the lesson teaches that. | [Hear the order](https://xibbax.github.io/GullyLingo/?at=heard) · [18 takes](src/one-or-twenty-one.json) |
-| Mohan charged ₹10 for two ₹10 teas and still passed his test. Nobody had asked the test to check the price. | [Judge the bill](https://xibbax.github.io/GullyLingo/?scene=bill) · [Which checks ran](docs/AGENT_COVERAGE.md) |
-| Ravi is silent for 459 ms in the middle of a Marathi sentence. An app that stops listening after 350 ms would miss the ₹20 he adds. | [Hear the pause](https://xibbax.github.io/GullyLingo/?at=silence) · [All ten recordings](docs/INTERNAL_PAUSES.md) |
+| “My son has a fever” became “my daughter has a fever” in 9 of 10 languages. Sarvam Translate has a setting for who is speaking. Leave it out and it assumes a woman, then changes the people she talks about. Send the relative’s own gender and nothing changed in 160 sentences. | [Find the word](https://gullylingo.ibrahimsultan.com/?at=meera) · [How I tested it](docs/CHEMIST_STUDY.md) |
+| Mayura, the older translation model, wrote constipation for loose motions in Tamil, Telugu and Kannada. Sarvam Translate named no wrong illness in 300 sentences, so **Say anything** now uses it and checks the answer. | [Both charts](https://gullylingo.ibrahimsultan.com/?scene=report&study=chemist) · [2,420 answers](docs/chemist-study.json) |
+| Sarvam 105B keeps a tea order well but adds it up less well. 26 of 385 sums were wrong, 23 of them when the cups had different sugar. Sugar is free. | [Order and check him](https://gullylingo.ibrahimsultan.com/?at=order) · [777 answers](docs/ORDER_STUDY.md) |
+| “Just one tea” in Punjabi became twenty-one in 4 of 6 takes, in both Saaras and Dictate. *Bas ikk* was right every time, so the lesson teaches that. | [Hear the order](https://gullylingo.ibrahimsultan.com/?at=heard) · [18 takes](src/one-or-twenty-one.json) |
+| Mohan charged ₹10 for two ₹10 teas and still passed his test. Nobody had asked the test to check the price. | [Judge the bill](https://gullylingo.ibrahimsultan.com/?scene=bill) · [Which checks ran](docs/AGENT_COVERAGE.md) |
+| Ravi is silent for 459 ms in the middle of a Marathi sentence. An app that stops listening after 350 ms would miss the ₹20 he adds. | [Hear the pause](https://gullylingo.ibrahimsultan.com/?at=silence) · [All ten recordings](docs/INTERNAL_PAUSES.md) |
 | Document AI answers in English if you ask for Odia as `od-IN`, the code speech and translation use. It wants `or-IN`. | [How I asked](docs/STREET_WALK.md#what-sarvam-saw) |
 | Transliteration kept every sound in 58 of 100 medicine questions. When a spelling says another word, the app spells the line itself, by rule. | [The check](docs/CHEMIST_STUDY.md#spelling-it-in-english-letters) |
-| The same reply can start 1.25 seconds sooner without losing a word. The wait was silence at the edge of the recording. | [Hear both](https://xibbax.github.io/GullyLingo/?scene=report&listen=hi-p100-t65) · [44 clips](docs/LISTENING_STUDY.md) |
+| The same reply can start 1.25 seconds sooner without losing a word. The wait was silence at the edge of the recording. | [Hear both](https://gullylingo.ibrahimsultan.com/?scene=report&listen=hi-p100-t65) · [44 clips](docs/LISTENING_STUDY.md) |
 
 These are small tests with synthetic voices. Each page says how many recordings it used and what they can’t show.
 
@@ -68,17 +68,17 @@ flowchart TD
 
 | # | Sarvam product | Endpoint and model | What it does in Gully Lingo | Try it | Code |
 |---:|---|---|---|---|---|
-| 1 | **Text to Speech** *(Sarvam’s latest TTS model)* | `POST /text-to-speech` | Speaks vendor prompts in **Textbook** vs. **Street** prosody deliveries + learner examples across 3 scenes × 10 languages (360 verified WAVs) + live custom A/B bench | [Every street has a word for it](https://xibbax.github.io/GullyLingo/?at=signs) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
-| 2 | **Saaras** | `POST /speech-to-text` (`saaras:v4`) | Live learner speech transcription + 30-example Transcript-vs-Intent diagnostic | [Read what it heard](https://xibbax.github.io/GullyLingo/?scene=lab&panel=diagnostics&speak=gu) | [server/sarvam.mjs](server/sarvam.mjs), [server/check-examples.mjs](server/check-examples.mjs) |
-| 3 | **Sarvam 105B** | `POST /v2/chat/completions` (`sarvam-105b`) | Checks the meaning of a typed or transcribed reply. The coach sees text and does not score pronunciation. | [Reply to Mohan](https://xibbax.github.io/GullyLingo/?scene=chai) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
-| 4 | **Mayura / Sarvam Translate** | `POST /translate`, `/transliterate`, `/text-lid` | Independent home-language hints (`mayura:v1`), spoken Romanization guides, and automated script-mismatch detection (`Text-LID`) | [Say anything](https://xibbax.github.io/GullyLingo/?at=say) | [server/sarvam.mjs](server/sarvam.mjs), [server/translate.mjs](server/translate.mjs) |
-| 5 | **Sarvam Prism** | `POST /v2/systemone` (`sarvam-prism`) | Model-estimated intent probabilities (`choice`), 5-level street politeness (`score`), comprehension check (`noul`), and confidence for the submitted reply | [Reply to Mohan](https://xibbax.github.io/GullyLingo/?scene=chai) | [server/sarvam.mjs](server/sarvam.mjs), [src/diagnostics.json](src/diagnostics.json) |
-| 6 | **Dictate** | `POST /v2/dictate` (`dictate-v1`) | Scene-specific vocabulary supplies a second transcription for comparison | [Compare the two](https://xibbax.github.io/GullyLingo/?scene=lab&panel=diagnostics&speak=gu) | [server/sarvam.mjs](server/sarvam.mjs), [src/scenes.js](src/scenes.js) |
-| 7 | **Token Factory** | `POST /v2/chat/completions` (`gemma4`), `/v2/embeddings` (`embeddinggemma-2`) | Grounded regional street etiquette notes (`gemma4`) + 768-dim cosine phrase similarity (`embeddinggemma-2`) | [Say it back](https://xibbax.github.io/GullyLingo/?at=say) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
-| 8 | **Document AI** | `POST /doc-ai/v1/job/parse` | Order from a saved menu, check a fare or practise reading prices from an uploaded board. Only the saved food menu supplies names for spoken orders. | [Show it a menu](https://xibbax.github.io/GullyLingo/?scene=scanner) | [server/sarvam.mjs](server/sarvam.mjs), [src/components/MenuScannerModal.tsx](src/components/MenuScannerModal.tsx) |
-| 9 | **Voice Agents** | Samvaad Tests API · `POST` suite and run, `GET` each case | Check what Mohan quoted in three simulated Hindi orders. Compare a fourth conversation using both checks from the worksheet. The browser uses reviewed dialogue and saved audio. | [Check his bill](https://xibbax.github.io/GullyLingo/?scene=bill) | [API client](server/samvaad-tests.mjs), [two-cup tests](server/mohan-contrast.mjs), [first test](server/voice-agent.mjs), [worksheet trial](server/worksheet-trial.mjs), [evidence](docs/AGENT_COVERAGE.md) |
-| 10 | **Content Studio** | Dubbing jobs, audio export | Play the original Hindi invitation and the completed Tamil audio side by side. | [Hear both versions](https://xibbax.github.io/GullyLingo/?scene=lab&panel=dubbing&speak=hi) | [Dubbing client](server/sarvam.mjs), [export](public/practice/chai-dub-ta.wav) |
-| 11 | **Cowork** | Managed Agents conversations and streamed responses | A deployed agent turns a city, language and errand into three spoken steps. Chennai and Bengaluru examples are included. | [Rehearse an errand](https://xibbax.github.io/GullyLingo/?scene=agent&panel=city&speak=ta) | [Live route](worker/index.mjs), [practice](src/components/CityPractice.tsx) |
+| 1 | **Text to Speech** *(Sarvam’s latest TTS model)* | `POST /text-to-speech` | Speaks vendor prompts in **Textbook** vs. **Street** prosody deliveries + learner examples across 3 scenes × 10 languages (360 verified WAVs) + live custom A/B bench | [Every street has a word for it](https://gullylingo.ibrahimsultan.com/?at=signs) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
+| 2 | **Saaras** | `POST /speech-to-text` (`saaras:v4`) | Live learner speech transcription + 30-example Transcript-vs-Intent diagnostic | [Read what it heard](https://gullylingo.ibrahimsultan.com/?scene=lab&panel=diagnostics&speak=gu) | [server/sarvam.mjs](server/sarvam.mjs), [server/check-examples.mjs](server/check-examples.mjs) |
+| 3 | **Sarvam 105B** | `POST /v2/chat/completions` (`sarvam-105b`) | Checks the meaning of a typed or transcribed reply. The coach sees text and does not score pronunciation. | [Reply to Mohan](https://gullylingo.ibrahimsultan.com/?scene=chai) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
+| 4 | **Mayura / Sarvam Translate** | `POST /translate`, `/transliterate`, `/text-lid` | Independent home-language hints (`mayura:v1`), spoken Romanization guides, and automated script-mismatch detection (`Text-LID`) | [Say anything](https://gullylingo.ibrahimsultan.com/?at=say) | [server/sarvam.mjs](server/sarvam.mjs), [server/translate.mjs](server/translate.mjs) |
+| 5 | **Sarvam Prism** | `POST /v2/systemone` (`sarvam-prism`) | Model-estimated intent probabilities (`choice`), 5-level street politeness (`score`), comprehension check (`noul`), and confidence for the submitted reply | [Reply to Mohan](https://gullylingo.ibrahimsultan.com/?scene=chai) | [server/sarvam.mjs](server/sarvam.mjs), [src/diagnostics.json](src/diagnostics.json) |
+| 6 | **Dictate** | `POST /v2/dictate` (`dictate-v1`) | Scene-specific vocabulary supplies a second transcription for comparison | [Compare the two](https://gullylingo.ibrahimsultan.com/?scene=lab&panel=diagnostics&speak=gu) | [server/sarvam.mjs](server/sarvam.mjs), [src/scenes.js](src/scenes.js) |
+| 7 | **Token Factory** | `POST /v2/chat/completions` (`gemma4`), `/v2/embeddings` (`embeddinggemma-2`) | Grounded regional street etiquette notes (`gemma4`) + 768-dim cosine phrase similarity (`embeddinggemma-2`) | [Say it back](https://gullylingo.ibrahimsultan.com/?at=say) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
+| 8 | **Document AI** | `POST /doc-ai/v1/job/parse` | Order from a saved menu, check a fare or practise reading prices from an uploaded board. Only the saved food menu supplies names for spoken orders. | [Show it a menu](https://gullylingo.ibrahimsultan.com/?scene=scanner) | [server/sarvam.mjs](server/sarvam.mjs), [src/components/MenuScannerModal.tsx](src/components/MenuScannerModal.tsx) |
+| 9 | **Voice Agents** | Samvaad Tests API · `POST` suite and run, `GET` each case | Check what Mohan quoted in three simulated Hindi orders. Compare a fourth conversation using both checks from the worksheet. The browser uses reviewed dialogue and saved audio. | [Check his bill](https://gullylingo.ibrahimsultan.com/?scene=bill) | [API client](server/samvaad-tests.mjs), [two-cup tests](server/mohan-contrast.mjs), [first test](server/voice-agent.mjs), [worksheet trial](server/worksheet-trial.mjs), [evidence](docs/AGENT_COVERAGE.md) |
+| 10 | **Content Studio** | Dubbing jobs, audio export | Play the original Hindi invitation and the completed Tamil audio side by side. | [Hear both versions](https://gullylingo.ibrahimsultan.com/?scene=lab&panel=dubbing&speak=hi) | [Dubbing client](server/sarvam.mjs), [export](public/practice/chai-dub-ta.wav) |
+| 11 | **Cowork** | Managed Agents conversations and streamed responses | A deployed agent turns a city, language and errand into three spoken steps. Chennai and Bengaluru examples are included. | [Rehearse an errand](https://gullylingo.ibrahimsultan.com/?scene=agent&panel=city&speak=ta) | [Live route](worker/index.mjs), [practice](src/components/CityPractice.tsx) |
 
 ## Run the complete public demo
 
@@ -102,7 +102,7 @@ npm run build
 npm start
 ~~~
 
-Open **[http://127.0.0.1:4173/](http://127.0.0.1:4173/)**. Without credentials you can tap through guided practice, hear all 44 study recordings, play the Hindi and Tamil exercise and use both saved drills. The full scene library is hosted in the [public release](https://xibbax.github.io/GullyLingo/).
+Open **[http://127.0.0.1:4173/](http://127.0.0.1:4173/)**. Without credentials you can tap through guided practice, hear all 44 study recordings, play the Hindi and Tamil exercise and use both saved drills. The full scene library is hosted in the [public release](https://gullylingo.ibrahimsultan.com/).
 
 For live calls, add the appropriate credentials to the ignored file `.private/.env.local` or set `SARVAM_ENV_FILE` to its absolute path. Restart `npm start`. Use your own deployed Cowork agent ID if you want custom drills. The included Voice Agents exercises and Content Studio export require no live key.
 
@@ -122,27 +122,27 @@ For live calls, add the appropriate credentials to the ignored file `.private/.e
 
 ## One tea or one of two?
 
-[Start at the stall](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both). Select **Hear Mohan**. Say the phrase to yourself and tap **Dono mein cheeni kam.** Each cup costs ₹10. Pick what you owe, then play the exchange. The last voice shows how to question a price politely.
+[Start at the stall](https://gullylingo.ibrahimsultan.com/?scene=agent&tea=both). Select **Hear Mohan**. Say the phrase to yourself and tap **Dono mein cheeni kam.** Each cup costs ₹10. Pick what you owe, then play the exchange. The last voice shows how to question a price politely.
 
 | Listen for | What changes | Bill due | Mohan said |
 |---|---|---:|---:|
-| [एक ही · Ek hi](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi) | Only one tea | ₹10 | ₹10 |
-| [एक में · Ek mein](https://xibbax.github.io/GullyLingo/?scene=agent&tea=split) | Less sugar in one of two teas | ₹20 | ₹20 |
-| [दोनों में · Dono mein](https://xibbax.github.io/GullyLingo/?scene=agent&tea=both) | Less sugar in both teas | ₹20 | ₹10 |
+| [एक ही · Ek hi](https://gullylingo.ibrahimsultan.com/?scene=agent&speak=hi) | Only one tea | ₹10 | ₹10 |
+| [एक में · Ek mein](https://gullylingo.ibrahimsultan.com/?scene=agent&tea=split) | Less sugar in one of two teas | ₹20 | ₹20 |
+| [दोनों में · Dono mein](https://gullylingo.ibrahimsultan.com/?scene=agent&tea=both) | Less sugar in both teas | ₹20 | ₹10 |
 
 These are three text simulations with the same [Sarvam Voice Agents vendor](docs/STREET_PRACTICE.md#what-samvaad-reported). The last test graded sweetness alone, so it passed. An independent menu check caught the wrong total. The app keeps the actual quote and adds a clearly labelled follow-up. I voiced the excerpts separately with Sarvam’s latest speech model.
 
-**[Try your own wording](https://xibbax.github.io/GullyLingo/?scene=agent&tea=split).** Type `ek cutting chai mein cheeni kam`. The word *mein* (in) keeps two teas and changes the sugar in just one. If the app needs more detail, select **Compare spoken replies**. You can listen to all three examples before choosing one or rewriting your reply. The text stays on your device.
+**[Try your own wording](https://gullylingo.ibrahimsultan.com/?scene=agent&tea=split).** Type `ek cutting chai mein cheeni kam`. The word *mein* (in) keeps two teas and changes the sugar in just one. If the app needs more detail, select **Compare spoken replies**. You can listen to all three examples before choosing one or rewriting your reply. The text stays on your device.
 
 I [tested the local checker](docs/TEA_REPLIES.md) on unfamiliar written phrases. The original recognised 4 of 51 complete orders. The first revision recognised 24. Both asked for clarification on all 17 ambiguous or incompatible requests. These are synthetic examples. The [full table](docs/tea-replies.json) includes the misses and the five exclusions.
 
 [Reproduce the comparison](docs/AGENT_COVERAGE.md) with `npm run check:coverage`. Across the three simulations Samvaad returned grades for **three of five requested checks**. Two requested checks in the first conversation had no grade. The last conversation never requested a price check. Those are different gaps, and each calls for a different fix.
 
-**[Try the listening worksheet](https://xibbax.github.io/GullyLingo/mohan/)** in English and Hindi. Enter the price you heard separately from the price you worked out. Check your answers on this device or print a copy. [See the test cases and audio](docs/MOHAN_HANDOUT.md).
+**[Try the listening worksheet](https://gullylingo.ibrahimsultan.com/mohan/)** in English and Hindi. Enter the price you heard separately from the price you worked out. Check your answers on this device or print a copy. [See the test cases and audio](docs/MOHAN_HANDOUT.md).
 
 Open **Show answer key** and expand **For teachers**. Try checking only the sugar request in B and C, then add the price. The worksheet compares the two replies locally. You can download a new, unrun Case C test draft with the checks you chose.
 
-**[See both checks run](https://xibbax.github.io/GullyLingo/mohan/#retest)**. I used that draft in a fresh conversation with the same agent. This time Mohan confirmed less sugar in both cups and quoted ₹20. [Both checks passed](docs/AGENT_COVERAGE.md#the-two-check-follow-up). The dialogue changed too, so we can’t credit the extra check for the different answer.
+**[See both checks run](https://gullylingo.ibrahimsultan.com/mohan/#retest)**. I used that draft in a fresh conversation with the same agent. This time Mohan confirmed less sugar in both cups and quoted ₹20. [Both checks passed](docs/AGENT_COVERAGE.md#the-two-check-follow-up). The dialogue changed too, so we can’t credit the extra check for the different answer.
 
 ## Can the right price depend on one word?
 
@@ -152,25 +152,25 @@ I kept the scene fixed and changed only the request. Prism recognised 11 of 12 c
 
 ## Which ride costs less?
 
-**[Compare two fares in Marathi](https://xibbax.github.io/GullyLingo/?scene=turn&check=offers&speak=mr)** or [try Tamil with Kannada hints](https://xibbax.github.io/GullyLingo/?scene=turn&check=offers&speak=ta&hints=kn). Play both offers and choose the cheaper ride. **Read both** lets you work from the script and its romanisation. After your pick, change the meter reading. Can you make the prices match?
+**[Compare two fares in Marathi](https://gullylingo.ibrahimsultan.com/?scene=turn&check=offers&speak=mr)** or [try Tamil with Kannada hints](https://gullylingo.ibrahimsultan.com/?scene=turn&check=offers&speak=ta&hints=kn). Play both offers and choose the cheaper ride. **Read both** lets you work from the script and its romanisation. After your pick, change the meter reading. Can you make the prices match?
 
 Ravi quotes one flat price and one amount on top of the meter. The order of the two recordings and the opening meter reading vary independently. Your first answer stays put while you explore the arithmetic. [The tests](tests/fare-offers.test.mjs) check both orders, the break-even price and the recordings in all ten city packs. These are practice prices.
 
-**[Did Ravi agree?](https://xibbax.github.io/GullyLingo/?scene=turn&check=deal&speak=hi&meter=120)** The passenger asks to go by the meter. Listen to the last line, pick the agreement, then switch just that line. Did the passenger get a ride? The [two endings](docs/FARE_ENDINGS.md) take the same time to play in each language, so the player’s duration can’t give it away.
+**[Did Ravi agree?](https://gullylingo.ibrahimsultan.com/?scene=turn&check=deal&speak=hi&meter=120)** The passenger asks to go by the meter. Listen to the last line, pick the agreement, then switch just that line. Did the passenger get a ride? The [two endings](docs/FARE_ENDINGS.md) take the same time to play in each language, so the player’s duration can’t give it away.
 
 Missed the number in a long sentence? After comparing fares, choose **Hear ₹20** or **Hear ₹150**. The app replays the price in the original offer. In Kannada the short clip keeps *extra*, the word that changes the bill. [See the timing checks](docs/FARE_ENDINGS.md#finding-the-price-inside-a-longer-sentence) for all 40 recordings.
 
 ## Has the driver finished?
 
-**[Choose when to answer Ravi](https://xibbax.github.io/GullyLingo/?scene=turn&speak=mr).** Tap **Listen to Ravi** and tap again when you’d answer. Play your timing back with both voices. Did your reply cover up the price? **Hear both timings** compares the same recordings in one tap. **Read instead** lets you choose a place in the transcript at your own pace.
+**[Choose when to answer Ravi](https://gullylingo.ibrahimsultan.com/?scene=turn&speak=mr).** Tap **Listen to Ravi** and tap again when you’d answer. Play your timing back with both voices. Did your reply cover up the price? **Hear both timings** compares the same recordings in one tap. **Read instead** lets you choose a place in the transcript at your own pace.
 
 **Try your own voice.** After Ravi finishes, choose **Use my voice** and **Record my reply**. Say your line once. Listen to that same line at two different moments in the conversation. The [local mixer](docs/TURN_CUTOFF.md#replay-your-own-reply) places the first clear sound at each point. It works with a saved city pack offline. The app clears the recording when you leave the exercise or hide the tab.
 
 Why make this a lesson? In [60 recorded Pocket exchanges](docs/TURN_CUTOFF.md), I compared the longest qualifying pause inside each line with the pause between speakers. A timer that counted only zero samples could find the switch without cutting the first line in at most **26 of 60** pairs with one fixed setting. Try 180 ms and 350 ms in **Can a timer find your turn?** This tests one rule on a specific set of synthetic recordings. It says nothing about recognition accuracy on a live call.
 
-[Watch the 33-second film](https://xibbax.github.io/GullyLingo/watch/fare/) or [listen to Ravi in Marathi](https://xibbax.github.io/GullyLingo/?scene=fare&speak=mr). He says *Traffic khoop aahe* (“Traffic is heavy”) and pauses. Has he quoted a price yet? Hear the full sentence, then replay the last part. **वीस** (*vees*) means twenty. **जादा** (*jaada*) is the reason you’d pay it on top of the meter fare.
+[Watch the 33-second film](https://gullylingo.ibrahimsultan.com/watch/fare/) or [listen to Ravi in Marathi](https://gullylingo.ibrahimsultan.com/?scene=fare&speak=mr). He says *Traffic khoop aahe* (“Traffic is heavy”) and pauses. Has he quoted a price yet? Hear the full sentence, then replay the last part. **वीस** (*vees*) means twenty. **जादा** (*jaada*) is the reason you’d pay it on top of the meter fare.
 
-Choose **Practise with Ravi** and try the reply in the two-second gap. The screen follows the recording and cues you after the price. You can switch between ten languages and use another language for hints. [Try Kannada with Hindi hints](https://xibbax.github.io/GullyLingo/?scene=fare&speak=kn&hints=hi).
+Choose **Practise with Ravi** and try the reply in the two-second gap. The screen follows the recording and cues you after the price. You can switch between ten languages and use another language for hints. [Try Kannada with Hindi hints](https://gullylingo.ibrahimsultan.com/?scene=fare&speak=kn&hints=hi).
 
 In the Marathi recording, the silence inside Ravi’s sentence lasts **459 ms**. In the Kannada recording it lasts **175 ms**. [Five of these ten recordings](docs/INTERNAL_PAUSES.md) contain at least 350 ms of uninterrupted digital silence before the amount. Stopping on that much silence could lose the fare. Gully Lingo uses the measured end of the request. These timings describe individual clips.
 
@@ -178,7 +178,7 @@ I also tested a [cue that listens as the sentence plays](docs/TURN_STUDY.md). Ca
 
 ## Which line keeps *aapo*?
 
-[Hear a Gujarati tea order](https://xibbax.github.io/GullyLingo/?scene=lab&panel=diagnostics&speak=gu). A customer says *Ek cutting cha aapo*. Saaras wrote “एक कटिंग चापो।” (*chaapo*). Dictate, given tea-stall vocabulary, wrote “એક કટિંગ ચા આપો.” (*cha aapo*). Which one keeps the polite ending separate?
+[Hear a Gujarati tea order](https://gullylingo.ibrahimsultan.com/?scene=lab&panel=diagnostics&speak=gu). A customer says *Ek cutting cha aapo*. Saaras wrote “एक कटिंग चापो।” (*chaapo*). Dictate, given tea-stall vocabulary, wrote “એક કટિંગ ચા આપો.” (*cha aapo*). Which one keeps the polite ending separate?
 
 The 105B coach understood the Saaras version as a tea order. Prism estimated first-try understanding at 32.4% for that transcript and 94.7% for the original Gujarati. These are model estimates for two texts. [See the saved comparison](BENCHMARK.md#3-when-the-gujarati-script-changed) or switch between ten recordings in **Transcripts**.
 
@@ -190,55 +190,55 @@ Each film has chapter links, selectable captions and a transcript. The videos lo
 
 | Film | What to listen for |
 |---|---|
-| [What did you hear?](https://xibbax.github.io/GullyLingo/watch/listen/) · 1m 54s | Pause to check a tea bill and a meter fare before the answers appear. English, Hindi and Marathi captions. |
-| [Gully Lingo in one minute](https://xibbax.github.io/GullyLingo/watch/) | A changed order, a pause and an offline Kannada lesson |
-| [Check the Bill](https://xibbax.github.io/GullyLingo/watch/bill/) · 37s | Two Hindi orders with different sugar preferences and the same price due |
-| [Can you hear aapo?](https://xibbax.github.io/GullyLingo/watch/aapo/) · 32s | Two transcripts of one Gujarati order. Can you hear the polite ending and say it back? |
-| [Your Turn](https://xibbax.github.io/GullyLingo/watch/turn/) · 29s | The same reply twice. Does it drown out the price? |
-| [Your Voice](https://xibbax.github.io/GullyLingo/watch/reply/) · 45s | A simulated mic shows how you can time a reply, hear it twice and discard it. English and Marathi captions. |
-| [The Fare](https://xibbax.github.io/GullyLingo/watch/fare/) · 33s | A Marathi phrase that changes what you pay |
-| [Tea in Pune](https://xibbax.github.io/GullyLingo/watch/pune/) · 39s | Hear the order in Hindi, then try it in Marathi |
-| [One Small Tea](https://xibbax.github.io/GullyLingo/watch/order/) · 26s | Swap the Punjabi and Odia voices to hear the wait change |
+| [What did you hear?](https://gullylingo.ibrahimsultan.com/watch/listen/) · 1m 54s | Pause to check a tea bill and a meter fare before the answers appear. English, Hindi and Marathi captions. |
+| [Gully Lingo in one minute](https://gullylingo.ibrahimsultan.com/watch/) | A changed order, a pause and an offline Kannada lesson |
+| [Check the Bill](https://gullylingo.ibrahimsultan.com/watch/bill/) · 37s | Two Hindi orders with different sugar preferences and the same price due |
+| [Can you hear aapo?](https://gullylingo.ibrahimsultan.com/watch/aapo/) · 32s | Two transcripts of one Gujarati order. Can you hear the polite ending and say it back? |
+| [Your Turn](https://gullylingo.ibrahimsultan.com/watch/turn/) · 29s | The same reply twice. Does it drown out the price? |
+| [Your Voice](https://gullylingo.ibrahimsultan.com/watch/reply/) · 45s | A simulated mic shows how you can time a reply, hear it twice and discard it. English and Marathi captions. |
+| [The Fare](https://gullylingo.ibrahimsultan.com/watch/fare/) · 33s | A Marathi phrase that changes what you pay |
+| [Tea in Pune](https://gullylingo.ibrahimsultan.com/watch/pune/) · 39s | Hear the order in Hindi, then try it in Marathi |
+| [One Small Tea](https://gullylingo.ibrahimsultan.com/watch/order/) · 26s | Swap the Punjabi and Odia voices to hear the wait change |
 
 ## More ways to practise
 
-**[Change the order in Hindi](https://xibbax.github.io/GullyLingo/?scene=agent&speak=hi).** Listen to Mohan. Type `cheeni kam` for less sugar, then `ek hi` for just one. The order changes and the sugar preference stays. Pick the new bill. You can also give the two details in reverse order.
+**[Change the order in Hindi](https://gullylingo.ibrahimsultan.com/?scene=agent&speak=hi).** Listen to Mohan. Type `cheeni kam` for less sugar, then `ek hi` for just one. The order changes and the sugar preference stays. Pick the new bill. You can also give the two details in reverse order.
 
 **[Hear yourself in the exchange](docs/STREET_PRACTICE.md#take-the-customers-part).** Once you get to ₹10, select **Play the exchange**. Then **Record my line** and say “Ek hi kar dijiye, cheeni kam.” Select **Play with my voice** to hear your line between Mohan’s question and his confirmation. This optional recording stays in the browser. You can delete it at any time.
 
-**[Ask for the meter in Tamil](https://xibbax.github.io/GullyLingo/?scene=pocket&city=chennai&practice=reply&hints=kn).** You know what you’d say in Kannada. Select **Play both** to hear it. Use the pause to try it in Tamil, then compare your answer with the recording. Take as long as you need with **Until I’m ready**. You can [save both voices](docs/PRACTICE_TIMING.md#start-in-a-language-you-know) before the ride.
+**[Ask for the meter in Tamil](https://gullylingo.ibrahimsultan.com/?scene=pocket&city=chennai&practice=reply&hints=kn).** You know what you’d say in Kannada. Select **Play both** to hear it. Use the pause to try it in Tamil, then compare your answer with the recording. Take as long as you need with **Until I’m ready**. You can [save both voices](docs/PRACTICE_TIMING.md#start-in-a-language-you-know) before the ride.
 
-**[Catch a change in the fare](https://xibbax.github.io/GullyLingo/?scene=pocket&city=chennai&practice=listen&hints=kn)**. Choose **Play prompt** or **Read prompt**. Is Ravi offering a flat ₹150 or asking for ₹20 on top of the meter? Hear Tamil and pick the meaning in Kannada, English or one of nine other Indian languages. Then try replying before you hear the example. Missed meanings and replies you mark for review return once each.
+**[Catch a change in the fare](https://gullylingo.ibrahimsultan.com/?scene=pocket&city=chennai&practice=listen&hints=kn)**. Choose **Play prompt** or **Read prompt**. Is Ravi offering a flat ₹150 or asking for ₹20 on top of the meter? Hear Tamil and pick the meaning in Kannada, English or one of nine other Indian languages. Then try replying before you hear the example. Missed meanings and replies you mark for review return once each.
 
-**[What if you swap the voices?](https://xibbax.github.io/GullyLingo/?scene=report&study=order)** Play Punjabi then Odia. Swap them and try again. The wait drops from 1,208 to 150 ms without changing either recording. [Test your ear](https://xibbax.github.io/GullyLingo/?scene=pause) on four orders, or choose **Read timings** for the silent version. [Reproduce both experiments](docs/VOICE_ORDER.md).
+**[What if you swap the voices?](https://gullylingo.ibrahimsultan.com/?scene=report&study=order)** Play Punjabi then Odia. Swap them and try again. The wait drops from 1,208 to 150 ms without changing either recording. [Test your ear](https://gullylingo.ibrahimsultan.com/?scene=pause) on four orders, or choose **Read timings** for the silent version. [Reproduce both experiments](docs/VOICE_ORDER.md).
 
-**[Hear a pause disappear](https://xibbax.github.io/GullyLingo/?scene=report&listen=hi-p100-t65)**. Choose **Play original**, then **Shorter pause**. The same reply starts 1,246 ms sooner. Now [try answering in two seconds](https://xibbax.github.io/GullyLingo/?scene=pocket&city=mumbai&practice=recall). Choose **5 seconds** or **Until I’m ready** if you need more time.
+**[Hear a pause disappear](https://gullylingo.ibrahimsultan.com/?scene=report&listen=hi-p100-t65)**. Choose **Play original**, then **Shorter pause**. The same reply starts 1,246 ms sooner. Now [try answering in two seconds](https://gullylingo.ibrahimsultan.com/?scene=pocket&city=mumbai&practice=recall). Choose **5 seconds** or **Until I’m ready** if you need more time.
 
-[Check Mohan’s simulations](docs/STREET_PRACTICE.md#sarvam-voice-agents) · [Listen to the study](docs/LISTENING_STUDY.md) · [44-clip study data](src/field-study.json) · [Speech measurements](BENCHMARK.md) · [Cinematic plates](docs/VIDEO_PLATES_WORKFLOW.md)
+[Check Mohan’s simulations](docs/STREET_PRACTICE.md#sarvam-voice-agents) · [Listen to the study](docs/LISTENING_STUDY.md) · [44-clip study data](src/field-study.json) · [Speech measurements](BENCHMARK.md) · [How the street films are made](docs/VIDEO_PLATES_WORKFLOW.md)
 
 ## What works where
 
-- **Three scenes** cover a [Mumbai chai stall](https://xibbax.github.io/GullyLingo/), [Bengaluru auto stand](https://xibbax.github.io/GullyLingo/?scene=auto&speak=kn) and [fictional pharmacy](https://xibbax.github.io/GullyLingo/?scene=pharmacy). They are speaking exercises. Prices and prescriptions are fictional. Ask a qualified professional for medical advice.
+- **Three scenes** cover a [Mumbai chai stall](https://gullylingo.ibrahimsultan.com/), [Bengaluru auto stand](https://gullylingo.ibrahimsultan.com/?scene=auto&speak=kn) and [fictional pharmacy](https://gullylingo.ibrahimsultan.com/?scene=pharmacy). They are speaking exercises. Prices and prescriptions are fictional. Ask a qualified professional for medical advice.
 - **Ten spoken languages** are Hindi, Marathi, Tamil, Kannada, Telugu, Malayalam, Bengali, Gujarati, Punjabi and Odia. Choose hints independently. Reply options show the local script, a Roman reading and the same request in your chosen hint language. An exact typed match for that hint is checked locally and counts for meaning. You can listen to the target example and try again.
 - **Online** features include live speech feedback, open dialogue with Mohan and Ravi, custom speech, uploaded menus and new city drills. **Use this reply** checks the printed example on your device. When live coaching is on, voice and free-text replies go to the Worker and relevant Sarvam services, with the exact hint exception above. Photos are re-encoded on the device before upload. PDF files retain their metadata. Keep private information out of both. Limits apply.
-- **Offline** practice covers [ten cities](docs/PRACTICE_TIMING.md#save-a-city-for-offline-practice). Save a city in [Pocket](https://xibbax.github.io/GullyLingo/?scene=pocket) for six exchanges and all three scenes. Each pack includes 35 recordings, or 41 if you choose another Indian language under **Hints in**. That gives you 90 directions between ten languages. The app also tries to save one optional ride ending. It counts separately from the core recordings. Saved packs reopen without a connection. Videos stay online.
-- **[Rehearse a Chennai errand](https://xibbax.github.io/GullyLingo/?scene=agent&panel=city&speak=ta)** with three saved Cowork lines, or open the custom planner for your own situation. In **[Dubbing](https://xibbax.github.io/GullyLingo/?scene=lab&panel=dubbing&speak=hi)**, select **Hear Hindi** and **Hear Tamil dub** to compare the original recording with the completed Content Studio export.
+- **Offline** practice covers [ten cities](docs/PRACTICE_TIMING.md#save-a-city-for-offline-practice). Save a city in [Pocket](https://gullylingo.ibrahimsultan.com/?scene=pocket) for six exchanges and all three scenes. Each pack includes 35 recordings, or 41 if you choose another Indian language under **Hints in**. That gives you 90 directions between ten languages. The app also tries to save one optional ride ending. It counts separately from the core recordings. Saved packs reopen without a connection. Videos stay online.
+- **[Rehearse a Chennai errand](https://gullylingo.ibrahimsultan.com/?scene=agent&panel=city&speak=ta)** with three saved Cowork lines, or open the custom planner for your own situation. In **[Dubbing](https://gullylingo.ibrahimsultan.com/?scene=lab&panel=dubbing&speak=hi)**, select **Hear Hindi** and **Hear Tamil dub** to compare the original recording with the completed Content Studio export.
 - **Street practice** and Dubbing can save 13 short audio clips (2.4 MB) on a visit. The worksheet saves seven of them (1.25 MB). Data Saver stops automatic downloads. Select **Save audio for all three cases** to include the four missing turns, even with Data Saver on. Wait for confirmation that all 11 clips are ready. Saving needs a service worker and enough local storage. Typed order checks and [Meera’s receipts](docs/STREET_PRACTICE.md#ask-meera-for-a-bill) run on the device.
 - **Listen first** checks meaning against the written lesson. **Practise from memory** lets you judge your own replies. Both work in all ten saved packs. Scores last for the round. The app makes no judgement about pronunciation. [How the timing works](docs/PRACTICE_TIMING.md#how-the-pause-works).
 - **Speech repair** lets the learner see the exact words the coach received. If the transcriptions differ, choose one or edit it before submitting the correction. Saved-phrase checks display no invented transcript or confidence score.
 
-[Watch a 15-second Hindi voice comparison](https://xibbax.github.io/GullyLingo/practice/voice-lab-hindi.mp4) · [Read the transcript and method](docs/VOICE_LAB_DEMO.md)
+[Watch a 15-second Hindi voice comparison](https://gullylingo.ibrahimsultan.com/practice/voice-lab-hindi.mp4) · [Read the transcript and method](docs/VOICE_LAB_DEMO.md)
 
 ## What the speech study changed
 
-[Hear the same reply arrive 1.25 seconds sooner](https://xibbax.github.io/GullyLingo/?scene=report&listen=hi-p100-t65). Choose **Play original**, then **Shorter pause**. The second replay keeps every sample between the first and last active windows, including internal pauses. Only a long quiet edge changes. The reply is identical.
+[Hear the same reply arrive 1.25 seconds sooner](https://gullylingo.ibrahimsultan.com/?scene=report&listen=hi-p100-t65). Choose **Play original**, then **Shorter pause**. The second replay keeps every sample between the first and last active windows, including internal pauses. Only a long quiet edge changes. The reply is identical.
 
-[Listen to the Bengali recording](https://xibbax.github.io/GullyLingo/?scene=report&listen=bn-codemix) before reading what the recognisers returned. All 44 synthetic recordings are available on demand. You can [verify the original WAVs](docs/LISTENING_STUDY.md#reproduce-the-check) without a key.
+[Listen to the Bengali recording](https://gullylingo.ibrahimsultan.com/?scene=report&listen=bn-codemix) before reading what the recognisers returned. All 44 synthetic recordings are available on demand. You can [verify the original WAVs](docs/LISTENING_STUDY.md#reproduce-the-check) without a key.
 
 - **Timing.** Twenty longer prompts averaged 4.0% padding around the active speech span. The six short Hindi takes ranged from 10.9% to 58.3%. One 2,378 ms clip contained only 992 ms between the first and last active windows. The app separates duration from this speech span.
-- **In the app.** I checked another 360 lesson recordings. Across the 60 Pocket exchanges, the gap between voices ranged from 84 to 1,412 ms. The [recall exercise](https://xibbax.github.io/GullyLingo/?scene=pocket&city=hyderabad&practice=recall) lets learners set the pause. [180 replay checks](docs/lesson-timing.json) verify that the speech stays intact.
+- **In the app.** I checked another 360 lesson recordings. Across the 60 Pocket exchanges, the gap between voices ranged from 84 to 1,412 ms. The [recall exercise](https://gullylingo.ibrahimsultan.com/?scene=pocket&city=hyderabad&practice=recall) lets learners set the pause. [180 replay checks](docs/lesson-timing.json) verify that the speech stays intact.
 - **Reused recordings.** Of 540 bilingual joins, 18 exceeded a 350 ms wait. Nine started with the same Punjabi line and nine ended with the same Telugu line. Those are two recurring edges. The [full check](docs/VOICE_ORDER.md#how-much-comes-from-reusing-a-recording) counts each removed sample once and tests three thresholds.
-- **Code-switching.** [Leave one language out](https://xibbax.github.io/GullyLingo/?scene=report&compare=ml-saaras). With all ten pairs, mixed prompts led by 1.58 points on Prism’s estimate of first-try understanding after Saaras. Without Malayalam the gap fell to −0.23 points. A single pair reverses the result. Each prompt was synthesised once, so these scores cannot establish how listeners would respond.
+- **Code-switching.** [Leave one language out](https://gullylingo.ibrahimsultan.com/?scene=report&compare=ml-saaras). With all ten pairs, mixed prompts led by 1.58 points on Prism’s estimate of first-try understanding after Saaras. Without Malayalam the gap fell to −0.23 points. A single pair reverses the result. Each prompt was synthesised once, so these scores cannot establish how listeners would respond.
 - **Repair.** In the mixed Bengali sample, Saaras returned a Latin-script transcript containing “Sugar Comb”. Dictate used Bengali script, but still needed review. The app shows both versions and lets the learner fix either one.
 - **Translation.** Some meter requests came back as references to the metro. The lesson keeps its own English meaning beside the translation.
 - **Odia.** Speech and translation use the language code `od-IN`. Dictate uses `or-IN`.
@@ -301,6 +301,6 @@ npm run site        # Builds the zero-key GitHub Pages release (dist-site/) with
 
 The type is [Anek](https://github.com/EkType/Anek) by Ek Type in Mumbai, one design drawn for Latin and every script here. The dropdowns, ticks and arrows are drawn with one pen, in the blue that marks the learner’s own words. [Design notes](DESIGN.md).
 
-Keyboard controls, text alternatives, native dialogs, a button that holds the picture still and practice without a microphone support different ways to play. Artwork and videos use the [documented production workflow](docs/VIDEO_PLATES_WORKFLOW.md). Third-party notices cover [Anek](licenses/Anek-OFL.txt), [PixiJS](licenses/PixiJS-MIT.txt), [React](licenses/React-MIT.txt) and [GSAP](https://gsap.com/standard-license/). The depth maps were made with [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) (Apache 2.0). The model itself is not part of this app.
+Keyboard controls, text alternatives, native dialogs, a button that holds the picture still and practice without a microphone support different ways to play. [How the paintings and films were made](docs/VIDEO_PLATES_WORKFLOW.md). Third-party notices cover [Anek](licenses/Anek-OFL.txt), [React](licenses/React-MIT.txt) and [Lenis](licenses/Lenis-MIT.txt), which makes the scrolling calm. The depth maps were made with [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) (Apache 2.0). The model itself is not part of this app.
 
 Built solo with AI coding assistance by **[Ibrahim Sultan](https://ibrahimsultan.com/)** · [GitHub](https://github.com/xIBBAx) · [LinkedIn](https://www.linkedin.com/in/-ibrahim-sultan/) · [X](https://x.com/Ibrahimsultan__)

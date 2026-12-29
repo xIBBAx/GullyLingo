@@ -8,7 +8,7 @@ import { diagnosticOrder } from '../src/diagnostics-evidence.js'
 import { fareLines } from '../src/fare-round.js'
 import orders from '../src/mohan-orders.json' with { type: 'json' }
 
-const root = 'https://xibbax.github.io/GullyLingo/'
+const root = 'https://gullylingo.ibrahimsultan.com/'
 const text = path => readFileSync(path, 'utf8')
 const films = [
   {

@@ -1,63 +1,39 @@
-# Kling 4.5 Cinematic Video Plate Drop-In Workflow
+# How the street films are made
 
-Gully Lingo's unified stage renderer (`src/stage/CinematicStage.tsx`) automatically upgrades from **Mode B (GPU-accelerated layered 2.5D PixiJS / Canvas 2D)** to **Mode A (Seamless Looping Video Plates)** as soon as video plates are registered—with zero edits to application code.
+The street is drawn live, in ink, from short painted films. Nobody sees the films themselves.
 
-## 1. File Naming & Directory Layout
+## What is in a film
 
-Place exported clips inside `public/scenes/<sceneId>/`:
+Each file in `public/scenes/<place>/` is a silent loop with three pictures in every frame:
 
-```text
-public/scenes/
-├── chai/
-│   ├── idle-desktop.webm          # Seamless 16:9 ambient loop (recommended: 1344×756, 24–30 fps, muted)
-│   ├── idle-desktop.mp4           # H.264 baseline/main fallback with +faststart
-│   ├── idle-mobile.webm           # Optional art-directed mobile framing (780×624)
-│   ├── idle-mobile.mp4
-│   ├── listening-desktop.webm     # Optional attentive listening reaction
-│   ├── speaking-desktop.webm      # Optional vendor speaking loop
-│   ├── success-desktop.webm       # Optional celebratory pour / nod reaction
-│   └── wrong-desktop.webm         # Optional paused kettle / quizzical tilt
-├── auto/
-│   ├── idle-desktop.webm
-│   ├── idle-desktop.mp4
-│   └── ...
-└── pharmacy/
-    ├── idle-desktop.webm
-    ├── idle-desktop.mp4
-    └── ...
-```
+1. the painting, in its own colours. It fills the upper two thirds
+2. below it on the left, at half the size, who stands in front, as a white shape
+3. below it on the right, at half the size, how near everything is, from black for far to white for near
 
-Only `idle-desktop.{webm,mp4}` is needed to activate Mode A for a scene. Any omitted state (`listening`, `speaking`, `success`, `wrong`) falls back gracefully to the active `idle` loop with subtle GSAP framing/reaction cues, and any missing or failed clip recovers automatically to Mode B (4-layer 2.5D parallax).
+`src/stage/lens.ts` reads all three from one video frame, so they can’t drift apart. `src/stage/pen.ts` draws the first as ink, leaves the person from the second in colour, and uses the third for the walk, so near things pass faster than far ones.
 
-## 2. Recommended Kling 4.5 Export & Transcode Settings
+## Which films there are
 
-Generate directly from each scene's clean desktop poster (`public/scenes/<sceneId>/poster-desktop.webp`) as the **first and last keyframe** so the loop seam is invisible:
+`src/stage/moods.js` is the only list. The app, the tests and the packaging read it. A place always has an `idle` film. Mohan also listens. Ravi listens, and he frowns when the fare is wrong. If somebody has no film for a mood, the idle one keeps running.
 
-- **No audio track** (`-an`), muted inline playback (`muted`, `playsInline`, `loop`).
-- **Desktop target:** `1344×756` (16:9), 4–6 seconds, <= 2.2 MB WebM (VP9 CRF 33) / <= 2.8 MB MP4 (H.264 Main CRF 24 + `faststart`).
-- **Mobile target:** `780×624` (5:4), 4–6 seconds, <= 1.2 MB WebM / <= 1.5 MB MP4.
+| Size | Who gets it |
+| --- | --- |
+| `mobile` | Windows up to 820 pixels wide. It shows less of the street and more of the person |
+| `desktop` | Everybody else |
+| `desktop-1440` | Large sharp screens with a fast connection and enough memory |
 
-### One-command raw Kling MP4 → WebM + MP4 + Manifest Sync
+A device that drops frames on the large film goes back to the smaller one for the visit. With data saving on, no film is loaded at all and the drawing is made from one still picture, `plate-desktop.avif` or `plate-mobile.avif`, with the same three parts.
 
-Drop raw Kling `.mp4` exports into `public/scenes/<sceneId>/raw/idle-desktop.mp4` (and/or `idle-mobile.mp4`), then run:
+## Where the pictures come from
 
-```bash
-npm run sync-video-plates -- --encode
-```
+The paintings and their movement were made with Flow, Kling and ChatGPT from my own descriptions and corrected by hand. On my computer, [IS-Net](https://github.com/xuebinqin/DIS) cut out the people and [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) measured the distances. Both are under the Apache 2.0 licence, and neither is part of the app.
 
-Or if you already exported `.webm` and `.mp4` directly into `public/scenes/<sceneId>/`:
+`src/stage/lens-scenes.js` says where things are in each painting: the face, the glass, and the point you walk towards. `src/stage/frames.js` says how a painting lies on the page.
 
-```bash
-npm run sync-video-plates
-```
+## Rules
 
-This scans `public/scenes/*`, reads dimensions/duration via `ffprobe`, and updates `src/media/video-plates.json`. Rebuild with `npm run build` / `npm run site`—no TypeScript or React edits are required.
-
-## 3. Built-In Playback, Bandwidth & Accessibility Guarantees
-
-- **Instant poster-first paint:** The responsive AVIF/WebP poster stays visible underneath until `<video>` fires `loadeddata` / first decoded frame, eliminating black flashes.
-- **Lazy per-scene loading:** Inactive scenes never instantiate `<video>` elements or fetch media bytes.
-- **Save-Data & reduced-motion aware:** When `prefers-reduced-motion: reduce` or `navigator.connection.saveData === true` is active, video playback stays paused cleanly on the poster frame.
-- **Tab visibility & lifecycle hygiene:** Videos pause automatically on `document.hidden` and detach cleanly on scene switches (`src = ''`, `load()`).
-- **Automatic failure recovery:** Network 404, decode errors, or blocked autoplay immediately hand control back to Mode B (GPU-accelerated 4-layer 2.5D stage) without flickering or blank frames.
-- **GitHub Pages safe:** Every path uses relative `./scenes/...` URLs compatible with subpath hosting (`https://xibbax.github.io/GullyLingo/`) and is excluded from Service Worker upfront precaching so offline city packs remain compact.
+- No sound in these files. Voices are separate recordings.
+- A loop ends where it began. The step from its last frame to its first is no larger than the largest step inside it.
+- H.264 with the index at the front, so it starts before it has finished loading.
+- Films never belong to the offline copy. Without a connection the pen draws from the still picture.
+- Finished drawings for devices without WebGL are made by the same shader and saved as `poster-*`.

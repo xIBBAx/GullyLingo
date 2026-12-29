@@ -5,7 +5,7 @@ import { readLessonClip } from './pocketOffline'
 import { revealDetails } from './revealDetails'
 import { useStudyPlayback, type StopWatch } from './useStudyPlayback'
 import type { LangCode } from '../types/gullylingo'
-import '../styles/diagnostics-evidence.css'
+import '../styles/desk.css'
 
 const percent = (value: number) => (value * 100).toFixed(1) + '%'
 

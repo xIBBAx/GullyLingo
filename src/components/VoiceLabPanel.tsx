@@ -1,6 +1,6 @@
 import { Choose } from './Choose'
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import '../styles/practice.css'
+import '../styles/desk.css'
 import { RepairRound, DubComparison } from './PracticeDesk'
 import { Hear } from './Hear'
 import { SceneFrame } from './SceneFrame'
@@ -574,22 +574,20 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
 
   return (
     <div id="labView" className={activeSubTab === 'agent' ? 'scene-frame is-practising'
-      : panel ? 'cinema-experience lab-saved' : 'cinema-experience'} role="tabpanel" aria-labelledby="tab-lab">
+      : panel ? 'desk lab-saved' : 'desk'} role="tabpanel" aria-labelledby="tab-lab">
       {activeSubTab === 'agent' ? (
         <>
           {headerOverlay}
           <RepairRound play={onPlayBlobUrl} stop={onStopAudio} watch={watchAudioStop}
             onTimeReply={() => openReportSection('turn')}
             onOrderChange={panel === 'city' ? () => onChangeSubTab('agent') : undefined}
-            stage={cue => <CinematicStage sceneId="chai" stageVariant="lab" showSubtitle={false}
-              animState={stageAnim} step={0} isPlayingAudio={isPlayingAudio} headerOverlay={cue} />} />
+            stage={cue => <CinematicStage sceneId="chai" view="bill" showSubtitle={false}
+              animState={stageAnim} isPlayingAudio={isPlayingAudio} headerOverlay={cue} />} />
         </>
       ) : <CinematicStage
-        sceneId="lab"
-        stageVariant="lab"
+        sceneId="lab" leaves view={drawerOpen ? 'tools' : 'lab'}
         showSubtitle={false}
         animState={stageAnim}
-        step={labStep}
         isPlayingAudio={isPlayingAudio}
         headerOverlay={headerOverlay}
       />}
@@ -597,7 +595,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       {!drawerOpen && (<>
         <WhoFinished key={labLang} lang={labLang} watch={watchAudioStop} onReply={() => openReportSection('turn')} />
 
-        <section className="lab-more" aria-labelledby="deliveryTitle">
+        <section className="lab-more" data-clear="14" aria-labelledby="deliveryTitle">
           <h2 id="deliveryTitle">Textbook or street?</h2>
           <p lang={tag(labLang)}>{customPhrase}</p>
           <div className="lab-compare-grid">
@@ -652,7 +650,7 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
           <p ref={benchStatus} id="customBenchStatus" role="status" aria-atomic="true">{playbackStatus}</p>
         </section>
 
-        <section className="lab-more" aria-labelledby="moreTitle">
+        <section className="lab-more" data-clear="14" aria-labelledby="moreTitle">
           <h2 id="moreTitle">More to try</h2>
           <ul className="lab-tools">
             {([
@@ -670,9 +668,9 @@ export const VoiceLabPanel: React.FC<VoiceLabPanelProps> = ({
       </>)}
 
       {drawerOpen && (
-        <section className="editorial-panel lab-drawer-panel" aria-label="Practice and listening tools">
+        <section className="lab-drawer-panel" aria-label="Practice and listening tools">
           {activeSubTab === 'prosody' && <h1 className="visually-hidden">Voice Lab</h1>}
-          <div className="panel-container">
+          <div className="lab-drawer" data-clear="14">
             <div className="subnav-tabs" role="group" aria-label="Practice tools">
               {toolLinks()}
               <button type="button" className="subnav-btn lab-return" aria-label="Back to Voice Lab" onClick={() => {

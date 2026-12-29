@@ -8,7 +8,7 @@ import { guidesFor } from '../scene-hints'
 import { reviewRound } from '../listen-first.js'
 import { ListeningQuestion, type Meaning } from './ListeningQuestion'
 import type { HintLangCode, SceneId } from '../types/gullylingo'
-import '../styles/recall.css'
+import '../styles/desk.css'
 
 type Pack = ReturnType<typeof getPocketPack>
 type Speaker = 'loading' | 'prompt' | 'turn' | 'example'

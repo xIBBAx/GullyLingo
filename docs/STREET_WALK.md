@@ -4,14 +4,14 @@ The home page is one street. Scroll from Mohan’s stall and you walk past Ravi�
 
 | Stop | What you do | Sarvam products |
 | --- | --- | --- |
-| [Every street has a word for it](https://xibbax.github.io/GullyLingo/?at=signs) | Ten boards hang across the street. Tap one and it turns over. Hear how that language orders one tea. | Text to Speech |
+| [Every street has a word for it](https://xibbax.github.io/GullyLingo/?at=signs) | The word for tea stands in the street, as tall as the houses. As you scroll it is rewritten in ten languages. Tap one to hear how that language orders one tea. | Text to Speech |
 | [Now you order](https://xibbax.github.io/GullyLingo/?at=order) | Order from a live Mohan in your own words, in any language. The glasses are his order. Decide if his sum is right before you pay. | Sarvam 105B, Translate, Transliterate, Text to Speech, Saaras |
 | [What does Sarvam see?](https://xibbax.github.io/GullyLingo/?at=sight) | Tap the painting and hear what Document AI wrote about that part. Or keep scrolling, and the camera goes where the words point. | Document AI, Translate, Text to Speech |
-| [He pauses before the price](https://xibbax.github.io/GullyLingo/?at=silence) | Listen to Ravi. The page goes blank for as long as he is quiet. Then the paper with his voice is cut where a hurried app would stop, and the ₹20 is on the wrong half. | Text to Speech |
-| [One word went wrong](https://xibbax.github.io/GullyLingo/?at=meera) | Find the word a translation changed. The pen crosses it out and the right line goes across the counter. Three lines from [my own test](CHEMIST_STUDY.md). | Translate, Text to Speech |
+| [He pauses before the price](https://xibbax.github.io/GullyLingo/?at=silence) | Listen to Ravi. The page goes blank for as long as he is quiet. Then his voice is cut where a hurried app would stop, and the ₹20 is on the wrong half. | Text to Speech |
+| [One word went wrong](https://xibbax.github.io/GullyLingo/?at=meera) | Find the word a translation changed. The pen crosses it out and writes the right one. Three lines from [my own test](CHEMIST_STUDY.md). | Translate, Text to Speech |
 | [Say anything](https://xibbax.github.io/GullyLingo/?at=say) | Write or say what you need. Hear it in another language, then say it back. | Translate, Text to Speech, Saaras, Token Factory |
 | [We asked for one tea](https://xibbax.github.io/GullyLingo/?at=heard) | Hear a Punjabi order for one tea and watch twenty-one arrive. Tap a glass to send it back and the bill strikes it off. | Text to Speech, Saaras, Dictate |
-| [Take six lines on the train](https://xibbax.github.io/GullyLingo/?at=station) | Pick a city. Tap a line to hear it and the ticket is punched. Keep all six for when the signal goes. | Text to Speech |
+| [Take six lines on the train](https://xibbax.github.io/GullyLingo/?at=station) | Pick a city. Tap a line to hear it. Keep all six for when the signal goes. | Text to Speech |
 | [Made with eleven Sarvam products](https://xibbax.github.io/GullyLingo/?at=credits) | Tap a name in the credits. It takes you to the place where that product works. | All eleven |
 
 ## Now you order
@@ -56,14 +56,16 @@ When I asked for Odia as `od-IN`, the code used by Sarvam’s speech and transla
 
 ## How the street moves
 
-Each painting has a small depth map, made once on my computer with [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) (Apache 2.0). It weighs less than 24 KB. A WebGL2 shader uses it to move the camera a little, keep the speaker in focus and soften what is behind them. The light follows the recording that is playing, sample by sample. When you tap, light runs down the street from your finger and reaches near things first. When Ravi stops talking, the street empties into blank paper, the far end first.
+The street is a drawing, made while you look at it. Each place is a short painted film that carries two more pictures under it: who stands in front, and how near everything is. The distances were made once on my computer with [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) (Apache 2.0). Because all three travel in the same video frame, the outline of a person can never fall behind the person.
 
-The picture is never darkened. Until 6.2 I put shade behind words to keep them readable. It hid the paintings. Now every word lies on its own piece of paper.
+A WebGL2 shader turns the painting into ink. It hatches the shadows, presses harder on edges and draws far houses lighter than near ones. The person is left as they were painted. When you scroll, near things pass faster than far ones, so you walk. A new street is drawn as you arrive and lifted off the paper as you leave.
 
-The traveller at the station needed more care. He stands close and turns his head, so one still map can’t follow him. His loop has a map for every fifth frame, 48 of them on one sheet of about 90 KB. The shader blends the two nearest and follows the outline in the film itself. The camera takes smaller steps there and leaves the whole painting sharp, because softening the street behind him also softened half his face.
+The words come first. Every block of words asks for blank paper and the pen stops where it begins. Nothing is darkened to make a line readable.
 
-The street is drawn twice for every frame. First at half size, for the distances and the soft parts, then at full size with the painting’s own detail. That is what lets an ordinary laptop keep up. If a device still can’t, the picture gets a little smaller. If that isn’t enough, the film takes over for the rest of the visit.
+While a voice plays, the street takes on some of the painting’s own colours. A street you have practised in keeps them. That is saved on your device and nowhere else.
 
-The page works without any of this. If the browser has no fast graphics, asks for less motion or is saving data, each stop stands in front of its own still picture. `python scripts/check-walk.py` tests exactly that version, because the test machine has no graphics card.
+The drawing is made in two passes. First at half size, for the distances and the washes, then at full size for the lines. If a device can’t keep up, the picture gets a little smaller. If that isn’t enough, finished drawings take over for the rest of the visit.
 
-[Frame rates on two graphics cards, and what I got wrong at first](RELEASE_CHECKS.md#a-slow-computer-told-me-i-was-wrong). I have not measured it on a phone.
+The page works without any of this. If the browser has no fast graphics, asks for less motion or is saving data, each stop has its own still drawing, made with the same pen. `python scripts/check-walk.py` tests exactly that version, because the test machine has no graphics card.
+
+[What I took out, and what I only saw by looking](RELEASE_CHECKS.md#one-pen-in-70). I have not measured it on a phone.

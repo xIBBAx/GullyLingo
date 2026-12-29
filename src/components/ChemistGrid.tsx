@@ -5,7 +5,7 @@ import { TeaSign } from './Dialogs'
 import { languages } from '../languages.js'
 import grid from '../chemist-grid.json'
 import type { LangCode } from '../types/gullylingo'
-import '../styles/chemist.css'
+import '../styles/desk.css'
 
 const CODES = Object.keys(languages) as LangCode[]
 const nameOf = (code: string) => (languages as Record<string, string[]>)[code][0]

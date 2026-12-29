@@ -30,3 +30,14 @@
 @font-face { font-family: "Anek Sign"; src: url("../fonts/sign-telugu.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0C00-0C7F; }
 @font-face { font-family: "Anek Sign"; src: url("../fonts/sign-kannada.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0C80-0CFF; }
 @font-face { font-family: "Anek Sign"; src: url("../fonts/sign-malayalam.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0D00-0D7F; }
+/* Everything else the pen writes across a street: sums, cities and a thank you. */
+@font-face { font-family: "Anek Street"; src: url("../fonts/street-latin.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0030-0039, U+20B9; }
+@font-face { font-family: "Anek Street"; src: url("../fonts/street-devanagari.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0900-097F; }
+@font-face { font-family: "Anek Street"; src: url("../fonts/street-bangla.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0980-09FF; }
+@font-face { font-family: "Anek Street"; src: url("../fonts/street-gurmukhi.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0A00-0A7F; }
+@font-face { font-family: "Anek Street"; src: url("../fonts/street-gujarati.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0A80-0AFF; }
+@font-face { font-family: "Anek Street"; src: url("../fonts/street-odia.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0B00-0B7F; }
+@font-face { font-family: "Anek Street"; src: url("../fonts/street-tamil.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0B80-0BFF; }
+@font-face { font-family: "Anek Street"; src: url("../fonts/street-telugu.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0C00-0C7F; }
+@font-face { font-family: "Anek Street"; src: url("../fonts/street-kannada.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0C80-0CFF; }
+@font-face { font-family: "Anek Street"; src: url("../fonts/street-malayalam.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0D00-0D7F; }

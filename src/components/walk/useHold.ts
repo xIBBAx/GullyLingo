@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react'
+import { notOnFrame, onFrame } from '../../stage/clock'
 
 /**
  * Some stops hold still while you keep scrolling. This says how far through that
@@ -10,9 +11,7 @@ export function useHold(inside: RefObject<HTMLElement | null>, steps: number) {
     const body = inside.current?.closest<HTMLElement>('.stop-body')
     const stop = body?.closest<HTMLElement>('.stop')
     if (!body || !stop) return
-    let frame = 0
     const read = () => {
-      frame = 0
       const box = stop.getBoundingClientRect()
       const before = parseFloat(getComputedStyle(stop).paddingTop)
       const rest = parseFloat(getComputedStyle(body).top) || 0
@@ -21,11 +20,11 @@ export function useHold(inside: RefObject<HTMLElement | null>, steps: number) {
       // The first tenth belongs to the words you arrive at.
       setStep(at < .1 ? 0 : at >= .985 ? steps + 1 : 1 + Math.min(steps - 1, Math.floor((at - .1) / .885 * steps)))
     }
-    const ask = () => { frame ||= requestAnimationFrame(read) }
+    const ask = () => onFrame('walk', read)
     ask()
     window.addEventListener('scroll', ask, { passive: true })
     window.addEventListener('resize', ask)
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', ask); window.removeEventListener('resize', ask) }
+    return () => { notOnFrame('walk', read); window.removeEventListener('scroll', ask); window.removeEventListener('resize', ask) }
   }, [inside, steps])
   return step
 }

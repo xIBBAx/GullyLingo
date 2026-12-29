@@ -1,15 +1,19 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CinematicStage, StillToggle } from './stage/CinematicStage'
+import { CinematicStage } from './stage/CinematicStage'
+import { Paper, StillToggle } from './stage/Paper'
 import { handOver } from './stage/hand-over'
 import { EditorialWaveform } from './components/EditorialWaveform'
 import { guidesFor } from './scene-hints'
 import { SceneDock } from './components/SceneDock'
 import { SceneFrame } from './components/SceneFrame'
+import { Opening } from './components/Opening'
 import { Pen } from './components/Pen'
 import { Street } from './components/walk/Street'
 import { followMicrophone, followVoice } from './voice-level.js'
+import { addColour, finishedStreets, LINES, readColours } from './street-colours.js'
+import { glideTo, glideToStop } from './stage/glide'
 import { Mark } from './components/Mark'
-import { PACK_UPDATED, readLessonClip, countCachedUrls, preferredCity, refreshPracticeAudio, refreshSavedArtwork, rememberHints, savedHintsFor, saveCityPackOffline, saveOfflinePosters, type BeforeInstallPromptEvent, rememberCity } from './components/pocketOffline'
+import { PACK_UPDATED, readLessonClip, countCachedUrls, preferredCity, refreshPracticeAudio, refreshSavedArtwork, rememberHints, savedHintsFor, saveCityPackOffline, saveOfflineDrawings, type BeforeInstallPromptEvent, rememberCity } from './components/pocketOffline'
 import { HelpDialog, LanguageDialog, TeaSign } from './components/Dialogs'
 
 import { makeCard } from './card.js'
@@ -34,7 +38,6 @@ import type {
   PrismSummary,
   SceneAnimState,
   SceneId,
-  StageControllerHandle,
   TopTabId,
   VerdictResult
 } from './types/gullylingo'
@@ -80,6 +83,12 @@ const TOP_TABS: Array<{ id: TopTabId; label: string; rest?: string }> = [
   { id: 'pocket', label: 'Pocket' }
 ]
 const tabName = ({ label, rest }: { label: string; rest?: string }) => <>{label}{rest && <span className="nav-rest">{rest}</span>}</>
+
+/** Walk to the lesson, or be there at once if the way is long. */
+function toLesson(far = false) {
+  const lesson = document.getElementById('playView')
+  if (lesson) glideTo(lesson.getBoundingClientRect().top + scrollY, far ? 0 : 1.8)
+}
 
 const packFor = (language: LangCode) => pocketCityForLanguage(language) ?? 'mumbai'
 
@@ -154,7 +163,6 @@ function voiceFilename(sId: SceneId, lCode: LangCode, idx: number, part: string,
 export const App: React.FC = () => {
   const init = useMemo(() => parseInitialParams(), [])
   const apiRef = useRef(createApiClient())
-  const stageHandleRef = useRef<StageControllerHandle | null>(null)
   const tabToFocus = useRef<TopTabId | null>(null)
   const connectionCheck = useRef(0)
   const turnVersion = useRef(0)
@@ -188,7 +196,16 @@ export const App: React.FC = () => {
   const [apiModeLabel, setApiModeLabel] = useState('checking')
   const [animState, setAnimState] = useState<SceneAnimState>('idle')
   const [finished, setFinished] = useState(false)
+  const [colours, setColours] = useState<Record<string, number>>(readColours)
   const [walkReady, setWalkReady] = useState(false)
+  // A link to a lesson goes straight to it. Everyone else first arrives in the street.
+  const [opening, setOpening] = useState(() => !['scene', 'at'].some(key => new URLSearchParams(location.search).has(key)))
+  useEffect(() => {
+    // The page scrolls by itself long before this arrives, and also if it never does.
+    let live = true, close = () => {}
+    void import('./stage/scroll').then(({ slowScroll }) => { if (live) close = slowScroll() }).catch(() => {})
+    return () => { live = false; close() }
+  }, [])
   useEffect(() => {
     // Never compete with the first screen. Wait until it has loaded and the
     // browser is resting. A scroll means the visitor is already on the way.
@@ -347,11 +364,11 @@ export const App: React.FC = () => {
       void navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {})
       warmPacks()
     }
-    // The poster on a first visit can finish before the service worker takes control.
+    // The drawing on a first visit can finish before the service worker takes control.
     // Store the browser's chosen format without downloading other scene artwork.
-    const keepCurrentPoster = () => { void saveOfflinePosters([]).catch(() => {}) }
+    const keepDrawing = () => { void saveOfflineDrawings([]).catch(() => {}) }
     if (guided && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.addEventListener('controllerchange', keepCurrentPoster)
+      navigator.serviceWorker.addEventListener('controllerchange', keepDrawing)
       navigator.serviceWorker.addEventListener('controllerchange', warmPacks)
       window.addEventListener('online', warmPacks)
       if (document.readyState === 'complete') reg()
@@ -366,7 +383,7 @@ export const App: React.FC = () => {
     window.addEventListener('appinstalled', onInstalled)
     return () => {
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.removeEventListener('controllerchange', keepCurrentPoster)
+        navigator.serviceWorker.removeEventListener('controllerchange', keepDrawing)
         navigator.serviceWorker.removeEventListener('controllerchange', warmPacks)
       }
       window.removeEventListener('online', warmPacks)
@@ -854,7 +871,8 @@ export const App: React.FC = () => {
 
   const selectTopTab = useCallback((nextTab: TopTabId, opts?: { focusTab?: boolean; overrideLang?: LangCode; subTab?: LabSubTabId }) => {
     // Clicking the current scene must not discard a turn, a draft or a recording.
-    if (nextTab === topTab && nextTab === sceneId && !opts?.overrideLang && !billOpen) return
+    if (nextTab === topTab && nextTab === sceneId && !opts?.overrideLang && !billOpen) return toLesson()
+    setOpening(false)
     setBillOpen(false)
     resetTurn()
     tabToFocus.current = opts?.focusTab ? nextTab : null
@@ -927,21 +945,17 @@ export const App: React.FC = () => {
     }
   }, [lang, hints, packSavingDock, pack, pairSaved, baseSaved, selectTopTab])
 
-  const handleDownloadShareCard = useCallback(() => {
+  const handleDownloadShareCard = useCallback(async () => {
     stopAudio()
     const badge = `Three phrases to practise in ${languages[lang][0]}, ${sceneMeta.city}`
-    const cardCanvas = makeCard(
-      {
-        paintCard: (ctx: CanvasRenderingContext2D) => {
-          stageHandleRef.current?.paintToCanvas(ctx, 630, 630)
-        }
-      },
-      lesson,
-      languages[lang][0],
-      sceneId,
-      badge
-    )
-    cardCanvas.toBlob(blob => {
+    const drawing = new Image()
+    drawing.src = `./scenes/${sceneId}/poster-mobile.jpg`
+    const drawn = await drawing.decode().then(() => true, () => false)
+    const paintCard = (ctx: CanvasRenderingContext2D) => {
+      const k = 630 / drawing.naturalHeight, w = drawing.naturalWidth * k
+      ctx.drawImage(drawing, 630 - w, 0, w, 630)
+    }
+    makeCard(drawn ? { paintCard } : null, lesson, languages[lang][0], sceneId, badge).toBlob(blob => {
       if (!blob) { setNotice('Couldn’t create phrase card.'); return }
       const u = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -1068,6 +1082,11 @@ export const App: React.FC = () => {
     syncUrl(billOpen ? 'bill' : topTab === 'lab' && labSubTab !== 'prosody' ? labSubTab : topTab, nextLang, nextHints, undefined, labPanel)
   }
 
+  // What the learner has said here, and the most they ever said here.
+  const understood = finished ? LINES : step + (outcome?.verdict.pass ? 1 : 0), streetName = lang + '-' + sceneId
+  useEffect(() => { setColours(old => addColour(old, streetName, understood)) }, [streetName, understood])
+  const colour = Math.max(understood, colours[streetName] ?? 0) / LINES
+
   const packOpen = topTab === 'pocket'
   const shownLang = packOpen ? getPocketPack(pocketCity).lang as LangCode : lang
   const displayLanguage = languages[shownLang][0]
@@ -1087,7 +1106,7 @@ export const App: React.FC = () => {
   }
 
   const billFooter = (
-    <div className="lesson-utilities" role="group" aria-label="More practice">
+    <div className="lesson-utilities" role="group" aria-label="More practice" data-clear="14">
       <button type="button" className="text-tool" onClick={() => selectTopTab('chai')}>Practise the order in ten languages</button>
       <a href="./mohan/" className="text-tool" target="_blank" rel="noopener">Bill worksheet</a>
       <a href="./watch/bill/" className="text-tool" target="_blank" rel="noopener">Watch Check the Bill</a>
@@ -1096,7 +1115,7 @@ export const App: React.FC = () => {
   )
 
   const renderDesktopHeader = (overlay: boolean) => (
-    <header className={`cinema-header ${overlay ? 'is-overlay' : 'is-solid'}`}>
+    <header className={`cinema-header ${overlay ? 'is-overlay' : 'is-solid'}`} data-clear="4">
       <a
         href="#main-content"
         className="brand-wordmark" aria-label="Gully Lingo"
@@ -1156,6 +1175,7 @@ export const App: React.FC = () => {
   return (
     <div className={`app-shell ${isPlayableScene ? 'is-cinema-mode' : 'is-panel-mode'}`}>
       <a href="#main-content" className="skip-link visually-hidden">Skip to content</a>
+      <Paper />
 
       {/* MOBILE HEADER (Compact top row + dedicated accessible scene strip underneath, <= 820px) */}
       <div className="mobile-header-shell">
@@ -1215,7 +1235,7 @@ export const App: React.FC = () => {
         {isPlayableScene && billOpen && (
           <SceneFrame id="billView" role="tabpanel" aria-labelledby="tab-chai"
             header={<div className="desktop-header-wrap">{renderDesktopHeader(true)}</div>}>
-            <Suspense fallback={<div className="bill-loading" role="status"><span className="visually-hidden">Opening Mohan’s bill</span></div>}>
+            <Suspense fallback={<p className="wait" role="status">Opening Mohan’s bill…</p>}>
               <BillCheck key={lang} lang={lang} play={playBlobUrl} stop={stopAudio} watch={watchAudio} />
               {billFooter}
             </Suspense>
@@ -1223,11 +1243,11 @@ export const App: React.FC = () => {
         )}
 
         {isPlayableScene && !billOpen && (<Street header={<div className="desktop-header-wrap">{renderDesktopHeader(true)}</div>}>
-          <SceneFrame id="playView" role="tabpanel" aria-labelledby={`tab-${sceneId}`} header={null}>
+          {opening && sceneId === 'chai' && <Opening lang={lang} colour={colour} onStart={() => { toLesson(); playQuestion() }} />}
+          <SceneFrame id="playView" role="tabpanel" aria-labelledby={`tab-${sceneId}`} header={null} data-stop="lesson" data-scene={sceneId} data-colour={colour}>
             <CinematicStage
               sceneId={sceneId}
               animState={animState}
-              step={isConfirmation ? step + 1 : step}
               subtitleSpeaker={caption.speaker}
               subtitleText={caption.quote}
               subtitleLang={caption.lang}
@@ -1247,10 +1267,10 @@ export const App: React.FC = () => {
                 else if (isConfirmation) playClip('response', step, 'street', sceneId, lang)
                 else playQuestion()
               }}
-              onStageHandle={h => { stageHandleRef.current = h }}
             />
 
             <SceneDock
+              chapter={opening && sceneId === 'chai'}
               sceneId={sceneId}
               lang={lang}
               hints={hints}
@@ -1338,7 +1358,7 @@ export const App: React.FC = () => {
               }}
               onDownloadCard={handleDownloadShareCard}
               onCopyResult={async () => {
-                const msg = `I finished ${sceneMeta.name} in ${languages[lang][0]}! 3/3 in Gully Lingo by Ibrahim Sultan. https://xibbax.github.io/GullyLingo/?scene=${sceneId}&speak=${lang}`
+                const msg = `I finished ${sceneMeta.name} in ${languages[lang][0]}! 3/3 in Gully Lingo by Ibrahim Sultan. https://gullylingo.ibrahimsultan.com/?scene=${sceneId}&speak=${lang}`
                 try { await navigator.clipboard.writeText(msg); setNotice('Copied your result.') } catch { setNotice(msg) }
               }}
               onPlayCompare={(idx, m) => playClip('line', idx, m, sceneId, lang)}
@@ -1347,16 +1367,14 @@ export const App: React.FC = () => {
               onOpenScanner={() => { stopAudio(); stopRecording(true); setScannerModalOpen(true) }}
             />
             {sceneId === 'chai' && walkReady && (
-              <button type="button" className="walk-on" onClick={() => document.querySelector('.walk')?.scrollIntoView({
-                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
-              })}>Walk down the street <Pen mark="turn" /></button>
+              <button type="button" className="walk-on" onClick={() => glideToStop(document.querySelector<HTMLElement>('.stop-signs'))}>Walk down the street <Pen mark="turn" /></button>
             )}
           </SceneFrame>
           {sceneId === 'chai' && walkReady && (
             <Suspense fallback={null}>
-              <Walk api={apiRef.current} isLive={isLiveApi} lang={lang} watch={watchAudio}
+              <Walk api={apiRef.current} isLive={isLiveApi} lang={lang} colour={colour} learnt={finishedStreets(colours)} watch={watchAudio}
                 onOrder={next => {
-                  window.scrollTo({ top: 0, behavior: 'instant' })
+                  toLesson(true)
                   applyLanguage(next, hints)
                 }}
                 onPocket={city => {
@@ -1368,7 +1386,7 @@ export const App: React.FC = () => {
                 onDoor={door => {
                   stopAudio()
                   if (door === 'mohan') { setBillOpen(true); window.scrollTo(0, 0); syncUrl('bill', lang, hints) }
-                  else if (door === 'coach') window.scrollTo({ top: 0, behavior: 'smooth' })
+                  else if (door === 'coach') toLesson(true)
                   else if (door === 'scanner') setScannerModalOpen(true)
                   else if (door === 'report') selectTopTab('lab', { subTab: 'report' })
                   else {
@@ -1390,7 +1408,7 @@ export const App: React.FC = () => {
         </Street>)}
 
         {topTab === 'lab' && (
-          <Suspense fallback={<section className="editorial-panel"><div className="panel-container"><p className="dock-kicker">Loading Voice Lab…</p></div></section>}>
+          <Suspense fallback={<p className="wait" role="status">Opening the Voice Lab…</p>}>
             <VoiceLabPanel
               api={apiRef.current}
               isLive={isLiveApi}
@@ -1425,7 +1443,7 @@ export const App: React.FC = () => {
         )}
 
         {topTab === 'pocket' && (
-          <Suspense fallback={<section className="editorial-panel"><div className="panel-container"><p className="dock-kicker">Loading Pocket Survival Kit…</p></div></section>}>
+          <Suspense fallback={<p className="wait" role="status">Opening your Pocket pack…</p>}>
             <PocketPanel
               guided={guided}
               cityId={pocketCity}

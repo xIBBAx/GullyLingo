@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
-const root = 'https://xibbax.github.io/GullyLingo/'
+const root = 'https://gullylingo.ibrahimsultan.com/'
 const url = root + 'watch/pune/'
 const page = readFileSync('watch/pune/index.html', 'utf8')
 const media = 'practice/tea-in-pune'

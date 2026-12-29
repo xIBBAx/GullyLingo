@@ -2,71 +2,59 @@ import { useEffect, useRef, useState } from 'react'
 import { Hear } from '../Hear'
 import { Steady } from '../Steady'
 import { Stop } from './Stop'
+import { useHold } from './useHold'
 import { readLessonClip } from '../pocketOffline'
 import { useStudyPlayback, type StopWatch } from '../useStudyPlayback'
 import { getLesson } from '../../lesson.js'
 import { languages } from '../../languages.js'
 import { teaSigns } from '../../tea-signs.js'
-import { voiceLevel } from '../../voice-level.js'
 import type { LangCode } from '../../types/gullylingo'
 
 const codes = Object.keys(teaSigns) as LangCode[]
 const tag = (lang: string) => lang === 'od' ? 'or' : lang
 const lines = codes.map(code => getLesson(code, 'chai')[0] as { model: string; phonetic: string })
 
-/** Ten boards hang across the street. Tap one: it turns over and somebody orders from it. */
-export function Signs({ lang, watch, onOrder }: { lang: LangCode; watch: StopWatch; onOrder: (lang: LangCode) => void }) {
-  const [pick, setPick] = useState<LangCode>(lang)
-  const wall = useRef<HTMLDivElement>(null)
+/**
+ * Tea in ten languages. As you scroll, each word is written across the street
+ * and taken away again. Tap a language to have its word written and hear
+ * somebody order there.
+ */
+export function Signs({ lang, watch, onOrder, colour }: { lang: LangCode; watch: StopWatch; onOrder: (lang: LangCode) => void; colour: number }) {
+  const inside = useRef<HTMLDivElement>(null)
+  const step = useHold(inside, codes.length)
+  // Your own language is written first. A tap lasts until you walk on.
+  const [tapped, setTapped] = useState<{ code: LangCode; step: number } | null>(null)
+  const route = [lang, ...codes.filter(code => code !== lang)]
+  const pick = tapped?.step === step ? tapped.code : route[Math.max(0, Math.min(codes.length, step) - 1)]
   const audio = useStudyPlayback<LangCode>(watch, 'This recording is unavailable. Reconnect and try again.')
   const at = codes.indexOf(pick)
-
-  // A board swells with the voice that is ordering from it.
-  useEffect(() => {
-    const sign = wall.current?.querySelector<HTMLElement>(`[data-lang="${audio.active}"]`)
-    if (!sign) return
-    let level = 0
-    let frame = requestAnimationFrame(function move() {
-      level += (voiceLevel() - level) * .3
-      sign.style.setProperty('--voice', level.toFixed(3))
-      frame = requestAnimationFrame(move)
-    })
-    return () => { cancelAnimationFrame(frame); sign.style.removeProperty('--voice') }
-  }, [audio.active])
+  useEffect(() => { setTapped(null) }, [lang])
 
   function hear(code: LangCode) {
-    setPick(code)
+    setTapped({ code, step })
     void audio.play(code, 'the order in ' + languages[code][0], async signal => ({
       bytes: await readLessonClip(`./voices/${code}-0-model-clear.wav`, signal)
     }))
   }
 
   return (
-    <Stop id="signs" scene="chai" title="Every street has a word for it">
-      <div className="sign-wall" ref={wall} role="group" aria-label="Hear someone order tea">
-        {codes.map(code => {
-          const word = <span className="tea-sign" lang={tag(code)} aria-hidden="true">{teaSigns[code]}</span>
-          return (
-            <button key={code} type="button" data-hang data-lang={code} aria-pressed={code === pick} onClick={() => hear(code)}>
-              <span className="board">
-                <span className="board-side">{word}<span>{languages[code][0]}</span></span>
-                <span className="board-side" aria-hidden="true">{word}<span>{languages[code][0]}</span></span>
-              </span>
+    <Stop id="signs" scene="chai" title="Every street has a word for it" word={teaSigns[pick]} colour={colour}>
+      <p className="sign-word tea-sign" lang={tag(pick)}>{teaSigns[pick]}</p>
+      <div className="sign-order" ref={inside}>
+        <div data-clear="16">
+          <Steady as="div" show={at} of={lines.map((line, i) => <>
+            <p className="spoken-line" lang={tag(codes[i]) + '-Latn'}>{line.phonetic}</p>
+            <p>One small tea, please.</p>
+          </>)} />
+          <div className="stop-actions">
+            <button type="button" className="btn-primary-arch" onClick={() => onOrder(pick)}>
+              <Steady show={at} of={codes.map(code => 'Order in ' + languages[code][0])} />
             </button>
-          )
-        })}
-      </div>
-      <div className="slip sign-order">
-        <Steady as="div" show={at} of={lines.map((line, i) => <>
-          <p className="spoken-line" lang={tag(codes[i]) + '-Latn'}>{line.phonetic}</p>
-          <p lang={tag(codes[i])}>{line.model}</p>
-        </>)} />
-        <p>One small tea, please.</p>
-        <div className="stop-actions">
-          <button type="button" className="btn-primary-arch" onClick={() => onOrder(pick)}>
-            <Steady show={at} of={codes.map(code => 'Order in ' + languages[code][0])} />
-          </button>
-          <button type="button" className="plain-word" onClick={() => hear(pick)}><Hear on={audio.active !== null} play="Hear it" /></button>
+            <button type="button" className="plain-word" onClick={() => hear(pick)}><Hear on={audio.active !== null} play="Hear it" /></button>
+          </div>
+        </div>
+        <div className="sign-names" role="group" aria-label="Hear someone order tea" data-clear="12">
+          {route.map(code => <button key={code} type="button" data-lang={code} aria-pressed={code === pick} onClick={() => hear(code)}>{languages[code][0]}</button>)}
         </div>
         <p role="status" className={audio.failed ? '' : 'visually-hidden'}>{audio.message}</p>
       </div>

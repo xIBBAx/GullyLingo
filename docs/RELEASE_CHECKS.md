@@ -1,6 +1,23 @@
 # Release checks
 
-From 26 to 28 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
+From 26 to 29 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
+
+## One pen in 7.0
+
+The street used to be a silver film with sheets of paper lying on it. Now it is one white sheet and a drawing. A shader draws the painted film live in blue ink, and only the person you talk to stays in colour. The words come first: they ask for blank paper, and the pen stops where they begin.
+
+| Promise | Kept by |
+| --- | --- |
+| Every word can be read, at every size | `check-screens.py` reads the real pixels on 23 screens at seven sizes, `check-walk.py` at every stop before and after each tap, `check-layout.py` in all ten languages and at 200% text |
+| No word lies on a face | On a wide page each place is set by hand and a test keeps the words off it. On any other page the painting is fitted into the paper the words leave free, from the hair to the hands. `tests/walk.test.mjs` tries the sizes |
+| Nothing moves when an answer appears | `check-bill.py` measures the page before and after, down to 320 pixels |
+| The street and all its lessons open without a connection | `check-offline.py` reloads them with the server switched off |
+| There is one list of films | `src/stage/moods.js`. The app, the tests and the packaging read the same one, so none can ask for a film that does not exist |
+| Effects need a reason | I took out the trail behind the pointer, the splash under a click, the tilt, the shaking rings and the nodding arrows. What still moves is the walk, the pen and the voice |
+
+Six things I only found by looking at the pages with a real graphics card. The blank paper around Ravi’s voice wiped out the finger he points with. On a low laptop window the word चाय was cut by the edge of its own drawing. At the station the word stood behind the traveller’s face, because I had measured the box of the title and not its letters. When Document AI looked closer on a phone, the title covered Mohan’s forehead. The first scroll stopped for a tenth of a second, because the browser unpacked the next painting in the middle of it. Paintings are now unpacked beside the page, and at 1920 by 1080 no frame took longer than 34 milliseconds. And two films still had a stamp from the picture generator in one corner. I painted over it with the original paintings.
+
+I have not tested 7.0 on a real phone, an iPhone or a Mac.
 
 ## Two words in 6.4
 

@@ -1,3 +1,4 @@
+import { plateStill } from '../stage/lens-scenes.js'
 import type { HintLangCode } from '../types/gullylingo'
 import { clipBytes, matchesLessonClip } from '../lesson-integrity.js'
 import endings from '../fare-endings.json'
@@ -82,10 +83,11 @@ async function ensureOfflineShell(): Promise<void> {
   }
 }
 
-// On a first visit the hero may finish before the service worker takes control.
-// Warm the installed shell with the actual image format this browser selected.
-// Art is optional and must never prevent learners from saving their recordings.
-export async function saveOfflinePosters(scenes: string[]) {
+// On a first visit the street may be drawn before the service worker takes control.
+// Keep what this device draws from: the paintings, or finished drawings in the
+// format this browser chose. Art is optional and must never prevent learners from
+// saving their recordings.
+export async function saveOfflineDrawings(scenes: string[]) {
   const worker = navigator.serviceWorker
   if (!worker) return
   const signal = AbortSignal.timeout(6000)
@@ -106,21 +108,20 @@ export async function saveOfflinePosters(scenes: string[]) {
   }
   // React can mount the picture after window.load. Until the first image
   // settles, currentSrc can still be empty even with an active worker.
-  const image = document.querySelector<HTMLImageElement>('.stage-poster-img')
+  const image = document.querySelector<HTMLImageElement>('.stage-still img')
   if (image && !image.currentSrc && !image.complete) await waitFor(image, 'load', 'error')
   if (signal.aborted) return
   const current = image?.currentSrc
   const format = current?.match(/poster-(?:mobile|desktop)(?:-2x)?\.(avif|webp|jpg)$/)?.[1]
-  if (!format || !current) return
-  // A large screen may be showing the sharper picture. Offline it falls back
-  // to the ordinary one, which costs a phone or a laptop far less to keep.
-  const posters = new Set([current.replace('-2x.', '.')])
+  if (image && !format) return
+  const drawings = new Set<string>()
   for (const scene of scenes) {
+    // A phone turned on its side gets the wide painting.
     for (const size of ['mobile', 'desktop']) {
-      posters.add(new URL(`./scenes/${scene}/poster-${size}.${format}`, location.href).href)
+      drawings.add(new URL(image ? `./scenes/${scene}/poster-${size}.${format}` : plateStill(scene, size), location.href).href)
     }
   }
-  await Promise.allSettled([...posters].map(async url => {
+  await Promise.allSettled([...drawings].map(async url => {
     const res = await fetch(url, { cache: 'force-cache', signal, priority: 'low' })
     if (res.ok) await res.arrayBuffer()
   }))
@@ -143,7 +144,7 @@ export function refreshPracticeAudio() {
   const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
   const controller = navigator.serviceWorker?.controller
   if (connection?.saveData || !controller) return
-  void saveOfflinePosters(['chai', 'lab']).catch(() => {})
+  void saveOfflineDrawings(['chai', 'lab']).catch(() => {})
   try { controller.postMessage(practiceRequested) } catch { /* Retry after the controller changes. */ }
 }
 
@@ -163,7 +164,7 @@ export async function storedPacks(verify = true) {
   return found
 }
 
-// Updating the shell discards its posters, but saved audio lives in a separate
+// Updating the shell discards its drawings, but saved audio lives in a separate
 // cache. Warm only artwork used by the packs the learner already has.
 export async function refreshSavedArtwork() {
   if (!navigator.onLine || !navigator.serviceWorker?.controller) return
@@ -174,7 +175,7 @@ export async function refreshSavedArtwork() {
     scenes.add('pocket')
     for (const item of pack.phrases) scenes.add(item.scene)
   }
-  if (scenes.size) await saveOfflinePosters([...scenes])
+  if (scenes.size) await saveOfflineDrawings([...scenes])
 }
 
 async function validClip(path: string, res?: Response): Promise<boolean> {
@@ -291,7 +292,7 @@ export async function saveCityPackOffline(
   await ensureOfflineShell()
   const cache = await caches.open(POCKET_CACHE)
   const scenes = new Set(['pocket', ...pack.phrases.map(item => item.scene)])
-  const posters = saveOfflinePosters([...scenes]).catch(() => {})
+  const drawings = saveOfflineDrawings([...scenes]).catch(() => {})
   const alternate = readRefusal(pack.lang, AbortSignal.timeout(6000)).catch(() => null)
   let saved = 0
   // Bound concurrency on slow connections. Finish the six essentials and
@@ -318,7 +319,7 @@ export async function saveCityPackOffline(
     // Browsing an unsaved city later must not replace a working pair.
     try { localStorage.setItem(SAVED_HINTS + '-' + pack.id, pack.hintCode ?? (selected === pack.lang ? selected : 'en')) } catch { /* Optional. */ }
     await saveGroup(pack.sceneClips, 'The six exchanges are ready. Resume to finish saving the three scenes.')
-    await Promise.all([posters, alternate])
+    await Promise.all([drawings, alternate])
     return saved
   } finally {
     // A failed download can still leave new clips ready to play.

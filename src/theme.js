@@ -1,12 +1,13 @@
 // The only place a colour is written down. The build turns these into CSS
 // variables for every page, and refuses a raw colour in any stylesheet.
 export const theme = {
-  paper: '#f4f5f5',
-  wash: '#e5e8ea',
+  paper: '#fdfefe',
+  wash: '#e9eefa',
   ink: '#14171a',
-  muted: '#50565d',
+  muted: '#4b525c',
   night: '#0c0e10',
-  // Blue means words the learner says. Nothing else may use it.
+  // Everything drawn or written by hand is this blue: the street, the words the
+  // learner says and the one button that moves the lesson on.
   pen: '#1d3fc4',
   penOnDark: '#a9bcff',
   // The painted digits on Ravi's meter.

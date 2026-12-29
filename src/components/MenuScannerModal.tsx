@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { languages } from '../languages.js'
 import scannedCardsData from '../scanned-cards.json'
 import type { LangCode, SceneId } from '../types/gullylingo'
-import '../styles/scanner.css'
+import '../styles/dialog.css'
 
 const tag = (code: string) => (code === 'od' ? 'or' : code)
 

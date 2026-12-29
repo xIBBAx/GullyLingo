@@ -14,7 +14,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from seen import stacked, unseen
 
-STOPS = ["signs", "order", "sight", "silence", "meera", "say", "heard", "station", "credits"]
+STOPS = ["signs", "order", "sight", "silence", "meera", "say", "heard", "station", "credits", "thanks"]
 DOORS = {"Text to Speech": "#sayInput", "Saaras": "#diagnosticsTitle", "Dictate": "#diagnosticsTitle", "Translate": "#sayInput",
          "Sarvam 105B": "#reply", "Prism": "#reply", "Document AI": "#menuScannerDialog", "Voice Agents": "#billTitle",
          "Content Studio": "#dubTitle", "Cowork": "#coworkCoachHeading", "Token Factory": "#sayInput"}
@@ -39,10 +39,10 @@ def walk(page, home, query=""):
 
 
 def at(page, stop):
-    # A sheet of paper is read below the navigation, not under it.
+    # The same place that a link to this stop opens at, see src/stage/glide.ts.
     page.evaluate("""stop => { const s = document.querySelector('.stop-' + stop), b = s.querySelector('.stop-body')
       const y = s.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(s).paddingTop)
-      scrollTo({ top: y - (b.matches('[data-sheet]') ? 130 : b.offsetHeight > innerHeight ? 60 : 0), behavior: 'instant' }) }""", stop)
+      scrollTo({ top: y - (getComputedStyle(b).position === 'sticky' ? 0 : 98), behavior: 'instant' }) }""", stop)
     page.wait_for_timeout(150)
     return page.locator(".stop-" + stop)
 
@@ -55,7 +55,7 @@ def clear(page, moment):
 
 def use(page):
     signs = at(page, "signs")
-    expect(signs.locator(".sign-wall button")).to_have_count(10)
+    expect(signs.locator(".sign-names button")).to_have_count(10)
     signs.locator('[data-lang="bn"]').click()
     expect(signs.locator(".sign-order .steady > [data-on]").first).to_contain_text("Ekta chhoto cha din.")
     expect(signs.get_by_role("button", name="Order in Bengali")).to_be_visible()
@@ -66,17 +66,18 @@ def use(page):
     for line in ("Do cutting chai dijiye.", "Ek mein cheeni mat daaliye.", "Kitne hue?"):
         order.locator(".order-lines button", has_text=line).click()
         expect(order.locator(".order-who")).to_have_text(line)
-        expect(order.locator(".order-mohan .stop-actions").first).to_be_visible()
+        expect(order.get_by_role("button", name="Hear Mohan")).to_be_visible(timeout=15000)
         page.wait_for_function("() => document.querySelector('.order-pay') || [...document.querySelectorAll('.order-lines button')].some(b => !b.disabled)", timeout=15000)
     expect(order.locator(".stall-cup[data-here]")).to_have_count(2)
     expect(order.locator(".stall-cup[data-here] .stall-cube:not([data-gone])")).to_have_count(2)
     # He asks for ₹30. The page may not say that this is wrong before you decide.
-    expect(order.locator(".counter-bill")).to_have_text("₹30")
+    expect(order).to_have_attribute("data-word", "₹30")
     assert "20" not in order.locator(".order-mohan").inner_text().replace("₹20.", "")
     clear(page, "Mohan has added up two teas")
     order.get_by_role("button", name="Pay ₹30").click()
     expect(order.locator(".order-verdict")).to_contain_text("That was ₹10 too much. Two cuttings come to ₹20.")
-    expect(order.locator(".stall-sum")).to_have_text("₹20")
+    # The pen takes his number back and writes the right one.
+    expect(order).to_have_attribute("data-word", "₹20")
     clear(page, "the learner paid too much")
     order.get_by_role("button", name="Order again").click()
     expect(order.locator(".stall-cup[data-here]")).to_have_count(0)
@@ -87,17 +88,16 @@ def use(page):
         expect(sight.locator(".sight > .steady > [data-on]")).to_contain_text(line, timeout=15000)
     expect(sight.locator(".sight > .steady > [data-on]")).to_contain_text("It wrote all of that by itself", timeout=15000)
     clear(page, "the painting is described")
-    # Tap the painting and hear about that part of it. A phone shows only the stall.
-    page.mouse.click(20, 230)
-    wide = page.viewport_size["width"] > 820
-    expect(sight.locator(".sight > .steady > [data-on]")).to_contain_text("On the left is a road" if wide else "a man stands at a tea stall")
+    # Tap the painting and hear about that part of it.
+    page.mouse.click(20, page.viewport_size["height"] * .45)
+    expect(sight.locator(".sight > .steady > [data-on]")).to_contain_text("On the left is a road")
     expect(sight.get_by_role("button", name="Look again")).to_be_visible(timeout=15000)
 
     silence = at(page, "silence")
-    expect(silence.locator(".silence-price")).to_have_css("opacity", "0")
+    assert silence.get_attribute("data-word") is None
     silence.get_by_role("button", name="Hear Ravi").click()
     expect(silence.locator(".silence")).to_have_attribute("data-part", "quiet", timeout=9000)
-    expect(silence.locator(".silence-price")).to_have_css("opacity", "1", timeout=9000)
+    expect(silence).to_have_attribute("data-word", "₹20", timeout=9000)
     expect(silence.get_by_role("button", name="Hear him again")).to_be_visible(timeout=9000)
     clear(page, "Ravi has said the price")
     # The mark sits above the drawn voice and beside its own line, in any language.
@@ -113,7 +113,7 @@ def use(page):
     expect(meera.get_by_role("status").last).to_contain_text("is fine. Try another word.")
     words.nth(1).click()
     expect(meera.locator(".meera-line del")).to_have_text(["Meri", "beti"])
-    expect(meera.locator(".meera-right .spoken-line")).to_have_text("Mere bete ko bukhaar hai.")
+    expect(meera.locator(".meera-right")).to_have_text("Mere bete ko bukhaar hai.")
     expect(meera.locator(".meera-told")).to_contain_text("9 of our 10 languages")
     clear(page, "the son is a daughter")
     meera.get_by_role("button", name="Next line").click()
@@ -140,34 +140,35 @@ def use(page):
     clear(page, "Say anything has answered")
 
     heard = at(page, "heard")
-    expect(heard.locator(".counter img[data-here]")).to_have_count(1)
+    # The first tea is in the painting. The others are set down around it.
+    expect(heard.locator(".counter img[data-here]")).to_have_count(0)
     heard.get_by_role("button", name="Hear the order").click()
-    expect(heard.locator(".counter img[data-here]")).to_have_count(21, timeout=9000)
-    expect(heard.locator(".counter-bill")).to_have_text("₹210")
+    expect(heard.locator(".counter img[data-here]")).to_have_count(20, timeout=9000)
+    expect(heard.locator(".heard-bill")).to_have_text("21 teas, ₹210")
     expect(heard.locator(".heard-words")).to_contain_text("4 of our 6 takes")
     clear(page, "twenty-one teas")
-    # Tap a glass and it goes back. The bill strikes it off.
+    # A glass goes back, and so does its price.
     page.wait_for_timeout(1500)
-    heard.locator(".counter img").nth(1).click(position={"x": 12, "y": 30}, force=True)
-    expect(heard.locator(".counter-bill")).to_have_text("₹200")
     heard.get_by_role("button", name="Send one back").click()
-    expect(heard.locator(".counter-bill")).to_have_text("₹190")
-    expect(heard.locator(".counter img[data-here]")).to_have_count(19)
-    expect(heard.locator(".tab li .pen")).to_have_count(2)
+    expect(heard.locator(".heard-bill")).to_have_text("20 teas, ₹200")
+    heard.get_by_role("button", name="Send one back").click()
+    expect(heard.locator(".heard-bill")).to_have_text("19 teas, ₹190")
+    expect(heard).to_have_attribute("data-word", "19")
+    expect(heard.locator(".counter img[data-here]")).to_have_count(18)
     clear(page, "two teas went back")
     heard.get_by_role("button", name="Hear the safer way").click()
-    expect(heard.locator(".counter img[data-here]")).to_have_count(1, timeout=9000)
+    expect(heard.locator(".counter img[data-here]")).to_have_count(0, timeout=9000)
 
     station = at(page, "station")
     station.get_by_role("combobox", name="City").click()
     page.get_by_role("option", name="Chennai").click()
-    expect(station.locator(".ticket-lines li")).to_have_count(6)
-    expect(station.locator(".ticket-lines li").first).to_contain_text("Anna, meter podunga, please.")
-    # A line you listen to is punched, and the hole goes through the paper.
-    station.locator(".ticket-lines button").nth(1).click()
-    expect(station.locator(".ticket-lines [data-said]")).to_have_count(1)
-    assert station.locator(".ticket-paper").evaluate("e => parseFloat(e.style.getPropertyValue('--hole-1')) > 60")
-    clear(page, "a ticket for Chennai")
+    expect(station.locator(".station-lines li")).to_have_count(6)
+    expect(station.locator(".station-lines li").first).to_contain_text("Anna, meter podunga, please.")
+    # A line you listen to gets a tick.
+    station.locator(".station-lines button").nth(1).click()
+    expect(station.locator(".station-lines [data-said]")).to_have_count(1)
+    expect(station.locator(".station-lines li").nth(1).locator(".pen")).to_have_count(1)
+    clear(page, "six lines for Chennai")
     page.evaluate("scrollTo({ top: 1e7, behavior: 'instant' })")
     clear(page, "the end of the street")
 
@@ -221,7 +222,7 @@ def main():
                 # The browser may not paint anything of its own on a tap or a double click.
                 assert page.evaluate("[...document.querySelectorAll('*')].every(e => ['rgba(0, 0, 0, 0)', 'transparent'].includes(getComputedStyle(e).webkitTapHighlightColor))")
                 at(page, "sight")
-                page.mouse.dblclick(page.viewport_size["width"] - 24, 250)
+                page.mouse.dblclick(page.viewport_size["width"] - 24, page.viewport_size["height"] * .45)
                 assert page.evaluate("getSelection().toString().trim()") == ""
                 # Without the lens every stop shows its own picture.
                 assert page.locator(".stop-still").first.evaluate("e => getComputedStyle(e).opacity") == "1"

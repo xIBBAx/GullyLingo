@@ -9,7 +9,7 @@ for (const key of Object.keys(process.env)) {
   if (key.startsWith('SARVAM_') && key !== 'SARVAM_ENV_FILE') delete process.env[key]
 }
 const { createServer } = await import('../server/index.mjs')
-const root = 'https://xibbax.github.io/GullyLingo/'
+const root = 'https://gullylingo.ibrahimsultan.com/'
 const movie = 'practice/two-teas.mp4'
 const watch = readFileSync('watch/index.html', 'utf8')
 const graph = JSON.parse(watch.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph']

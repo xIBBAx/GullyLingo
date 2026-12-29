@@ -93,6 +93,6 @@ export function makeCard(scene, lesson = defaultLesson, name = 'Hindi', sceneId 
   if (badgeText) {
     write(badgeText, 672, 554, 16, { weight: 400, color: theme.pen, maxW: 484 })
   }
-  write('By Ibrahim Sultan at xibbax.github.io/GullyLingo', 672, 588, 16, { weight: 400, serif: true, color: theme.muted, maxW: 484 })
+  write('By Ibrahim Sultan at gullylingo.ibrahimsultan.com', 672, 588, 16, { weight: 400, serif: true, color: theme.muted, maxW: 484 })
   return card
 }

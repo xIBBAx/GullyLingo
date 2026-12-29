@@ -1,6 +1,6 @@
 {
   "name": "gullylingo",
-  "version": "6.4.0",
+  "version": "7.0.0",
   "private": true,
   "type": "module",
   "description": "Practise a tea order, a metered ride and a pharmacy visit in ten Indian languages. A voice-first learning app by Ibrahim Sultan.",
@@ -14,7 +14,6 @@
     "build": "vite build",
     "build:worker": "node server/build-worker.mjs",
     "precompute-waveforms": "node scripts/precompute-waveforms.mjs",
-    "sync-video-plates": "node scripts/sync-video-plates.mjs",
     "check:pocket": "node scripts/check-pocket.mjs",
     "check:agent": "node --test tests/voice-agent.test.mjs tests/mohan-contrast.test.mjs tests/agent-coverage.test.mjs tests/worksheet.test.mjs tests/worksheet-checks.test.mjs tests/worksheet-trial.test.mjs tests/vendor-receipt.test.mjs tests/order-repair.test.mjs tests/practice.test.mjs tests/counter-dialogue.test.mjs tests/vendor-example.test.mjs tests/local-take.test.mjs tests/private-reply.test.mjs",
     "check:coverage": "node server/agent-coverage.mjs",
@@ -48,8 +47,7 @@
     "check-examples": "node server/check-examples.mjs"
   },
   "dependencies": {
-    "gsap": "^3.15.1",
-    "pixi.js": "^8.24.0",
+    "lenis": "1.3.32",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

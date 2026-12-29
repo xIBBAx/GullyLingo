@@ -95,13 +95,13 @@ export function FareDeal({ lang, hints, watch }: Props) {
 
   return (
     <section id="fareDeal" className="street-round" aria-labelledby="dealTitle">
-      <CinematicStage sceneId="auto" stageVariant="lab" step={1}
+      <CinematicStage sceneId="auto" view="ride"
         showSubtitle={false} isPlayingAudio={driver} animState={driver ? 'speaking' : 'idle'}
-        headerOverlay={<div className="order-caption"><div>
+        headerOverlay={<div className="order-caption" data-clear="14"><div>
           <p>{activeSpeaker ?? 'Auto stand'}</p>
           <p>To Indiranagar, meter ₹{meter}</p>
         </div></div>} />
-      <div className="order-sheet">
+      <div className="order-sheet" data-clear="14">
         <div className="order-brief">
           <p className="order-source">{languages[lang][0]} on an auto ride</p>
           <h1 id="dealTitle" tabIndex={-1} ref={heading}>

@@ -6,13 +6,15 @@ import { Stop } from './Stop'
 import { useHold } from './useHold'
 import { readRecording, useStudyPlayback, type StopWatch } from '../useStudyPlayback'
 import { whenLens } from '../../stage/lens-door.js'
-import { coverWindow, readPosition } from '../../stage/lens-scenes.js'
+import { coverWindow, onPhone, readPosition } from '../../stage/lens-scenes.js'
+import { formNow } from '../../stage/frames.js'
 import sight from '../../sight-lines.json'
 import type { Lens } from '../../stage/lens'
 import type { LangCode } from '../../types/gullylingo'
 
 // Where each sentence is looking: the man and his kettle, the signboard, the road.
 const PLACES = [[.655, .46, .26], [.885, .165, .15], [.165, .55, .03]] as const
+const places = () => formNow() === 'mobile' ? PLACES.map(place => onPhone('chai', place)) : PLACES
 const tag = (lang: string) => lang === 'od' ? 'or' : lang
 
 /** Where a tap lands in the still painting, for a device without the lens. */
@@ -45,7 +47,7 @@ export function Sight({ lang, watch, onScan }: { lang: LangCode; watch: StopWatc
 
   useEffect(() => whenLens((found: Lens) => { lens.current = found }), [])
   useEffect(() => { setTo(lang) }, [lang])
-  useEffect(() => { lens.current?.gaze(place < 0 ? null : PLACES[place]) }, [place])
+  useEffect(() => { lens.current?.gaze(place < 0 ? null : places()[place]) }, [place])
   useEffect(() => () => { clearTimeout(next.current); lens.current?.gaze(null) }, [])
 
   function rest() { clearTimeout(next.current); audio.stop(); setAt(-1) }
@@ -62,12 +64,12 @@ export function Sight({ lang, watch, onScan }: { lang: LangCode; watch: StopWatc
   }
   // Tap the painting and hear what was written about that part of it.
   function ask(event: MouseEvent<HTMLElement>) {
-    if (!event.detail || !(event.target instanceof Element) || event.target.closest('.slip, h2 > span, button, a')) return
+    if (!event.detail || !(event.target instanceof Element) || event.target.closest('.slip, h2, button, a')) return
     // On the way here there is only street, and nothing to read about it yet.
     if (!slip.current || slip.current.getBoundingClientRect().top > innerHeight) return
     const spot = lens.current?.showing ? lens.current.under(event.clientX, event.clientY) : onStill(event.currentTarget, event.clientX, event.clientY)
     if (!spot) return
-    const far = PLACES.map(([x, y]) => Math.hypot(x - spot[0], (y - spot[1]) * .6))
+    const far = places().map(([x, y]) => Math.hypot(x - spot[0], (y - spot[1]) * .6))
     const i = far.indexOf(Math.min(...far))
     if (i !== at) { audio.stop(); look(i, to, false) }
   }
@@ -81,8 +83,8 @@ export function Sight({ lang, watch, onScan }: { lang: LangCode; watch: StopWatc
   }, [looking])
 
   return (
-    <Stop id="sight" scene="chai" wide title="What does Sarvam see?" onClick={ask} look={place}>
-      <div className="slip sight" ref={slip} data-looking={looking || undefined}>
+    <Stop id="sight" scene="chai" title="What does Sarvam see?" onClick={ask} look={place}>
+      <div data-clear="18" className="slip sight" ref={slip} data-looking={looking || undefined}>
         <Steady as="div" show={show} of={[
           <div key="ask">
             <p className="sight-line">Document AI reads bills and menus. We showed it this painting instead.</p>

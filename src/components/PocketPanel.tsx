@@ -3,8 +3,9 @@ import { Pen } from './Pen'
 import { Tick } from './Tick'
 import { Choose, hintOptions } from './Choose'
 import { Hear } from './Hear'
-import '../styles/pocket.css'
+import '../styles/desk.css'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { cityNames } from '../street-words.js'
 import { CinematicStage } from '../stage/CinematicStage'
 import { POCKET_CITIES, getPocketPack } from '../pocket-packs.js'
 import { guidesFor } from '../scene-hints'
@@ -298,7 +299,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
   const exerciseFirst = recalling && narrow
   const CityHeading = exerciseFirst ? 'h2' : 'h1'
   const cityChoice = (
-    <div key="city" className="pocket-place">
+    <div key="city" className="pocket-place" data-clear="14">
       <CityHeading className="dock-heading pocket-heading">
         Six lines for <Choose id="pocketCitySelect" label="City" quiet value={cityId} disabled={saving} onChange={selectCity}
           options={POCKET_CITIES.map(c => ({ value: c.id, text: c.city, note: available.includes(c.id) ? 'saved' : undefined }))} />
@@ -309,7 +310,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
     </div>
   )
   const keepOffline = (
-    <div key="save" className="pocket-keep">
+    <div key="save" className="pocket-keep" data-clear="14">
       <h2 className="pocket-list-title">Take {pack.langName} offline</h2>
       <p className={`pocket-save-state ${fullySaved ? 'is-saved' : ''}`} role="status">
         <span>
@@ -370,22 +371,19 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
   )
 
   return (
-    <div id="pocketView" className="cinema-experience" role="tabpanel" aria-labelledby="tab-pocket">
-      {/* CINEMATIC MUMBAI HERITAGE TERMINUS STAGE */}
+    <div id="pocketView" className="desk" role="tabpanel" aria-labelledby="tab-pocket">
       <CinematicStage
-        sceneId={scene?.id ?? 'pocket'}
-        stageVariant="pocket"
+        sceneId={scene?.id ?? 'pocket'} leaves
+        word={scene ? '' : cityNames[cityId as keyof typeof cityNames]}
         showSubtitle={false}
         animState={isPlayingClip || scene?.speaking ? 'speaking' : 'idle'}
-        step={scene?.step ?? 0}
         isPlayingAudio={isPlayingClip || Boolean(scene?.speaking)}
         headerOverlay={headerOverlay}
       />
 
-      {/* FULL-WIDTH WARM-PAPER POCKET SURVIVAL DOCK (MATCHING DEFINITIVE DESKTOP & MOBILE MOCKUPS) */}
-      <section className={recalling ? 'editorial-dock pocket-dock is-recalling' : 'editorial-dock pocket-dock'} aria-label="Pocket survival kit">
+      <section className={recalling ? 'pocket-dock is-recalling' : 'pocket-dock'} aria-label="Pocket survival kit">
         {!exerciseFirst && cityChoice}
-        <div key="phrases" className="pocket-lines">
+        <div key="phrases" className="pocket-lines" data-clear="14">
           {recalling ? (
             <PocketRecall pack={pack} primary={exerciseFirst} fromHint={fromHint}
               key={fromHint ? cityId + hints : cityId}
@@ -398,7 +396,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
               {bothSides && (
                 <p className="pocket-context">Listen for the question, then try the reply. The stops and prices belong to the practice scene.</p>
               )}
-              <div id="pocketPhraseGrid" className={bothSides ? 'pocket-phrases-grid is-dialogue' : 'pocket-phrases-grid'}>
+              <div id="pocketPhraseGrid" data-clear="14" className={bothSides ? 'pocket-phrases-grid is-dialogue' : 'pocket-phrases-grid'}>
                 {pack.phrases.map((item, idx) => {
                   const meaning = item.hint?.text || item.english
                   const meaningLang = pack.hintCode ? tag(pack.hintCode) : 'en'
@@ -468,7 +466,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
         </div>
         {exerciseFirst && cityChoice}
         {keepOffline}
-        <div key="foot" className="pocket-foot">
+        <div key="foot" className="pocket-foot" data-clear="14">
           {tipsOpen && (
             <div className="editorial-tips pocket-tips-drawer">
               <p><strong>{pack.city} ({pack.area})</strong> {pack.greeting}</p>

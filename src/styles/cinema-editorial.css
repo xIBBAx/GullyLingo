@@ -157,7 +157,6 @@ button:disabled {
 
 .cinema-header.is-solid {
   background: var(--paper);
-  border-bottom: 1px solid var(--hairline);
 }
 
 .brand-wordmark {
@@ -334,7 +333,6 @@ button:disabled {
   flex: 0 0 auto;
   width: 100%;
   background: var(--paper);
-  border-top: 1px solid var(--hairline);
   display: grid;
   grid-template-columns: minmax(270px, 32%) minmax(0, 68%);
   padding: clamp(18px, 2.5vh, 26px) clamp(20px, 3vw, 44px) clamp(18px, 2.4vh, 26px);
@@ -435,7 +433,6 @@ button:disabled {
 
 /* CENTER-RIGHT SECTION (~68%) */
 .dock-right {
-  border-left: 1px solid var(--hairline);
   padding-left: clamp(20px, 2.8vw, 36px);
   display: flex;
   flex-direction: column;
@@ -466,7 +463,6 @@ button:disabled {
   flex: 1 1 220px;
   min-block-size: 42px;
   padding: 8px 12px;
-  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-control);
   background: var(--paper);
   font-size: var(--type-small);
@@ -510,7 +506,6 @@ button:disabled {
 .btn-secondary-arch {
   background: transparent;
   color: var(--ink);
-  border: 1px solid var(--hairline-strong);
 }
 .btn-secondary-arch:hover:not(:disabled) {
   background: var(--hover-wash);
@@ -599,7 +594,6 @@ button:disabled {
 }
 
 .diag-details {
-  border-top: 1px solid var(--hairline);
   padding-top: 6px;
   font-size: var(--type-small);
 }
@@ -634,7 +628,6 @@ button:disabled {
   display: grid;
   /* As many columns as can each hold a phrase, and never a narrower one. */
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  border-top: 1px solid var(--hairline);
 }
 
 .finish-phrase-row {
@@ -644,7 +637,6 @@ button:disabled {
   gap: .75rem;
   padding: .55rem 0;
   text-align: left;
-  border-bottom: 1px solid var(--hairline);
 }
 .finish-phrase-row:hover {
   background: var(--hover-wash);
@@ -669,13 +661,11 @@ button:disabled {
 .inline-ab-box {
   padding: 10px 12px;
   background: var(--paper);
-  border: 1px solid var(--hairline);
   display: grid;
   gap: 8px;
 }
 .inline-ab-box select {
   padding: 6px 10px;
-  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-control);
   background: var(--paper);
 }
@@ -713,7 +703,6 @@ button:disabled {
   width: 100%;
   resize: none;
   padding: 10px 12px;
-  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-control);
   background: var(--paper);
   font-family: var(--font-sans);
@@ -741,7 +730,6 @@ button:disabled {
   min-width: 0;
   min-block-size: 44px;
   padding: 4px 8px;
-  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-control);
   background: var(--paper);
   font-size: var(--type-small);
@@ -763,7 +751,6 @@ button:disabled {
   padding-left: 0;
 }
 .lab-delivery-col:last-child {
-  border-left: 1px solid var(--hairline);
 }
 
 .lab-wave-svg {
@@ -798,7 +785,6 @@ button:disabled {
 }
 
 .lab-drawer-panel {
-  border-top: 1px solid var(--hairline);
 }
 
 /* === POCKET SURVIVAL KIT EDITORIAL DOCK (MATCHING DEFINITIVE DESKTOP & MOBILE MOCKUPS) === */
@@ -821,7 +807,6 @@ button:disabled {
   width: 100%;
   min-block-size: 42px;
   padding: 8px 12px;
-  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-control);
   background: var(--paper);
   font-family: var(--font-title);
@@ -889,11 +874,9 @@ button:disabled {
   align-items: center;
   gap: 10px;
   padding: 13px 16px;
-  border-bottom: 1px solid var(--hairline);
 }
 .pocket-phrase-cell:nth-child(odd) {
   padding-left: 0;
-  border-right: 1px solid var(--hairline);
 }
 .pocket-phrase-cell:nth-child(even) {
   padding-right: 0;
@@ -968,7 +951,6 @@ button:disabled {
 .report-shell {
   flex: 1 1 auto;
   background: var(--paper);
-  border-top: 1px solid var(--hairline);
   padding: clamp(16px, 2.6vh, 26px) clamp(20px, 3vw, 44px) 44px;
 }
 
@@ -1040,7 +1022,6 @@ button:disabled {
 }
 
 .report-filter-bar {
-  border-bottom: 1px solid var(--hairline);
 }
 
 .report-filter-tabs {
@@ -1085,7 +1066,6 @@ button:disabled {
   gap: 14px;
 }
 .report-charts-grid.is-two-col .report-chart-col:last-child {
-  border-left: 1px solid var(--hairline);
   padding-left: clamp(20px, 2.8vw, 40px);
 }
 
@@ -1141,7 +1121,6 @@ button:disabled {
 .axis-ticks {
   display: flex;
   justify-content: space-between;
-  border-top: 1px solid var(--hairline);
   padding-top: 5px;
   font-size: var(--type-small);
   color: var(--ink-muted);
@@ -1192,7 +1171,6 @@ button:disabled {
 
 /* Bottom 3-Column Findings Summary Strip */
 .report-summary-strip {
-  border-top: 1px solid var(--hairline);
   padding-top: 16px;
   display: grid;
   grid-template-columns: 1fr 1fr 1fr auto;
@@ -1207,7 +1185,6 @@ button:disabled {
   text-align: left;
   gap: 3px;
   padding-left: 18px;
-  border-left: 1px solid var(--hairline);
 }
 .summary-pill-col:first-child {
   padding-left: 0;
@@ -1231,7 +1208,6 @@ button:disabled {
 }
 
 .report-detailed-section {
-  border-top: 1px solid var(--hairline);
   padding-top: 22px;
   display: grid;
   gap: 20px;
@@ -1243,14 +1219,12 @@ button:disabled {
   gap: 12px;
   flex-wrap: wrap;
   padding-top: 8px;
-  border-top: 1px solid var(--hairline);
 }
 
 /* === SHOW BIG ARCHIVAL CARD MODAL (MATCHING DEFINITIVE REFERENCE) === */
 .show-big-modal {
   width: min(760px, calc(100vw - 28px));
   padding: 10px;
-  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-control);
   background: var(--paper);
   box-shadow: 0 22px 48px color-mix(in srgb, var(--ink) 28%, transparent);
@@ -1259,7 +1233,6 @@ button:disabled {
   background: color-mix(in srgb, var(--ink) 56%, transparent);
 }
 .show-big-inner {
-  border: 1px solid var(--hairline);
   border-radius: var(--radius-control);
   padding: clamp(16px, 2.5vw, 26px) clamp(18px, 3vw, 34px) clamp(24px, 4vw, 40px);
 }
@@ -1268,7 +1241,6 @@ button:disabled {
   justify-content: space-between;
   align-items: center;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--hairline);
 }
 .show-big-meta {
   font-size: var(--type-body);
@@ -1310,7 +1282,6 @@ button:disabled {
   max-height: calc(100svh - 28px);
   overflow-y: auto;
   padding: clamp(20px, 3vw, 30px) clamp(20px, 3.2vw, 34px);
-  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-control);
   background: var(--paper);
   box-shadow: 0 22px 48px color-mix(in srgb, var(--ink) 30%, transparent);
@@ -1324,7 +1295,6 @@ button:disabled {
   align-items: flex-start;
   gap: 16px;
   padding-bottom: 16px;
-  border-bottom: 1px solid var(--hairline);
 }
 .scanner-modal-head h2 {
   font-family: var(--font-title);
@@ -1343,7 +1313,6 @@ button:disabled {
   aspect-ratio: 4 / 3;
   border-radius: var(--radius-control);
   overflow: hidden;
-  border: 1px solid var(--hairline-strong);
   background: var(--ink);
   display: flex;
   align-items: center;
@@ -1380,7 +1349,6 @@ button:disabled {
 .scanner-state-box {
   padding: 16px;
   background: var(--paper);
-  border: 1px solid var(--hairline);
   font-size: var(--type-small);
   display: grid;
   gap: 10px;
@@ -1391,7 +1359,6 @@ button:disabled {
 
 .extracted-list {
   display: grid;
-  border-top: 1px solid var(--hairline);
 }
 .extracted-row {
   display: flex;
@@ -1400,7 +1367,6 @@ button:disabled {
   gap: 12px;
   padding: 10px 12px;
   min-block-size: 42px;
-  border-bottom: 1px solid var(--hairline);
   border-left: 3px solid transparent;
   font-size: var(--type-body);
   text-align: left;
@@ -1472,7 +1438,6 @@ button:disabled {
   width: 140px;
   min-block-size: 44px;
   padding: 8px 12px;
-  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-control);
   background: var(--paper);
   font-size: var(--type-body);
@@ -1509,7 +1474,6 @@ dialog::backdrop {
   gap: 18px;
   flex-wrap: wrap;
   padding-bottom: 18px;
-  border-bottom: 1px solid var(--hairline);
 }
 
 .panel-title {
@@ -1550,7 +1514,6 @@ dialog::backdrop {
 .subnav-tabs {
   display: flex;
   gap: 24px;
-  border-bottom: 1px solid var(--hairline);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1632,7 +1595,6 @@ dialog::backdrop {
 .band-head select {
   min-block-size: 42px;
   padding: 8px 12px;
-  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-control);
   background: var(--paper);
 }
@@ -1646,7 +1608,6 @@ dialog::backdrop {
   font-size: var(--type-small);
   padding: 6px 12px;
   min-block-size: 36px;
-  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink);
@@ -1676,7 +1637,6 @@ dialog::backdrop {
 
 .wave-panel {
   padding: 14px 16px;
-  border: 1px solid var(--hairline);
   background: var(--paper);
   display: grid;
   gap: 10px;
@@ -1700,7 +1660,6 @@ dialog::backdrop {
   width: 100%;
   height: 84px;
   display: block;
-  border: 1px solid var(--hairline);
 }
 .wave-caption {
   font-size: var(--type-small);
@@ -1723,8 +1682,6 @@ dialog::backdrop {
 /* Editorial Tables */
 .editorial-table-wrap {
   overflow-x: auto;
-  border-top: 1px solid var(--hairline-strong);
-  border-bottom: 1px solid var(--hairline-strong);
   background: var(--paper);
 }
 .editorial-table {
@@ -1736,7 +1693,6 @@ dialog::backdrop {
 .editorial-table td {
   padding: 10px 12px;
   text-align: left;
-  border-bottom: 1px solid var(--hairline);
   vertical-align: top;
 }
 .editorial-table thead th {
@@ -1771,7 +1727,6 @@ dialog::backdrop {
 
 .dub-strip {
   padding: 12px 16px;
-  border: 1px solid var(--hairline);
   background: var(--paper);
   display: flex;
   justify-content: space-between;
@@ -1784,12 +1739,9 @@ dialog::backdrop {
 .products-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  border-top: 1px solid var(--hairline);
 }
 .product-cell {
   padding: 12px 14px;
-  border-bottom: 1px solid var(--hairline);
-  border-right: 1px solid var(--hairline);
   display: grid;
   gap: 4px;
 }
@@ -1810,12 +1762,9 @@ dialog::backdrop {
 .kpi-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  border-top: 1px solid var(--hairline);
-  border-bottom: 1px solid var(--hairline);
 }
 .kpi-cell {
   padding: 14px 16px;
-  border-right: 1px solid var(--hairline);
   display: grid;
   gap: 4px;
 }
@@ -1833,7 +1782,6 @@ dialog::backdrop {
 
 .findings-list {
   display: grid;
-  border-top: 1px solid var(--hairline);
 }
 .finding-row {
   display: grid;
@@ -1841,7 +1789,6 @@ dialog::backdrop {
   gap: 14px;
   align-items: start;
   padding: 14px 0;
-  border-bottom: 1px solid var(--hairline);
 }
 .finding-row h3 {
   font-family: var(--font-title);
@@ -1864,8 +1811,6 @@ dialog::backdrop {
 }
 /* Agent Transcript */
 .agent-transcript {
-  border-top: 1px solid var(--hairline);
-  border-bottom: 1px solid var(--hairline);
   padding: 16px 0;
   display: grid;
   gap: 14px;
@@ -1883,7 +1828,6 @@ dialog::backdrop {
 .agent-turn.vendor {
   justify-self: start;
   background: var(--paper);
-  border-left: 2px solid var(--hairline-strong);
 }
 .agent-role {
   display: block;
@@ -1905,7 +1849,6 @@ dialog::backdrop {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--hairline);
 }
 .cowork-step-item {
   display: grid;
@@ -1913,7 +1856,6 @@ dialog::backdrop {
   gap: 10px;
   align-items: baseline;
   padding: 12px 4px;
-  border-bottom: 1px solid var(--hairline);
   font-size: var(--type-body);
   color: var(--ink);
 }
@@ -1922,8 +1864,6 @@ dialog::backdrop {
 .city-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  border-top: 1px solid var(--hairline);
-  border-bottom: 1px solid var(--hairline);
 }
 .city-tab {
   display: flex;
@@ -1931,7 +1871,6 @@ dialog::backdrop {
   align-items: flex-start;
   gap: 2px;
   padding: 12px 14px;
-  border-right: 1px solid var(--hairline);
   border-top: 2px solid transparent;
   text-align: left;
 }
@@ -1972,7 +1911,6 @@ dialog::backdrop {
 
 .pocket-list {
   display: grid;
-  border-top: 1px solid var(--hairline);
 }
 .pocket-row {
   display: flex;
@@ -1981,7 +1919,6 @@ dialog::backdrop {
   gap: 18px;
   flex-wrap: wrap;
   padding: 16px 6px;
-  border-bottom: 1px solid var(--hairline);
 }
 .pocket-row-main {
   display: grid;
@@ -2029,7 +1966,6 @@ dialog::backdrop {
 .editorial-dialog {
   width: min(460px, calc(100vw - 28px));
   padding: 22px 24px;
-  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-control);
   background: var(--paper);
   color: var(--ink);
@@ -2058,7 +1994,6 @@ dialog::backdrop {
   justify-content: space-between;
   align-items: center;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--hairline);
   margin-bottom: 16px;
 }
 .dialog-head h2 {
@@ -2082,7 +2017,6 @@ dialog::backdrop {
 .dialog-body select {
   min-block-size: 44px;
   padding: 8px 12px;
-  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-control);
   background: var(--paper);
 }
@@ -2144,7 +2078,6 @@ dialog::backdrop {
 
   .mobile-nav-strip {
     padding: 0 14px;
-    border-bottom: 1px solid var(--hairline);
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -2188,14 +2121,12 @@ dialog::backdrop {
 
   .lab-compare-grid {
     grid-template-columns: 1fr;
-    border-top: 1px solid var(--hairline);
   }
   .lab-delivery-col {
     padding: 14px 0;
   }
   .lab-delivery-col:last-child {
     border-left: 0;
-    border-top: 1px solid var(--hairline);
   }
   .lab-report-meta {
     justify-content: space-between;
@@ -2266,7 +2197,6 @@ dialog::backdrop {
   .report-charts-grid.is-two-col .report-chart-col:last-child {
     border-left: 0;
     padding-left: 0;
-    border-top: 1px solid var(--hairline);
     padding-top: 18px;
   }
   .range-axis .axis-ticks span:nth-child(2n) {
@@ -2382,11 +2312,9 @@ dialog::backdrop {
 
   .kpi-cell {
     border-right: 0;
-    border-bottom: 1px solid var(--hairline);
   }
   .city-tab {
     border-right: 0;
-    border-bottom: 1px solid var(--hairline);
   }
 }
 
@@ -2475,3 +2403,6 @@ dialog::backdrop {
 .first-exchange img { width: 100%; height: auto; }
 .first-exchange [lang="hi"] { display: block; font-weight: 700; }
 .first-exchange a[href$=".wav"] { display: inline-block; min-height: 44px; padding-block: 8px; }
+
+/* Paper of its own for anything to read, on a device that cannot draw. See page.css. */
+:where(html:not([data-street]) [data-clear]) { position: relative; }

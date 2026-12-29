@@ -1,5 +1,7 @@
-import { Mark } from '../Mark'
+import type { ReactNode } from 'react'
 import { Stop } from './Stop'
+import { thanks } from '../../street-words.js'
+import type { LangCode } from '../../types/gullylingo'
 
 export type Door = 'say' | 'mohan' | 'coach' | 'transcripts' | 'scanner' | 'dubbing' | 'errands' | 'report'
 type Credit = readonly [role: string, name: string, door?: Door, what?: string]
@@ -23,10 +25,10 @@ const PEOPLE: readonly Credit[] = [
   ['Paintings', 'made with Flow, Kling and ChatGPT'], ['Lettering', 'Anek, by Ek Type in Mumbai']
 ]
 
-export function Credits({ onDoor, onTop, links }: { onDoor: (door: Door) => void; onTop: () => void; links: React.ReactNode }) {
+export function Credits({ onDoor }: { onDoor: (door: Door) => void }) {
   return (
-    <Stop id="credits" scene="pocket" sheet title="Made with eleven Sarvam products">
-      <dl className="credit-roll">
+    <Stop id="credits" scene="pocket" title="Made with eleven Sarvam products" colour={1}>
+      <dl className="credit-roll" data-clear="22">
         {SARVAM.map(([role, name, door, what]) => (
           <div key={name}>
             <dt>{role}</dt>
@@ -36,10 +38,24 @@ export function Credits({ onDoor, onTop, links }: { onDoor: (door: Door) => void
         {PEOPLE.map(([role, name]) => <div key={role}><dt>{role}</dt><dd>{name}</dd></div>)}
         <div className="credit-author"><dt>Written, designed and built by</dt><dd><a href="https://ibrahimsultan.com/" target="_blank" rel="noopener">Ibrahim Sultan</a></dd></div>
       </dl>
-      <div className="credit-end">
-        <span className="credit-mark"><Mark kind="word" /></span>
-        <button type="button" className="btn-primary-arch" onClick={onTop}>One more tea</button>
-        {links}
+    </Stop>
+  )
+}
+
+/**
+ * Back at the first stall. It is the same street as on the first page, and now it
+ * has all its colours.
+ */
+export function Thanks({ lang, learnt, onTop, links }: { lang: LangCode; learnt: number; onTop: () => void; links: ReactNode }) {
+  return (
+    <Stop id="thanks" scene="chai" title="One more tea?" word={thanks[lang]} colour={1}>
+      <p className="thanks-word tea-sign" lang={lang === 'od' ? 'or' : lang}>{thanks[lang]}</p>
+      <div className="thanks" data-clear="16">
+        <p>Three places in ten languages make thirty streets. {learnt === 0 ? 'Every line you say colours one in.' : learnt === 1 ? 'You have coloured in one.' : `You have coloured in ${learnt}.`}</p>
+        <div className="stop-actions">
+          <button type="button" className="btn-primary-arch" onClick={onTop}>Back to Mohan</button>
+          {links}
+        </div>
       </div>
     </Stop>
   )

@@ -16,7 +16,7 @@ import { TurnRecording } from './TurnRecording'
 import { FareOffers } from './FareOffers'
 import { FareDeal } from './FareDeal'
 import type { HintLangCode, LangCode } from '../types/gullylingo'
-import '../styles/turn.css'
+import '../styles/desk.css'
 
 interface Props {
   lang: LangCode
@@ -349,11 +349,11 @@ function TimingPractice({ lang, hints, watch }: Props) {
 
   return (
     <section className="street-round" id="turnPractice" aria-labelledby="turnTitle" data-view={view}>
-      <CinematicStage sceneId="auto" stageVariant="lab" step={1}
+      <CinematicStage sceneId="auto" view="ride"
         showSubtitle={false} isPlayingAudio={Boolean(audio.active)}
         animState={voicing || (audio.active === 'request' && review) ? 'speaking' : 'idle'}
         headerOverlay={
-          <div className="order-caption">
+          <div className="order-caption" data-clear="14">
             <button type="button" aria-label={audio.active ? 'Stop audio' : review ? 'Hear Ravi’s full line' : 'Hear your opening line'}
               disabled={personal && !audio.active}
               onClick={listenToLine}><Hear on={Boolean(audio.active)} /></button>
@@ -364,7 +364,7 @@ function TimingPractice({ lang, hints, watch }: Props) {
             </div>
           </div>
         } />
-      <div className="order-sheet">
+      <div className="order-sheet" data-clear="14">
         <div className="order-brief">
           <p className="order-source">{languages[lang][0]} in {city}</p>
           <h1 id="turnTitle" tabIndex={-1} ref={heading}>{review ? title : 'When would you reply?'}</h1>

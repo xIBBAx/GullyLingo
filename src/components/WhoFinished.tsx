@@ -9,7 +9,7 @@ import { fareClips } from '../internal-pause.js'
 import { studyPath } from '../study-audio.js'
 import { MOHAN, quietPair } from '../quiet-voices.js'
 import type { LangCode } from '../types/gullylingo'
-import '../styles/quiet.css'
+import '../styles/desk.css'
 
 type Man = 'mohan' | 'ravi'
 const NAMES: Record<Man, string> = { mohan: 'Mohan', ravi: 'Ravi' }
@@ -61,7 +61,7 @@ export function WhoFinished({ lang, watch, onReply }: { lang: LangCode; watch: S
   )
 
   return (
-    <section className="quiet-round" id="whoFinished" aria-labelledby="quietTitle">
+    <section className="quiet-round" data-clear="14" id="whoFinished" aria-labelledby="quietTitle">
       <header>
         <h1 id="quietTitle" ref={heading} tabIndex={-1}>
           <Steady show={choice === null ? 0 : choice === 'mohan' ? 1 : 2}

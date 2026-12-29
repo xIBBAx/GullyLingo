@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { FILM_SIZES, MOODS, filmFile } from '../src/stage/moods.js'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { BILL_ORDERS, billClip, billLine, billRounds, billRoundsIn, billStart, isCorrect, splitCue } from '../src/bill-round.js'
@@ -101,16 +102,31 @@ test('the exercise uses the published recordings and small artwork', () => {
   assert.ok(statSync('src/media/sugar.webp').size < 8 * 1024)
 })
 
-test('large screens get the same loops at 1440p and phones never pay for them', () => {
-  const plates = json('src/media/video-plates.json')
-  for (const [scene, states] of Object.entries(plates)) for (const [state, forms] of Object.entries(states)) {
-    assert.equal(forms.mobile?.hd, undefined, scene + ' ' + state)
-    if (!forms.desktop?.hd) continue
-    assert.match(forms.desktop.hd, new RegExp('^\\./scenes/' + scene + '/' + state + '-desktop-1440\\.mp4$'))
-    assert.ok(statSync('public/' + forms.desktop.hd).size < 9 * 1024 * 1024)
+test('every film is whole, has three sizes, and phones never pay for the large one', () => {
+  // The boxes of an MP4 have to add up to the file. A copy that was cut short does not.
+  const boxes = file => {
+    const names = []
+    let at = 0
+    while (at + 8 <= file.length) {
+      let size = file.readUInt32BE(at)
+      if (size === 1) size = Number(file.readBigUInt64BE(at + 8))
+      assert.ok(size >= 8, 'a broken box')
+      names.push(file.toString('latin1', at + 4, at + 8))
+      at += size
+    }
+    assert.equal(at, file.length)
+    return names
   }
-  assert.ok(plates.chai.idle.desktop.hd)
-  for (const scene of ['chai', 'auto', 'pharmacy', 'lab', 'pocket']) {
+  for (const [scene, moods] of Object.entries(MOODS)) {
+    for (const mood of moods) {
+      const [phone, usual, large] = FILM_SIZES.map(size => {
+        const file = readFileSync('public/' + filmFile(scene, mood, size)), names = boxes(file)
+        assert.ok(names.includes('mdat') && names.indexOf('moov') < names.indexOf('mdat'), scene + ' ' + mood + ' cannot start before it has loaded')
+        return file.length
+      })
+      assert.ok(phone < usual && usual < large, scene + ' ' + mood)
+      assert.ok(phone < 2.4 * 1024 * 1024 && large < 9 * 1024 * 1024, scene + ' ' + mood)
+    }
     assert.ok(statSync('public/scenes/' + scene + '/poster-desktop-2x.avif').size < 350 * 1024)
     assert.ok(statSync('public/scenes/' + scene + '/poster-mobile-2x.avif').size < 100 * 1024)
   }

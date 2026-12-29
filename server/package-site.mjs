@@ -6,7 +6,7 @@ import { SCENE_IDS } from '../src/scenes.js'
 import { duration } from './benchmark.mjs'
 
 const root = 'dist-site'
-const site = new URL(process.env.PAGES_URL || 'https://xibbax.github.io/GullyLingo/')
+const site = new URL(process.env.PAGES_URL || 'https://gullylingo.ibrahimsultan.com/')
 if (site.protocol !== 'https:' || site.href !== site.origin + site.pathname || !site.href.endsWith('/') || !/^[A-Za-z0-9./_-]+$/.test(site.pathname)) {
   throw Error('Provide a public HTTPS URL with a trailing slash.')
 }
@@ -49,7 +49,7 @@ if (app?.softwareVersion !== version) throw Error('Check the software version in
   for (const [name, value] of Object.entries(place)) Object.defineProperty(globalThis, name, { value, configurable: true })
   const frame = (await import(path.join(out, 'frame.mjs'))).firstFrame()
   fs.rmSync(out, { recursive: true })
-  for (const need of ['stage-chai', 'id="reply"', 'id="billChallenge"', 'poster-mobile-2x.avif']) {
+  for (const need of ['id="openingTitle"', 'id="start"', 'stage-chai', 'id="reply"', 'id="billChallenge"']) {
     if (!frame.includes(need)) throw Error('The first frame is missing ' + need)
   }
   if (/<video|autoplay/i.test(frame)) throw Error('The first frame must not start a film.')
@@ -59,8 +59,8 @@ if (app?.softwareVersion !== version) throw Error('Check the software version in
 }
 fs.writeFileSync(path.join(root, '.nojekyll'), '')
 
-// Walk the built application graph. Optional drawing engines are large and the
-// offline stage uses its poster, so they never belong to the critical shell.
+// Walk the built application graph. The pen is part of it, so the street can be
+// drawn without a connection too. Films never are: offline it draws from a still.
 const swPath = path.join(root, 'sw.js')
 const manifestPath = path.join(root, 'app-manifest.json')
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
@@ -72,9 +72,7 @@ function include(key) {
   files.add(chunk.file)
   for (const css of chunk.css || []) files.add(css)
   for (const child of chunk.imports || []) include(child)
-  for (const child of chunk.dynamicImports || []) {
-    if (!child.startsWith('src/stage/')) include(child)
-  }
+  for (const child of chunk.dynamicImports || []) include(child)
 }
 include('index.html')
 include('mohan/index.html')
@@ -104,7 +102,7 @@ fs.writeFileSync(index, html)
 for (const file of fs.readdirSync(path.join(root, 'assets'))) {
   if (/\.(?:woff2|webp|svg)$/.test(file)) files.add('assets/' + file)
 }
-if (![...files].some(f => f.includes('PocketPanel')) || [...files].some(f => /(?:SceneEngine|\.(mp4|webm|wav)$)/.test(f))) {
+if (!['PocketPanel', '/lens-', '/scroll-'].every(part => [...files].some(f => f.includes(part))) || [...files].some(f => /\.(mp4|webm|wav)$/.test(f))) {
   throw Error('Check offline asset graph')
 }
 // The opt-in practice recordings have stable URLs. A changed recording or
@@ -155,7 +153,7 @@ fs.writeFileSync(swPath, swSrc)
 fs.unlinkSync(manifestPath)
 
 fs.mkdirSync(path.join(root, 'licenses'), { recursive: true })
-for (const f of ['Anek-OFL.txt', 'PixiJS-MIT.txt', 'React-MIT.txt', 'GSAP-LICENSE.txt']) {
+for (const f of ['Anek-OFL.txt', 'React-MIT.txt', 'Lenis-MIT.txt']) {
   const src = path.join('licenses', f)
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(root, 'licenses', f))
 }

@@ -72,7 +72,7 @@ export function Meera({ lang, watch, onSay }: { lang: LangCode; watch: StopWatch
   return (
     <Stop id="meera" scene="pharmacy" title="One word went wrong">
       <div className="meera" data-found={found || undefined}>
-        <div className="slip">
+        <div data-clear="18" className="meera-words">
           <p className="meera-told" key={round.id + found}>{found ? round.why : round.ask}</p>
           <div>
             <p className="meera-line" lang={round.lang} aria-label={round.words.join(' ')}>
@@ -83,7 +83,11 @@ export function Meera({ lang, watch, onSay }: { lang: LangCode; watch: StopWatch
                   : <button key={at + '-' + i} type="button" onClick={() => tap(i)}>{word}{fine.includes(i) && <Pen mark="tick" draw />}</button>
               })}
             </p>
-            {round.under && <p lang={round.under.lang}>{round.under.text}</p>}
+            {/* The right line is written under the wrong one, in the same hand. */}
+            {found && round.right ? <>
+              <p className="spoken-line meera-right" key={round.id} lang={tag(round.right.lang) + '-Latn'}>{round.right.line[1]}</p>
+              <p lang={tag(round.right.lang)}>{round.right.line[0]}</p>
+            </> : round.under && <p lang={round.under.lang}>{round.under.text}</p>}
           </div>
           <div className="stop-actions">
             {found
@@ -97,12 +101,6 @@ export function Meera({ lang, watch, onSay }: { lang: LangCode; watch: StopWatch
             <p role="status">{audio.failed ? audio.message : miss ? <>“{miss}” is fine. Try another word.</> : ''}</p>
           </div>
         </div>
-        {found && round.right && (
-          <div className="slip meera-right" key={round.id}>
-            <p className="spoken-line" lang={tag(round.right.lang) + '-Latn'}>{round.right.line[1]}</p>
-            <p lang={tag(round.right.lang)}>{round.right.line[0]}</p>
-          </div>
-        )}
       </div>
     </Stop>
   )

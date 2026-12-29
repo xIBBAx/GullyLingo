@@ -5,7 +5,7 @@ import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
 import { getSceneRows } from '../src/scenes.js'
 
-const root = 'https://xibbax.github.io/GullyLingo/'
+const root = 'https://gullylingo.ibrahimsultan.com/'
 const url = root + 'watch/order/'
 const stem = 'practice/one-small-tea'
 const page = readFileSync('watch/order/index.html', 'utf8')
@@ -28,7 +28,7 @@ test('One Small Tea stays optional and links back to the two directions of the e
   assert.doesNotMatch(readFileSync('public/sw.js', 'utf8'), /one-small-tea/)
   const data = readFileSync('public/' + stem + '.mp4')
   assert.equal(film.contentSize, data.length + ' bytes')
-  assert.equal(createHash('sha256').update(data).digest('hex'), '18fa7792732b357c192477faf43393f55e9851d098f43380a33bedb4a0312c54')
+  assert.equal(createHash('sha256').update(data).digest('hex'), '67ab9515822262b678f1aff647080679b8bde3554c5cfca5037818e75390a41a')
   assert.ok(data.indexOf('moov') > 0 && data.indexOf('moov') < data.indexOf('mdat'))
   const poster = readFileSync('public/' + stem + '.jpg')
   assert.ok(poster.readUInt16BE() === 0xffd8 && poster.length < 150000)

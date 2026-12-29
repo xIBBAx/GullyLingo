@@ -16,8 +16,8 @@ function hand(scene: SceneId) {
 }
 
 /**
- * The learner's words leave the sheet on a slip of paper and go to the person
- * who asked. If they were not understood, the slip comes back.
+ * The learner's words leave the sheet and go to the person who asked. If they
+ * were not understood, they come back.
  */
 export function handOver(scene: SceneId, words: string, lang: string, taken: boolean, start?: Element | null, above = Infinity) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -34,17 +34,11 @@ export function handOver(scene: SceneId, words: string, lang: string, taken: boo
   slip.textContent = words
   document.body.append(slip)
   const { offsetWidth: w, offsetHeight: h } = slip
-  const at = (x: number, y: number, scale: number, turn: number) => `translate3d(${x - w / 2}px, ${y - h / 2}px, 0) rotate(${turn}deg) scale(${scale})`
   const x = Math.min(begin.left + w / 2, innerWidth - w / 2), y = begin.top + begin.height / 2
-  const lift = Math.min(y, to[1]) - innerHeight * .07
-  const away = [
-    { transform: at(x, y, 1, 0), easing: 'cubic-bezier(.3, 0, .5, 1)' },
-    { transform: at(x + (to[0] - x) * .45, lift, .92, -5), easing: 'cubic-bezier(.45, 0, .3, 1)' },
-    { transform: at(to[0], to[1], .5, 4) }
-  ]
+  // How much of the way they go before they are his.
+  const at = (way: number, scale: number) => `translate3d(${x + (to[0] - x) * way - w / 2}px, ${y + (to[1] - y) * way - h / 2}px, 0) scale(${scale})`
   const journey = taken
-    ? slip.animate([...away.map(step => ({ ...step, opacity: 1 })), { transform: at(to[0], to[1] + 10, .44, 7), opacity: 0 }].map((step, i) => ({ ...step, offset: [0, .42, .86, 1][i] })), { duration: 1050, fill: 'both' })
-    : slip.animate([...away, away[1], { ...away[0], opacity: 0 }], { duration: 1500, fill: 'both' })
-  if (taken) window.setTimeout(() => lens?.touchAt(to[0], to[1]), 880)
+    ? slip.animate([{ transform: at(0, 1), opacity: 1 }, { opacity: 1, offset: .4 }, { transform: at(.62, .8), opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.4, 0, .3, 1)', fill: 'both' })
+    : slip.animate([{ transform: at(0, 1), opacity: 1 }, { transform: at(.12, 1), offset: .45 }, { transform: at(0, 1), opacity: 1, offset: .85 }, { transform: at(0, 1), opacity: 0 }], { duration: 760, easing: 'ease-in-out', fill: 'both' })
   void journey.finished.catch(() => {}).then(() => slip.remove())
 }

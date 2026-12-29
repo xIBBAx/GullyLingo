@@ -6,9 +6,10 @@ import './styles/conversation.css'
 import './styles/opening.css'
 import './styles/frame.css'
 import './styles/voice.css'
+import './styles/page.css'
 import { App } from './App'
 import { answerEarlyTap } from './early-tap.js'
-import { SceneMotion } from './stage/CinematicStage'
+import { SceneMotion } from './stage/Paper'
 import { restoreOfflinePack } from './components/pocketOffline'
 
 function Ready({ onReady }: { onReady: () => void }) {

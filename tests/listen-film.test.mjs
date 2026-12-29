@@ -10,7 +10,7 @@ import { compareFares } from '../src/fare-offers.js'
 const text = path => readFileSync(path, 'utf8')
 const path = 'watch/listen/'
 const page = text(path + 'index.html')
-const site = 'https://xibbax.github.io/GullyLingo/'
+const site = 'https://gullylingo.ibrahimsultan.com/'
 const stem = 'practice/listen'
 const graph = JSON.parse(page.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph']
 const video = graph.find(node => node['@type'] === 'VideoObject')
@@ -22,7 +22,7 @@ test('the introductory film is a separate fast-start download and starts without
   assert.match(page, /<section id="question" hidden/)
   assert.doesNotMatch(page, /autoplay|as="video"|\u2014/)
   assert.ok(!text('public/sw.js').includes(stem))
-  assert.equal(createHash('sha256').update(film).digest('hex'), '9f31cf1bf72cf6732bfc31e9d4253ececd36745036c25739a3af4c4701d2e084')
+  assert.equal(createHash('sha256').update(film).digest('hex'), '74a60b2358bc5fa4a60a6eb68103cba701bdf7de10e2f4c0a47017ea3ee5e7e0')
   assert.ok(film.indexOf('moov') > 0 && film.indexOf('moov') < film.indexOf('mdat'))
   assert.ok(film.length < 20000000)
   assert.ok(readFileSync('public/' + stem + '.jpg').length < 150000)

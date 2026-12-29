@@ -4,7 +4,7 @@ import { CinematicStage } from '../stage/CinematicStage'
 import { createPauseTrial } from '../pause-trial.js'
 import { languages } from '../languages.js'
 import { pocketCityForLanguage } from '../pocket-packs.js'
-import '../styles/pause.css'
+import '../styles/desk.css'
 
 type Trial = ReturnType<typeof createPauseTrial>
 type Round = NonNullable<Trial['current']>
@@ -152,11 +152,11 @@ export function PausePractice({ headerOverlay, watch, back, openReport, direct }
   }
 
   return (
-    <div id="labView" className="cinema-experience pause-view" role="tabpanel" aria-labelledby="tab-lab">
-      <CinematicStage sceneId="lab" stageVariant="lab" animState="idle" showSubtitle={false}
-        isPlayingAudio={Boolean(audio.active)} step={0} headerOverlay={headerOverlay} />
+    <div id="labView" className="desk pause-view" role="tabpanel" aria-labelledby="tab-lab">
+      <CinematicStage sceneId="lab" view="pause" leaves animState="idle" showSubtitle={false}
+        isPlayingAudio={Boolean(audio.active)} headerOverlay={headerOverlay} />
       <section className="pause-desk" aria-labelledby="pauseHeading">
-        <div className="pause-turn">
+        <div className="pause-turn" data-clear="14">
           <div className="pause-top">
             <button type="button" className="text-tool" onClick={back}>Voice Lab</button>
             <span>{name}{item.warmup ? ' warm-up' : ''}, {number} of 4</span>
@@ -196,7 +196,7 @@ export function PausePractice({ headerOverlay, watch, back, openReport, direct }
             <button className="text-tool" type="button" onClick={openReport}>See the study</button>
           </div>}
         </div>
-        <div className="pause-reading">
+        <div className="pause-reading" data-clear="14">
           {finished && <table className="pause-summary" tabIndex={-1} ref={overview}>
             <caption>Time before your reply, in milliseconds</caption>
             <thead><tr>

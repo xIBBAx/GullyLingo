@@ -34,7 +34,7 @@ A phone on the way to an errand or a browser at home. A learner can tap, type or
 
 ## Brand Commitments
 
-Preserve the painted streets, the recurring characters and the original film masters. Keep the silver grade, the kettle mark, the blue pen and Anek. Write like a patient local speaker who understands the immediate errand.
+Preserve the painted streets, the recurring characters and the original film masters. Keep the white sheet, the blue pen, people in colour, the kettle mark and Anek. Write like a patient local speaker who understands the immediate errand.
 
 ## Evidence on Hand
 
@@ -45,7 +45,7 @@ Preserve the painted streets, the recurring characters and the original film mas
 - [Saved conversation and city drills](docs/STREET_PRACTICE.md)
 - [Timing method](docs/PRACTICE_TIMING.md)
 - [Fare excerpts and pauses inside a sentence](docs/INTERNAL_PAUSES.md)
-- [Film and transcript](https://xibbax.github.io/GullyLingo/watch/)
+- [Film and transcript](https://gullylingo.ibrahimsultan.com/watch/)
 
 ## Product Principles
 

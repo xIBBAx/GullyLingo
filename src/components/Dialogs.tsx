@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react'
 import { Choose, hintOptions } from './Choose'
 import { Pen } from './Pen'
 import { teaSigns } from '../tea-signs.js'
-import '../styles/signs.css'
+import '../styles/dialog.css'
 import { languages } from '../languages.js'
 import type { HintLangCode, LangCode } from '../types/gullylingo'
 
@@ -63,7 +63,7 @@ export const LanguageDialog: React.FC<LanguageDialogProps> = ({
     if (!dlg) return
     if (open && !dlg.open) {
       dlg.showModal()
-      // Start at the title, not on the button that leaves.
+      // Start at the title, not at the way out.
       dlg.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true })
     } else if (!open && dlg.open) dlg.close()
   }, [open])
@@ -108,15 +108,18 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ open, isLive, onClose })
   useEffect(() => {
     const dlg = ref.current
     if (!dlg) return
-    if (open && !dlg.open) dlg.showModal()
-    else if (!open && dlg.open) dlg.close()
+    if (open && !dlg.open) {
+      dlg.showModal()
+      // Start at what the sheet says, not at the way out.
+      dlg.querySelector<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true })
+    } else if (!open && dlg.open) dlg.close()
   }, [open])
   useEffect(() => attachLightDismiss(ref.current, onClose), [onClose])
 
   return (
     <dialog ref={ref} id="dialog" className="editorial-dialog" aria-labelledby="dialogtitle">
       <div className="dialog-head">
-        <h2 id="dialogtitle">How Gully Lingo works</h2>
+        <h2 id="dialogtitle" tabIndex={-1}>How Gully Lingo works</h2>
         <button type="button" id="close" className="dialog-close" onClick={onClose} aria-label="Close help">
           Close
         </button>
@@ -185,8 +188,11 @@ export const CounterCardDialog: React.FC<CounterCardDialogProps> = ({
   useEffect(() => {
     const dlg = ref.current
     if (!dlg) return
-    if (open && !dlg.open) dlg.showModal()
-    else if (!open && dlg.open) dlg.close()
+    if (open && !dlg.open) {
+      dlg.showModal()
+      // Start at what the sheet says, not at the way out.
+      dlg.querySelector<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true })
+    } else if (!open && dlg.open) dlg.close()
   }, [open])
   useEffect(() => attachLightDismiss(ref.current, onClose), [onClose])
 
@@ -198,7 +204,7 @@ export const CounterCardDialog: React.FC<CounterCardDialogProps> = ({
           <button type="button" id="counterCardClose" className="modal-x-btn" onClick={onClose}>Close</button>
         </div>
         <div className="show-big-body">
-          <p id="counterCardNative" className="show-big-native" lang={langTag}>{nativeText}</p>
+          <p id="counterCardNative" tabIndex={-1} className="show-big-native" lang={langTag}>{nativeText}</p>
           <p id="counterCardPhonetic" lang={langTag + '-Latn'} className="show-big-phonetic">{phoneticText}</p>
           <p id="counterCardEnglish" className="show-big-english" lang={meaningLang}>{meaning}</p>
           {message && <p role="status" className="show-big-english">{message}</p>}

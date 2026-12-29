@@ -1,5 +1,6 @@
 """Cut the Anek files this app ships from the official variable masters.
-python scripts/cut-fonts.py <folder with src-<script>.ttf>   (needs fonttools and brotli)
+python scripts/cut-fonts.py <folder with src-<script>.ttf> [street]   (needs fonttools and brotli)
+With "street" it cuts only the big words that are written into the street.
 Masters: https://github.com/google/fonts/tree/main/ofl  (aneklatin, anekdevanagari, ...)
 """
 import re
@@ -22,6 +23,18 @@ def signs():
     # The word for tea in ten scripts, from the file the language picker reads.
     text = Path("src/tea-signs.js").read_text(encoding="utf-8")
     return dict(re.findall(r"(\w\w): '([^']+)'", text))
+
+
+def street(masters, out):
+    # Sums, city names and a thank you, for the pen. One small file to a script.
+    text = Path("src/street-words.js").read_text(encoding="utf-8")
+    words = " ".join(re.findall(r"\w+: '([^']+)'", text))
+    letters = {ord(letter) for form in ("NFC", "NFD") for letter in normalize(form, words) if letter > "\u0900"}
+    cut(masters / "src-latin.ttf", out / "street-latin.woff2", "0030-0039,20B9", wdth=125, wght=700)
+    for script, ranges in SCRIPTS.items():
+        first, last = (int(end, 16) for end in ranges.split(",")[0].split("-"))
+        mine = sorted(letter for letter in letters if first <= letter <= last)
+        cut(masters / f"src-{script}.ttf", out / f"street-{script}.woff2", ",".join(f"{c:04X}" for c in mine), wdth=125, wght=700)
 
 
 def cut(source, target, ranges, **axes):
@@ -53,6 +66,9 @@ def cut(source, target, ranges, **axes):
 def main():
     masters, out = Path(sys.argv[1]), Path("src/fonts")
     out.mkdir(exist_ok=True)
+    street(masters, out)
+    if sys.argv[2:] == ["street"]:
+        return
     cut(masters / "src-latin.ttf", out / "anek-text.woff2", LATIN, wdth=100, wght=(400, 700))
     cut(masters / "src-latin.ttf", out / "anek-spoken.woff2", LATIN, wdth=84, wght=450)
     cut(masters / "src-latin.ttf", out / "anek-title.woff2", LATIN, wdth=125, wght=300)

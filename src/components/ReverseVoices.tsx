@@ -59,7 +59,7 @@ export function ReverseVoices({ watch }: { watch: StopWatch }) {
           setReversed(!reversed)
         }}>Swap order</button>
       </div>
-      <p>Play the original, then swap the voices. The break between the green bars is the wait.</p>
+      <p>Play the original, then swap the voices. The gap between the two strokes is the wait.</p>
       {(['raw', 'aligned'] as const).map(version => {
         const m = measured[version]
         const original = version === 'raw'

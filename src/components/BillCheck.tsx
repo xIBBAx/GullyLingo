@@ -13,8 +13,7 @@ import voices from '../bill-voices.json'
 import { languages } from '../languages.js'
 import type { LangCode } from '../types/gullylingo'
 import type { ExchangeLine, RehearsalAudio } from './MohanReplay'
-import '../styles/order.css'
-import '../styles/bill.css'
+import '../styles/desk.css'
 
 type Order = 'both' | 'one' | 'split'
 type Phase = 'listen' | 'decide' | 'reveal' | 'done'
@@ -174,10 +173,10 @@ export function BillCheck({ lang, play, stop, watch }: RehearsalAudio & { lang: 
 
   return (
     <section className="street-round bill-check" id="billCheck" aria-labelledby="billTitle" data-step={phase} data-tea={round.id}>
-      <CinematicStage sceneId="chai" stageVariant="lab" step={0} showSubtitle={false}
+      <CinematicStage sceneId="chai" view="bill" word={phase === 'listen' || phase === 'done' ? '' : rupees(answered ? round.due : round.quoted)} showSubtitle={false}
         isPlayingAudio={Boolean(playing)} animState={mohanSpeaks ? 'speaking' : 'idle'}
         headerOverlay={
-          <div className="order-caption">
+          <div className="order-caption" data-clear="14">
             <button type="button" onClick={() => playing ? stop() : toggle(shown.ask ? 'ask' : 'order')}
               aria-label={playing ? 'Stop audio' : shown.ask ? 'Hear the question' : 'Hear the order'}>
               <Hear on={Boolean(playing)} />
@@ -192,7 +191,7 @@ export function BillCheck({ lang, play, stop, watch }: RehearsalAudio & { lang: 
             </>)} />
           </div>
         } />
-      <div className="order-sheet">
+      <div className="order-sheet" data-clear="14">
         <div className="order-brief">
           <p className="order-source">{(phase === 'done' ? 'All three orders' : 'Order ' + (index + 1) + ' of ' + rounds.length) + ' in ' + name}</p>
           <h1 id="billTitle" ref={heading} tabIndex={-1}><Steady show={title} of={titles} /></h1>

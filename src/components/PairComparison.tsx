@@ -2,7 +2,7 @@ import { Choose } from './Choose'
 import { useEffect, useRef } from 'react'
 import fieldStudy from '../field-study.json'
 import { formatPoints, pairedStudy } from '../paired-study.js'
-import '../styles/pairs.css'
+import '../styles/desk.css'
 
 const samples = {
   saaras: pairedStudy(fieldStudy, 'saaras'),

@@ -1,15 +1,23 @@
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { themeVariables } from '../src/theme.js'
+import { theme, themeVariables } from '../src/theme.js'
+
+// "brush(pen)" is one pull of a broad brush in that colour, stretched to fit. The
+// shape comes from scripts/draw-pen.py and the colour from the theme.
+const BRUSH = readFileSync(new URL('../src/media/ink-block.svg', import.meta.url), 'utf8').trim()
+const brush = name => {
+  if (!theme[name]) throw Error(`There is no "${name}" in src/theme.js.`)
+  return `url("data:image/svg+xml,${encodeURIComponent(BRUSH.replace('<path', `<path fill="${theme[name]}"`)).replace(/%20/g, ' ').replace(/%3D/g, '=').replace(/%2F/g, '/').replace(/%3A/g, ':')}")`
+}
 
 // Lazy screens load their CSS whenever they open, so source order can't decide
 // which rule wins. Every stylesheet belongs to one layer and the layers have a
 // fixed order. A new stylesheet has to be given a layer before it will build.
-export const LAYERS = ['app', 'round', 'frame', 'voice']
+export const LAYERS = ['app', 'round', 'frame', 'voice', 'page']
 const LAYER_OF = {
-  'frame.css': 'frame', 'voice.css': 'voice', 'bill.css': 'round', 'voice-line.css': 'round', 'choose.css': 'round', 'walk.css': 'round', 'signs.css': 'round', 'quiet.css': 'round', 'pocket.css': 'round', 'scanner.css': 'round', 'chemist.css': 'round',
-  'cinema-editorial.css': 'app', 'conversation.css': 'app', 'opening.css': 'app', 'order.css': 'app', 'pairs.css': 'app',
-  'pause.css': 'app', 'practice.css': 'app', 'recall.css': 'app', 'study.css': 'app', 'turn.css': 'app',
-  'diagnostics-evidence.css': 'app',
+  'page.css': 'page', 'walk.css': 'page', 'desk.css': 'page', 'dialog.css': 'page',
+  'frame.css': 'frame', 'voice.css': 'voice', 'voice-line.css': 'round', 'choose.css': 'round',
+  'cinema-editorial.css': 'app', 'conversation.css': 'app', 'opening.css': 'app',
   // Standalone pages outside the app bundle.
   'watch.css': 'app', 'listen.css': 'app', 'pune.css': 'app', 'sheet.css': 'app', 'first-look.css': 'app'
 }
@@ -28,6 +36,7 @@ export function streetStyles() {
       if (!layer) throw root.error(`${name} has no layer. Add it to LAYER_OF in build/styles.mjs.`)
       root.walkDecls(decl => {
         if (RAW_COLOUR.test(decl.value)) throw decl.error(`Write "${decl.value}" as a colour from src/theme.js.`)
+        if (decl.value.includes('brush(')) decl.value = decl.value.replace(/brush\((\w+)\)/g, (_, name) => brush(name))
       })
       root.walkDecls(/^text-decoration/, decl => {
         if (/underline/.test(decl.value)) throw decl.error('Gully Lingo does not underline. Use weight or the pen colour.')

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Hear } from '../Hear'
 import { Steady } from '../Steady'
 import { Stop } from './Stop'
@@ -8,17 +8,20 @@ import { useStudyPlayback, type StopWatch } from '../useStudyPlayback'
 import { fareLines } from '../../fare-round.js'
 import { fareVoice } from '../../voice-line.js'
 import { quietLanguage } from '../../quiet-voices.js'
+import { whenLens } from '../../stage/lens-door.js'
+import type { Lens } from '../../stage/lens'
 import type { LangCode } from '../../types/gullylingo'
 
 type Part = 'ready' | 'before' | 'quiet' | 'after'
 const HASTY = .35
 
 /**
- * Ravi's voice on a strip of paper. When he stops talking the street empties to
- * a blank page, and stays blank for exactly as long as he is quiet. Then the
- * strip is cut where a hurried app would have stopped, and the price falls off.
+ * Ravi's voice, drawn from his mouth across the page. When he stops talking the
+ * street is taken off the paper, and it stays off for exactly as long as he is
+ * quiet. Then the line breaks where a hurried app would have stopped listening,
+ * and the price falls off.
  */
-export function Silence({ lang, watch, fade }: { lang: LangCode; watch: StopWatch; fade: (to: number) => void }) {
+export function Silence({ lang, watch }: { lang: LangCode; watch: StopWatch }) {
   const spoken = useMemo(() => quietLanguage(lang) as LangCode, [lang])
   const voice = useMemo(() => fareVoice(spoken) as Voice, [spoken])
   const lines = useMemo(() => fareLines(spoken), [spoken])
@@ -28,6 +31,10 @@ export function Silence({ lang, watch, fade }: { lang: LangCode; watch: StopWatc
   const lost = useRef<VoiceLineHandle>(null)
   const clock = useRef<HTMLSpanElement>(null)
   const place = useRef<HTMLInputElement>(null)
+  const lens = useRef<Lens | null>(null)
+  useEffect(() => whenLens((found: Lens) => { lens.current = found }), [])
+  useEffect(() => () => lens.current?.fade(0), [])
+  const fade = (to: number) => lens.current?.fade(to)
   const audio = useStudyPlayback<'ravi'>(watch, 'This recording is unavailable. Reconnect and try again.')
   const latin = (spoken === 'od' ? 'or' : spoken) + '-Latn'
   const told = heard || part === 'after'
@@ -52,7 +59,7 @@ export function Silence({ lang, watch, fade }: { lang: LangCode; watch: StopWatc
       onStop() { kept.current?.at(null); lost.current?.at(null); fade(0); setPart('ready') }
     }))
   }
-  // Put a finger on the strip and he speaks from there.
+  // Put a finger on the line and he speaks from there.
   function from(seconds: number) {
     if (!audio.active) hear()
     audio.seek(seconds)
@@ -64,19 +71,17 @@ export function Silence({ lang, watch, fade }: { lang: LangCode; watch: StopWatc
   }
 
   return (
-    <Stop id="silence" scene="auto" title="He pauses before the price">
+    <Stop id="silence" scene="auto" title="He pauses before the price" word={told ? '₹20' : undefined}>
       <div className="silence" data-part={part} data-told={told || undefined}>
-        <div className="silence-line" style={{ '--gone': gone, '--share': cut } as CSSProperties}>
-          <div className="tape">
-            <DrawnVoice ref={kept} {...drawn} />
-            <span className="hasty" data-late={gone > .55 || undefined}>A hurried app stops here</span>
-          </div>
-          <div className="tape" aria-hidden="true"><DrawnVoice ref={lost} {...drawn} /></div>
+        {/* The last thing he said is nearest to his mouth. */}
+        <div className="silence-line" data-clear="5" data-over="" style={{ '--gone': gone, '--share': cut } as CSSProperties}>
+          <div className="breath"><DrawnVoice ref={kept} {...drawn} /></div>
+          <div className="breath" aria-hidden="true"><DrawnVoice ref={lost} {...drawn} /></div>
+          <span className="hasty">A hurried app stops here</span>
           <input ref={place} type="range" min={0} max={voice.seconds} step={.01} defaultValue={0} aria-label="Hear Ravi from another moment"
             onChange={event => from(Number(event.target.value))} />
-          <strong className="silence-price" data-hang>₹20</strong>
         </div>
-        <div className="slip">
+        <div data-clear="18" className="silence-words">
           <Steady as="div" show={told ? 1 : 0} of={[lines.opening.roman, lines.full.roman].map((words, i) => (
             <p key={i} className="spoken-line" lang={latin}>{words}</p>
           ))} />

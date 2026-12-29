@@ -172,20 +172,17 @@ export const BetaFieldReport: React.FC<BetaFieldReportProps> = ({
   }
 
   return (
-    <div id="reportView" className="cinema-experience report-experience">
-      {/* Slim panoramic Voice Lab studio banner matching definitive Beta Field Report mockups */}
+    <div id="reportView" className="desk report-experience">
       <CinematicStage
-        sceneId="lab"
-        stageVariant="lab"
+        sceneId="lab" view="tools" leaves
         showSubtitle={false}
         animState="idle"
-        step={0}
         isPlayingAudio={false}
         headerOverlay={headerOverlay}
       />
 
       <section className="report-shell" aria-label="Beta Field Report">
-        <div className="report-inner">
+        <div className="report-inner" data-clear="14">
           {/* Breadcrumb */}
           <nav className="report-breadcrumb" aria-label="Breadcrumb">
             <button type="button" className="breadcrumb-link" onClick={onBackToLab}>

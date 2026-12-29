@@ -27,5 +27,5 @@ export function Shelf({ object, sugar, fare, title, children, href, id }: {
     {object && <span className="shelf-thing" key={object}><Thing object={object} sugar={sugar} fare={fare} /></span>}
     <span className="shelf-words">{title && <strong>{title}</strong>}{children && <span>{children}</span>}</span>
   </>
-  return href ? <a className="shelf" id={id} href={href}>{inside}</a> : <div className="shelf" id={id}>{inside}</div>
+  return href ? <a className="shelf" id={id} href={href} data-clear="14">{inside}</a> : <div className="shelf" id={id} data-clear="14">{inside}</div>
 }

@@ -2,7 +2,7 @@ import { Hear } from './Hear'
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { MohanReplay, type RehearsalAudio } from './MohanReplay'
 import { revealAnswers, revealDetails } from './revealDetails'
-import '../styles/order.css'
+import '../styles/desk.css'
 import diagnostics from '../diagnostics.json'
 import { START_TEA, applyTeaReply } from '../order-repair.js'
 import { CHAI_PRICE } from '../vendor-dialogue.js'
@@ -279,7 +279,7 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange, on
   return (
     <section className="street-round" id="chaiRepair" aria-labelledby="repairTitle" data-tea={tea} data-step={phase}>
       {stage(
-        <div className="order-caption">
+        <div className="order-caption" data-clear="14">
           <button type="button" ref={prompt} onClick={() => say(line.key)}
             aria-label={hearing === line.key ? 'Stop audio' : phase === 2 ? 'Hear the price' : 'Hear Mohan'}>
             <Hear on={hearing === line.key} />
@@ -291,7 +291,7 @@ export function RepairRound({ play: start, stop, watch, stage, onOrderChange, on
           </div>
         </div>
       )}
-      <div className="order-sheet" data-step={phase}>
+      <div className="order-sheet" data-clear="14" data-step={phase}>
         <div className="order-brief">
           <p className="order-source">Saved Hindi from Sarvam Voice Agents</p>
           <h1 id="repairTitle" tabIndex={-1} aria-live="polite">{phase === 0 ? scene.title

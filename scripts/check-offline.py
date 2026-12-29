@@ -33,10 +33,11 @@ class StaticFiles(SimpleHTTPRequestHandler):
         pass
 
 
-def check_auto_poster(page):
+def check_auto_drawing(page):
+    # This browser has no fast graphics, so it shows the finished drawing.
     # A fast first save can race the new service worker taking control.
-    image = page.locator(".stage-auto .stage-poster-img")
-    expect(image).to_be_visible()
+    image = page.locator(".stage-still[data-painting=auto] img")
+    expect(image).to_be_visible(timeout=9000)
     image.evaluate("img => img.decode()")
     assert image.evaluate("img => img.naturalWidth > 0 && img.currentSrc.includes('/scenes/auto/')")
 
@@ -50,7 +51,7 @@ def warm_save(page, home):
     expect(page.locator("#play .subtitle-native")).to_have_attribute("lang", "hi")
     page.locator("#play").click()
     expect(page.locator("#play")).to_contain_text("Stop voice")
-    check_auto_poster(page)
+    check_auto_drawing(page)
 
 
 def save_chennai(page, home):
@@ -106,7 +107,7 @@ def listen_first(page, home):
     read.click()
     expect(question.locator(".listen-transcript")).to_be_visible()
     expect(choices).to_have_count(2)
-    check_auto_poster(page)
+    check_auto_drawing(page)
 
 
 def run(browser, home):

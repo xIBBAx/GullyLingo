@@ -202,7 +202,7 @@ self.addEventListener('fetch', event => {
       return
     }
     if (path && !['index.html', 'mohan/', 'mohan/index.html'].includes(path)) return
-  } else if (!appShell.has(url.href) && !recordings.has(url.href) && !/^scenes\/[a-z]+\/poster-(mobile|desktop)\.(avif|webp|jpg)$/.test(path)) {
+  } else if (!appShell.has(url.href) && !recordings.has(url.href) && !/^scenes\/[a-z]+\/(?:poster-(?:mobile|desktop)\.(?:avif|webp|jpg)|plate-(?:mobile|desktop)\.avif)$/.test(path)) {
     return
   }
   event.respondWith(serveShell(req, url))

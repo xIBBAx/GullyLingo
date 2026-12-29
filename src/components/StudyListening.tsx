@@ -1,6 +1,6 @@
 import { Choose } from './Choose'
 import { useEffect, useRef, useState } from 'react'
-import '../styles/study.css'
+import '../styles/desk.css'
 import { pocketCityForLanguage } from '../pocket-packs.js'
 import study from '../field-study.json'
 import index from '../study-index.json'
