@@ -16,7 +16,7 @@
     }
   },
   "vars": {
-    "ALLOWED_ORIGINS": "https://xibbax.github.io,http://localhost:4173,http://127.0.0.1:4173,http://localhost:5173,http://127.0.0.1:5173",
+    "ALLOWED_ORIGINS": "https://xibbax.github.io,https://gullylingo.ibrahimsultan.com,http://localhost:4173,http://127.0.0.1:4173,http://localhost:5173,http://127.0.0.1:5173",
     "DAILY_UNIT_CAP": "600",
     "IP_WINDOW_LIMIT": "35",
     "IP_SCAN_HOURLY_LIMIT": "6",
