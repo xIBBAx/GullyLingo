@@ -1,4 +1,4 @@
-# GullyLingo Live Inference Proxy (Cloudflare Workers)
+# Gully Lingo Live Inference Proxy (Cloudflare Workers)
 
 Lightweight, zero-dependency Cloudflare Worker that gives public visitors and judges on `https://xibbax.github.io/GullyLingo/` access to live speech, text, image and planning services while keeping `SARVAM_API_KEY`, `SARVAM_TTS_MODEL`, and `SARVAM_TTS_SPEAKER` strictly inside encrypted Cloudflare Worker secrets.
 

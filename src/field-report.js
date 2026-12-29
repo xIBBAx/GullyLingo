@@ -31,7 +31,7 @@ function pairFindings() {
 export function buildFieldReportMarkdown() {
   const s = fieldStudy.summary
   const lines = [
-    '# GullyLingo speech study',
+    '# Gully Lingo speech study',
     '',
     `Recorded ${fieldStudy.generatedAtIST} with ${fieldStudy.ttsLabel}.`,
     '',
@@ -71,7 +71,7 @@ export function buildFieldReportMarkdown() {
     ...fieldStudy.prosodySweep.flatMap(item => item.runs.map(run =>
       `| ${item.language} | ${item.prompt} | ${run.pace} | ${run.pitch} | ${run.clipMs} | ${run.spanMs} | ${run.paddingMs} |`)),
     '',
-    '[Play GullyLingo](https://xibbax.github.io/GullyLingo/?scene=report) · [Review the measured data](https://github.com/xIBBAx/GullyLingo/blob/main/src/field-study.json)'
+    '[Play Gully Lingo](https://xibbax.github.io/GullyLingo/?scene=report) · [Review the measured data](https://github.com/xIBBAx/GullyLingo/blob/main/src/field-study.json)'
   ]
   return lines.join('\n')
 }

@@ -1,6 +1,6 @@
-# GullyLingo
+# Gully Lingo
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo-light.svg"><img src="docs/logo.svg" width="150" alt="GullyLingo, lettered in the shape of a tea kettle"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo-light.svg"><img src="docs/logo.svg" width="150" alt="Gully Lingo, lettered in the shape of a tea kettle"></picture>
 
 Learn to order tea, take an auto and buy medicine in ten Indian languages. **[Walk down the street](https://xibbax.github.io/GullyLingo/)**. You don’t need an account or a microphone.
 
@@ -16,7 +16,7 @@ Learn to order tea, take an auto and buy medicine in ten Indian languages. **[Wa
 
 [![Did Mohan get the bill right? Mohan pours chai at his stall in Mumbai.](public/share.png)](https://xibbax.github.io/GullyLingo/)
 
-I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built GullyLingo to rehearse the next thirty seconds of a conversation. Listen for the word that changes what you owe, then try a reply. You can speak, type or tap. This is my Beta Testers entry for the Sarvam Year-End Hackathon 2026.
+I’m [Ibrahim Sultan](https://ibrahimsultan.com/). I built Gully Lingo to rehearse the next thirty seconds of a conversation. Listen for the word that changes what you owe, then try a reply. You can speak, type or tap. This is my Beta Testers entry for the Sarvam Year-End Hackathon 2026.
 
 ## Walk down the street
 
@@ -66,9 +66,9 @@ flowchart TD
   Scene --> Saved["Pocket audio in browser storage"]
 ~~~
 
-| # | Sarvam product | Endpoint and model | What it does in GullyLingo | Try it | Code |
+| # | Sarvam product | Endpoint and model | What it does in Gully Lingo | Try it | Code |
 |---:|---|---|---|---|---|
-| 1 | **Bulbul** *(Sarvam's latest TTS model)* | `POST /text-to-speech` | Speaks vendor prompts in **Textbook** vs. **Street** prosody deliveries + learner examples across 3 scenes × 10 languages (360 verified WAVs) + live custom A/B bench | [Every street has a word for it](https://xibbax.github.io/GullyLingo/?at=signs) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
+| 1 | **Text to Speech** *(Sarvam’s latest TTS model)* | `POST /text-to-speech` | Speaks vendor prompts in **Textbook** vs. **Street** prosody deliveries + learner examples across 3 scenes × 10 languages (360 verified WAVs) + live custom A/B bench | [Every street has a word for it](https://xibbax.github.io/GullyLingo/?at=signs) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
 | 2 | **Saaras** | `POST /speech-to-text` (`saaras:v4`) | Live learner speech transcription + 30-example Transcript-vs-Intent diagnostic | [Read what it heard](https://xibbax.github.io/GullyLingo/?scene=lab&panel=diagnostics&speak=gu) | [server/sarvam.mjs](server/sarvam.mjs), [server/check-examples.mjs](server/check-examples.mjs) |
 | 3 | **Sarvam 105B** | `POST /v2/chat/completions` (`sarvam-105b`) | Checks the meaning of a typed or transcribed reply. The coach sees text and does not score pronunciation. | [Reply to Mohan](https://xibbax.github.io/GullyLingo/?scene=chai) | [server/sarvam.mjs](server/sarvam.mjs), [worker/index.mjs](worker/index.mjs) |
 | 4 | **Mayura / Sarvam Translate** | `POST /translate`, `/transliterate`, `/text-lid` | Independent home-language hints (`mayura:v1`), spoken Romanization guides, and automated script-mismatch detection (`Text-LID`) | [Say anything](https://xibbax.github.io/GullyLingo/?at=say) | [server/sarvam.mjs](server/sarvam.mjs), [server/translate.mjs](server/translate.mjs) |
@@ -172,7 +172,7 @@ Why make this a lesson? In [60 recorded Pocket exchanges](docs/TURN_CUTOFF.md), 
 
 Choose **Practise with Ravi** and try the reply in the two-second gap. The screen follows the recording and cues you after the price. You can switch between ten languages and use another language for hints. [Try Kannada with Hindi hints](https://xibbax.github.io/GullyLingo/?scene=fare&speak=kn&hints=hi).
 
-In the Marathi recording, the silence inside Ravi’s sentence lasts **459 ms**. In the Kannada recording it lasts **175 ms**. [Five of these ten recordings](docs/INTERNAL_PAUSES.md) contain at least 350 ms of uninterrupted digital silence before the amount. Stopping on that much silence could lose the fare. GullyLingo uses the measured end of the request. These timings describe individual clips.
+In the Marathi recording, the silence inside Ravi’s sentence lasts **459 ms**. In the Kannada recording it lasts **175 ms**. [Five of these ten recordings](docs/INTERNAL_PAUSES.md) contain at least 350 ms of uninterrupted digital silence before the amount. Stopping on that much silence could lose the fare. Gully Lingo uses the measured end of the request. These timings describe individual clips.
 
 I also tested a [cue that listens as the sentence plays](docs/TURN_STUDY.md). Can a different recording of the same line help a timer wait? Across 27 fits that held out both script and scene, the cue landed in 49 of 60 prepared gaps. A quiet timer alone reached 26. The new cue still fired early five times and missed six gaps. The app therefore keeps the known timing and plays the whole prompt, including its quiet tail.
 
@@ -191,7 +191,7 @@ Each film has chapter links, selectable captions and a transcript. The videos lo
 | Film | What to listen for |
 |---|---|
 | [What did you hear?](https://xibbax.github.io/GullyLingo/watch/listen/) · 1m 54s | Pause to check a tea bill and a meter fare before the answers appear. English, Hindi and Marathi captions. |
-| [GullyLingo in one minute](https://xibbax.github.io/GullyLingo/watch/) | A changed order, a pause and an offline Kannada lesson |
+| [Gully Lingo in one minute](https://xibbax.github.io/GullyLingo/watch/) | A changed order, a pause and an offline Kannada lesson |
 | [Check the Bill](https://xibbax.github.io/GullyLingo/watch/bill/) · 37s | Two Hindi orders with different sugar preferences and the same price due |
 | [Can you hear aapo?](https://xibbax.github.io/GullyLingo/watch/aapo/) · 32s | Two transcripts of one Gujarati order. Can you hear the polite ending and say it back? |
 | [Your Turn](https://xibbax.github.io/GullyLingo/watch/turn/) · 29s | The same reply twice. Does it drown out the price? |

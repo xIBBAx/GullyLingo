@@ -31,7 +31,7 @@ const {
 export const ready = Boolean(key && voice && speaker && stt && llm)
 
 export const PRODUCT_CATALOG = [
-  { id: 'bulbul', name: 'Bulbul (Sarvam TTS)', endpoint: '/text-to-speech', role: 'Textbook vs. Street prosody synthesis across 10 languages and 3 scenes' },
+  { id: 'bulbul', name: 'Text to Speech', endpoint: '/text-to-speech', role: 'Textbook vs. Street prosody synthesis across 10 languages and 3 scenes' },
   { id: 'saaras', name: 'Saaras', endpoint: '/speech-to-text', role: 'Raw multilingual learner ASR & transcript-vs-intent diagnostic' },
   { id: 'sarvam-105b', name: 'Sarvam 105B', endpoint: '/v2/chat/completions', role: 'Pragmatic street coach & polite recovery feedback' },
   { id: 'mayura', name: 'Mayura / Sarvam Translate', endpoint: '/translate, /transliterate, /text-lid', role: 'Cross-language hints, spoken Romanization, and script-mismatch detection' },
@@ -97,7 +97,7 @@ async function call(route, body, scope, method = 'POST') {
   }
 }
 
-// 1. Bulbul / Sarvam's latest TTS model
+// 1. Sarvam's latest TTS model
 export function phrase(step, part, mode, speed, lang = 'hi', sceneId = 'chai') {
   validateLang(lang)
   validateScene(sceneId)

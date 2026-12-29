@@ -289,7 +289,7 @@ export const PocketPanel: React.FC<PocketPanelProps> = ({
       await installPromptEvent.prompt()
       const choice = await installPromptEvent.userChoice.catch(() => null)
       onClearInstallPrompt()
-      if (choice?.outcome === 'accepted') setStatus('GullyLingo added to your home screen!')
+      if (choice?.outcome === 'accepted') setStatus('Gully Lingo added to your home screen!')
     } else {
       setStatus('In Safari, tap Share and then Add to Home Screen. In Chrome, open the menu and choose Install app.')
     }

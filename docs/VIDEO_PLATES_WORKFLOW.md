@@ -1,6 +1,6 @@
 # Kling 4.5 Cinematic Video Plate Drop-In Workflow
 
-GullyLingo's unified stage renderer (`src/stage/CinematicStage.tsx`) automatically upgrades from **Mode B (GPU-accelerated layered 2.5D PixiJS / Canvas 2D)** to **Mode A (Seamless Looping Video Plates)** as soon as video plates are registered—with zero edits to application code.
+Gully Lingo's unified stage renderer (`src/stage/CinematicStage.tsx`) automatically upgrades from **Mode B (GPU-accelerated layered 2.5D PixiJS / Canvas 2D)** to **Mode A (Seamless Looping Video Plates)** as soon as video plates are registered—with zero edits to application code.
 
 ## 1. File Naming & Directory Layout
 

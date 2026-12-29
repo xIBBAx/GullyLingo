@@ -1,5 +1,5 @@
 ---
-name: GullyLingo
+name: Gully Lingo
 description: A silver street, a sheet of paper lying on it and one thing in colour, the thing you asked for.
 source: src/theme.js, src/styles/frame.css, src/styles/voice.css, src/stage/lens.ts, src/pen-marks.json
 ---

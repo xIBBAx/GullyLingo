@@ -4,7 +4,7 @@ import marks from '../pen-marks.json'
 export type PenMark = keyof typeof marks
 
 /**
- * One pen draws every mark in GullyLingo. The strokes come from
+ * One pen draws every mark in Gully Lingo. The strokes come from
  * scripts/draw-pen.py. With `draw`, a mark is written on as you watch. With
  * `stretch`, it is as wide as whatever it crosses out.
  */

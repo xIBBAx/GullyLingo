@@ -22,7 +22,7 @@ test('Pune is an optional portrait player with a local poster, download and prac
   assert.ok(page.includes('href="../../' + media + '.mp4" download'))
   assert.ok(page.includes('href="../../?scene=pocket&amp;city=pune&amp;practice=reply&amp;hints=hi"'))
   assert.ok(page.includes('href="../">Original film</a>'))
-  assert.ok(page.includes('href="../../">Play GullyLingo</a>'))
+  assert.ok(page.includes('href="../../">Play Gully Lingo</a>'))
   const bytes = readFileSync('public/' + media + '.mp4')
   assert.equal(createHash('sha256').update(bytes).digest('hex'), 'c6a612e848ae9dd7f6949b20caf1ba55976afd371d66abc8ad8aef9409f844be')
   assert.ok(bytes.indexOf('moov') > 0 && bytes.indexOf('moov') < bytes.indexOf('mdat'))

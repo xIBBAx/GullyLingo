@@ -1,4 +1,4 @@
-"""Draw GullyLingo's own marks. One pen makes all of them.
+"""Draw Gully Lingo's own marks. One pen makes all of them.
 python scripts/draw-pen.py   (needs numpy and shapely)
 
 A mark is a few strokes. A stroke is a centre line with a pressure curve, inked

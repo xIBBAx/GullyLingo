@@ -1,4 +1,4 @@
-# GullyLingo
+# Gully Lingo
 
 <!-- impeccable:product-schema 1 -->
 

@@ -2,6 +2,10 @@
 
 From 26 to 28 December 2026 in Mumbai I checked [the public app](https://xibbax.github.io/GullyLingo/) from a browser without a signed-in session. These are engineering checks. They measure loading, keyboard and screen layout behaviour, code paths and recorded sound. They do not establish how well people learn or how a particular phone will perform.
 
+## Two words in 6.4
+
+The name is written the way it is said: Gully Lingo. The tab, the link previews, every page, the captions and the documents use two words, and the kettle has more room between its two rows. Addresses, file names and saved progress keep the old spelling, so no link breaks and nobody loses a saved city pack.
+
 ## A Mohan you can talk to in 6.3
 
 Until now Mohan only knew his script. In 6.3 you order in your own words and Sarvam 105B answers. A model that talks to strangers needs firmer rules than a recording.

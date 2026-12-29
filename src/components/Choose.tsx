@@ -23,7 +23,7 @@ export const languageOptions: readonly Option[] = Object.entries(languages as Re
 export const hintOptions: readonly Option[] = [{ value: 'en', text: 'English' }, ...languageOptions]
 
 /**
- * GullyLingo's own dropdown. The choice is a word written with the learner's
+ * Gully Lingo's own dropdown. The choice is a word written with the learner's
  * pen. Tap it and the list unrolls around it, with that word still in place.
  *
  * Focus stays on the button, as the ARIA select-only combobox asks. A mouse can

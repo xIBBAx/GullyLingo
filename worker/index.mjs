@@ -1,4 +1,4 @@
-// GullyLingo Live Sarvam Inference Proxy — Cloudflare Worker
+// Gully Lingo Live Sarvam Inference Proxy — Cloudflare Worker
 // Keeps SARVAM_API_KEY, SARVAM_TTS_MODEL, and SARVAM_TTS_SPEAKER strictly in encrypted Worker secrets.
 // Enforces strict CORS allowlist, per-IP rate limiting, daily global credit-unit cap, deterministic KV caching,
 // and strict NDA output sanitization so public visitors & judges experience real-time Sarvam inference safely.

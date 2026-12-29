@@ -949,7 +949,7 @@ export const App: React.FC = () => {
       a.download = `GullyLingo-${sceneId}-${languages[lang][0]}.png`
       a.click()
       setTimeout(() => URL.revokeObjectURL(u), 30000)
-      setNotice('Saved your 1200×630 GullyLingo phrase card!')
+      setNotice('Saved your 1200×630 Gully Lingo phrase card!')
     }, 'image/png')
   }, [stopAudio, lang, lesson, sceneId, sceneMeta])
 
@@ -1099,7 +1099,7 @@ export const App: React.FC = () => {
     <header className={`cinema-header ${overlay ? 'is-overlay' : 'is-solid'}`}>
       <a
         href="#main-content"
-        className="brand-wordmark" aria-label="GullyLingo"
+        className="brand-wordmark" aria-label="Gully Lingo"
         onClick={e => { e.preventDefault(); selectTopTab('chai') }}
       >
         <Mark kind="word" />
@@ -1162,7 +1162,7 @@ export const App: React.FC = () => {
         <div className="mobile-top-row">
           <a
             href="#main-content"
-            className="brand-wordmark" aria-label="GullyLingo"
+            className="brand-wordmark" aria-label="Gully Lingo"
             onClick={e => { e.preventDefault(); selectTopTab('chai') }}
           >
             <Mark kind="gl" />
@@ -1338,7 +1338,7 @@ export const App: React.FC = () => {
               }}
               onDownloadCard={handleDownloadShareCard}
               onCopyResult={async () => {
-                const msg = `I finished ${sceneMeta.name} in ${languages[lang][0]}! 3/3 in GullyLingo by Ibrahim Sultan. https://xibbax.github.io/GullyLingo/?scene=${sceneId}&speak=${lang}`
+                const msg = `I finished ${sceneMeta.name} in ${languages[lang][0]}! 3/3 in Gully Lingo by Ibrahim Sultan. https://xibbax.github.io/GullyLingo/?scene=${sceneId}&speak=${lang}`
                 try { await navigator.clipboard.writeText(msg); setNotice('Copied your result.') } catch { setNotice(msg) }
               }}
               onPlayCompare={(idx, m) => playClip('line', idx, m, sceneId, lang)}
@@ -1378,7 +1378,7 @@ export const App: React.FC = () => {
                     syncUrl(panel === 'city' ? 'agent' : 'lab', lang, hints, undefined, panel)
                   }
                 }}
-                links={<nav className="end-links" aria-label="More from GullyLingo">
+                links={<nav className="end-links" aria-label="More from Gully Lingo">
                   <button type="button" onClick={() => selectTopTab('lab', { subTab: 'report' })}>Beta report</button>
                   <a href="./watch/" target="_blank" rel="noopener">Films</a>
                   <a href="https://github.com/xIBBAx/GullyLingo" target="_blank" rel="noopener">Source</a>

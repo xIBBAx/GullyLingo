@@ -30,7 +30,7 @@ export function streetStyles() {
         if (RAW_COLOUR.test(decl.value)) throw decl.error(`Write "${decl.value}" as a colour from src/theme.js.`)
       })
       root.walkDecls(/^text-decoration/, decl => {
-        if (/underline/.test(decl.value)) throw decl.error('GullyLingo does not underline. Use weight or the pen colour.')
+        if (/underline/.test(decl.value)) throw decl.error('Gully Lingo does not underline. Use weight or the pen colour.')
       })
       // "@theme;" expands to the shared variables, once per page. It also takes away
       // the two marks a browser paints by itself: the blue flash on a tap and the

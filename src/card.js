@@ -50,7 +50,7 @@ export function makeCard(scene, lesson = defaultLesson, name = 'Hindi', sceneId 
 
   // Quiet top kicker + lightweight italic serif wordmark
   write(`${name} in ${meta.city}`, 672, 62, 16, { weight: 400, color: theme.muted })
-  write('GullyLingo', 672, 116, 48, { weight: 400, serif: true, color: theme.ink })
+  write('Gully Lingo', 672, 116, 48, { weight: 400, serif: true, color: theme.ink })
 
   // The learner's blue pen
   ctx.fillStyle = theme.pen

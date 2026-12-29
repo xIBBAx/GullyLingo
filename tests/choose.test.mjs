@@ -61,7 +61,7 @@ test('every sign uses the word for tea from that language’s own lesson', () =>
 })
 
 test('the browser never draws a control for us', () => {
-  // Every choice, tick and arrow is GullyLingo's own, so none can slip back in.
+  // Every choice, tick and arrow is Gully Lingo's own, so none can slip back in.
   const files = readdirSync('src/components').filter(name => name.endsWith('.tsx')).map(name => ['src/components/' + name, readFileSync('src/components/' + name, 'utf8')])
   for (const [name, source] of [...files, ['src/App.tsx', readFileSync('src/App.tsx', 'utf8')]]) {
     assert.doesNotMatch(source, /<select[\s>]/, name + ' uses a native dropdown')

@@ -11,7 +11,7 @@ export function Spoken({ on, ms, children }: { on: boolean; ms?: number; childre
 }
 
 /**
- * The inside of every button that makes a sound. GullyLingo has no speaker, play
+ * The inside of every button that makes a sound. Gully Lingo has no speaker, play
  * or pause icons. The words are the control.
  */
 export function Hear({ on, play = 'Hear', stop = 'Stop' }: { on: boolean; play?: string; stop?: string }) {

@@ -1,6 +1,6 @@
 # Can the app tell which tea gets less sugar?
 
-Two cutting chais are on order. Mohan asks about sugar. On **51 synthetic replies** specifying a complete change, GullyLingo 4.11 got **4** right. The first revised parser got **24** right, keeping all four and adding 20. It still missed **27**. Both versions deferred all **17** requests that needed clarification.
+Two cutting chais are on order. Mohan asks about sugar. On **51 synthetic replies** specifying a complete change, Gully Lingo 4.11 got **4** right. The first revised parser got **24** right, keeping all four and adding 20. It still missed **27**. Both versions deferred all **17** requests that needed clarification.
 
 | Evaluation replies | Original 4.11 | First pass |
 |---|---|---|

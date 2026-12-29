@@ -1,4 +1,4 @@
-// Unified API transport for GullyLingo (local Node server OR deployed Cloudflare Worker proxy)
+// Unified API transport for Gully Lingo (local Node server OR deployed Cloudflare Worker proxy)
 // with automatic, zero-breakage fallback to the 360 verified static clips & pre-scanned cards.
 
 const DEFAULT_WORKER_ORIGIN = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE) || 'https://gullylingo-api.ibrahim-sultan.workers.dev'

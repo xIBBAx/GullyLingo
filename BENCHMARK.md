@@ -1,6 +1,6 @@
 # What changes when a street vendor speaks faster?
 
-**Ibrahim Sultan · GullyLingo · Mumbai**
+**Ibrahim Sultan · Gully Lingo · Mumbai**
 
 The speech measurements date from 25 December 2026. Follow-up checks on 26 and 27 December cover the public exercises, the completed Tamil dub and what changes when one language pair is left out.
 

@@ -225,5 +225,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
   const port = Number(process.env.PORT || 4173)
   const host = process.env.HOST_BIND || '127.0.0.1'
-  createServer().listen(port, host, () => console.log('GullyLingo listening on http://' + host + ':' + port))
+  createServer().listen(port, host, () => console.log('Gully Lingo listening on http://' + host + ':' + port))
 }

@@ -5,7 +5,7 @@ import marks from '../media/marks.svg?no-inline'
  * form for small places, where the L becomes the spout.
  */
 export function Mark({ kind }: { kind: 'word' | 'gl' }) {
-  const [width, height] = kind === 'word' ? [681, 732] : [691, 732]
+  const [width, height] = kind === 'word' ? [681, 748] : [691, 732]
   return <svg className={'mark mark-' + kind} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" fill="currentColor">
     <use href={marks + '#' + kind} width={width} height={height} />
   </svg>

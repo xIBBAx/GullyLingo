@@ -1,4 +1,4 @@
-// Reproducible Beta Testers Empirical Field Study for GullyLingo v2.5.
+// Reproducible Beta Testers Empirical Field Study for Gully Lingo v2.5.
 // Tests Sarvam's latest TTS model + Saaras + Dictate + Text-LID + Sarvam Prism + Mayura
 // across 10 Indian languages (Native script vs. Street Code-Switched) and a 4-language 2x3 pace x pitch sweep.
 // Strictly NDA-safe: never writes internal preview model names, speaker IDs, keys, or private URLs to output JSON.
@@ -170,7 +170,7 @@ const SWEEP_PROMPTS = [
 ]
 
 async function main() {
-  console.log('=== GullyLingo v2.5 Empirical Beta Field Study ===')
+  console.log('=== Gully Lingo v2.5 Empirical Beta Field Study ===')
 
   // 1. Native vs Code-Switched Round-Trip Benchmark across all 10 languages
   const pairResults = []

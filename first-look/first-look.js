@@ -9,7 +9,7 @@ const supported = window.top === window && window.isSecureContext && format &&
   devices?.setCaptureHandleConfig && devices.getDisplayMedia && globalThis.CropTarget?.fromElement
 const duration = 60000
 const maxBytes = 16 * 1024 * 1024
-const wrongSource = 'Choose this GullyLingo tab only. No recording was kept.'
+const wrongSource = 'Choose this Gully Lingo tab only. No recording was kept.'
 const noCrop = 'This browser couldn’t isolate the app. No recording was kept. You can use your own recorder.'
 const interrupted = 'Recording stopped and the preview was removed to protect your privacy.'
 let active = null
@@ -163,7 +163,7 @@ async function start(event) {
     recorder.onerror = () => cancel(s, 'The recording stopped unexpectedly. No clip was kept.')
     recorder.onstop = () => review(s)
     const frame = document.createElement('iframe')
-    frame.title = 'GullyLingo'
+    frame.title = 'Gully Lingo'
     frame.allow = "camera 'none'; microphone 'none'; display-capture 'none'; geolocation 'none'"
     frame.referrerPolicy = 'no-referrer'
     frame.src = '../'

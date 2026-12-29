@@ -116,7 +116,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ open, isLive, onClose })
   return (
     <dialog ref={ref} id="dialog" className="editorial-dialog" aria-labelledby="dialogtitle">
       <div className="dialog-head">
-        <h2 id="dialogtitle">How GullyLingo works</h2>
+        <h2 id="dialogtitle">How Gully Lingo works</h2>
         <button type="button" id="close" className="dialog-close" onClick={onClose} aria-label="Close help">
           Close
         </button>
@@ -143,7 +143,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ open, isLive, onClose })
           In <strong>Pocket</strong>, choose a city. Pick another Indian language under <strong>Hints in</strong> to hear a familiar reply first. Save while connected for six exchanges and all three spoken scenes. A second language adds six familiar replies.
         </p>
         <p className="project-credit">
-          GullyLingo was built by <a href="https://ibrahimsultan.com/about" target="_blank" rel="noopener noreferrer">Ibrahim Sultan</a> for the Sarvam Year-End Hackathon.
+          Gully Lingo was built by <a href="https://ibrahimsultan.com/about" target="_blank" rel="noopener noreferrer">Ibrahim Sultan</a> for the Sarvam Year-End Hackathon.
           {' '}See the <a href="https://ibrahimsultan.com/projects/gullylingo" target="_blank" rel="noopener noreferrer">project page</a>, <a href="./watch/" target="_blank" rel="noopener noreferrer">watch the one-minute film</a> or read the <a href="https://github.com/xIBBAx/GullyLingo" target="_blank" rel="noopener noreferrer">source and study notes</a>.
         </p>
         <button type="button" id="gotit" className="btn-primary-arch" onClick={onClose}>
